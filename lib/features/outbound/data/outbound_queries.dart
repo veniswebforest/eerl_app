@@ -108,6 +108,43 @@ class OutboundQueries {
     {'from': from, 'to': to},
   );
 
+  /// The Collection Report on the phone: every visit of mine due in the IST
+  /// days, except skipped, declined, requested and system-cancelled ones.
+  /// The stops on my trips come from `trip_stops` (with what was recorded);
+  /// the pickups on no trip, or called off ahead, from `due_pickups`.
+  Future<List<OutboundRow>> reportVisits({
+    required String from,
+    required String to,
+  }) => _all(
+    '''
+    SELECT s.id, s.trip_id, s.status, s.due_date, s.source_id, s.source_name, s.total_kg, s.entry_lines,
+      s.zero_kg_reason, s.source_cancel_reason, s.recorded_by_name, s.stop_order,
+      t.route_id, t.route_name, t.vehicle_kind, t.status AS trip_status,
+      COALESCE(t.vehicle_plate, t.rented_vehicle_number) AS vehicle,
+      COALESCE(t.driver_name, t.rented_driver_name) AS driver_name,
+      o.pickup_category, p.origin, p.source_cancelled_by_name
+    FROM trip_stops s
+    JOIN pickup_trips t ON t.id = s.trip_id
+    LEFT JOIN outbound_sources o ON o.id = s.source_id
+    LEFT JOIN due_pickups p ON p.id = s.id
+    WHERE t.supervisor_id = :me AND s.due_date BETWEEN :from AND :to
+    UNION ALL
+    SELECT p.id, p.trip_id, p.status, p.due_date, p.source_id, p.source_name, NULL, '[]',
+      NULL, p.source_cancel_reason, NULL, p.stop_order,
+      t.route_id, t.route_name, t.vehicle_kind, t.status,
+      COALESCE(t.vehicle_plate, t.rented_vehicle_number),
+      COALESCE(t.driver_name, t.rented_driver_name),
+      o.pickup_category, p.origin, p.source_cancelled_by_name
+    FROM due_pickups p
+    LEFT JOIN pickup_trips t ON t.id = p.trip_id
+    LEFT JOIN outbound_sources o ON o.id = p.source_id
+    WHERE p.pickup_supervisor_id = :me AND p.due_date BETWEEN :from AND :to
+      AND p.status NOT IN ('SKIPPED', 'DECLINED', 'REQUESTED', 'CANCELLED')
+      AND NOT EXISTS (SELECT 1 FROM trip_stops s WHERE s.id = p.id)
+    ORDER BY 4 DESC, 2''',
+    {'from': from, 'to': to},
+  );
+
   /// Call the Collection Head (also the IEC's and the Driver's button).
   /// Both NULL: hide the button.
   Future<OutboundRow?> collectionHead() => _one(
@@ -331,7 +368,20 @@ class OutboundQueries {
            COALESCE(v.plate_number, r.rented_vehicle_number) AS vehicle,
            r.rented_vehicle_number IS NOT NULL AS rented,
            COALESCE(d.name, r.rented_driver_name) AS driver_name, l.name AS labour_name,
-           (SELECT COUNT(*) FROM pickup_route_stops rs WHERE rs.route_id = r.id) AS sources
+           COALESCE(d.phone, r.rented_driver_phone) AS driver_phone,
+           (SELECT COUNT(*) FROM pickup_route_stops rs WHERE rs.route_id = r.id) AS sources,
+           (SELECT COUNT(*) FROM pickup_route_stops rs JOIN outbound_sources o ON o.id = rs.source_id
+             WHERE rs.route_id = r.id AND o.status = 'PAUSED') AS paused_sources,
+           (SELECT COUNT(*) FROM pickup_route_stops rs JOIN outbound_sources o ON o.id = rs.source_id
+             WHERE rs.route_id = r.id AND o.pickup_category = 'DAILY') AS daily,
+           (SELECT COUNT(*) FROM pickup_route_stops rs JOIN outbound_sources o ON o.id = rs.source_id
+             WHERE rs.route_id = r.id AND o.pickup_category = 'WEEKLY') AS weekly,
+           (SELECT COUNT(*) FROM pickup_route_stops rs JOIN outbound_sources o ON o.id = rs.source_id
+             WHERE rs.route_id = r.id AND o.pickup_category = 'BI_WEEKLY') AS bi_weekly,
+           (SELECT COUNT(*) FROM pickup_route_stops rs JOIN outbound_sources o ON o.id = rs.source_id
+             WHERE rs.route_id = r.id AND o.pickup_category = 'MONTHLY') AS monthly,
+           (SELECT COUNT(*) FROM pickup_route_stops rs JOIN outbound_sources o ON o.id = rs.source_id
+             WHERE rs.route_id = r.id AND o.pickup_category IN ('ON_CALL', 'ONE_TIME')) AS on_call
     FROM pickup_routes r
     JOIN warehouses w ON w.id = r.warehouse_id
     JOIN warehouse_shifts sh ON sh.id = r.shift_id
@@ -436,7 +486,12 @@ class OutboundQueries {
     '''
     SELECT t.id, t.route_name, t.shift_name, t.shift_start, t.shift_end, t.status, t.changed_for_today,
       t.vehicle_kind, COALESCE(t.vehicle_plate, t.rented_vehicle_number) AS vehicle, t.transporter_name,
-      COALESCE(t.driver_name, t.rented_driver_name) AS driver_name, t.labour_name, t.started_at,
+      COALESCE(t.driver_name, t.rented_driver_name) AS driver_name,
+      COALESCE(t.driver_phone, t.rented_driver_phone) AS driver_phone, t.labour_name, t.started_at,
+      (SELECT d.name FROM pickup_routes r JOIN warehouse_drivers d ON d.user_id = r.driver_id
+        AND d.warehouse_id = r.warehouse_id WHERE r.id = t.route_id) AS route_driver_name,
+      (SELECT COUNT(*) FROM trip_stops s JOIN due_pickups p ON p.id = s.id
+        WHERE s.trip_id = t.id AND p.origin = 'EXTRA') AS extra,
       (SELECT COUNT(*) FROM trip_stops s WHERE s.trip_id = t.id) AS stops,
       (SELECT COUNT(*) FROM trip_stops s WHERE s.trip_id = t.id AND s.status = 'COLLECTED') AS collected,
       (SELECT COALESCE(SUM(json_extract(l.value, '\$.quantity')), 0)
@@ -618,7 +673,7 @@ class OutboundQueries {
   /// and warehouse).
   Future<List<OutboundRow>> moveStopsTargets(String tripId) => _all(
     '''
-    SELECT t.id, t.number, t.route_name, t.shift_name, t.shift_start,
+    SELECT t.id, t.number, t.route_name, t.shift_name, t.shift_start, t.vehicle_kind,
       COALESCE(t.vehicle_plate, t.rented_vehicle_number) AS vehicle,
       COALESCE(t.driver_name, t.rented_driver_name) AS driver_name,
       (SELECT COUNT(*) FROM trip_stops s WHERE s.trip_id = t.id) AS stops
@@ -659,8 +714,10 @@ class OutboundQueries {
   /// Open first, then escalated, then resolved (also the driver's list).
   Future<List<OutboundRow>> issues() => _all(
     '''
-    SELECT * FROM trip_issues
-    WHERE (supervisor_id = :me OR raised_by_id = :me)
+    SELECT i.*,
+      (SELECT o.iec_owner_name FROM outbound_sources o WHERE o.id = i.source_id) AS iec_name
+    FROM trip_issues i
+    WHERE (i.supervisor_id = :me OR i.raised_by_id = :me)
     ORDER BY CASE status WHEN 'OPEN' THEN 0 WHEN 'ESCALATED' THEN 1 ELSE 2 END, raised_at DESC''',
   );
 
@@ -681,6 +738,27 @@ class OutboundQueries {
 
   // --------------------------------------------------------- Drivers & Labour
 
+  /// Notifications for [role] (and those for every role), newest first.
+  Future<List<OutboundRow>> roleNotifications(String role) => _all(
+    '''
+    SELECT id, type, title, body, deep_link, created_at, read_at FROM notifications
+    WHERE role IS NULL OR role = :role
+    ORDER BY created_at DESC
+    LIMIT 100''',
+    {'role': role},
+  );
+
+  /// One due pickup's day (a flag's extra pickup).
+  Future<OutboundRow?> duePickupDay(String id) => _one(
+    'SELECT id, due_date, source_name FROM due_pickups WHERE id = :id',
+    {'id': id},
+  );
+
+  /// Who is on an active route (Deactivate is refused while they are).
+  Future<List<OutboundRow>> activeRoutePeople() => _all('''
+    SELECT r.name, r.driver_id, r.labour_id FROM pickup_routes r
+    WHERE r.supervisor_id = :me AND r.is_active = 1''');
+
   /// [filter]: ALL | ACTIVE | INACTIVE (the Deactivated Driver Directory).
   Future<List<OutboundRow>> driverDirectory({String filter = 'ALL'}) => _all(
     '''
@@ -695,7 +773,7 @@ class OutboundQueries {
   Future<List<OutboundRow>> labourDirectory({String filter = 'ALL'}) => _all(
     '''
     SELECT l.id, l.number, l.name, l.phone, l.is_active, l.id_number, l.photo_url, l.id_proof_url,
-      w.name AS warehouse_name
+      w.id AS warehouse_id, w.name AS warehouse_name
     FROM warehouse_labour l JOIN warehouses w ON w.id = l.warehouse_id
     WHERE (:filter = 'ALL' OR l.is_active = (:filter = 'ACTIVE'))
     ORDER BY l.is_active DESC, l.name''',
@@ -728,7 +806,7 @@ class OutboundQueries {
     ORDER BY status = 'PENDING' DESC, created_at DESC''');
 
   Future<List<OutboundRow>> sourcePayments() => _all('''
-    SELECT p.id, p.amount, p.method, p.reference, p.photo_url, p.note, p.paid_on, p.sync_state,
+    SELECT p.id, p.amount, p.method, p.reference, p.photo_url, p.note, p.paid_on, p.sync_state, p.created_at,
       o.name AS source_name, o.number AS source_number
     FROM source_payments p LEFT JOIN outbound_sources o ON o.id = p.source_id
     ORDER BY p.paid_on DESC, p.created_at DESC''');
@@ -811,7 +889,8 @@ class OutboundQueries {
     '''
     SELECT s.id, s.stop_order, s.source_name, s.source_address, s.lat, s.lng, s.window_start, s.window_end,
       s.contact_name, s.contact_phone, s.contact_role, s.expected_qty_kg, s.note, s.material_mode,
-      s.status, s.outcome, s.total_kg, s.recorded_at,
+      s.status, s.outcome, s.total_kg, s.recorded_at, s.entry_id, s.entry_lines, s.photo_urls,
+      s.zero_kg_reason, s.source_cancel_reason,
       EXISTS (SELECT 1 FROM outbox o WHERE o.entity = 'pickup_trips' AND o.entity_id = s.trip_id
                 AND o.kind = 'entry' AND json_extract(o.body, '\$.duePickupId') = s.id) AS waiting_to_send
     FROM trip_stops s
@@ -887,6 +966,7 @@ class OutboundQueries {
     '''
     SELECT status, handed_over_at, bag_count, warehouse_name, weighed_at, weighed_by_name,
       gross_kg, empty_kg, net_kg, bags_received, driver_kg, variance_kg, variance_pct,
+      variance_flagged,
       CASE WHEN weighed_at IS NULL THEN 'WAITING' ELSE 'RECEIVED' END AS screen
     FROM pickup_trips WHERE id = :id''',
     {'id': tripId},
@@ -902,6 +982,16 @@ class OutboundQueries {
   );
 
   /// Call warehouse: the trip's warehouse in-charge (NULL: hide the button).
+  /// Open in Maps: the trip's warehouse and its map point (NULL lat/lng:
+  /// the warehouse has no location yet).
+  Future<OutboundRow?> tripWarehouseLocation(String tripId) => _one(
+    '''
+    SELECT w.id, w.name, w.address, w.lat, w.lng
+    FROM pickup_trips t JOIN warehouses w ON w.id = t.warehouse_id
+    WHERE t.id = :trip_id''',
+    {'trip_id': tripId},
+  );
+
   Future<OutboundRow?> callWarehouse(String tripId) => _one(
     '''
     SELECT w.in_charge_name, w.in_charge_phone
@@ -917,6 +1007,19 @@ class OutboundQueries {
           ))?['n']
           as int?) ??
       0;
+
+  /// The Sync dialog: what waits to be sent (`queued`/`sending`), what the
+  /// server refused (`failed`), and when the last sync finished
+  /// (`sync_meta.last_bootstrap_at`).
+  Future<OutboundRow> syncStatus() async =>
+      await _one(
+        '''
+    SELECT
+      (SELECT COUNT(*) FROM outbox WHERE status IN ('queued', 'sending')) AS waiting,
+      (SELECT COUNT(*) FROM outbox WHERE status = 'failed')               AS failed,
+      (SELECT value FROM sync_meta WHERE key = 'last_bootstrap_at')       AS last_synced_at''',
+      ) ??
+      const {};
 
   // ========================================================== IEC Executive
 

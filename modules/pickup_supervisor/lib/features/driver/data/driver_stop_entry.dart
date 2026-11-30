@@ -1,6 +1,7 @@
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/features/driver/service/driver_stop_location.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/driver/data/driver_live_data.dart';
 
@@ -15,7 +16,13 @@ class DriverStopTarget {
     required this.materialMode,
     required this.items,
     required this.isLastOpen,
+    this.lat,
+    this.lng,
   });
+
+  /// The pickup point's map point, for the GPS match.
+  final double? lat;
+  final double? lng;
 
   final String stopId;
   final String tripId;
@@ -50,6 +57,8 @@ class DriverStopTarget {
       materialMode: row['material_mode'] as String? ?? 'MIXED',
       items: await session.queries.sortedFormItems(stopId),
       isLastOpen: open.isEmpty,
+      lat: (row['lat'] as num?)?.toDouble(),
+      lng: (row['lng'] as num?)?.toDouble(),
     );
   }
 }
@@ -85,6 +94,8 @@ Future<bool> recordDriverStop(
   String? zeroKgReason,
   String? sourceCancelReason,
   String? note,
+  String? voicePath,
+  DriverStopFix? fix,
 }) async {
   final session = OutboundLiveSession.of(context);
   if (session == null) return false;
@@ -121,6 +132,23 @@ Future<bool> recordDriverStop(
         ),
       );
     }
+    // The voice note goes through the same upload queue (`PICKUP_VOICE`).
+    final voiceId = voicePath == null
+        ? null
+        : await session.stagePhoto(
+            localPath: voicePath,
+            ownerTable: 'trip_stops',
+            ownerId: target.stopId,
+            field: 'voice',
+            purpose: 'PICKUP_VOICE',
+            contentType: 'audio/mp4',
+          );
+    final where =
+        fix ??
+        await DriverStopLocation.check(
+          stopLat: target.lat,
+          stopLng: target.lng,
+        );
     final trimmed = note?.trim();
     await session.change(
       () => session.writes.recordStop(
@@ -136,6 +164,10 @@ Future<bool> recordDriverStop(
           zeroKgReason: zeroKgReason,
           sourceCancelReason: sourceCancelReason,
           note: trimmed == null || trimmed.isEmpty ? null : trimmed,
+          voiceId: voiceId,
+          lat: where.lat,
+          lng: where.lng,
+          pickedByHand: where.pickedByHand,
         ),
       ),
     );

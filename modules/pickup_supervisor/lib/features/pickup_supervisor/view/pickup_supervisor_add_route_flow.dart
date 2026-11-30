@@ -5,7 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
+import 'package:eerl_app/features/outbound/data/outbound_writes.dart'
+    show RentedVehicle;
+import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/widgets/module_text_fields.dart';
+import 'package:pickup_supervisor/features/driver/data/driver_live_data.dart'
+    show formatClock, formatKg;
 import 'package:pickup_supervisor/core/forms/module_input_rules.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -33,6 +39,46 @@ class _PickupSupervisorAddRouteScreenState
   var _warehouseOpen = false;
   var _shiftOpen = false;
 
+  /// Live: the warehouses on this phone and the chosen one's shifts.
+  OutboundLiveSession? _session;
+  List<_Choice>? _liveWarehouses;
+  List<_Choice>? _liveShifts;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final session = OutboundLiveSession.of(context);
+    if (session == null || session == _session) return;
+    _session = session;
+    session.queries.warehousePicker().then((rows) {
+      if (!mounted) return;
+      setState(
+        () => _liveWarehouses = [
+          for (final r in rows)
+            _Choice(r['id']! as String, r['name'] as String? ?? ''),
+        ],
+      );
+    });
+  }
+
+  Future<void> _loadShifts(String? warehouseId) async {
+    final session = _session;
+    if (session == null || warehouseId == null) return;
+    final rows = await session.queries.warehouseShiftOptions(warehouseId);
+    if (!mounted) return;
+    setState(
+      () => _liveShifts = [
+        for (final r in rows)
+          _Choice(
+            r['id']! as String,
+            '${r['name'] ?? ''} · '
+            '${formatClock(r['start_time'] as String? ?? '')} – '
+            '${formatClock(r['end_time'] as String? ?? '')}',
+          ),
+      ],
+    );
+  }
+
   @override
   void dispose() {
     _routeNameController.dispose();
@@ -45,18 +91,23 @@ class _PickupSupervisorAddRouteScreenState
       child: Builder(
         builder: (context) {
           final l10n = DriverLocalizations.of(context);
-          final warehouses = [
-            l10n.addRouteWarehouseAdajan,
-            l10n.addRouteWarehouseVesu,
-            l10n.addRouteWarehouseKatargam,
-            l10n.addRouteWarehousePal,
-            l10n.addRouteWarehouseUdhna,
-          ];
-          final shifts = [
-            l10n.addRouteShiftMorningEarly,
-            l10n.addRouteShiftMorningLate,
-            l10n.addRouteShiftFullDay,
-          ];
+          final live = _session != null;
+          final warehouses = live
+              ? [for (final w in _liveWarehouses ?? const <_Choice>[]) w.label]
+              : [
+                  l10n.addRouteWarehouseAdajan,
+                  l10n.addRouteWarehouseVesu,
+                  l10n.addRouteWarehouseKatargam,
+                  l10n.addRouteWarehousePal,
+                  l10n.addRouteWarehouseUdhna,
+                ];
+          final shifts = live
+              ? [for (final s in _liveShifts ?? const <_Choice>[]) s.label]
+              : [
+                  l10n.addRouteShiftMorningEarly,
+                  l10n.addRouteShiftMorningLate,
+                  l10n.addRouteShiftFullDay,
+                ];
           final enabled =
               _routeNameController.text.trim().isNotEmpty &&
               _warehouse != null &&
@@ -105,10 +156,18 @@ class _PickupSupervisorAddRouteScreenState
                     keyPrefix: 'warehouse-option',
                     items: warehouses,
                     selected: _warehouse,
-                    onSelected: (value) => setState(() {
-                      _warehouse = value;
-                      _warehouseOpen = false;
-                    }),
+                    onSelected: (value) {
+                      setState(() {
+                        // A new warehouse has its own shifts.
+                        if (value != _warehouse) {
+                          _shift = null;
+                          _liveShifts = null;
+                        }
+                        _warehouse = value;
+                        _warehouseOpen = false;
+                      });
+                      _loadShifts(_idOf(_liveWarehouses, value));
+                    },
                   ),
                 const SizedBox(height: 24),
                 _FieldLabel(label: l10n.addRouteShift, required: true),
@@ -149,6 +208,8 @@ class _PickupSupervisorAddRouteScreenState
           routeName: _routeNameController.text.trim(),
           warehouse: _warehouse!,
           shift: _shift!,
+          warehouseId: _idOf(_liveWarehouses, _warehouse),
+          shiftId: _idOf(_liveShifts, _shift),
         ),
       ),
     );
@@ -162,11 +223,17 @@ class PickupSupervisorAddRouteAssignmentScreen extends StatefulWidget {
     required this.routeName,
     required this.warehouse,
     required this.shift,
+    this.warehouseId,
+    this.shiftId,
   });
 
   final String routeName;
   final String warehouse;
   final String shift;
+
+  /// Live: the chosen warehouse and shift; null in the design preview.
+  final String? warehouseId;
+  final String? shiftId;
 
   @override
   State<PickupSupervisorAddRouteAssignmentScreen> createState() =>
@@ -193,6 +260,53 @@ class _PickupSupervisorAddRouteAssignmentScreenState
   final _deactivatedDrivers = <String>{};
   final _deactivatedLabours = <String>{};
 
+  /// Live: the warehouse's vans, drivers and labour from SQLite.
+  OutboundLiveSession? _session;
+  List<_VehicleOption>? _liveVans;
+  List<_Choice>? _liveDrivers;
+  List<_Choice>? _liveLabour;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final session = OutboundLiveSession.of(context);
+    final warehouseId = widget.warehouseId;
+    if (session == null || session == _session || warehouseId == null) return;
+    _session = session;
+    _loadLive(session, warehouseId);
+  }
+
+  Future<void> _loadLive(OutboundLiveSession session, String id) async {
+    final q = session.queries;
+    final vans = await q.warehouseVanOptions(id);
+    final drivers = await q.warehouseDriverOptions(id);
+    final labour = await q.warehouseLabourOptions(id);
+    if (!mounted) return;
+    setState(() {
+      // An empty type shows as "Company truck" (in the picker).
+      _liveVans = [
+        for (final v in vans)
+          _VehicleOption(
+            id: v['id']! as String,
+            number: v['plate_number'] as String? ?? '',
+            type: v['type_name'] as String? ?? '',
+            shortType: v['type_name'] as String? ?? '',
+            capacityKg: (v['capacity_kg'] as num?)?.toDouble(),
+          ),
+      ];
+      _liveDrivers = [
+        for (final d in drivers)
+          _Choice(d['user_id']! as String, d['name'] as String? ?? ''),
+      ];
+      _liveLabour = [
+        for (final l in labour)
+          _Choice(l['id']! as String, l['name'] as String? ?? ''),
+      ];
+    });
+  }
+
+  bool get _live => _session != null;
+
   @override
   void dispose() {
     _driverController.dispose();
@@ -215,19 +329,23 @@ class _PickupSupervisorAddRouteAssignmentScreenState
       child: Builder(
         builder: (context) {
           final l10n = DriverLocalizations.of(context);
-          final drivers = <String>[
-            l10n.addRouteDriverVikram,
-            l10n.addRouteDriverSuresh,
-            l10n.addRouteDriverMahesh,
-            l10n.addRouteDriverRakesh,
-            l10n.addRouteDriverAmit,
-          ].where((name) => !_deactivatedDrivers.contains(name)).toList();
-          final labours = <String>[
-            l10n.addRouteLabourRavi,
-            l10n.addRouteLabourRam,
-            l10n.addRouteLabourRamesh,
-            l10n.addRouteLabourArjun,
-          ].where((name) => !_deactivatedLabours.contains(name)).toList();
+          final drivers = _live
+              ? [for (final d in _liveDrivers ?? const <_Choice>[]) d.label]
+              : <String>[
+                  l10n.addRouteDriverVikram,
+                  l10n.addRouteDriverSuresh,
+                  l10n.addRouteDriverMahesh,
+                  l10n.addRouteDriverRakesh,
+                  l10n.addRouteDriverAmit,
+                ].where((name) => !_deactivatedDrivers.contains(name)).toList();
+          final labours = _live
+              ? [for (final l in _liveLabour ?? const <_Choice>[]) l.label]
+              : <String>[
+                  l10n.addRouteLabourRavi,
+                  l10n.addRouteLabourRam,
+                  l10n.addRouteLabourRamesh,
+                  l10n.addRouteLabourArjun,
+                ].where((name) => !_deactivatedLabours.contains(name)).toList();
           final hired = _vehicle?.hired ?? false;
           // Labour is optional; a hired truck needs its number, not a driver.
           final hiredValid =
@@ -273,10 +391,14 @@ class _PickupSupervisorAddRouteAssignmentScreenState
                   onTap: () => _showVehiclePicker(context, l10n),
                 ),
                 if (hired) ..._hiredDetails(l10n),
-                if (_vehicle != null && !hired) ...[
+                if (_vehicle != null &&
+                    !hired &&
+                    (!_live || _vehicle!.capacityKg != null)) ...[
                   const SizedBox(height: 7),
                   Text(
-                    l10n.addRouteCapacity,
+                    _live
+                        ? l10n.arCapacityValue(formatKg(_vehicle!.capacityKg!))
+                        : l10n.addRouteCapacity,
                     style: DriverTextStyles.medium14.copyWith(
                       color: DriverColors.primary500,
                     ),
@@ -305,7 +427,9 @@ class _PickupSupervisorAddRouteAssignmentScreenState
                       items: _filtered(drivers, _driverSearch),
                       selected: _driver,
                       emptyTitle: l10n.addRouteDriverNotFound,
-                      emptyMessage: l10n.addRouteDriverNotFoundHint,
+                      emptyMessage: _live
+                          ? l10n.liveNoDataFound
+                          : l10n.addRouteDriverNotFoundHint,
                       addLabel: l10n.addRouteAdd,
                       deactivateLabel: l10n.addRouteDeactivate,
                       onSelected: (value) => setState(() {
@@ -314,12 +438,16 @@ class _PickupSupervisorAddRouteAssignmentScreenState
                         _driverOpen = false;
                         _driverSearch = '';
                       }),
-                      onAdd: () => _showAddPerson(context, driver: true),
-                      onDeactivate: (value) => _showDeactivateDialog(
-                        context,
-                        person: value,
-                        driver: true,
-                      ),
+                      onAdd: _live
+                          ? null
+                          : () => _showAddPerson(context, driver: true),
+                      onDeactivate: _live
+                          ? null
+                          : (value) => _showDeactivateDialog(
+                              context,
+                              person: value,
+                              driver: true,
+                            ),
                     ),
                 ],
                 const SizedBox(height: 24),
@@ -344,7 +472,9 @@ class _PickupSupervisorAddRouteAssignmentScreenState
                     items: _filtered(labours, _labourSearch),
                     selected: _labour,
                     emptyTitle: l10n.addRouteLabourNotFound,
-                    emptyMessage: l10n.addRouteLabourNotFoundHint,
+                    emptyMessage: _live
+                        ? l10n.liveNoDataFound
+                        : l10n.addRouteLabourNotFoundHint,
                     addLabel: l10n.addRouteAdd,
                     deactivateLabel: l10n.addRouteDeactivate,
                     onSelected: (value) => setState(() {
@@ -353,12 +483,16 @@ class _PickupSupervisorAddRouteAssignmentScreenState
                       _labourOpen = false;
                       _labourSearch = '';
                     }),
-                    onAdd: () => _showAddPerson(context, driver: false),
-                    onDeactivate: (value) => _showDeactivateDialog(
-                      context,
-                      person: value,
-                      driver: false,
-                    ),
+                    onAdd: _live
+                        ? null
+                        : () => _showAddPerson(context, driver: false),
+                    onDeactivate: _live
+                        ? null
+                        : (value) => _showDeactivateDialog(
+                            context,
+                            person: value,
+                            driver: false,
+                          ),
                   ),
               ],
             ),
@@ -474,16 +608,29 @@ class _PickupSupervisorAddRouteAssignmentScreenState
     DriverLocalizations l10n,
   ) async {
     final options = [
-      _VehicleOption(
-        number: l10n.addRouteVehicleCompany1001,
-        type: l10n.addRouteCompanyTruck,
-        shortType: l10n.addRouteCompanyTruck,
-      ),
-      _VehicleOption(
-        number: l10n.addRouteVehicleCompany1234,
-        type: l10n.addRouteCompanyTruck,
-        shortType: l10n.addRouteCompanyTruck,
-      ),
+      if (_live)
+        for (final van in _liveVans ?? const <_VehicleOption>[])
+          van.type.isNotEmpty
+              ? van
+              : _VehicleOption(
+                  id: van.id,
+                  number: van.number,
+                  type: l10n.addRouteCompanyTruck,
+                  shortType: l10n.addRouteCompanyTruck,
+                  capacityKg: van.capacityKg,
+                )
+      else ...[
+        _VehicleOption(
+          number: l10n.addRouteVehicleCompany1001,
+          type: l10n.addRouteCompanyTruck,
+          shortType: l10n.addRouteCompanyTruck,
+        ),
+        _VehicleOption(
+          number: l10n.addRouteVehicleCompany1234,
+          type: l10n.addRouteCompanyTruck,
+          shortType: l10n.addRouteCompanyTruck,
+        ),
+      ],
       _VehicleOption(
         number: l10n.arHiredTruck,
         type: l10n.arHiredTruckHint,
@@ -496,8 +643,12 @@ class _PickupSupervisorAddRouteAssignmentScreenState
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: .6),
       isScrollControlled: true,
-      builder: (_) =>
-          DriverLocalizationScope(child: _VehiclePicker(options: options)),
+      builder: (_) => DriverLocalizationScope(
+        child: _VehiclePicker(
+          options: options,
+          noVans: _live && (_liveVans?.isEmpty ?? true),
+        ),
+      ),
     );
     if (result != null && mounted) {
       setState(() {
@@ -596,7 +747,11 @@ class _PickupSupervisorAddRouteAssignmentScreenState
               ? (typed(_capacity).isEmpty
                     ? null
                     : l10n.arCapacityValue(typed(_capacity)))
-              : l10n.addRouteCapacity,
+              : !_live
+              ? l10n.addRouteCapacity
+              : _vehicle!.capacityKg == null
+              ? null
+              : l10n.arCapacityValue(formatKg(_vehicle!.capacityKg!)),
           driver: hired
               ? (typed(_hiredDriver).isEmpty
                     ? l10n.rdLabourNone
@@ -605,11 +760,37 @@ class _PickupSupervisorAddRouteAssignmentScreenState
                     : '${typed(_hiredDriver)} (${typed(_hiredPhone)})')
               : _driver!,
           labour: _labour ?? l10n.rdLabourNone,
+          save: _session == null
+              ? null
+              : (session) => session.change(
+                  () => session.writes.saveRoute(
+                    id: session.newId(),
+                    name: widget.routeName,
+                    warehouseId: widget.warehouseId!,
+                    shiftId: widget.shiftId!,
+                    // Pickup points are added from Unassigned.
+                    sourceIds: const [],
+                    vehicleId: hired ? null : _vehicle!.id,
+                    driverId: hired ? null : _idOf(_liveDrivers, _driver),
+                    labourId: _idOf(_liveLabour, _labour),
+                    rented: hired
+                        ? RentedVehicle(
+                            vehicleNumber: typed(_truckNumber),
+                            transporterName: _orNull(typed(_transporter)),
+                            driverName: _orNull(typed(_hiredDriver)),
+                            driverPhone: _orNull(typed(_hiredPhone)),
+                            capacityKg: double.tryParse(typed(_capacity)),
+                          )
+                        : null,
+                  ),
+                ),
         ),
       ),
     );
     if (saved == true && context.mounted) Navigator.pop(context, true);
   }
+
+  static String? _orNull(String value) => value.isEmpty ? null : value;
 }
 
 class _PickupSupervisorAddRouteReviewScreen extends StatelessWidget {
@@ -621,7 +802,11 @@ class _PickupSupervisorAddRouteReviewScreen extends StatelessWidget {
     required this.driver,
     required this.labour,
     this.capacity,
+    this.save,
   });
+
+  /// Live: queues the route (`PUT /pickup-routes/{id}`); null: the design.
+  final Future<void> Function(OutboundLiveSession session)? save;
 
   final String routeName;
   final String warehouse;
@@ -645,7 +830,7 @@ class _PickupSupervisorAddRouteReviewScreen extends StatelessWidget {
               key: const Key('add-route-save'),
               label: l10n.addRouteAddToRoute,
               enabled: true,
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: () => _save(context),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -673,6 +858,27 @@ class _PickupSupervisorAddRouteReviewScreen extends StatelessWidget {
         },
       ),
     );
+  }
+}
+
+extension on _PickupSupervisorAddRouteReviewScreen {
+  Future<void> _save(BuildContext context) async {
+    final session = OutboundLiveSession.of(context);
+    final save = this.save;
+    if (save == null || session == null) {
+      Navigator.pop(context, true);
+      return;
+    }
+    try {
+      await save(session);
+    } on LocalWriteValidationException catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
+      return;
+    }
+    if (context.mounted) Navigator.pop(context, true);
   }
 }
 
@@ -998,40 +1204,58 @@ class _RadioOptions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = DriverLocalizations.of(context);
+    // A small gap below the field so the list doesn't touch it.
     return Container(
       width: double.infinity,
+      margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
         color: DriverColors.neutral50,
         border: Border.all(color: _fieldBorder),
         borderRadius: BorderRadius.circular(10),
       ),
-      child: Column(
-        children: List.generate(
-          items.length,
-          (index) => InkWell(
-            key: Key('$keyPrefix-$index'),
-            onTap: () => onSelected(items[index]),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                children: [
-                  _RadioMark(selected: selected == items[index]),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      items[index],
-                      style: DriverTextStyles.regular14.copyWith(
-                        color: DriverColors.neutral950,
-                      ),
+      child: items.isEmpty
+          ? Padding(
+              key: Key('$keyPrefix-empty'),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Text(
+                l10n.liveNoDataFound,
+                textAlign: TextAlign.center,
+                style: DriverTextStyles.medium14.copyWith(
+                  color: DriverColors.neutral600,
+                ),
+              ),
+            )
+          : Column(
+              children: List.generate(
+                items.length,
+                (index) => InkWell(
+                  key: Key('$keyPrefix-$index'),
+                  onTap: () => onSelected(items[index]),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        _RadioMark(selected: selected == items[index]),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            items[index],
+                            style: DriverTextStyles.regular14.copyWith(
+                              color: DriverColors.neutral950,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -1074,8 +1298,8 @@ class _PersonOptions extends StatelessWidget {
     required this.addLabel,
     required this.deactivateLabel,
     required this.onSelected,
-    required this.onAdd,
-    required this.onDeactivate,
+    this.onAdd,
+    this.onDeactivate,
   });
 
   final String keyPrefix;
@@ -1086,13 +1310,18 @@ class _PersonOptions extends StatelessWidget {
   final String addLabel;
   final String deactivateLabel;
   final ValueChanged<String> onSelected;
-  final VoidCallback onAdd;
-  final ValueChanged<String> onDeactivate;
+
+  /// Null hides Add and Deactivate (live: those are online writes made in
+  /// Drivers & Labour).
+  final VoidCallback? onAdd;
+  final ValueChanged<String>? onDeactivate;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
+      // A small gap below the search field so the list doesn't touch it.
+      margin: const EdgeInsets.only(top: 8),
       decoration: BoxDecoration(
         color: DriverColors.neutral50,
         border: Border.all(color: _fieldBorder),
@@ -1117,14 +1346,16 @@ class _PersonOptions extends StatelessWidget {
                       color: DriverColors.neutral600,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  _PrimaryButton(
-                    key: Key('$keyPrefix-add'),
-                    label: addLabel,
-                    enabled: true,
-                    leadingAsset: '$_iconRoot/add.svg',
-                    onPressed: onAdd,
-                  ),
+                  if (onAdd != null) ...[
+                    const SizedBox(height: 16),
+                    _PrimaryButton(
+                      key: Key('$keyPrefix-add'),
+                      label: addLabel,
+                      enabled: true,
+                      leadingAsset: '$_iconRoot/add.svg',
+                      onPressed: onAdd!,
+                    ),
+                  ],
                 ],
               ),
             )
@@ -1160,42 +1391,43 @@ class _PersonOptions extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            PopupMenuButton<_PersonAction>(
-                              key: Key('$keyPrefix-edit-$index'),
-                              padding: EdgeInsets.zero,
-                              tooltip: '',
-                              position: PopupMenuPosition.over,
-                              constraints: const BoxConstraints(),
-                              menuPadding: EdgeInsets.zero,
-                              shape: RoundedRectangleBorder(
-                                side: const BorderSide(color: _fieldBorder),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              onSelected: (action) {
-                                if (action == _PersonAction.deactivate) {
-                                  onDeactivate(value);
-                                }
-                              },
-                              itemBuilder: (_) => [
-                                PopupMenuItem<_PersonAction>(
-                                  key: Key('$keyPrefix-deactivate-$index'),
-                                  value: _PersonAction.deactivate,
-                                  height: 44,
-                                  child: Text(
-                                    deactivateLabel,
-                                    style: DriverTextStyles.medium14.copyWith(
-                                      color: DriverColors.red600,
+                            if (onDeactivate != null)
+                              PopupMenuButton<_PersonAction>(
+                                key: Key('$keyPrefix-edit-$index'),
+                                padding: EdgeInsets.zero,
+                                tooltip: '',
+                                position: PopupMenuPosition.over,
+                                constraints: const BoxConstraints(),
+                                menuPadding: EdgeInsets.zero,
+                                shape: RoundedRectangleBorder(
+                                  side: const BorderSide(color: _fieldBorder),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                onSelected: (action) {
+                                  if (action == _PersonAction.deactivate) {
+                                    onDeactivate!(value);
+                                  }
+                                },
+                                itemBuilder: (_) => [
+                                  PopupMenuItem<_PersonAction>(
+                                    key: Key('$keyPrefix-deactivate-$index'),
+                                    value: _PersonAction.deactivate,
+                                    height: 44,
+                                    child: Text(
+                                      deactivateLabel,
+                                      style: DriverTextStyles.medium14.copyWith(
+                                        color: DriverColors.red600,
+                                      ),
                                     ),
                                   ),
+                                ],
+                                child: SvgPicture.asset(
+                                  '$_iconRoot/edit.svg',
+                                  package: _assetPackage,
+                                  width: 20,
+                                  height: 20,
                                 ),
-                              ],
-                              child: SvgPicture.asset(
-                                '$_iconRoot/edit.svg',
-                                package: _assetPackage,
-                                width: 20,
-                                height: 20,
                               ),
-                            ),
                           ],
                         ),
                       ),
@@ -1211,9 +1443,13 @@ class _PersonOptions extends StatelessWidget {
 enum _PersonAction { deactivate }
 
 class _VehiclePicker extends StatelessWidget {
-  const _VehiclePicker({required this.options});
+  const _VehiclePicker({required this.options, this.noVans = false});
 
   final List<_VehicleOption> options;
+
+  /// Live: the warehouse has no vans on this phone ("No data found" above
+  /// the hired truck).
+  final bool noVans;
 
   @override
   Widget build(BuildContext context) {
@@ -1237,6 +1473,17 @@ class _VehiclePicker extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+            if (noVans) ...[
+              Text(
+                DriverLocalizations.of(context).liveNoDataFound,
+                key: const Key('vehicle-options-empty'),
+                textAlign: TextAlign.center,
+                style: DriverTextStyles.medium14.copyWith(
+                  color: DriverColors.neutral600,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             ...List.generate(
               options.length,
               (index) => Padding(
@@ -2004,9 +2251,30 @@ class _VehicleOption {
     required this.type,
     required this.shortType,
     this.hired = false,
+    this.id,
+    this.capacityKg,
   });
   final String number;
   final String type;
   final String shortType;
   final bool hired;
+
+  /// Live: `outbound_vehicles.id` and its capacity.
+  final String? id;
+  final double? capacityKg;
+}
+
+/// A live choice: the row's id and what the list shows.
+class _Choice {
+  const _Choice(this.id, this.label);
+  final String id;
+  final String label;
+}
+
+String? _idOf(List<_Choice>? choices, String? label) {
+  if (choices == null || label == null) return null;
+  for (final c in choices) {
+    if (c.label == label) return c.id;
+  }
+  return null;
 }

@@ -1,5 +1,12 @@
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:pickup_supervisor/features/driver/data/driver_live_data.dart'
+    show formatKg;
+import 'package:pickup_supervisor/features/driver/service/driver_stop_location.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/model/pickup_supervisor_tab_request.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/route_detail/data/route_detail_live_data.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -27,6 +34,7 @@ import 'package:pickup_supervisor/features/route_detail/widgets/route_detail_sto
 import 'package:pickup_supervisor/features/stop_detail/view/stop_detail_screen.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
+import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
 
 /// PS-M04 Trip details for an on-route, planned or approved trip.
 ///
@@ -128,7 +136,8 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
   late RouteDetailPeriod _period = widget.screen.initialPeriod;
   late RouteDetailView _view = widget.screen.initialView;
   StopFilter _filter = StopFilter.all;
-  late TripTeamChange? _change = widget.screen.teamChange;
+  late TripTeamChange? _change =
+      widget.screen.teamChange ?? widget.screen.live?.teamChange;
 
   /// Set once the trip is cancelled (the reason typed in the popup).
   late String? _cancelReason = widget.screen.live?.cancelReason;
@@ -205,15 +214,19 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
     );
     if (skipped != true || !mounted) return;
     setState(() => _stops.remove(stop));
+    // Live: the pickup point's next visit after this trip's day.
+    final session = _session;
+    final next = _live == null
+        ? RouteDetailMockData.nextVisitAfterSkip
+        : session == null
+        ? '—'
+        : await nextVisitLabel(session, stop.sourceId, _live!.tripDate);
+    if (!mounted) return;
     ModuleToast.show(
       context,
       kind: ModuleToastKind.success,
       title: l10n.skPickupSkippedTitle,
-      message: l10n.skPickupSkippedBody(
-        stop.name,
-        _tripDate,
-        _live != null ? '—' : RouteDetailMockData.nextVisitAfterSkip,
-      ),
+      message: l10n.skPickupSkippedBody(stop.name, _tripDate, next),
     );
   }
 
@@ -281,7 +294,10 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
 
   void _askHead() => Navigator.of(context).push<void>(
     MaterialPageRoute(
-      builder: (_) => AskCollectionHeadScreen(routeName: _summary.name),
+      builder: (_) => AskCollectionHeadScreen(
+        routeName: _summary.name,
+        routeId: _live?.routeId,
+      ),
     ),
   );
 
@@ -377,14 +393,16 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
           cancelLabel: l10n.apCancel,
           actions: onRoute
               ? [
-                  RouteAction(
-                    keyName: 'complete-trip',
-                    icon: RouteDetailAssets.actionTeam,
-                    iconBackground: DriverColors.secondary100,
-                    title: l10n.raCompleteTrip,
-                    subtitle: l10n.raCompleteTripBody,
-                    onTap: _completeTrip,
-                  ),
+                  // Handed over: the trip has nothing left to complete.
+                  if (_live?.handedOver != true)
+                    RouteAction(
+                      keyName: 'complete-trip',
+                      icon: RouteDetailAssets.actionTeam,
+                      iconBackground: DriverColors.secondary100,
+                      title: l10n.raCompleteTrip,
+                      subtitle: l10n.raCompleteTripBody,
+                      onTap: _completeTrip,
+                    ),
                   RouteAction(
                     keyName: 'ask-head',
                     icon: RouteDetailAssets.actionMessage,
@@ -471,7 +489,10 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
               key: const Key('route-detail-add-sources'),
               radius: 12,
               label: l10n.rdAddSources,
-              onPressed: () {},
+              // Add sources: the Sources tab (bottom bar item 2), where a
+              // pickup point is added to a route.
+              onPressed: () =>
+                  PickupSupervisorTabRequest.open(context, 'sources'),
             )
           : null,
       child: ListView(
@@ -482,7 +503,7 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
           RouteDetailTopBar(
             title: l10n.rdTripDetails,
             onMore: _switchedOff
-                ? () {}
+                ? null
                 : _state == TripState.approved || _cancelled
                 ? null
                 : _showActions,
@@ -507,6 +528,8 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
                     shiftStart: _live != null
                         ? _summary.shiftTime.split(' – ').first
                         : RouteDetailMockData.palGamShiftStart,
+                    onCall: () =>
+                        ContactLauncher.call(context, _summary.driverPhone),
                     onComplete: _completeTrip,
                   )
                 : null,
@@ -535,11 +558,14 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
             ),
             const SizedBox(height: 16),
             Text(
-              !_isThisTrip
+              _live != null
+                  ? _liveDateLine()
+                  : !_isThisTrip
                   ? l10n.rdDateRange
                   : _state == TripState.planned
                   ? l10n.rdDateTomorrow
                   : l10n.rdDateToday,
+              key: const Key('route-detail-date-line'),
               style: DriverTextStyles.medium14.copyWith(
                 color: DriverColors.neutral950,
               ),
@@ -582,14 +608,16 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
         const SizedBox(height: 16),
       ],
       if (onRoute && _view == RouteDetailView.map)
-        const RouteDetailMapCard(
-          points: RouteDetailMockData.mapStops,
-          warehouseName: 'Adajan Central Warehouse',
-          nextNumber: 6,
-          nextName: 'Om Sweets',
-          nextTime: '10–12 am',
-          nextDistance: '1.2 km',
-        )
+        _live != null
+            ? _liveMap()
+            : const RouteDetailMapCard(
+                points: RouteDetailMockData.mapStops,
+                warehouseName: 'Adajan Central Warehouse',
+                nextNumber: 6,
+                nextName: 'Om Sweets',
+                nextTime: '10–12 am',
+                nextDistance: '1.2 km',
+              )
       else ...[
         RouteDetailFilterChips(
           selected: _filter,
@@ -624,11 +652,82 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
     ];
   }
 
+  /// "Thu, 27 Nov 2026", or the next 7 days' range after the trip's day.
+  String _liveDateLine() {
+    final day = DateTime.tryParse(_live!.tripDate) ?? DateTime.now();
+    if (_isThisTrip) return DateFormat('EEE, d MMM yyyy').format(day);
+    final format = DateFormat('EEE d MMM');
+    return '${format.format(day.add(const Duration(days: 1)))} – '
+        '${format.format(day.add(const Duration(days: 7)))}';
+  }
+
+  /// The trip on the map (live): each stop at its map point, placed in the
+  /// card's area; the next stop and its distance from the last recorded one
+  /// (or the warehouse), worked out on the phone.
+  Widget _liveMap() {
+    final l10n = DriverLocalizations.of(context);
+    final live = _live!;
+    final placed = [
+      for (final (i, s) in _stops.indexed)
+        if (s.lat != null && s.lng != null) (i + 1, s),
+    ];
+    if (placed.isEmpty) {
+      return Padding(
+        key: const Key('route-detail-map-empty'),
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Text(
+          l10n.liveMapNoPoints,
+          textAlign: TextAlign.center,
+          style: DriverTextStyles.medium14.copyWith(
+            color: DriverColors.neutral600,
+          ),
+        ),
+      );
+    }
+    final lats = [for (final (_, s) in placed) s.lat!];
+    final lngs = [for (final (_, s) in placed) s.lng!];
+    final minLat = lats.reduce(math.min), maxLat = lats.reduce(math.max);
+    final minLng = lngs.reduce(math.min), maxLng = lngs.reduce(math.max);
+    double spread(double a, double b) => (b - a).abs() < 1e-9 ? 1 : b - a;
+    // North up: the canvas is 311 × 380; keep clear of the warehouse corner.
+    final points = [
+      for (final (number, s) in placed)
+        MapStopPoint(
+          number,
+          16 + (s.lng! - minLng) / spread(minLng, maxLng) * 240,
+          16 + (maxLat - s.lat!) / spread(minLat, maxLat) * 270,
+          s.status,
+        ),
+    ];
+    final nextIndex = _stops.indexWhere((s) => s.status == StopStatus.nextStop);
+    final next = nextIndex < 0 ? null : _stops[nextIndex];
+    double? fromLat = live.warehouseLat, fromLng = live.warehouseLng;
+    for (final s in _stops.take(nextIndex < 0 ? 0 : nextIndex)) {
+      final recorded =
+          s.status == StopStatus.collected ||
+          s.status == StopStatus.zeroKg ||
+          s.status == StopStatus.cancelledBySource;
+      if (recorded && s.lat != null && s.lng != null) {
+        fromLat = s.lat;
+        fromLng = s.lng;
+      }
+    }
+    final distance = next?.lat == null || fromLat == null || fromLng == null
+        ? '—'
+        : '${formatKg(DriverStopLocation.metresBetween(fromLat, fromLng, next!.lat!, next.lng!) / 1000)} km';
+    return RouteDetailMapCard(
+      points: points,
+      warehouseName: _summary.warehouse,
+      nextNumber: next == null ? 0 : nextIndex + 1,
+      nextName: next?.name ?? '—',
+      nextTime: next?.schedule.time ?? '',
+      nextDistance: distance,
+    );
+  }
+
   List<Widget> _upcomingContent(DriverLocalizations l10n) {
-    // Live: later days are the online trips plan; nothing is made up here.
-    final stops = _live != null
-        ? const <RouteStop>[]
-        : RouteDetailMockData.nextSevenDaysStops;
+    // Live: the route's points with their visits in the next 7 days.
+    final stops = _live?.upcoming ?? RouteDetailMockData.nextSevenDaysStops;
     return [
       for (var i = 0; i < stops.length; i++) ...[
         if (i > 0) const SizedBox(height: 16),

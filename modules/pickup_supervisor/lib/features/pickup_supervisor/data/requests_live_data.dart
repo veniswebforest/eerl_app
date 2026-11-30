@@ -40,7 +40,13 @@ class LiveApproval {
     required this.detail,
     required this.time,
     required this.status,
+    this.sourceName = '',
+    this.raisedBy = '',
   });
+
+  /// The pickup point and who asked (the popups' words).
+  final String sourceName;
+  final String raisedBy;
 
   final String id;
   final bool isExtraPickup;
@@ -76,6 +82,8 @@ class LiveApproval {
             ].join(' · '),
             time: l10n.liveSentOn(requestDay(row['sent_at'] as String?)),
             status: row['status'] as String? ?? '',
+            sourceName: row['source_name'] as String? ?? '',
+            raisedBy: row['raised_by_name'] as String? ?? '',
           )
         else
           LiveApproval(
@@ -92,6 +100,8 @@ class LiveApproval {
             detail: row['details'] as String? ?? '',
             time: l10n.liveSentOn(requestDay(row['sent_at'] as String?)),
             status: row['status'] as String? ?? '',
+            sourceName: row['source_name'] as String? ?? '',
+            raisedBy: row['raised_by_name'] as String? ?? '',
           ),
     ];
   }

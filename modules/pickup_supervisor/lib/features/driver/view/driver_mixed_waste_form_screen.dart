@@ -12,6 +12,7 @@ import 'package:pickup_supervisor/features/driver/service/driver_photo_capture.d
 import 'package:pickup_supervisor/features/driver/view/driver_pickup_success_screen.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_pickup_form_widgets.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_stops_widgets.dart';
+import 'package:pickup_supervisor/features/driver/widgets/driver_stop_fix_mixin.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_voice_note_recorder.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
@@ -37,9 +38,16 @@ class _MixedWasteFormView extends StatefulWidget {
   State<_MixedWasteFormView> createState() => _MixedWasteFormViewState();
 }
 
-class _MixedWasteFormViewState extends State<_MixedWasteFormView> {
+class _MixedWasteFormViewState extends State<_MixedWasteFormView>
+    with DriverStopFixMixin {
+  /// The recorded voice note (live: saved with the entry).
+  String? _voicePath;
+
   static const _maximumPhotos = 2;
-  static const _recoveryId = 'driver.pickup.mixed';
+
+  /// Per stop, so a photo of another stop is never restored here.
+  String get _recoveryId =>
+      'driver.pickup.mixed.${widget.target?.stopId ?? ''}';
   final List<XFile> _photos = [];
   late final TextEditingController _weightController = TextEditingController(
     text: widget.target == null ? '300.00' : '',
@@ -56,6 +64,8 @@ class _MixedWasteFormViewState extends State<_MixedWasteFormView> {
       totalKg: double.parse(_weightController.text.trim()),
       photoPaths: [for (final photo in _photos) photo.path],
       note: _noteController.text,
+      voicePath: _voicePath,
+      fix: checkingFix ? null : stopFix,
     );
     if (!mounted) return;
     setState(() => _saving = false);
@@ -65,6 +75,7 @@ class _MixedWasteFormViewState extends State<_MixedWasteFormView> {
         builder: (_) => DriverPickupSuccessScreen(
           isLastStop: target.isLastOpen,
           tripId: target.tripId,
+          stopId: target.stopId,
         ),
       ),
     );
@@ -77,6 +88,7 @@ class _MixedWasteFormViewState extends State<_MixedWasteFormView> {
   void initState() {
     super.initState();
     _weightController.addListener(_refreshForm);
+    startStopFix(widget.target);
   }
 
   void _refreshForm() {
@@ -190,8 +202,15 @@ class _MixedWasteFormViewState extends State<_MixedWasteFormView> {
                                     widget.target!.totalStops,
                                   )
                                 : l10n.mixedStopSevenOfSeven,
-                            locationLabel: l10n.locationMatched,
+                            locationLabel: fixLabel(l10n, widget.target),
+                            locationMatched: fixMatched(widget.target),
                           ),
+                          if (fixMismatch(widget.target)) ...[
+                            const SizedBox(height: 16),
+                            DriverLocationMismatchNotice(
+                              message: l10n.recordedLaterWarning,
+                            ),
+                          ],
                           const SizedBox(height: 32),
                           DriverRequiredLabel(label: l10n.enterWeightKg),
                           const SizedBox(height: 8),
@@ -271,7 +290,9 @@ class _MixedWasteFormViewState extends State<_MixedWasteFormView> {
                             limitLabel: l10n.max150Characters,
                           ),
                           const SizedBox(height: 8),
-                          const DriverVoiceNoteRecorder(),
+                          DriverVoiceNoteRecorder(
+                            onRecordingChanged: (path) => _voicePath = path,
+                          ),
                           const SizedBox(height: 24),
                         ],
                       ),

@@ -122,7 +122,9 @@ class _CollectedStopDetailView extends StatelessWidget {
                       sliver: SliverList.list(
                         children: [
                           DriverStopsPageHeader(
-                            title: l10n.stopTwoCollection,
+                            title: live != null
+                                ? l10n.liveStopCollection(live!.stop.stopOrder)
+                                : l10n.stopTwoCollection,
                             backAsset: '$_stopAssets/back.svg',
                             onBack: () => Navigator.of(context).pop(),
                           ),
@@ -134,14 +136,22 @@ class _CollectedStopDetailView extends StatelessWidget {
                           _PhotosCard(photos: live?.photos),
                           const SizedBox(height: 16),
                           DriverPrimaryButton(
-                            label: l10n.askSupervisorToCorrect,
+                            key: const Key('driver-ask-correction'),
+                            label: live?.correctionRequested ?? false
+                                ? l10n.liveCorrectionRequested
+                                : l10n.askSupervisorToCorrect,
                             radius: 12,
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    const DriverCollectionCorrectionScreen(),
-                              ),
-                            ),
+                            // Only one correction can wait per stop.
+                            onPressed: live?.correctionRequested ?? false
+                                ? null
+                                : () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          DriverCollectionCorrectionScreen(
+                                            stopId: live?.stop.id,
+                                          ),
+                                    ),
+                                  ),
                           ),
                           const SizedBox(height: 16),
                           Text(
@@ -216,7 +226,10 @@ class _CollectionStatusCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      l10n.collectedLabel,
+                      live?.correctionRequested ?? false
+                          ? l10n.liveCorrectionRequested
+                          : l10n.collectedLabel,
+                      key: const Key('driver-collected-status'),
                       style: DriverTextStyles.semibold12.copyWith(
                         color: DriverColors.primary500,
                       ),

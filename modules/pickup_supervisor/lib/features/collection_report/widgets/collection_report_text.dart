@@ -97,6 +97,8 @@ extension CollectionReportText on DriverLocalizations {
     LookAtReason.closed => lkReasonClosed,
     LookAtReason.refused => lkReasonRefused,
     LookAtReason.vehicleFull => lkReasonVehicleFull,
+    LookAtReason.notReachable => reasonNotReachable,
+    LookAtReason.other => otherIssue,
   };
 
   /// Short tab / tag label: Missed, Cancelled, 0 kg.

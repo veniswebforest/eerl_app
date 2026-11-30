@@ -1,3 +1,4 @@
+import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -204,10 +205,14 @@ class DriverLabourPhotoTile extends StatelessWidget {
     super.key,
     required this.asset,
     required this.onRemove,
+    this.source,
   });
 
   final String asset;
   final VoidCallback onRemove;
+
+  /// Live: the photo as a URL or a local file; null shows [asset].
+  final String? source;
 
   @override
   Widget build(BuildContext context) {
@@ -218,7 +223,12 @@ class DriverLabourPhotoTile extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            asset == DriverLabourAssets.profilePhoto
+            source != null
+                ? CachedAppImage(
+                    source: source,
+                    placeholder: const ColoredBox(color: DriverColors.cool200),
+                  )
+                : asset == DriverLabourAssets.profilePhoto
                 ? const DriverLabourProfilePhoto()
                 : Image.asset(
                     asset,

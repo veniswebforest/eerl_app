@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
+import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
+import 'package:pickup_supervisor/core/utils/map_launcher.dart';
+import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
+import 'package:pickup_supervisor/features/route_actions/model/route_actions_models.dart';
+import 'package:pickup_supervisor/features/route_actions/view/ask_collection_head_screen.dart';
 import 'package:pickup_supervisor/core/widgets/module_danger_button.dart';
 import 'package:pickup_supervisor/core/widgets/module_page.dart';
 import 'package:pickup_supervisor/features/route_detail/model/route_detail_mock_data.dart';
@@ -60,6 +65,14 @@ class _StopDetailView extends StatelessWidget {
   bool get _next => stop.status == StopStatus.nextStop;
   bool get _canSkip => _planned && _pending;
 
+  /// A stop from SQLite (it has a due pickup or pickup point id).
+  bool get _live => stop.id != null || stop.sourceId != null;
+
+  /// The person at the pickup point: live has none when the server sent
+  /// none; the design falls back to its sample.
+  StopContact? get _contact =>
+      stop.contact ?? (_live ? null : RouteDetailMockData.defaultContact);
+
   /// Mock "tomorrow" (the day after the on-route trip).
   static final _extraDate = DateTime(2026, 10, 23);
 
@@ -73,14 +86,32 @@ class _StopDetailView extends StatelessWidget {
     if (skipped == true && context.mounted) Navigator.of(context).pop(true);
   }
 
-  void _addExtra(BuildContext context) => Navigator.of(context).push<bool>(
+  void _addExtra(BuildContext context) {
+    // Live: from tomorrow (IST), for this pickup point.
+    final session = OutboundLiveSession.of(context);
+    final initial = session == null || !_live
+        ? _extraDate
+        : DateTime.parse(session.clock.tomorrow);
+    Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ExtraPickupScreen(
+          stopName: stop.name,
+          address: stop.address,
+          time: (record.regularSchedule ?? stop.schedule).time,
+          routeName: summary.name,
+          initialDate: initial,
+          sourceId: stop.sourceId,
+        ),
+      ),
+    );
+  }
+
+  /// Ask to restart pickups: Start pickups to the Collection Head.
+  void _askRestart(BuildContext context) => Navigator.of(context).push<bool>(
     MaterialPageRoute(
-      builder: (_) => ExtraPickupScreen(
-        stopName: stop.name,
-        address: stop.address,
-        time: (record.regularSchedule ?? stop.schedule).time,
-        routeName: summary.name,
-        initialDate: _extraDate,
+      builder: (_) => AskCollectionHeadScreen(
+        need: AskNeed.startPickups,
+        sourceId: stop.sourceId,
       ),
     ),
   );
@@ -113,13 +144,15 @@ class _StopDetailView extends StatelessWidget {
     return l10n.sdRouteVehicle(summary.name, summary.plate, vehicle);
   }
 
-  /// The approved mock trip keeps the transporter in `driverPhone`.
-  String get _transport => summary.driverPhone;
+  /// The transporter: live from the trip; the approved mock trip keeps it
+  /// in `driverPhone`.
+  String get _transport =>
+      _live ? (summary.transporter ?? '—') : summary.driverPhone;
 
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
-    final contact = stop.contact ?? RouteDetailMockData.defaultContact;
+    final contact = _contact;
     final schedule = record.regularSchedule ?? stop.schedule;
     final showNote =
         screen.tripState == TripState.onRoute && (_pending || _next);
@@ -163,18 +196,24 @@ class _StopDetailView extends StatelessWidget {
               (l10n.sdRoute, _routeLine(l10n)),
               (
                 l10n.sdPersonAtPickup,
-                l10n.sdContactLine(
-                  contact.name,
-                  _contactRole(l10n, contact),
-                  contact.phone,
-                ),
+                contact == null
+                    ? '—'
+                    : l10n.sdContactLine(
+                        contact.name,
+                        _contactRole(l10n, contact),
+                        contact.phone,
+                      ),
               ),
               (
                 l10n.sdIecExecutive,
-                l10n.sdIecLine(
-                  RouteDetailMockData.iecName,
-                  RouteDetailMockData.iecPhone,
-                ),
+                stop.iecName != null
+                    ? l10n.sdIecLine(stop.iecName!, stop.iecPhone ?? '')
+                    : _live
+                    ? '—'
+                    : l10n.sdIecLine(
+                        RouteDetailMockData.iecName,
+                        RouteDetailMockData.iecPhone,
+                      ),
               ),
             ],
           ),
@@ -197,7 +236,10 @@ class _StopDetailView extends StatelessWidget {
   }
 
   List<Widget> _statusContent(BuildContext context, DriverLocalizations l10n) {
-    final call = StopCallButton(label: l10n.sdCallPerson);
+    final call = StopCallButton(
+      label: l10n.sdCallPerson,
+      phone: _contact?.phone,
+    );
     final addExtra = StopActionButton(
       key: const Key('stop-detail-add-extra'),
       label: l10n.sxAddExtra,
@@ -207,26 +249,39 @@ class _StopDetailView extends StatelessWidget {
     return switch (stop.status) {
       StopStatus.pending ||
       StopStatus.nextStop => [_dueBox(l10n), const SizedBox(height: 24), call],
-      StopStatus.collected => _collected(l10n),
+      StopStatus.collected => _collected(context, l10n),
       StopStatus.zeroKg => [
         StopOutcomeCard(
           tone: StopOutcomeTone.zero,
-          title: l10n.sxZeroTitle,
+          title: _live && stop.noteText != null
+              ? l10n.liveZeroTitle(stop.noteText!)
+              : l10n.sxZeroTitle,
           children: [
             StopRecordRow(
               label: l10n.sxVisitedAt,
               value: l10n.sxAtDate(record.time, record.date),
             ),
-            ..._entryAndGps(l10n, tag: false),
+            ..._entryAndGps(context, l10n, tag: false),
+            if (record.note != null)
+              StopRecordRow(
+                label: l10n.sxNoteFromDriver,
+                value: l10n.sxQuoted(record.note!),
+              ),
             if (record.voice != null)
               StopRecordRow(
                 label: l10n.sxNoteFromDriver,
                 valueWidget: StopVoiceNote(
                   duration: record.voice!,
                   expand: true,
+                  source: record.voiceUrl,
                 ),
               ),
-            if (record.hasPhoto)
+            if (record.photos.isNotEmpty)
+              StopRecordRow(
+                label: l10n.sxPhotoFromDriver,
+                valueWidget: StopPhotoRow(photos: record.photos),
+              )
+            else if (record.hasPhoto)
               StopPhotoPlaceholder(label: l10n.sxPhotoFromDriver),
           ],
         ),
@@ -250,7 +305,9 @@ class _StopDetailView extends StatelessWidget {
                 summary.plate,
                 summary.driverName,
                 _transport,
-                record.driverPhone,
+                record.driverPhone.isNotEmpty
+                    ? record.driverPhone
+                    : summary.driverPhone,
               ),
             ),
           ],
@@ -261,6 +318,12 @@ class _StopDetailView extends StatelessWidget {
           label: l10n.sxCallDriver,
           icon: StopDetailAssets.callWhite,
           filled: true,
+          onPressed: () => ContactLauncher.call(
+            context,
+            record.driverPhone.isNotEmpty
+                ? record.driverPhone
+                : summary.driverPhone,
+          ),
         ),
         const SizedBox(height: 12),
         StopActionButton(
@@ -277,19 +340,23 @@ class _StopDetailView extends StatelessWidget {
           children: [
             StopRecordRow(
               label: l10n.sxReason,
-              value: _noteLabel(l10n) ?? l10n.rdNoteClosedStocktaking,
+              value:
+                  _noteLabel(l10n) ??
+                  (_live ? stop.noteText ?? '—' : l10n.rdNoteClosedStocktaking),
             ),
             StopRecordRow(
               label: l10n.sxCalledOffBy,
               value: l10n.sxCalledOffValue(
-                record.calledOffBy,
-                RouteDetailMockData.iecName,
-                record.calledOffAt,
+                _orDash(record.calledOffBy),
+                _live ? stop.iecName ?? '—' : RouteDetailMockData.iecName,
+                _orDash(record.calledOffAt),
               ),
             ),
             StopRecordRow(
               label: l10n.sxNextPickup,
-              value: l10n.sdDueOn(record.nextPickup, stop.schedule.time),
+              value: _live
+                  ? _orDash(record.nextPickup)
+                  : l10n.sdDueOn(record.nextPickup, stop.schedule.time),
             ),
           ],
         ),
@@ -299,19 +366,24 @@ class _StopDetailView extends StatelessWidget {
       StopStatus.inactive => [
         StopOutcomeCard(
           tone: StopOutcomeTone.paused,
-          title: l10n.sxPausedTitle(record.pausedRange),
+          title: l10n.sxPausedTitle(_orDash(record.pausedRange)),
           children: [
-            StopRecordRow(label: l10n.sxReason, value: l10n.sxReasonRenovation),
+            StopRecordRow(
+              label: l10n.sxReason,
+              value: _live
+                  ? _orDash(record.pauseReason ?? '')
+                  : l10n.sxReasonRenovation,
+            ),
             StopRecordRow(
               label: l10n.sxAskedBy,
               value: l10n.sxAskedByValue(
-                record.askedOn,
-                RouteDetailMockData.iecName,
+                _orDash(record.askedOn),
+                _live ? stop.iecName ?? '—' : RouteDetailMockData.iecName,
               ),
             ),
             StopRecordRow(
               label: l10n.sxWhatHappens,
-              value: l10n.sxPausedBody(record.nextPickup),
+              value: l10n.sxPausedBody(_orDash(record.nextPickup)),
             ),
           ],
         ),
@@ -320,10 +392,13 @@ class _StopDetailView extends StatelessWidget {
           key: const Key('stop-detail-restart'),
           label: l10n.sxAskRestart,
           icon: StopDetailAssets.restart,
+          onPressed: () => _askRestart(context),
         ),
       ],
     };
   }
+
+  static String _orDash(String value) => value.trim().isEmpty ? '—' : value;
 
   String? _noteLabel(DriverLocalizations l10n) => switch (stop.note) {
     StopNote.closedForStocktaking => l10n.rdNoteClosedStocktaking,
@@ -355,7 +430,11 @@ class _StopDetailView extends StatelessWidget {
   );
 
   /// Data entry and GPS rows shared by the collected and 0 kg cards.
-  List<Widget> _entryAndGps(DriverLocalizations l10n, {bool tag = true}) {
+  List<Widget> _entryAndGps(
+    BuildContext context,
+    DriverLocalizations l10n, {
+    bool tag = true,
+  }) {
     final gate = record.entry == EntrySource.gate;
     final by = record.enteredBy.isEmpty ? summary.driverName : record.enteredBy;
     return [
@@ -390,12 +469,21 @@ class _StopDetailView extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 StopRecordTag(
+                  key: const Key('stop-detail-location-tag'),
                   icon: StopDetailAssets.tagLocation,
-                  label: l10n.sxLocationMatched,
+                  label: record.gpsMatched
+                      ? l10n.sxLocationMatched
+                      : l10n.locationNotMatched,
+                  amber: !record.gpsMatched,
                 ),
                 GestureDetector(
                   key: const Key('stop-detail-view-map'),
-                  onTap: () {},
+                  onTap: () => MapLauncher.open(
+                    context,
+                    lat: record.gpsLat,
+                    lng: record.gpsLng,
+                    label: stop.name,
+                  ),
                   child: Text(
                     l10n.sxViewOnMap,
                     style: DriverTextStyles.bold12.copyWith(
@@ -410,7 +498,7 @@ class _StopDetailView extends StatelessWidget {
     ];
   }
 
-  List<Widget> _collected(DriverLocalizations l10n) {
+  List<Widget> _collected(BuildContext context, DriverLocalizations l10n) {
     final kg = record.totalKg ?? stop.amountKg;
     final pcs = record.totalPcs ?? stop.amountPcs;
     final amount = pcs != null && kg != null
@@ -430,14 +518,23 @@ class _StopDetailView extends StatelessWidget {
                 ? time
                 : l10n.sxAtDate(time, record.date),
           ),
-          if (stop.record != null) ..._entryAndGps(l10n),
-          if (record.note != null)
+          if (stop.record != null) ..._entryAndGps(context, l10n),
+          if (record.note != null || record.voice != null)
             StopRecordRow(
               label: l10n.sxNoteFromDriver,
-              value: l10n.sxQuoted(record.note!),
+              value: record.note == null ? null : l10n.sxQuoted(record.note!),
+              valueWidget: record.note == null
+                  ? StopVoiceNote(
+                      duration: record.voice!,
+                      source: record.voiceUrl,
+                    )
+                  : null,
               extras: [
-                if (record.voice != null)
-                  StopVoiceNote(duration: record.voice!),
+                if (record.note != null && record.voice != null)
+                  StopVoiceNote(
+                    duration: record.voice!,
+                    source: record.voiceUrl,
+                  ),
               ],
             ),
         ],
@@ -477,9 +574,12 @@ class _StopDetailView extends StatelessWidget {
 
 /// Green-outlined "Call the person at the pickup point" button.
 class StopCallButton extends StatelessWidget {
-  const StopCallButton({super.key, required this.label});
+  const StopCallButton({super.key, required this.label, this.phone});
 
   final String label;
+
+  /// The number the dialer opens with.
+  final String? phone;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -487,7 +587,7 @@ class StopCallButton extends StatelessWidget {
     width: double.infinity,
     child: OutlinedButton(
       key: const Key('stop-detail-call'),
-      onPressed: () {},
+      onPressed: () => ContactLauncher.call(context, phone),
       style: OutlinedButton.styleFrom(
         backgroundColor: DriverColors.neutral50,
         foregroundColor: DriverColors.primary500,

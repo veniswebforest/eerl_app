@@ -16,6 +16,7 @@ import 'package:pickup_supervisor/features/pickup_supervisor/widgets/pickup_supe
 import 'package:pickup_supervisor/features/route_actions/model/route_actions_mock_data.dart';
 import 'package:pickup_supervisor/features/route_actions/model/route_actions_models.dart';
 import 'package:pickup_supervisor/features/route_actions/widgets/route_actions_widgets.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_attention_screens.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 
@@ -23,17 +24,38 @@ import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 /// Opens from the trip sheet, Home and the drawer; nothing changes until the
 /// Collection Head approves.
 class AskCollectionHeadScreen extends StatelessWidget {
-  const AskCollectionHeadScreen({super.key, this.routeName});
+  const AskCollectionHeadScreen({
+    super.key,
+    this.routeName,
+    this.routeId,
+    this.need,
+    this.sourceId,
+  });
 
   /// The trip it was opened from (pre-selects For).
   final String? routeName;
+
+  /// Live: the route to pre-select (by id, not name).
+  final String? routeId;
+
+  /// Pre-selected need, e.g. Start pickups from a paused stop.
+  final AskNeed? need;
+
+  /// Live: the pickup point to pre-select for a pickup point need.
+  final String? sourceId;
 
   @override
   Widget build(BuildContext context) => DriverLocalizationScope(
     child: OutboundLiveBuilder<_LiveAsk>(
       load: _LiveAsk.load,
-      fallback: _AskView(routeName: routeName),
-      builder: (context, live, _) => _AskView(routeName: routeName, live: live),
+      fallback: _AskView(routeName: routeName, need: need),
+      builder: (context, live, _) => _AskView(
+        routeName: routeName,
+        routeId: routeId,
+        need: need,
+        sourceId: sourceId,
+        live: live,
+      ),
     ),
   );
 }
@@ -88,9 +110,18 @@ class _LiveAsk {
 }
 
 class _AskView extends StatefulWidget {
-  const _AskView({this.routeName, this.live});
+  const _AskView({
+    this.routeName,
+    this.live,
+    this.routeId,
+    this.need,
+    this.sourceId,
+  });
 
   final String? routeName;
+  final String? routeId;
+  final AskNeed? need;
+  final String? sourceId;
 
   /// Live choices; null shows the design samples.
   final _LiveAsk? live;
@@ -106,13 +137,27 @@ class _AskViewState extends State<_AskView> {
       widget.live?.points ?? RouteActionsMockData.askPoints;
   DateTime get _today => widget.live?.today ?? RouteActionsMockData.askToday;
 
-  AskNeed _need = AskNeed.vehicle;
-  late AskTarget? _target = _routes.isEmpty
-      ? null
-      : _routes.firstWhere(
-          (r) => r.name == (widget.routeName ?? _routes.first.name),
-          orElse: () => _routes.first,
-        );
+  late AskNeed _need = widget.need ?? AskNeed.vehicle;
+  late AskTarget? _target = _initialTarget();
+
+  AskTarget? _initialTarget() {
+    if (!_need.forTrip) {
+      final points = _points;
+      if (points.isEmpty) return null;
+      return points.firstWhere(
+        (p) => widget.sourceId != null && p.id == widget.sourceId,
+        orElse: () => points.first,
+      );
+    }
+    if (_routes.isEmpty) return null;
+    return _routes.firstWhere(
+      (r) => widget.routeId != null
+          ? r.id == widget.routeId
+          : r.name == (widget.routeName ?? _routes.first.name),
+      orElse: () => _routes.first,
+    );
+  }
+
   late DateTimeRange _dates = widget.live != null
       ? DateTimeRange(start: _today, end: _today)
       : DateTimeRange(
@@ -234,6 +279,7 @@ class _AskViewState extends State<_AskView> {
   Future<void> _send() async {
     final l10n = DriverLocalizations.of(context);
     final navigator = Navigator.of(context);
+    var openMyRequests = false;
     if (!await _queue() || !mounted) return;
     await showModulePopup<void>(
       context,
@@ -241,16 +287,36 @@ class _AskViewState extends State<_AskView> {
         child: ApprovalSuccessPopup(
           key: const Key('ask-head-sent'),
           title: l10n.ahSentTitle,
-          message: l10n.ahSentBody,
+          message: _headName(l10n) == null
+              ? l10n.ahSentBody
+              : l10n.liveAhSentBody(_headName(l10n)!),
           primaryLabel: l10n.ahSeeRequests,
           secondaryLabel: l10n.ahBackHome,
-          // No My requests screen yet: both close the form.
-          onPrimary: () => Navigator.of(popupContext).pop(),
+          onPrimary: () {
+            Navigator.of(popupContext).pop();
+            openMyRequests = true;
+          },
           onSecondary: () => Navigator.of(popupContext).pop(),
         ),
       ),
     );
-    if (mounted) navigator.pop(true);
+    if (!mounted) return;
+    navigator.pop(true);
+    if (openMyRequests) {
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const PickupSupervisorMyRequestsScreen(),
+        ),
+      );
+    }
+  }
+
+  /// Live: the Collection Head's name ("the office" when none is set).
+  String? _headName(DriverLocalizations l10n) {
+    final live = widget.live;
+    if (live == null) return null;
+    final name = live.headName?.trim() ?? '';
+    return name.isEmpty ? l10n.liveTheOffice : name;
   }
 
   String _day(DriverLocalizations l10n, DateTime d) =>
@@ -347,7 +413,11 @@ class _AskViewState extends State<_AskView> {
                   fieldKey: const Key('ask-head-details'),
                 ),
                 const SizedBox(height: 16),
-                ModuleInfoNote(message: l10n.ahInfo),
+                ModuleInfoNote(
+                  message: _headName(l10n) == null
+                      ? l10n.ahInfo
+                      : l10n.liveAhInfo(_headName(l10n)!),
+                ),
                 const SizedBox(height: 16),
                 Opacity(
                   opacity: _canSend ? 1 : .5,

@@ -108,7 +108,23 @@ class RouteStop {
     this.contact,
     this.distanceKm,
     this.record,
+    this.iecName,
+    this.iecPhone,
+    this.sourceId,
+    this.lat,
+    this.lng,
   });
+
+  /// The pickup point (live data): for an extra pickup or a restart.
+  final String? sourceId;
+
+  /// The pickup point's map point (live data), for the trip's map.
+  final double? lat;
+  final double? lng;
+
+  /// The IEC Executive who looks after the pickup point (live data).
+  final String? iecName;
+  final String? iecPhone;
 
   /// The due pickup id (live data); null in the design samples.
   final String? id;
@@ -204,6 +220,7 @@ class RouteSummary {
     this.startedAt,
     this.biWeekly = 0,
     this.shift = RouteShift.morning,
+    this.transporter,
   });
 
   final String name;
@@ -225,6 +242,9 @@ class RouteSummary {
   final String? startedAt;
   final int biWeekly;
   final RouteShift shift;
+
+  /// A rented truck's transporter (live data).
+  final String? transporter;
 
   /// Empty when the trip has no labourer.
   bool get hasLabour => labourName.isNotEmpty;
@@ -300,7 +320,11 @@ class CollectedItem {
 
   /// As shown in the box, e.g. "270.00" or "25".
   final String amount;
+
+  /// A package asset (design), a server URL or a local file; empty: none.
   final String thumb;
+
+  /// Package assets (design), server URLs or local files.
   final List<String> photos;
 }
 
@@ -318,10 +342,16 @@ class StopRecord {
     this.enteredAt = '',
     this.gps,
     this.gpsDistanceM,
+    this.gpsLat,
+    this.gpsLng,
+    this.gpsMatched = true,
     this.note,
     this.voice,
+    this.voiceUrl,
     this.hasPhoto = false,
     this.items = const [],
+    this.photos = const [],
+    this.pauseReason,
     this.totalKg,
     this.totalPcs,
     this.warehouse = '',
@@ -346,10 +376,26 @@ class StopRecord {
   final String enteredAt;
   final String? gps;
   final String? gpsDistanceM;
+
+  /// Where the entry was made (`entry_lat`, `entry_lng`), for View on map.
+  final double? gpsLat;
+  final double? gpsLng;
+
+  /// False when the driver picked the stop by hand ("Location not matched").
+  final bool gpsMatched;
   final String? note;
   final String? voice;
+
+  /// The driver's voice note (`voice_url`): a server URL or a local file.
+  final String? voiceUrl;
   final bool hasPhoto;
   final List<CollectedItem> items;
+
+  /// Live: the driver's photos of a 0 kg visit (URLs or files).
+  final List<String> photos;
+
+  /// Live: why the pickup point is paused (`source_pauses.reason`).
+  final String? pauseReason;
   final String? totalKg;
   final String? totalPcs;
 

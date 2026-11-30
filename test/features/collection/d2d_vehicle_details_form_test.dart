@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/utils/phone_dialer.dart';
 import 'package:eerl_app/features/collection/widgets/d2d_vehicle_details_form.dart';
 import 'package:eerl_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -39,7 +40,7 @@ void main() {
     expect(find.byKey(const Key('d2d-vehicle-photo-card')), findsOneWidget);
   });
 
-  testWidgets('contact supervisor shows the synced supervisor details', (
+  testWidgets('contact supervisor opens the dialer with their phone', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -68,13 +69,17 @@ void main() {
 
     await tester.tap(find.byKey(const Key('d2d-vehicle-search')));
     await tester.pumpAndSettle();
+    final opened = <Uri>[];
+    PhoneDialer.launcher = (uri) async {
+      opened.add(uri);
+      return true;
+    };
+    addTearDown(() => PhoneDialer.launcher = (_) async => false);
     await tester.tap(find.byKey(const Key('d2d-contact-supervisor')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('d2d-supervisor-details')), findsOneWidget);
-    expect(find.text('Kiran Rathod'), findsOneWidget);
-    expect(find.text('9876543210'), findsOneWidget);
-    expect(find.text('KR'), findsOneWidget);
+    expect(opened.map((uri) => uri.toString()), ['tel:9876543210']);
+    expect(find.byKey(const Key('d2d-supervisor-details')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

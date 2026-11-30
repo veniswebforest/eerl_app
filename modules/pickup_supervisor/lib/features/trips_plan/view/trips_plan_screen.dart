@@ -124,8 +124,8 @@ class _TripsPlanViewState extends State<_TripsPlanView> {
     final range = await showModuleDateRangeSheet(
       context,
       initialRange: _choice == TripsPlanChoice.date ? _range : null,
-      firstDate: TripsPlanMockData.today,
-      today: TripsPlanMockData.today,
+      firstDate: widget.liveToday ?? TripsPlanMockData.today,
+      today: widget.liveToday ?? TripsPlanMockData.today,
       initialMonth: _range.start,
       weekdayInSummary: true,
     );
@@ -162,7 +162,12 @@ class _TripsPlanViewState extends State<_TripsPlanView> {
         key: const Key('trips-plan-scroll'),
         padding: EdgeInsets.zero,
         children: [
-          TripsPlanHeader(title: l10n.tpTitle, subtitle: l10n.tpAreas),
+          TripsPlanHeader(
+            title: l10n.tpTitle,
+            subtitle: widget.live == null
+                ? l10n.tpAreas
+                : (widget.live!.areas.isEmpty ? '—' : widget.live!.areas),
+          ),
           const SizedBox(height: 20),
           TripsPlanChoices(selected: _choice, onChanged: _select),
           const SizedBox(height: 20),

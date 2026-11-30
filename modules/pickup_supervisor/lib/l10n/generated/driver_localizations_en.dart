@@ -4893,7 +4893,7 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String livePickupsTab(int count) {
-    return 'Pickups ($count)';
+    return 'Extra Pickups ($count)';
   }
 
   @override
@@ -4908,4 +4908,336 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String get liveNoExtraPickups => 'No extra pickups waiting for a trip';
+
+  @override
+  String liveDifferenceLess(String kg, String pct) {
+    return '$kg kg less ($pct%)';
+  }
+
+  @override
+  String liveDifferenceMore(String kg, String pct) {
+    return '$kg kg more ($pct%)';
+  }
+
+  @override
+  String get liveNoDifference => 'No difference';
+
+  @override
+  String get liveNoPhone => 'No phone number';
+
+  @override
+  String liveCannotCall(String number) {
+    return 'Could not open the dialer for $number';
+  }
+
+  @override
+  String liveCannotMessage(String number) {
+    return 'Could not open messages for $number';
+  }
+
+  @override
+  String liveTripReceivedTitle(int index) {
+    return 'Trip $index · received';
+  }
+
+  @override
+  String liveReceivedBy(String time, String name) {
+    return 'Received at $time by $name, Warehouse Incharge. If the difference looks wrong, raise an issue.';
+  }
+
+  @override
+  String get liveHideSummary => 'Hide summary';
+
+  @override
+  String get liveShowSummary => 'Show summary';
+
+  @override
+  String get liveNoMapLocation => 'No map location for this place';
+
+  @override
+  String get liveCannotOpenMaps => 'Could not open Google Maps';
+
+  @override
+  String liveSyncWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes not sent yet',
+      one: '1 change not sent yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String liveSyncFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes could not be sent',
+      one: '1 change could not be sent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String liveLastSynced(String time) {
+    return 'Last synced: $time';
+  }
+
+  @override
+  String get liveNeverSynced => 'Not synced yet';
+
+  @override
+  String get liveSyncNotDoneTitle => 'Not Synced Yet';
+
+  @override
+  String get liveSyncOfflineHint =>
+      'Check your internet. They will send by themselves once you are online.';
+
+  @override
+  String get liveSyncAllSentHint =>
+      'Everything on this phone has reached the server.';
+
+  @override
+  String liveLogoutNotSent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes not sent yet: sync first',
+      one: '1 change not sent yet: sync first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get liveOfflineStatus => 'You’re Offline';
+
+  @override
+  String liveStopSaved(String source, String amount) {
+    return '$source · $amount saved.';
+  }
+
+  @override
+  String get liveStopSavedPlain => 'Pickup saved.';
+
+  @override
+  String livePcs(String count) {
+    return '$count pcs';
+  }
+
+  @override
+  String liveAllStopsDone(int count) {
+    return 'ALL $count STOPS OF THIS TRIP DONE';
+  }
+
+  @override
+  String liveTakeLoadTo(String warehouse) {
+    return 'Take the load to $warehouse';
+  }
+
+  @override
+  String liveNotCollectedCount(int count) {
+    return 'Not collected ($count)';
+  }
+
+  @override
+  String liveTripAtWarehouse(int index) {
+    return 'Trip $index · at the warehouse';
+  }
+
+  @override
+  String liveHandedOverAt(String time) {
+    return 'Handed over at $time. The Warehouse Incharge is weighing the vehicle; the weighbridge weight shows here when they save it.';
+  }
+
+  @override
+  String get liveWeighingNoTime =>
+      'The Warehouse Incharge is weighing the vehicle; the weighbridge weight shows here when they save it.';
+
+  @override
+  String liveSupervisorChecksPhotos(String name) {
+    return '$name checks it against your photos';
+  }
+
+  @override
+  String get liveSupervisorChecksPhotosNoName =>
+      'Your supervisor checks it against your photos';
+
+  @override
+  String liveWhatIsWrongAt(String source, int stop) {
+    return 'What is wrong? $source · stop $stop';
+  }
+
+  @override
+  String get liveShouldRead => 'What it should read';
+
+  @override
+  String get liveCorrectionNoteHint =>
+      'What is wrong, and why. Example: the scale photo shows a different weight.';
+
+  @override
+  String get livePcsUnit => 'pcs';
+
+  @override
+  String get liveCorrectionNeedsNote => 'Choose what is wrong and add a note';
+
+  @override
+  String get liveCorrectionNotSaved =>
+      'This stop has no saved record to correct yet';
+
+  @override
+  String get liveCorrectionBadValue =>
+      'Enter a value more than 0 for every row';
+
+  @override
+  String get liveCorrectionFailed => 'Could not save the request. Try again.';
+
+  @override
+  String liveStopCollection(int stop) {
+    return 'Stop $stop · collection';
+  }
+
+  @override
+  String get liveCorrectionRequested => 'Correction requested';
+
+  @override
+  String liveLocationMatchedAt(String metres) {
+    return 'Location matched · $metres m from the pickup point';
+  }
+
+  @override
+  String liveLocationNotMatchedAt(String metres) {
+    return 'Location not matched · $metres m from the pickup point';
+  }
+
+  @override
+  String get liveLocationUnknown =>
+      'Location not checked: GPS is off or this pickup point has no map point';
+
+  @override
+  String get liveVoiceNoteLabel => 'Voice note';
+
+  @override
+  String liveZeroTitle(String reason) {
+    return '0 kg · $reason';
+  }
+
+  @override
+  String liveAhInfo(String name) {
+    return 'Goes to $name (Collection Head). They answer in the web panel; you see the reply in My requests.';
+  }
+
+  @override
+  String liveAhSentBody(String name) {
+    return '$name (Collection Head) answers in the web panel. You see the reply in My requests.';
+  }
+
+  @override
+  String get liveTheOffice => 'the office';
+
+  @override
+  String liveExAddedBody(String name, String date, String time) {
+    return '$name on $date, $time. It joins that day\'s trip of its route, and the driver sees it there.';
+  }
+
+  @override
+  String get liveAddPickupsEmpty => 'No other pickups are due that day.';
+
+  @override
+  String liveAddPickupsOnTrip(String route) {
+    return 'On $route';
+  }
+
+  @override
+  String liveAddPickupsSave(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count pickups',
+      one: 'Add 1 pickup',
+      zero: 'Add to this trip',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String liveAddPickupsDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pickups added to this trip.',
+      one: '1 pickup added to this trip.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get liveMapNoPoints =>
+      'This trip\'s pickup points have no map points yet.';
+
+  @override
+  String get liveRetakePhoto => 'Retake photo';
+
+  @override
+  String get liveNoWarehouse =>
+      'No warehouse on this phone yet. Sync and try again.';
+
+  @override
+  String liveDeclineCorrectionBody(String name) {
+    return '$name sees your reply. The stop stays as recorded.';
+  }
+
+  @override
+  String liveDeclineExtraBody(String source) {
+    return '$source sees your reply. No pickup is added.';
+  }
+
+  @override
+  String liveCorrectionApprovedBody(String source, String name) {
+    return '$source\'s record is corrected. $name is told.';
+  }
+
+  @override
+  String liveExtraApprovedBody(String source) {
+    return '$source is added as an extra pickup. It joins its route\'s trip that day.';
+  }
+
+  @override
+  String get liveThey => 'They';
+
+  @override
+  String get liveFgDoScheduleNoRoute =>
+      'Add it to a route that reaches it on the new days and in the new time.';
+
+  @override
+  String liveFgDoExtra(String day) {
+    return 'Add the pickup point to a route so the $day pickup gets on a trip.';
+  }
+
+  @override
+  String get liveToldOffice => 'The office.';
+
+  @override
+  String liveRoutesFilterAll(int count) {
+    return 'All $count';
+  }
+
+  @override
+  String liveRoutesFilterOwn(int count) {
+    return 'Own vehicle $count';
+  }
+
+  @override
+  String liveRoutesFilterContract(int count) {
+    return 'Contract vehicle $count';
+  }
+
+  @override
+  String get liveExtraPickupDue => 'Extra pickup';
+
+  @override
+  String get liveNoDataFound => 'No data found';
+
+  @override
+  String get liveSaveFailedTryAgain => 'Could not save. Try again.';
 }

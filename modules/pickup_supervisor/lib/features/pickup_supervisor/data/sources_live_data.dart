@@ -1,4 +1,5 @@
 import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
+import 'package:intl/intl.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/driver/data/driver_live_data.dart';
 
@@ -12,7 +13,13 @@ class LiveSource {
     required this.schedule,
     required this.phone,
     required this.items,
+    this.lat,
+    this.lng,
   });
+
+  /// The pickup point's map point, for Open in Google Maps.
+  final double? lat;
+  final double? lng;
 
   final String id;
   final String name;
@@ -41,6 +48,8 @@ class LiveSource {
         for (final i in await q.sourceItems(sourceId))
           i['name'] as String? ?? '',
       ],
+      lat: (row['lat'] as num?)?.toDouble(),
+      lng: (row['lng'] as num?)?.toDouble(),
     );
   }
 }
@@ -89,7 +98,7 @@ class LiveUnassigned {
             sourceId: p['source_id'] as String? ?? '',
             name: p['source_name'] as String? ?? '',
             when: [
-              p['due_date'] as String? ?? '',
+              _dayLabel(p['due_date'] as String?),
               if (p['window_start'] != null && p['window_end'] != null)
                 '${formatClock(p['window_start']! as String)} – '
                     '${formatClock(p['window_end']! as String)}',
@@ -99,6 +108,12 @@ class LiveUnassigned {
       ],
     );
   }
+}
+
+/// "Sat 28 Nov" from `YYYY-MM-DD`.
+String _dayLabel(String? day) {
+  final d = DateTime.tryParse(day ?? '');
+  return d == null ? (day ?? '') : DateFormat('EEE d MMM').format(d);
 }
 
 /// A route the pickup point can be added to.

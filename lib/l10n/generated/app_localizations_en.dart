@@ -4772,4 +4772,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get locationGateSettingsMessage =>
       'Location access is turned off for EERL. Open Settings, allow location, then come back.';
+
+  @override
+  String get dialerNoPhone => 'No phone number';
+
+  @override
+  String dialerCannotOpen(String number) {
+    return 'Could not open the dialer for $number';
+  }
 }

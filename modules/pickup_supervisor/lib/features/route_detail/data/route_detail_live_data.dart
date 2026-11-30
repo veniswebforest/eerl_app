@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:eerl_app/core/local_database/app_database.dart';
 import 'package:intl/intl.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/driver/data/driver_live_data.dart';
@@ -23,7 +24,25 @@ class LiveTripDetail {
     required this.routeActive,
     required this.changedForToday,
     required this.warehouseResult,
+    this.upcoming = const [],
+    this.teamChange,
+    this.warehouseLat,
+    this.warehouseLng,
   });
+
+  /// Next 7 Days: the route's pickup points with their visits in the week
+  /// after the trip's day.
+  final List<RouteStop> upcoming;
+
+  /// Changed for today: who drives instead of the route's own driver.
+  final TripTeamChange? teamChange;
+
+  /// The warehouse's map point (the trip's map).
+  final double? warehouseLat;
+  final double? warehouseLng;
+
+  /// At the warehouse or being checked: nothing left to complete.
+  bool get handedOver => status == 'AT_WAREHOUSE' || status == 'CHECKING';
 
   /// An approved trip's weighbridge result; null before approval.
   final WarehouseResult? warehouseResult;
@@ -91,9 +110,38 @@ class LiveTripDetail {
         stopStatus = StopStatus.nextStop;
         nextMarked = true;
       }
-      final summary = (await q.stopDetail(
-        row['id']! as String,
-      ))?['schedule_summary'];
+      final detail = await q.stopDetail(row['id']! as String) ?? row;
+      final summary = detail['schedule_summary'];
+      // What was recorded at a visited stop (collected, 0 kg, at the gate).
+      final recorded =
+          stopStatus == StopStatus.collected ||
+          stopStatus == StopStatus.zeroKg ||
+          state == 'AT_GATE';
+      final sourceId = row['source_id'] as String?;
+      // Missed: where the trip went and when; cancelled at the stop: who
+      // called it off and the next visit.
+      final record = recorded
+          ? await _liveRecord(session, detail, l10n)
+          : stopStatus == StopStatus.missed
+          ? StopRecord(
+              warehouse: trip['warehouse_name'] as String? ?? '',
+              reachedAt: trip['handed_over_at'] == null
+                  ? '—'
+                  : _clock(trip['handed_over_at']! as String),
+              driverPhone:
+                  (trip['driver_phone'] ?? trip['rented_driver_phone'])
+                      as String? ??
+                  '',
+            )
+          : stopStatus == StopStatus.cancelledBySource
+          ? StopRecord(
+              calledOffBy: row['recorded_by_name'] as String? ?? '',
+              calledOffAt: row['recorded_at'] == null
+                  ? ''
+                  : _clock(row['recorded_at']! as String),
+              nextPickup: await _nextVisit(session, sourceId, tripDate),
+            )
+          : null;
       stops.add(
         RouteStop(
           id: row['id']! as String,
@@ -110,6 +158,22 @@ class LiveTripDetail {
           amountKg: stopStatus == StopStatus.collected
               ? formatKg(_kg(row))
               : null,
+          amountPcs: stopStatus == StopStatus.collected && _pcs(row) > 0
+              ? formatKg(_pcs(row))
+              : null,
+          record: record,
+          frequency: switch (detail['pickup_category']) {
+            'DAILY' => StopFrequency.daily,
+            'WEEKLY' => StopFrequency.weekly,
+            'MONTHLY' => StopFrequency.monthly,
+            'ON_CALL' => StopFrequency.onCall,
+            _ => null,
+          },
+          iecName: detail['iec_owner_name'] as String?,
+          iecPhone: detail['iec_owner_phone'] as String?,
+          sourceId: sourceId,
+          lat: (row['lat'] as num?)?.toDouble(),
+          lng: (row['lng'] as num?)?.toDouble(),
           noteText: state == 'AT_GATE'
               ? l10n.liveAtGate
               : reasonLabel(
@@ -129,33 +193,94 @@ class LiveTripDetail {
       );
     }
     for (final row in cancelledAhead) {
+      final sourceId = row['source_id'] as String?;
+      final point = sourceId == null
+          ? null
+          : await q.pickupPointDetail(sourceId);
       stops.add(
         RouteStop(
           id: row['id']! as String,
+          sourceId: sourceId,
           name: row['source_name'] as String? ?? '',
-          type: StopType.mixed,
-          address: '',
-          schedule: const StopSchedule(StopScheduleKind.text),
+          type: point?['material_mode'] == 'SORTED'
+              ? StopType.sorted
+              : StopType.mixed,
+          address: point?['address'] as String? ?? '',
+          schedule: StopSchedule(
+            StopScheduleKind.text,
+            time: sourceId == null
+                ? ''
+                : (await q.scheduleInForce(sourceId))?['summary'] as String? ??
+                      '',
+          ),
           status: StopStatus.cancelledBySource,
+          contact: _contact(point),
+          iecName: point?['iec_owner_name'] as String?,
+          iecPhone: point?['iec_owner_phone'] as String?,
           noteText:
               row['source_cancel_note'] as String? ??
               reasonLabel(l10n, row['source_cancel_reason'] as String?),
+          record: StopRecord(
+            calledOffBy: row['source_cancelled_by_name'] as String? ?? '',
+            calledOffAt: row['source_cancelled_at'] == null
+                ? ''
+                : _clock(row['source_cancelled_at']! as String),
+            nextPickup: await _nextVisit(session, sourceId, tripDate),
+          ),
         ),
       );
     }
     for (final row in inactive) {
+      final sourceId = row['id'] as String?;
+      final point = sourceId == null
+          ? null
+          : await q.pickupPointDetail(sourceId);
+      // The pause in force on the trip's day.
+      final pauses = sourceId == null
+          ? const <Map<String, Object?>>[]
+          : await q.sourcePauses(sourceId);
+      Map<String, Object?>? pause;
+      for (final p in pauses) {
+        final from = p['from_date'] as String? ?? '';
+        final to = p['to_date'] as String?;
+        if (p['cancelled_at'] == null &&
+            from.compareTo(tripDate) <= 0 &&
+            (to == null || to.compareTo(tripDate) >= 0)) {
+          pause = p;
+          break;
+        }
+      }
+      final until = row['paused_until'] as String?;
       stops.add(
         RouteStop(
+          sourceId: sourceId,
           name: row['name'] as String? ?? '',
-          type: StopType.mixed,
-          address: '',
+          type: point?['material_mode'] == 'SORTED'
+              ? StopType.sorted
+              : StopType.mixed,
+          address: point?['address'] as String? ?? '',
           schedule: StopSchedule(
             StopScheduleKind.text,
-            time: row['paused_until'] == null
-                ? ''
-                : l10n.rdSchedPausedTill(row['paused_until']! as String),
+            time: until == null ? '' : l10n.rdSchedPausedTill(_dayLabel(until)),
           ),
           status: StopStatus.inactive,
+          contact: _contact(point),
+          iecName: point?['iec_owner_name'] as String?,
+          iecPhone: point?['iec_owner_phone'] as String?,
+          record: StopRecord(
+            pausedRange: pause == null
+                ? ''
+                : [
+                    _dayLabel(pause['from_date'] as String? ?? ''),
+                    if (pause['to_date'] != null)
+                      _dayLabel(pause['to_date']! as String),
+                  ].join(' – '),
+            pauseReason: pause?['reason'] as String?,
+            askedOn: pause == null
+                ? ''
+                : _dayLabel(pause['from_date'] as String? ?? ''),
+            nextPickup: await _nextVisit(session, sourceId, until ?? tripDate),
+          ),
         ),
       );
     }
@@ -163,7 +288,66 @@ class LiveTripDetail {
     final shiftStart = trip['shift_start'] as String? ?? '';
     final contract = trip['vehicle_kind'] == 'CONTRACT';
     final day = DateTime.tryParse(tripDate) ?? DateTime.now();
+
+    // Next 7 Days: each route point's visits after the trip's day.
+    final weekEnd = _isoDay(day.add(const Duration(days: 7)));
+    final upcoming = <RouteStop>[];
+    for (final source in routeSources) {
+      final sourceId = source['id']! as String;
+      final days = <DateTime>[];
+      for (final p in await q.upcomingPickups(sourceId)) {
+        final due = p['due_date'] as String? ?? '';
+        final inWeek =
+            due.compareTo(tripDate) > 0 && due.compareTo(weekEnd) <= 0;
+        if (!inWeek) continue;
+        if (!const {'DUE', 'PLANNED'}.contains(p['status'])) continue;
+        final d = DateTime.tryParse(due);
+        if (d != null) days.add(d);
+      }
+      if (days.isEmpty) continue;
+      final point = await q.pickupPointDetail(sourceId);
+      upcoming.add(
+        RouteStop(
+          sourceId: sourceId,
+          name: source['name'] as String? ?? '',
+          type: point?['material_mode'] == 'SORTED'
+              ? StopType.sorted
+              : StopType.mixed,
+          address: source['address'] as String? ?? '',
+          schedule: StopSchedule(
+            StopScheduleKind.text,
+            time:
+                (await q.scheduleInForce(sourceId))?['summary'] as String? ??
+                '',
+          ),
+          status: StopStatus.pending,
+          nextVisits: [
+            for (final d in days) DateFormat('EEE d MMM').format(d),
+          ].join(', '),
+          contact: _contact(point),
+          iecName: point?['iec_owner_name'] as String?,
+          iecPhone: point?['iec_owner_phone'] as String?,
+        ),
+      );
+    }
+
+    // Changed for today: the route's own driver, if someone else drives.
+    final routeDriver = route?['driver_name'] as String?;
+    final tripDriver =
+        (trip['driver_name'] ?? trip['rented_driver_name']) as String?;
+    final change =
+        trip['changed_for_today'] == 1 &&
+            routeDriver != null &&
+            tripDriver != null &&
+            routeDriver != tripDriver
+        ? TripTeamChange(driver: tripDriver, replaces: routeDriver)
+        : null;
+    final warehouse = await q.tripWarehouseLocation(tripId);
     return LiveTripDetail(
+      upcoming: upcoming,
+      teamChange: change,
+      warehouseLat: (warehouse?['lat'] as num?)?.toDouble(),
+      warehouseLng: (warehouse?['lng'] as num?)?.toDouble(),
       tripId: tripId,
       routeId: routeId,
       tripDate: tripDate,
@@ -175,6 +359,7 @@ class LiveTripDetail {
         _ => TripState.onRoute,
       },
       summary: RouteSummary(
+        transporter: trip['transporter_name'] as String?,
         name: trip['route_name'] as String? ?? '',
         plate:
             (contract ? trip['rented_vehicle_number'] : trip['vehicle_plate'])
@@ -263,6 +448,237 @@ double _kg(Map<String, Object?> row) {
     if (line['unit'] == 'KG') kg += (line['quantity'] as num?)?.toDouble() ?? 0;
   }
   return kg;
+}
+
+double _pcs(Map<String, Object?> row) {
+  var pcs = 0.0;
+  for (final line in _lines(row)) {
+    if (line['unit'] != null && line['unit'] != 'KG') {
+      pcs += (line['quantity'] as num?)?.toDouble() ?? 0;
+    }
+  }
+  return pcs;
+}
+
+/// `entry_lines` as maps (stored as JSON text).
+List<Map<String, Object?>> _lines(Map<String, Object?> row) {
+  final raw = row['entry_lines'];
+  final list = raw is String
+      ? (jsonDecode(raw) as List? ?? const [])
+      : raw is List
+      ? raw
+      : const [];
+  return [
+    for (final line in list)
+      if (line is Map) Map<String, Object?>.from(line),
+  ];
+}
+
+List<String> _strings(Object? raw) {
+  final list = raw is String
+      ? (jsonDecode(raw) as List? ?? const [])
+      : raw is List
+      ? raw
+      : const [];
+  return list.whereType<String>().toList();
+}
+
+/// A photo or voice reference as something an image or player can open: a
+/// URL as it is; on the phone that recorded it, the local file of its id.
+Future<String> _resolveFile(OutboundLiveSession session, String ref) async {
+  if (ref.startsWith('http') || ref.startsWith('/')) return ref;
+  final rows = await AppDatabase.instance.query(
+    'photos',
+    columns: const ['local_path', 'remote_url'],
+    where: 'id = ?',
+    whereArgs: [ref],
+  );
+  if (rows.isEmpty) return '';
+  return (rows.single['remote_url'] ?? rows.single['local_path']) as String? ??
+      '';
+}
+
+/// "8:42 am" and "Thu 22 Oct 2026" (IST) from an ISO time.
+(String, String) _clockAndDate(Object? iso) {
+  final at = DateTime.tryParse('${iso ?? ''}');
+  if (at == null) return ('', '');
+  final ist = at.toUtc().add(const Duration(hours: 5, minutes: 30));
+  return (_clock(iso! as String), DateFormat('EEE d MMM yyyy').format(ist));
+}
+
+/// "21.1959° N, 72.7933° E".
+String _coords(double lat, double lng) =>
+    '${lat.abs().toStringAsFixed(4)}° ${lat < 0 ? 'S' : 'N'}, '
+    '${lng.abs().toStringAsFixed(4)}° ${lng < 0 ? 'W' : 'E'}';
+
+/// The stop's record as PS-M04 shows it: when, who entered it and where,
+/// the driver's note and voice note, each item with its photos, and totals.
+Future<StopRecord> _liveRecord(
+  OutboundLiveSession session,
+  Map<String, Object?> row,
+  DriverLocalizations l10n,
+) async {
+  final (time, date) = _clockAndDate(row['recorded_at'] ?? row['entered_at']);
+  final (enteredAt, _) = _clockAndDate(row['entered_at'] ?? row['recorded_at']);
+  final gate = row['entry_method'] == 'GATE';
+  final lat = (row['entry_lat'] as num?)?.toDouble();
+  final lng = (row['entry_lng'] as num?)?.toDouble();
+  final distance = (row['distance_m'] as num?)?.toDouble();
+
+  // Photos: each item's own photo starts its group; the photos saved right
+  // after it belong to it too (the order the driver's phone sends them).
+  final lines = _lines(row);
+  final photoRefs = _strings(row['photo_urls']);
+  final linePhotos = {
+    for (final (i, line) in lines.indexed)
+      if (line['photo_url'] is String) line['photo_url']! as String: i,
+  };
+  final groups = List.generate(lines.length, (_) => <String>[]);
+  final general = <String>[];
+  int? current;
+  for (final ref in photoRefs) {
+    current = linePhotos[ref] ?? current;
+    (current == null ? general : groups[current]).add(ref);
+  }
+  for (final (i, line) in lines.indexed) {
+    final own = line['photo_url'];
+    if (own is String && !groups[i].contains(own)) groups[i].insert(0, own);
+  }
+
+  final itemImages = {
+    for (final item in await session.queries.sortedFormItems(
+      row['id']! as String,
+    ))
+      item['id']: item['image_url'] as String?,
+  };
+  final items = <CollectedItem>[];
+  var kg = 0.0;
+  var pcs = 0.0;
+  for (final (i, line) in lines.indexed) {
+    final quantity = (line['quantity'] as num?)?.toDouble() ?? 0;
+    final isKg = (line['unit'] ?? 'KG') == 'KG';
+    if (isKg) {
+      kg += quantity;
+    } else {
+      pcs += quantity;
+    }
+    final photos = [
+      for (final ref in groups[i]) await _resolveFile(session, ref),
+    ].where((p) => p.isNotEmpty).toList();
+    final image = itemImages[line['item_id']];
+    items.add(
+      CollectedItem(
+        name: '${line['item_name'] ?? ''}',
+        unit: isKg ? CollectedUnit.kg : CollectedUnit.pcs,
+        amount: isKg ? quantity.toStringAsFixed(2) : formatKg(quantity),
+        thumb: image != null && image.isNotEmpty
+            ? image
+            : (photos.isEmpty ? '' : photos.first),
+        photos: photos,
+      ),
+    );
+  }
+  final generalPhotos = [
+    for (final ref in general) await _resolveFile(session, ref),
+  ].where((p) => p.isNotEmpty).toList();
+  final total = (row['total_kg'] as num?)?.toDouble();
+  final collected = row['status'] == 'COLLECTED';
+  if (lines.isEmpty && collected) {
+    // Mixed: one weight with the material and scale photos.
+    kg = total ?? 0;
+    items.add(
+      CollectedItem(
+        name: l10n.mixedMaterial,
+        unit: CollectedUnit.kg,
+        amount: kg.toStringAsFixed(2),
+        thumb: generalPhotos.isEmpty ? '' : generalPhotos.first,
+        photos: generalPhotos,
+      ),
+    );
+  } else if (generalPhotos.isNotEmpty && items.isNotEmpty) {
+    // Photos not tied to an item go with the first one.
+    items[0] = CollectedItem(
+      name: items[0].name,
+      unit: items[0].unit,
+      amount: items[0].amount,
+      thumb: items[0].thumb,
+      photos: [...generalPhotos, ...items[0].photos],
+    );
+  }
+  if (lines.isNotEmpty && total != null && kg == 0 && pcs == 0) kg = total;
+
+  final note = (row['entry_note'] as String?)?.trim();
+  final voice = row['voice_url'] as String?;
+  return StopRecord(
+    time: time,
+    date: date,
+    fromSlip: gate,
+    entry: gate ? EntrySource.gate : EntrySource.app,
+    enteredBy: (row['recorded_by_name'] ?? row['driver_name']) as String? ?? '',
+    enteredAt: enteredAt,
+    gps: lat == null || lng == null ? null : _coords(lat, lng),
+    gpsDistanceM: distance?.round().toString(),
+    gpsLat: lat,
+    gpsLng: lng,
+    gpsMatched: row['picked_by_hand'] != 1 && row['gps_matched'] != 0,
+    note: note == null || note.isEmpty ? null : note,
+    voice: voice == null || voice.isEmpty ? null : l10n.liveVoiceNoteLabel,
+    voiceUrl: voice == null || voice.isEmpty
+        ? null
+        : await _resolveFile(session, voice),
+    hasPhoto: !collected && generalPhotos.isNotEmpty,
+    photos: collected ? const [] : generalPhotos,
+    items: collected ? items : const [],
+    totalKg: collected && (kg > 0 || pcs == 0) ? kg.toStringAsFixed(2) : null,
+    totalPcs: collected && pcs > 0 ? formatKg(pcs) : null,
+  );
+}
+
+/// "Thu 29 Oct" from `YYYY-MM-DD`.
+String _dayLabel(String day) {
+  final d = DateTime.tryParse(day);
+  return d == null ? day : DateFormat('EEE d MMM').format(d);
+}
+
+/// The pickup point's person (Pickup point detail row).
+StopContact? _contact(Map<String, Object?>? point) {
+  final name = point?['contact_name'] as String?;
+  if (name == null || name.trim().isEmpty) return null;
+  return StopContact(
+    name,
+    ContactRole.manager,
+    point?['contact_phone'] as String? ?? '',
+    roleText: point?['contact_role'] as String?,
+  );
+}
+
+String _isoDay(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-'
+    '${d.month.toString().padLeft(2, '0')}-'
+    '${d.day.toString().padLeft(2, '0')}';
+
+/// The pickup point's next visit after [after] ("Thu 29 Oct"), or "—".
+Future<String> nextVisitLabel(
+  OutboundLiveSession session,
+  String? sourceId,
+  String after,
+) => _nextVisit(session, sourceId, after);
+
+/// The pickup point's next visit after [after] ("Thu 29 Oct"), or "—".
+Future<String> _nextVisit(
+  OutboundLiveSession session,
+  String? sourceId,
+  String after,
+) async {
+  if (sourceId == null) return '—';
+  for (final p in await session.queries.upcomingPickups(sourceId)) {
+    final due = p['due_date'] as String? ?? '';
+    final status = p['status'] as String?;
+    if (due.compareTo(after) > 0 && const {'DUE', 'PLANNED'}.contains(status)) {
+      return _dayLabel(due);
+    }
+  }
+  return '—';
 }
 
 /// An ISO time as the IST clock, "8:05 am".

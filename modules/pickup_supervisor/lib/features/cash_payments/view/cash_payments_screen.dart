@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -67,7 +68,13 @@ class _LiveCash {
     final time =
         '$hour:${ist.minute.toString().padLeft(2, '0')} '
         '${ist.hour < 12 ? 'AM' : 'PM'}';
-    return ActivityWhen(time: time, day: day == today ? null : day);
+    return ActivityWhen(time: time, day: day == today ? null : _dayLabel(day));
+  }
+
+  /// "Fri 28 Nov" from `YYYY-MM-DD`.
+  static String _dayLabel(String day) {
+    final d = DateTime.tryParse(day);
+    return d == null ? day : DateFormat('EEE d MMM').format(d);
   }
 
   static Future<_LiveCash> load(OutboundLiveSession session) async {
@@ -94,8 +101,10 @@ class _LiveCash {
           PaymentActivity(
             name: p['source_name'] as String? ?? '',
             when: ActivityWhen(
-              time: '',
-              day: p['paid_on'] == today ? null : p['paid_on'] as String?,
+              time: _when(p['created_at'] as String?, today).time,
+              day: p['paid_on'] == today || p['paid_on'] == null
+                  ? null
+                  : _dayLabel(p['paid_on']! as String),
             ),
             amount: ((p['amount'] as num?) ?? 0).round(),
             method: switch (p['method']) {

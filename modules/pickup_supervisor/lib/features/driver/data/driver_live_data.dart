@@ -128,6 +128,8 @@ class DriverStopLive {
     required this.entryId,
     required this.entryLines,
     required this.photoUrls,
+    this.zeroKgReason,
+    this.sourceCancelReason,
   });
 
   factory DriverStopLive.fromRow(
@@ -158,6 +160,8 @@ class DriverStopLive {
     entryId: row['entry_id'] as String?,
     entryLines: _jsonList(row['entry_lines']),
     photoUrls: _jsonList(row['photo_urls']).whereType<String>().toList(),
+    zeroKgReason: row['zero_kg_reason'] as String?,
+    sourceCancelReason: row['source_cancel_reason'] as String?,
   );
 
   final String id;
@@ -189,6 +193,25 @@ class DriverStopLive {
   final List<Object?> entryLines;
   final List<String> photoUrls;
 
+  /// 0 kg: CLOSED | NO_MATERIAL | REFUSED | NOT_REACHABLE | VEHICLE_FULL | OTHER.
+  final String? zeroKgReason;
+
+  /// Cancelled by source: CLOSED | NO_MATERIAL | HOLIDAY | SHIFTED | OTHER.
+  final String? sourceCancelReason;
+
+  /// The kg recorded: `total_kg`, else the kg lines of a Sorted entry.
+  double get recordedKg {
+    final total = totalKg;
+    if (total != null) return total;
+    var sum = 0.0;
+    for (final line in entryLines) {
+      if (line is Map && (line['unit'] ?? 'KG') == 'KG') {
+        sum += (line['quantity'] as num?)?.toDouble() ?? 0;
+      }
+    }
+    return sum;
+  }
+
   DriverPickupType get pickupType => materialMode == 'SORTED'
       ? DriverPickupType.sorted
       : DriverPickupType.mixed;
@@ -214,6 +237,7 @@ class DriverHomeLive {
     required this.current,
     required this.nextStop,
     required this.afterStop,
+    this.afterCount = 0,
     required this.supervisorName,
     required this.supervisorPhone,
     required this.unsent,
@@ -228,6 +252,9 @@ class DriverHomeLive {
   final DriverTripLive? current;
   final DriverStopLive? nextStop;
   final DriverStopLive? afterStop;
+
+  /// Open stops after the next one ("After that (n)").
+  final int afterCount;
   final String? supervisorName;
   final String? supervisorPhone;
   final int unsent;
@@ -254,6 +281,7 @@ class DriverHomeLive {
     }
     DriverStopLive? next;
     DriverStopLive? after;
+    var afterCount = 0;
     if (current != null) {
       final open = (await q.driverTripStops(current.id))
           .where((row) => row['status'] == 'PLANNED')
@@ -266,6 +294,7 @@ class DriverHomeLive {
           .toList();
       if (open.isNotEmpty) next = open.first;
       if (open.length > 1) after = open[1];
+      afterCount = open.length > 1 ? open.length - 1 : 0;
     }
     final supervisor = await q.contactSupervisor();
     final warehouse = await q.homeWarehouse();
@@ -274,6 +303,7 @@ class DriverHomeLive {
       current: current,
       nextStop: next,
       afterStop: after,
+      afterCount: afterCount,
       supervisorName: supervisor?['name'] as String?,
       supervisorPhone: supervisor?['phone'] as String?,
       unsent: await q.unsentChanges(),

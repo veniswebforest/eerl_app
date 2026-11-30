@@ -1,6 +1,8 @@
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/features/driver/data/driver_live_data.dart'
+    show formatClock;
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -240,7 +242,10 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
           title: driver ? l10n.ctDriverForTrip : l10n.ctLabourForTrip,
           freeOn: l10n.ctFreeOn(
             widget.screen.tripDate,
-            RouteActionsMockData.shiftWindow,
+            _live == null
+                ? RouteActionsMockData.shiftWindow
+                : '${formatClock(_live!.trip['shift_start'] as String? ?? '')} – '
+                      '${formatClock(_live!.trip['shift_end'] as String? ?? '')}',
           ),
           busyNote: driver ? l10n.ctBusyDriverNote : l10n.ctBusyLabourNote,
           people: _live == null
@@ -289,7 +294,13 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
                 const SizedBox(height: 20),
                 ModuleInfoNote(message: l10n.ctInfo),
                 const SizedBox(height: 20),
-                _OnRouteCard(driver: _driver, labour: _labour),
+                _OnRouteCard(
+                  driver: _driver,
+                  labour: _labour,
+                  // Absent only when the driver is replaced for that reason.
+                  absent:
+                      _newDriver != null && _reason == TeamChangeReason.absent,
+                ),
                 const SizedBox(height: 20),
                 ModuleFieldLabel(l10n.ctDriverForTrip, required: true),
                 const SizedBox(height: 8),
@@ -357,7 +368,13 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
 
 /// "On the route": the route's own driver (Absent) and labour.
 class _OnRouteCard extends StatelessWidget {
-  const _OnRouteCard({required this.driver, required this.labour});
+  const _OnRouteCard({
+    required this.driver,
+    required this.labour,
+    this.absent = true,
+  });
+
+  final bool absent;
 
   final TeamPerson driver;
   final TeamPerson labour;
@@ -409,8 +426,10 @@ class _OnRouteCard extends StatelessWidget {
           Row(
             children: [
               Expanded(child: person(l10n.ctDriver, driver)),
-              const SizedBox(width: 8),
-              ModuleTag(label: l10n.ctAbsent, tone: ModuleTagTone.red),
+              if (absent) ...[
+                const SizedBox(width: 8),
+                ModuleTag(label: l10n.ctAbsent, tone: ModuleTagTone.red),
+              ],
             ],
           ),
           const SizedBox(height: 10),

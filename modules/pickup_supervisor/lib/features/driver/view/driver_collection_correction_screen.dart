@@ -3,6 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
+import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
+import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
+import 'package:pickup_supervisor/features/driver/data/driver_live_data.dart';
+import 'package:pickup_supervisor/features/driver/widgets/driver_pickup_form_widgets.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/features/driver/view/driver_correction_request_sent_screen.dart';
@@ -16,16 +21,67 @@ const _assets = 'assets/icons/driver/correction';
 enum _CorrectionType { weight, item, photo, other }
 
 class DriverCollectionCorrectionScreen extends StatelessWidget {
-  const DriverCollectionCorrectionScreen({super.key});
+  const DriverCollectionCorrectionScreen({super.key, this.stopId});
+
+  /// The collected stop to correct; null shows the design preview.
+  final String? stopId;
 
   @override
   Widget build(BuildContext context) {
-    return const DriverLocalizationScope(child: _CollectionCorrectionView());
+    final id = stopId;
+    return DriverLocalizationScope(
+      child: id == null
+          ? const _CollectionCorrectionView()
+          : OutboundLiveBuilder<_LiveCorrection?>(
+              load: (session) => _LiveCorrection.load(session, id),
+              fallback: const _CollectionCorrectionView(),
+              builder: (context, data, session) => data == null
+                  ? const _CollectionCorrectionView()
+                  : _CollectionCorrectionView(
+                      key: ValueKey('driver-correction-${data.stop.id}'),
+                      live: data,
+                      session: session,
+                    ),
+            ),
+    );
+  }
+}
+
+/// The saved record a correction starts from (outbound doc, Driver screens
+/// · Ask supervisor to correct): its lines or weight, and the supervisor.
+class _LiveCorrection {
+  const _LiveCorrection(this.stop, this.supervisorName);
+
+  final DriverStopLive stop;
+  final String? supervisorName;
+
+  bool get isSorted => stop.materialMode == 'SORTED' && lines.isNotEmpty;
+
+  /// The saved Sorted lines: item_id, item_name, quantity, unit.
+  List<Map<String, Object?>> get lines => [
+    for (final line in stop.entryLines)
+      if (line is Map) Map<String, Object?>.from(line),
+  ];
+
+  static Future<_LiveCorrection?> load(
+    OutboundLiveSession session,
+    String stopId,
+  ) async {
+    final row = await session.queries.driverStop(stopId);
+    if (row == null) return null;
+    final supervisor = await session.queries.contactSupervisor();
+    return _LiveCorrection(
+      DriverStopLive.fromRow(row, totalStops: 0),
+      supervisor?['name'] as String?,
+    );
   }
 }
 
 class _CollectionCorrectionView extends StatefulWidget {
-  const _CollectionCorrectionView();
+  const _CollectionCorrectionView({super.key, this.live, this.session});
+
+  final _LiveCorrection? live;
+  final OutboundLiveSession? session;
 
   @override
   State<_CollectionCorrectionView> createState() =>
@@ -36,10 +92,138 @@ class _CollectionCorrectionViewState extends State<_CollectionCorrectionView> {
   final TextEditingController _noteController = TextEditingController();
   final Set<_CorrectionType> _selected = {_CorrectionType.weight};
 
+  /// Live: what the record should read, one field per saved line (Sorted)
+  /// or one weight (Mixed), filled with what was saved.
+  final List<TextEditingController> _values = [];
+  bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final live = widget.live;
+    if (live == null) return;
+    if (live.isSorted) {
+      for (final line in live.lines) {
+        _values.add(TextEditingController(text: _figure(line['quantity'])));
+      }
+    } else {
+      _values.add(TextEditingController(text: formatKg(live.stop.recordedKg)));
+    }
+  }
+
   @override
   void dispose() {
     _noteController.dispose();
+    for (final controller in _values) {
+      controller.dispose();
+    }
     super.dispose();
+  }
+
+  static String _figure(Object? value) =>
+      value is num ? formatKg(value.toDouble()) : '';
+
+  static String _unit(DriverLocalizations l10n, Object? unit) =>
+      unit == null || unit == 'KG' ? 'kg' : l10n.livePcsUnit;
+
+  /// Sends `ENTRY_CORRECTION` (queued) and shows Request sent.
+  Future<void> _send(DriverLocalizations l10n) async {
+    final live = widget.live!;
+    final session = widget.session!;
+    final messenger = ScaffoldMessenger.of(context);
+    void say(String text) =>
+        messenger.showSnackBar(SnackBar(content: Text(text)));
+    final note = _noteController.text.trim();
+    if (_selected.isEmpty || note.isEmpty) {
+      say(l10n.liveCorrectionNeedsNote);
+      return;
+    }
+    final entryId = live.stop.entryId;
+    if (entryId == null) {
+      say(l10n.liveCorrectionNotSaved);
+      return;
+    }
+    final values = [
+      for (final controller in _values)
+        double.tryParse(controller.text.trim().replaceAll(',', '.')),
+    ];
+    if (values.any((v) => v == null || v <= 0 || v > 100000)) {
+      say(l10n.liveCorrectionBadValue);
+      return;
+    }
+    final changes = <String>[];
+    final Map<String, Object?> correction;
+    if (live.isSorted) {
+      final lines = live.lines;
+      correction = {
+        'lines': [
+          for (var i = 0; i < lines.length; i++)
+            {'itemId': lines[i]['item_id'], 'quantity': values[i]},
+        ],
+      };
+      for (var i = 0; i < lines.length; i++) {
+        final before = (lines[i]['quantity'] as num?)?.toDouble();
+        if (before != values[i]) {
+          final unit = _unit(l10n, lines[i]['unit']);
+          changes.add(
+            '${lines[i]['item_name'] ?? ''} '
+            '${_figure(before)} $unit → ${formatKg(values[i]!)} $unit',
+          );
+        }
+      }
+    } else {
+      correction = {'totalKg': values.single};
+      if (live.stop.recordedKg != values.single) {
+        changes.add(
+          '${formatKg(live.stop.recordedKg)} kg → '
+          '${formatKg(values.single!)} kg',
+        );
+      }
+    }
+    final types = [
+      for (final type in _CorrectionType.values)
+        if (_selected.contains(type)) _label(l10n, type),
+    ].join(', ');
+    setState(() => _sending = true);
+    try {
+      await session.writes.askRequest(
+        OutboundRequestDraft(
+          id: session.newId(),
+          kind: 'ENTRY_CORRECTION',
+          raisedAs: 'DRIVER',
+          sendTo: 'SUPERVISOR',
+          details: '$types: $note',
+          entryId: entryId,
+          duePickupId: live.stop.id,
+          tripId: live.stop.tripId.isEmpty ? null : live.stop.tripId,
+          sourceName: live.stop.sourceName,
+          correction: correction,
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _sending = false);
+      say(
+        error is LocalWriteValidationException
+            ? error.message
+            : l10n.liveCorrectionFailed,
+      );
+      return;
+    }
+    if (!mounted) return;
+    final summary = [
+      live.stop.sourceName,
+      types,
+      ...changes,
+    ].where((part) => part.trim().isNotEmpty).join(' · ');
+    await Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => DriverCorrectionRequestSentScreen(
+          summary: summary,
+          supervisorName: live.supervisorName,
+        ),
+      ),
+    );
   }
 
   void _toggle(_CorrectionType type) {
@@ -55,6 +239,47 @@ class _CollectionCorrectionViewState extends State<_CollectionCorrectionView> {
       _CorrectionType.photo => l10n.correctionPhoto,
       _CorrectionType.other => l10n.correctionOther,
     };
+  }
+
+  /// One row per saved line (item name, field with its unit), or the weight.
+  List<Widget> _valueRows(DriverLocalizations l10n) {
+    final live = widget.live!;
+    final rows = <Widget>[];
+    final lines = live.isSorted ? live.lines : const <Map<String, Object?>>[];
+    for (var i = 0; i < _values.length; i++) {
+      final name = live.isSorted
+          ? '${lines[i]['item_name'] ?? ''}'
+          : l10n.mixedMaterial;
+      final unit = live.isSorted ? _unit(l10n, lines[i]['unit']) : 'kg';
+      if (i > 0) rows.add(const SizedBox(height: 8));
+      rows.add(
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: DriverTextStyles.medium14.copyWith(
+                  color: DriverColors.neutral950,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 140,
+              child: DriverEditableValueField(
+                key: ValueKey('driver-correction-value-$i'),
+                controller: _values[i],
+                prefix: unit,
+                placeholder: '0',
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return rows;
   }
 
   @override
@@ -101,7 +326,12 @@ class _CollectionCorrectionViewState extends State<_CollectionCorrectionView> {
                           const SizedBox(height: 24),
                           _RequiredLabel(
                             key: const Key('driver-correction-problem-label'),
-                            label: l10n.whatIsWrongAtStop,
+                            label: widget.live == null
+                                ? l10n.whatIsWrongAtStop
+                                : l10n.liveWhatIsWrongAt(
+                                    widget.live!.stop.sourceName,
+                                    widget.live!.stop.stopOrder,
+                                  ),
                           ),
                           const SizedBox(height: 8),
                           for (
@@ -126,6 +356,15 @@ class _CollectionCorrectionViewState extends State<_CollectionCorrectionView> {
                             if (index != _CorrectionType.values.length - 1)
                               const SizedBox(height: 8),
                           ],
+                          if (widget.live != null) ...[
+                            const SizedBox(height: 24),
+                            _RequiredLabel(
+                              key: const Key('driver-correction-values-label'),
+                              label: l10n.liveShouldRead,
+                            ),
+                            const SizedBox(height: 8),
+                            ..._valueRows(l10n),
+                          ],
                           const SizedBox(height: 24),
                           _RequiredLabel(
                             key: const Key('driver-correction-note-label'),
@@ -134,7 +373,9 @@ class _CollectionCorrectionViewState extends State<_CollectionCorrectionView> {
                           const SizedBox(height: 8),
                           _CorrectionNoteField(
                             controller: _noteController,
-                            hint: l10n.correctionNoteExample,
+                            hint: widget.live == null
+                                ? l10n.correctionNoteExample
+                                : l10n.liveCorrectionNoteHint,
                             limitLabel: l10n.max150Characters,
                           ),
                           const Spacer(),
@@ -144,13 +385,16 @@ class _CollectionCorrectionViewState extends State<_CollectionCorrectionView> {
                             height: 52,
                             child: FilledButton(
                               key: const Key('driver-send-correction'),
-                              onPressed: () =>
-                                  Navigator.of(context).pushReplacement(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) =>
-                                          const DriverCorrectionRequestSentScreen(),
-                                    ),
-                                  ),
+                              onPressed: widget.live == null
+                                  ? () => Navigator.of(context).pushReplacement(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            const DriverCorrectionRequestSentScreen(),
+                                      ),
+                                    )
+                                  : _sending || widget.session == null
+                                  ? null
+                                  : () => _send(l10n),
                               style: FilledButton.styleFrom(
                                 padding: EdgeInsets.zero,
                                 backgroundColor: DriverColors.primary500,

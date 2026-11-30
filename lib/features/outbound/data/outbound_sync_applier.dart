@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:eerl_app/core/local_database/database_tables.dart';
 import 'package:eerl_app/core/local_database/outbound/outbound_tables.dart';
+import 'package:eerl_app/features/outbound/data/outbound_answer_mapper.dart';
 import 'package:eerl_app/features/bootstrap/model/bootstrap_response.dart';
 import 'package:eerl_app/features/bootstrap/service/bootstrap_log.dart';
 import 'package:sqflite/sqflite.dart';
@@ -538,6 +539,22 @@ abstract final class OutboundSyncApplier {
     String table,
     Map<String, Object?> row,
   ) async {
+    // A trip answer is the API shape (nested route, driver, stops with
+    // their source and entry), not the /bootstrap row: map it first.
+    if (table == OutboundTables.pickupTrips) {
+      await upsertRecord(
+        txn,
+        table,
+        OutboundAnswerMapper.trip(row),
+        force: true,
+      );
+      final tripId = _string(row['id']);
+      final stops = OutboundAnswerMapper.tripStops(row);
+      if (tripId != null && stops != null) {
+        await _mergeTripStops(txn, tripId, stops);
+      }
+      return;
+    }
     await upsertRecord(txn, table, row, force: true);
     final spec = _parents.where((parent) => parent.table == table);
     if (spec.isEmpty || spec.first.children.isEmpty) return;
@@ -548,6 +565,67 @@ abstract final class OutboundSyncApplier {
       if (rows == null) continue;
       await _replaceChildSet(txn, table, parentId, child, rows, const {});
     }
+  }
+
+  /// Writes a trip answer's stops over the phone's copy. The answer leaves
+  /// out some columns (the source's address, contact and map point), so a
+  /// stop the phone has is updated in place and keeps them; a new stop is
+  /// added only when it carries what a stop needs; a stop the trip no
+  /// longer has is removed.
+  static Future<void> _mergeTripStops(
+    Transaction txn,
+    String tripId,
+    List<Map<String, Object?>> stops,
+  ) async {
+    final columns = await _columns(txn, OutboundTables.tripStops);
+    final kept = <String>{};
+    for (final stop in stops) {
+      final values = _rowValues(stop, columns);
+      final id = _string(values['id']);
+      if (id == null) continue;
+      kept.add(id);
+      values['trip_id'] = tripId;
+      final existing = await txn.query(
+        OutboundTables.tripStops,
+        columns: const ['id'],
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      if (existing.isNotEmpty) {
+        final updates = Map<String, Object?>.from(values)..remove('id');
+        await txn.update(
+          OutboundTables.tripStops,
+          updates,
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        continue;
+      }
+      final missing = const [
+        'stop_order',
+        'source_id',
+        'status',
+        'due_date',
+        'source_name',
+      ].where((column) => values[column] == null).toList();
+      if (missing.isNotEmpty) {
+        BootstrapLog.warning(
+          'trip_stops $id skipped from the answer: no ${missing.join(', ')}; '
+          'the next /bootstrap brings it',
+        );
+        continue;
+      }
+      await txn.insert(OutboundTables.tripStops, values);
+    }
+    final placeholders = List.filled(kept.length, '?').join(', ');
+    await txn.delete(
+      OutboundTables.tripStops,
+      where: kept.isEmpty
+          ? 'trip_id = ?'
+          : 'trip_id = ? AND id NOT IN ($placeholders)',
+      whereArgs: [tripId, ...kept],
+    );
   }
 
   /// "Back to `synced` only when no other item for the same record is still

@@ -8537,7 +8537,7 @@ abstract class DriverLocalizations {
   /// No description provided for @livePickupsTab.
   ///
   /// In en, this message translates to:
-  /// **'Pickups ({count})'**
+  /// **'Extra Pickups ({count})'**
   String livePickupsTab(int count);
 
   /// No description provided for @liveSourceAdded.
@@ -8557,6 +8557,438 @@ abstract class DriverLocalizations {
   /// In en, this message translates to:
   /// **'No extra pickups waiting for a trip'**
   String get liveNoExtraPickups;
+
+  /// No description provided for @liveDifferenceLess.
+  ///
+  /// In en, this message translates to:
+  /// **'{kg} kg less ({pct}%)'**
+  String liveDifferenceLess(String kg, String pct);
+
+  /// No description provided for @liveDifferenceMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{kg} kg more ({pct}%)'**
+  String liveDifferenceMore(String kg, String pct);
+
+  /// No description provided for @liveNoDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'No difference'**
+  String get liveNoDifference;
+
+  /// No description provided for @liveNoPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'No phone number'**
+  String get liveNoPhone;
+
+  /// No description provided for @liveCannotCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the dialer for {number}'**
+  String liveCannotCall(String number);
+
+  /// No description provided for @liveCannotMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open messages for {number}'**
+  String liveCannotMessage(String number);
+
+  /// No description provided for @liveTripReceivedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip {index} · received'**
+  String liveTripReceivedTitle(int index);
+
+  /// No description provided for @liveReceivedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Received at {time} by {name}, Warehouse Incharge. If the difference looks wrong, raise an issue.'**
+  String liveReceivedBy(String time, String name);
+
+  /// No description provided for @liveHideSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide summary'**
+  String get liveHideSummary;
+
+  /// No description provided for @liveShowSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Show summary'**
+  String get liveShowSummary;
+
+  /// No description provided for @liveNoMapLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'No map location for this place'**
+  String get liveNoMapLocation;
+
+  /// No description provided for @liveCannotOpenMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open Google Maps'**
+  String get liveCannotOpenMaps;
+
+  /// No description provided for @liveSyncWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change not sent yet} other{{count} changes not sent yet}}'**
+  String liveSyncWaiting(int count);
+
+  /// No description provided for @liveSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change could not be sent} other{{count} changes could not be sent}}'**
+  String liveSyncFailed(int count);
+
+  /// No description provided for @liveLastSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced: {time}'**
+  String liveLastSynced(String time);
+
+  /// No description provided for @liveNeverSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get liveNeverSynced;
+
+  /// No description provided for @liveSyncNotDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not Synced Yet'**
+  String get liveSyncNotDoneTitle;
+
+  /// No description provided for @liveSyncOfflineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your internet. They will send by themselves once you are online.'**
+  String get liveSyncOfflineHint;
+
+  /// No description provided for @liveSyncAllSentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything on this phone has reached the server.'**
+  String get liveSyncAllSentHint;
+
+  /// No description provided for @liveLogoutNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change not sent yet: sync first} other{{count} changes not sent yet: sync first}}'**
+  String liveLogoutNotSent(int count);
+
+  /// No description provided for @liveOfflineStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re Offline'**
+  String get liveOfflineStatus;
+
+  /// No description provided for @liveStopSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} · {amount} saved.'**
+  String liveStopSaved(String source, String amount);
+
+  /// No description provided for @liveStopSavedPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup saved.'**
+  String get liveStopSavedPlain;
+
+  /// No description provided for @livePcs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pcs'**
+  String livePcs(String count);
+
+  /// No description provided for @liveAllStopsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'ALL {count} STOPS OF THIS TRIP DONE'**
+  String liveAllStopsDone(int count);
+
+  /// No description provided for @liveTakeLoadTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the load to {warehouse}'**
+  String liveTakeLoadTo(String warehouse);
+
+  /// No description provided for @liveNotCollectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Not collected ({count})'**
+  String liveNotCollectedCount(int count);
+
+  /// No description provided for @liveTripAtWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip {index} · at the warehouse'**
+  String liveTripAtWarehouse(int index);
+
+  /// No description provided for @liveHandedOverAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed over at {time}. The Warehouse Incharge is weighing the vehicle; the weighbridge weight shows here when they save it.'**
+  String liveHandedOverAt(String time);
+
+  /// No description provided for @liveWeighingNoTime.
+  ///
+  /// In en, this message translates to:
+  /// **'The Warehouse Incharge is weighing the vehicle; the weighbridge weight shows here when they save it.'**
+  String get liveWeighingNoTime;
+
+  /// No description provided for @liveSupervisorChecksPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} checks it against your photos'**
+  String liveSupervisorChecksPhotos(String name);
+
+  /// No description provided for @liveSupervisorChecksPhotosNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your supervisor checks it against your photos'**
+  String get liveSupervisorChecksPhotosNoName;
+
+  /// No description provided for @liveWhatIsWrongAt.
+  ///
+  /// In en, this message translates to:
+  /// **'What is wrong? {source} · stop {stop}'**
+  String liveWhatIsWrongAt(String source, int stop);
+
+  /// No description provided for @liveShouldRead.
+  ///
+  /// In en, this message translates to:
+  /// **'What it should read'**
+  String get liveShouldRead;
+
+  /// No description provided for @liveCorrectionNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What is wrong, and why. Example: the scale photo shows a different weight.'**
+  String get liveCorrectionNoteHint;
+
+  /// No description provided for @livePcsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'pcs'**
+  String get livePcsUnit;
+
+  /// No description provided for @liveCorrectionNeedsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what is wrong and add a note'**
+  String get liveCorrectionNeedsNote;
+
+  /// No description provided for @liveCorrectionNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'This stop has no saved record to correct yet'**
+  String get liveCorrectionNotSaved;
+
+  /// No description provided for @liveCorrectionBadValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a value more than 0 for every row'**
+  String get liveCorrectionBadValue;
+
+  /// No description provided for @liveCorrectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the request. Try again.'**
+  String get liveCorrectionFailed;
+
+  /// No description provided for @liveStopCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop {stop} · collection'**
+  String liveStopCollection(int stop);
+
+  /// No description provided for @liveCorrectionRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Correction requested'**
+  String get liveCorrectionRequested;
+
+  /// No description provided for @liveLocationMatchedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Location matched · {metres} m from the pickup point'**
+  String liveLocationMatchedAt(String metres);
+
+  /// No description provided for @liveLocationNotMatchedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Location not matched · {metres} m from the pickup point'**
+  String liveLocationNotMatchedAt(String metres);
+
+  /// No description provided for @liveLocationUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Location not checked: GPS is off or this pickup point has no map point'**
+  String get liveLocationUnknown;
+
+  /// No description provided for @liveVoiceNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice note'**
+  String get liveVoiceNoteLabel;
+
+  /// No description provided for @liveZeroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'0 kg · {reason}'**
+  String liveZeroTitle(String reason);
+
+  /// No description provided for @liveAhInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes to {name} (Collection Head). They answer in the web panel; you see the reply in My requests.'**
+  String liveAhInfo(String name);
+
+  /// No description provided for @liveAhSentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (Collection Head) answers in the web panel. You see the reply in My requests.'**
+  String liveAhSentBody(String name);
+
+  /// No description provided for @liveTheOffice.
+  ///
+  /// In en, this message translates to:
+  /// **'the office'**
+  String get liveTheOffice;
+
+  /// No description provided for @liveExAddedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} on {date}, {time}. It joins that day\'s trip of its route, and the driver sees it there.'**
+  String liveExAddedBody(String name, String date, String time);
+
+  /// No description provided for @liveAddPickupsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No other pickups are due that day.'**
+  String get liveAddPickupsEmpty;
+
+  /// No description provided for @liveAddPickupsOnTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'On {route}'**
+  String liveAddPickupsOnTrip(String route);
+
+  /// No description provided for @liveAddPickupsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Add to this trip} =1{Add 1 pickup} other{Add {count} pickups}}'**
+  String liveAddPickupsSave(int count);
+
+  /// No description provided for @liveAddPickupsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 pickup added to this trip.} other{{count} pickups added to this trip.}}'**
+  String liveAddPickupsDone(int count);
+
+  /// No description provided for @liveMapNoPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip\'s pickup points have no map points yet.'**
+  String get liveMapNoPoints;
+
+  /// No description provided for @liveRetakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Retake photo'**
+  String get liveRetakePhoto;
+
+  /// No description provided for @liveNoWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'No warehouse on this phone yet. Sync and try again.'**
+  String get liveNoWarehouse;
+
+  /// No description provided for @liveDeclineCorrectionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} sees your reply. The stop stays as recorded.'**
+  String liveDeclineCorrectionBody(String name);
+
+  /// No description provided for @liveDeclineExtraBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} sees your reply. No pickup is added.'**
+  String liveDeclineExtraBody(String source);
+
+  /// No description provided for @liveCorrectionApprovedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{source}\'s record is corrected. {name} is told.'**
+  String liveCorrectionApprovedBody(String source, String name);
+
+  /// No description provided for @liveExtraApprovedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} is added as an extra pickup. It joins its route\'s trip that day.'**
+  String liveExtraApprovedBody(String source);
+
+  /// No description provided for @liveThey.
+  ///
+  /// In en, this message translates to:
+  /// **'They'**
+  String get liveThey;
+
+  /// No description provided for @liveFgDoScheduleNoRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Add it to a route that reaches it on the new days and in the new time.'**
+  String get liveFgDoScheduleNoRoute;
+
+  /// No description provided for @liveFgDoExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the pickup point to a route so the {day} pickup gets on a trip.'**
+  String liveFgDoExtra(String day);
+
+  /// No description provided for @liveToldOffice.
+  ///
+  /// In en, this message translates to:
+  /// **'The office.'**
+  String get liveToldOffice;
+
+  /// No description provided for @liveRoutesFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All {count}'**
+  String liveRoutesFilterAll(int count);
+
+  /// No description provided for @liveRoutesFilterOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Own vehicle {count}'**
+  String liveRoutesFilterOwn(int count);
+
+  /// No description provided for @liveRoutesFilterContract.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract vehicle {count}'**
+  String liveRoutesFilterContract(int count);
+
+  /// No description provided for @liveExtraPickupDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra pickup'**
+  String get liveExtraPickupDue;
+
+  /// No description provided for @liveNoDataFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No data found'**
+  String get liveNoDataFound;
+
+  /// No description provided for @liveSaveFailedTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Try again.'**
+  String get liveSaveFailedTryAgain;
 }
 
 class _DriverLocalizationsDelegate

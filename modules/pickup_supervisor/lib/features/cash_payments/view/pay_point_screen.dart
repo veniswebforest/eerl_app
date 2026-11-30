@@ -1,4 +1,10 @@
+import 'dart:io';
+
+import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
+import 'package:pickup_supervisor/features/driver/service/driver_photo_capture.dart';
 import 'package:flutter/services.dart';
 import 'package:pickup_supervisor/core/forms/module_input_rules.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -24,19 +30,31 @@ import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 /// Pay a pickup point. Reference shows only for UPI or bank; the amount
 /// can't be more than what is owed or the cash in hand.
 class PayPointScreen extends StatelessWidget {
-  const PayPointScreen({super.key, required this.point});
+  const PayPointScreen({
+    super.key,
+    required this.point,
+    this.cashInHand,
+    this.today,
+  });
 
   final PickupPointToPay point;
 
+  /// Live: cash in hand and today (IST); null uses the design samples.
+  final int? cashInHand;
+  final DateTime? today;
+
   @override
-  Widget build(BuildContext context) =>
-      DriverLocalizationScope(child: _PayView(point: point));
+  Widget build(BuildContext context) => DriverLocalizationScope(
+    child: _PayView(point: point, cashInHand: cashInHand, today: today),
+  );
 }
 
 class _PayView extends StatefulWidget {
-  const _PayView({required this.point});
+  const _PayView({required this.point, this.cashInHand, this.today});
 
   final PickupPointToPay point;
+  final int? cashInHand;
+  final DateTime? today;
 
   @override
   State<_PayView> createState() => _PayViewState();
@@ -49,7 +67,25 @@ class _PayViewState extends State<_PayView> {
   final _reference = TextEditingController();
   final _note = TextEditingController();
   late PayMethod _method = widget.point.method;
-  late DateTime _paidOn = CashPaymentsMockData.today;
+  late DateTime _paidOn = _today;
+
+  /// The receipt photo (live: staged and sent with the payment).
+  XFile? _receipt;
+  bool _saving = false;
+
+  bool get _live =>
+      widget.point.sourceId != null && OutboundLiveSession.of(context) != null;
+  DateTime get _today => widget.today ?? CashPaymentsMockData.today;
+
+  Future<void> _captureReceipt() async {
+    final l10n = DriverLocalizations.of(context);
+    final photo = await DriverPhotoCaptureScope.of(context).capture(
+      context,
+      recoveryId: 'supervisor.pay.${widget.point.sourceId ?? ''}',
+      title: l10n.cpReceiptPhoto,
+    );
+    if (photo != null && mounted) setState(() => _receipt = photo);
+  }
 
   @override
   void initState() {
@@ -65,10 +101,10 @@ class _PayViewState extends State<_PayView> {
     super.dispose();
   }
 
-  int get _hold => CashPaymentsStore.cashInHand.value;
+  int get _hold => widget.cashInHand ?? CashPaymentsStore.cashInHand.value;
   int get _value => cashAmount(_amount.text);
   bool get _canRecord =>
-      _value > 0 && _value <= widget.point.owed && _value <= _hold;
+      !_saving && _value > 0 && _value <= widget.point.owed && _value <= _hold;
 
   /// Not more than what is owed or the cash in hand.
   String? _amountError(DriverLocalizations l10n) => _amount.text.trim().isEmpty
@@ -82,7 +118,7 @@ class _PayViewState extends State<_PayView> {
         );
 
   Future<void> _pickDate() async {
-    final today = CashPaymentsMockData.today;
+    final today = _today;
     final range = await showModuleDateRangeSheet(
       context,
       initialRange: DateTimeRange(start: _paidOn, end: _paidOn),
@@ -97,7 +133,62 @@ class _PayViewState extends State<_PayView> {
     final l10n = DriverLocalizations.of(context);
     final navigator = Navigator.of(context);
     final amount = _value;
-    CashPaymentsStore.recordPayment(widget.point.name, amount);
+    final session = OutboundLiveSession.of(context);
+    final sourceId = widget.point.sourceId;
+    if (session != null && sourceId != null) {
+      // Live: queued (`PUT /source-payments/{id}`) with its receipt photo.
+      final id = session.newId();
+      final reference = _reference.text.trim();
+      final note = _note.text.trim();
+      setState(() => _saving = true);
+      try {
+        final receipt = _receipt == null
+            ? null
+            : await session.stagePhoto(
+                localPath: _receipt!.path,
+                ownerTable: 'source_payments',
+                ownerId: id,
+                field: 'photo_url',
+                purpose: 'PAYMENT_RECEIPT',
+              );
+        await session.change(
+          () => session.writes.paySource(
+            id: id,
+            sourceId: sourceId,
+            amount: amount.toDouble(),
+            method: switch (_method) {
+              PayMethod.cash => 'CASH',
+              PayMethod.upi => 'UPI',
+              PayMethod.bank => 'BANK',
+            },
+            reference: _method == PayMethod.cash || reference.isEmpty
+                ? null
+                : reference,
+            receiptPhotoId: receipt,
+            note: note.isEmpty ? null : note,
+            paidOn:
+                '${_paidOn.year.toString().padLeft(4, '0')}-'
+                '${_paidOn.month.toString().padLeft(2, '0')}-'
+                '${_paidOn.day.toString().padLeft(2, '0')}',
+          ),
+        );
+      } on LocalWriteValidationException catch (error) {
+        if (mounted) {
+          setState(() => _saving = false);
+          ScaffoldMessenger.maybeOf(
+            context,
+          )?.showSnackBar(SnackBar(content: Text(error.message)));
+        }
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _saving = false);
+    } else {
+      CashPaymentsStore.recordPayment(widget.point.name, amount);
+    }
+    final left = _live || sourceId != null
+        ? _hold - amount
+        : CashPaymentsStore.cashInHand.value;
     await showModulePopup<void>(
       context,
       builder: (_) => DriverLocalizationScope(
@@ -107,7 +198,7 @@ class _PayViewState extends State<_PayView> {
           message: l10n.cpPaymentRecordedBody(
             moduleRupees(amount),
             widget.point.name,
-            moduleRupees(CashPaymentsStore.cashInHand.value),
+            moduleRupees(left),
           ),
           buttonLabel: l10n.cpBackToPoints,
         ),
@@ -181,7 +272,7 @@ class _PayViewState extends State<_PayView> {
           const SizedBox(height: 8),
           ModuleInputBox(
             fieldKey: const Key('pay-point-date'),
-            value: DateUtils.isSameDay(_paidOn, CashPaymentsMockData.today)
+            value: DateUtils.isSameDay(_paidOn, _today)
                 ? l10n.cpTodayDate(date)
                 : date,
             trailing: cashIcon(CashPaymentsAssets.calendar, 20),
@@ -192,10 +283,25 @@ class _PayViewState extends State<_PayView> {
           const SizedBox(height: 8),
           DriverCaptureArea(
             captureKey: const Key('pay-point-receipt'),
-            label: l10n.dlCapturePhoto,
+            label: _receipt == null
+                ? l10n.dlCapturePhoto
+                : l10n.liveRetakePhoto,
             icon: CashPaymentsAssets.camera,
             active: true,
+            onTap: _captureReceipt,
           ),
+          if (_receipt != null) ...[
+            const SizedBox(height: 12),
+            ClipRRect(
+              key: const Key('pay-point-receipt-preview'),
+              borderRadius: BorderRadius.circular(8),
+              child: Image.file(
+                File(_receipt!.path),
+                height: 120,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Text(
             l10n.cpReceiptHint,

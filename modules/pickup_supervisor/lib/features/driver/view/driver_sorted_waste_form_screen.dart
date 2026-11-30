@@ -13,6 +13,7 @@ import 'package:pickup_supervisor/features/driver/service/driver_photo_capture.d
 import 'package:pickup_supervisor/features/driver/view/driver_pickup_success_screen.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_pickup_form_widgets.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_stops_widgets.dart';
+import 'package:pickup_supervisor/features/driver/widgets/driver_stop_fix_mixin.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_voice_note_recorder.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
@@ -50,7 +51,8 @@ class _SortedWasteFormView extends StatefulWidget {
   State<_SortedWasteFormView> createState() => _SortedWasteFormViewState();
 }
 
-class _SortedWasteFormViewState extends State<_SortedWasteFormView> {
+class _SortedWasteFormViewState extends State<_SortedWasteFormView>
+    with DriverStopFixMixin {
   static const _maximumPhotos = 2;
   late final int _count = widget.target?.items.length ?? 3;
   late final List<List<XFile>> _photos = List.generate(
@@ -65,6 +67,9 @@ class _SortedWasteFormViewState extends State<_SortedWasteFormView> {
   final TextEditingController _noteController = TextEditingController();
   bool _restoredPhotos = false;
 
+  /// The recorded voice note (live: saved with the entry).
+  String? _voicePath;
+
   bool get _canSave =>
       _photos.every((photos) => photos.isNotEmpty) &&
       // Each amount is required and must be more than 0.
@@ -78,6 +83,7 @@ class _SortedWasteFormViewState extends State<_SortedWasteFormView> {
     for (final controller in _collectedControllers) {
       controller.addListener(_refreshForm);
     }
+    startStopFix(widget.target);
   }
 
   void _refreshForm() {
@@ -161,6 +167,8 @@ class _SortedWasteFormViewState extends State<_SortedWasteFormView> {
           ),
       ],
       note: _noteController.text,
+      voicePath: _voicePath,
+      fix: checkingFix ? null : stopFix,
     );
     if (!mounted) return;
     setState(() => _saving = false);
@@ -170,6 +178,7 @@ class _SortedWasteFormViewState extends State<_SortedWasteFormView> {
         builder: (_) => DriverPickupSuccessScreen(
           isLastStop: target.isLastOpen,
           tripId: target.tripId,
+          stopId: target.stopId,
         ),
       ),
     );
@@ -262,12 +271,20 @@ class _SortedWasteFormViewState extends State<_SortedWasteFormView> {
                                     target.totalStops,
                                   )
                                 : l10n.sortedStopSixOfSeven,
-                            locationLabel: widget.locationMatched
-                                ? l10n.locationMatched
-                                : l10n.locationNotMatched,
-                            locationMatched: widget.locationMatched,
+                            locationLabel: fixLabel(
+                              l10n,
+                              target,
+                              preview: widget.locationMatched,
+                            ),
+                            locationMatched: fixMatched(
+                              target,
+                              preview: widget.locationMatched,
+                            ),
                           ),
-                          if (!widget.locationMatched) ...[
+                          if (fixMismatch(
+                            target,
+                            preview: widget.locationMatched,
+                          )) ...[
                             const SizedBox(height: 16),
                             DriverLocationMismatchNotice(
                               message: l10n.recordedLaterWarning,
@@ -320,7 +337,9 @@ class _SortedWasteFormViewState extends State<_SortedWasteFormView> {
                             limitLabel: l10n.max150Characters,
                           ),
                           const SizedBox(height: 8),
-                          const DriverVoiceNoteRecorder(),
+                          DriverVoiceNoteRecorder(
+                            onRecordingChanged: (path) => _voicePath = path,
+                          ),
                           const SizedBox(height: 24),
                           DriverFormButton(
                             label: l10n.savePickup,

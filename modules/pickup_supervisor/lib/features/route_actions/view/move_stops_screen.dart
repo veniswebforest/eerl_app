@@ -14,6 +14,7 @@ import 'package:pickup_supervisor/features/route_actions/model/route_actions_moc
 import 'package:pickup_supervisor/features/route_actions/model/route_actions_models.dart';
 import 'package:pickup_supervisor/features/route_actions/widgets/route_actions_widgets.dart';
 import 'package:pickup_supervisor/features/route_detail/model/route_detail_models.dart';
+import 'package:pickup_supervisor/features/route_detail/view/route_detail_screen.dart';
 import 'package:pickup_supervisor/features/route_detail/widgets/route_detail_stop_widgets.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
@@ -64,6 +65,7 @@ class MoveStopsScreen extends StatelessWidget {
         plate: t['vehicle'] as String? ?? '',
         driver: t['driver_name'] as String? ?? '',
         time: formatClock(t['shift_start'] as String? ?? ''),
+        contract: t['vehicle_kind'] == 'CONTRACT',
       ),
   ];
 }
@@ -142,6 +144,7 @@ class _MoveStopsViewState extends State<_MoveStopsView> {
       }
       if (!mounted) return;
     }
+    var openTarget = false;
     await showModulePopup<void>(
       context,
       builder: (popupContext) => DriverLocalizationScope(
@@ -155,13 +158,24 @@ class _MoveStopsViewState extends State<_MoveStopsView> {
           ),
           primaryLabel: l10n.msOpenTrip(target.name),
           secondaryLabel: l10n.msBackToTrip,
-          // Static: both return to this trip without the moved stops.
-          onPrimary: () => Navigator.of(popupContext).pop(),
+          // Open: the target trip (live); the design returns to this one.
+          onPrimary: () {
+            Navigator.of(popupContext).pop();
+            openTarget = target.id != null;
+          },
           onSecondary: () => Navigator.of(popupContext).pop(),
         ),
       ),
     );
-    if (mounted) navigator.pop(moved.toSet());
+    if (!mounted) return;
+    navigator.pop(moved.toSet());
+    if (openTarget) {
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => RouteDetailScreen(tripId: target.id),
+        ),
+      );
+    }
   }
 
   @override

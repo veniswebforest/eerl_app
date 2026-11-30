@@ -4887,7 +4887,7 @@ class DriverLocalizationsHi extends DriverLocalizations {
 
   @override
   String livePickupsTab(int count) {
-    return 'पिकअप ($count)';
+    return 'अतिरिक्त पिकअप ($count)';
   }
 
   @override
@@ -4903,4 +4903,330 @@ class DriverLocalizationsHi extends DriverLocalizations {
   @override
   String get liveNoExtraPickups =>
       'ट्रिप की प्रतीक्षा में कोई अतिरिक्त पिकअप नहीं';
+
+  @override
+  String liveDifferenceLess(String kg, String pct) {
+    return '$kg kg कम ($pct%)';
+  }
+
+  @override
+  String liveDifferenceMore(String kg, String pct) {
+    return '$kg kg ज़्यादा ($pct%)';
+  }
+
+  @override
+  String get liveNoDifference => 'कोई अंतर नहीं';
+
+  @override
+  String get liveNoPhone => 'फ़ोन नंबर नहीं है';
+
+  @override
+  String liveCannotCall(String number) {
+    return '$number के लिए डायलर नहीं खुल सका';
+  }
+
+  @override
+  String liveCannotMessage(String number) {
+    return '$number के लिए मैसेज नहीं खुल सके';
+  }
+
+  @override
+  String liveTripReceivedTitle(int index) {
+    return 'ट्रिप $index · प्राप्त';
+  }
+
+  @override
+  String liveReceivedBy(String time, String name) {
+    return '$time बजे $name, वेयरहाउस इंचार्ज द्वारा प्राप्त. अगर अंतर गलत लगे, तो समस्या बताएं.';
+  }
+
+  @override
+  String get liveHideSummary => 'सारांश छिपाएं';
+
+  @override
+  String get liveShowSummary => 'सारांश दिखाएं';
+
+  @override
+  String get liveNoMapLocation => 'इस जगह का नक्शा स्थान नहीं है';
+
+  @override
+  String get liveCannotOpenMaps => 'Google Maps नहीं खुल सका';
+
+  @override
+  String liveSyncWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बदलाव अभी भेजे नहीं गए',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String liveSyncFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बदलाव भेजे नहीं जा सके',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String liveLastSynced(String time) {
+    return 'आख़िरी सिंक: $time';
+  }
+
+  @override
+  String get liveNeverSynced => 'अभी सिंक नहीं हुआ';
+
+  @override
+  String get liveSyncNotDoneTitle => 'अभी सिंक नहीं हुआ';
+
+  @override
+  String get liveSyncOfflineHint =>
+      'इंटरनेट जाँचें। ऑनलाइन होते ही ये अपने आप भेज दिए जाएँगे।';
+
+  @override
+  String get liveSyncAllSentHint =>
+      'इस फ़ोन का सारा डेटा सर्वर तक पहुँच गया है।';
+
+  @override
+  String liveLogoutNotSent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बदलाव अभी भेजे नहीं गए: पहले सिंक करें',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get liveOfflineStatus => 'आप ऑफ़लाइन हैं';
+
+  @override
+  String liveStopSaved(String source, String amount) {
+    return '$source · $amount सेव हुआ।';
+  }
+
+  @override
+  String get liveStopSavedPlain => 'पिकअप सेव हुआ।';
+
+  @override
+  String livePcs(String count) {
+    return '$count पीस';
+  }
+
+  @override
+  String liveAllStopsDone(int count) {
+    return 'इस ट्रिप के सभी $count स्टॉप पूरे';
+  }
+
+  @override
+  String liveTakeLoadTo(String warehouse) {
+    return 'माल $warehouse पर ले जाएँ';
+  }
+
+  @override
+  String liveNotCollectedCount(int count) {
+    return 'इकट्ठा नहीं हुआ ($count)';
+  }
+
+  @override
+  String liveTripAtWarehouse(int index) {
+    return 'ट्रिप $index · वेयरहाउस पर';
+  }
+
+  @override
+  String liveHandedOverAt(String time) {
+    return '$time बजे सौंपा। वेयरहाउस इंचार्ज वाहन का वज़न कर रहे हैं; वे सेव करेंगे तब वेटब्रिज का वज़न यहाँ दिखेगा।';
+  }
+
+  @override
+  String get liveWeighingNoTime =>
+      'वेयरहाउस इंचार्ज वाहन का वज़न कर रहे हैं; वे सेव करेंगे तब वेटब्रिज का वज़न यहाँ दिखेगा।';
+
+  @override
+  String liveSupervisorChecksPhotos(String name) {
+    return '$name आपकी फ़ोटो से इसे जाँचेंगे';
+  }
+
+  @override
+  String get liveSupervisorChecksPhotosNoName =>
+      'आपके सुपरवाइज़र आपकी फ़ोटो से इसे जाँचेंगे';
+
+  @override
+  String liveWhatIsWrongAt(String source, int stop) {
+    return 'क्या गलत है? $source · स्टॉप $stop';
+  }
+
+  @override
+  String get liveShouldRead => 'सही क्या होना चाहिए';
+
+  @override
+  String get liveCorrectionNoteHint =>
+      'क्या गलत है और क्यों। उदाहरण: तराज़ू की फ़ोटो में अलग वज़न दिखता है।';
+
+  @override
+  String get livePcsUnit => 'पीस';
+
+  @override
+  String get liveCorrectionNeedsNote => 'क्या गलत है चुनें और नोट लिखें';
+
+  @override
+  String get liveCorrectionNotSaved =>
+      'इस स्टॉप का सुधारने के लिए अभी कोई सेव रिकॉर्ड नहीं है';
+
+  @override
+  String get liveCorrectionBadValue => 'हर लाइन में 0 से ज़्यादा मान लिखें';
+
+  @override
+  String get liveCorrectionFailed =>
+      'अनुरोध सेव नहीं हो सका। फिर से कोशिश करें।';
+
+  @override
+  String liveStopCollection(int stop) {
+    return 'स्टॉप $stop · कलेक्शन';
+  }
+
+  @override
+  String get liveCorrectionRequested => 'सुधार माँगा गया है';
+
+  @override
+  String liveLocationMatchedAt(String metres) {
+    return 'स्थान मिला · पिकअप पॉइंट से $metres मी';
+  }
+
+  @override
+  String liveLocationNotMatchedAt(String metres) {
+    return 'स्थान नहीं मिला · पिकअप पॉइंट से $metres मी';
+  }
+
+  @override
+  String get liveLocationUnknown =>
+      'स्थान जाँचा नहीं गया: GPS बंद है या इस पिकअप पॉइंट का मैप स्थान नहीं है';
+
+  @override
+  String get liveVoiceNoteLabel => 'वॉइस नोट';
+
+  @override
+  String liveZeroTitle(String reason) {
+    return '0 kg · $reason';
+  }
+
+  @override
+  String liveAhInfo(String name) {
+    return '$name (कलेक्शन हेड) को जाएगा। वे वेब पैनल में जवाब देंगे; जवाब आपको My requests में दिखेगा।';
+  }
+
+  @override
+  String liveAhSentBody(String name) {
+    return '$name (कलेक्शन हेड) वेब पैनल में जवाब देंगे। जवाब आपको My requests में दिखेगा।';
+  }
+
+  @override
+  String get liveTheOffice => 'ऑफ़िस';
+
+  @override
+  String liveExAddedBody(String name, String date, String time) {
+    return '$name $date, $time. यह उस दिन इसके रूट की ट्रिप में जुड़ जाएगा, और ड्राइवर को वहाँ दिखेगा।';
+  }
+
+  @override
+  String get liveAddPickupsEmpty => 'उस दिन कोई और पिकअप बाकी नहीं है।';
+
+  @override
+  String liveAddPickupsOnTrip(String route) {
+    return '$route पर';
+  }
+
+  @override
+  String liveAddPickupsSave(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count पिकअप जोड़ें',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String liveAddPickupsDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count पिकअप इस ट्रिप में जोड़े गए।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get liveMapNoPoints =>
+      'इस ट्रिप के पिकअप पॉइंट के मैप स्थान अभी नहीं हैं।';
+
+  @override
+  String get liveRetakePhoto => 'फ़ोटो फिर से लें';
+
+  @override
+  String get liveNoWarehouse =>
+      'इस फ़ोन में अभी कोई वेयरहाउस नहीं है। सिंक करके फिर से कोशिश करें।';
+
+  @override
+  String liveDeclineCorrectionBody(String name) {
+    return '$name आपका जवाब देखेंगे। स्टॉप जैसा दर्ज है वैसा ही रहेगा।';
+  }
+
+  @override
+  String liveDeclineExtraBody(String source) {
+    return '$source आपका जवाब देखेंगे। कोई पिकअप नहीं जोड़ा जाएगा।';
+  }
+
+  @override
+  String liveCorrectionApprovedBody(String source, String name) {
+    return '$source का रिकॉर्ड सुधारा गया। $name को बता दिया गया।';
+  }
+
+  @override
+  String liveExtraApprovedBody(String source) {
+    return '$source अतिरिक्त पिकअप के रूप में जोड़ा गया। यह उस दिन इसके रूट की ट्रिप में जुड़ेगा।';
+  }
+
+  @override
+  String get liveThey => 'वे';
+
+  @override
+  String get liveFgDoScheduleNoRoute =>
+      'इसे ऐसे रूट में जोड़ें जो नए दिनों और नए समय पर वहाँ पहुँचे।';
+
+  @override
+  String liveFgDoExtra(String day) {
+    return 'पिकअप पॉइंट को रूट में जोड़ें ताकि $day का पिकअप ट्रिप में आए।';
+  }
+
+  @override
+  String get liveToldOffice => 'ऑफ़िस।';
+
+  @override
+  String liveRoutesFilterAll(int count) {
+    return 'सभी $count';
+  }
+
+  @override
+  String liveRoutesFilterOwn(int count) {
+    return 'अपना वाहन $count';
+  }
+
+  @override
+  String liveRoutesFilterContract(int count) {
+    return 'अनुबंध वाहन $count';
+  }
+
+  @override
+  String get liveExtraPickupDue => 'अतिरिक्त पिकअप';
+
+  @override
+  String get liveNoDataFound => 'कोई डेटा नहीं मिला';
+
+  @override
+  String get liveSaveFailedTryAgain => 'सेव नहीं हो सका। फिर से कोशिश करें।';
 }

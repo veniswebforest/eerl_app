@@ -255,6 +255,10 @@ class _PickupSupervisorApprovalRequestsScreenState
     }
   }
 
+  /// The name, or "they" when the server sent none.
+  static String _orThey(DriverLocalizations l10n, String name) =>
+      name.trim().isEmpty ? l10n.liveThey : name.trim();
+
   Future<void> _decline(
     BuildContext context,
     DriverLocalizations l10n,
@@ -268,10 +272,17 @@ class _PickupSupervisorApprovalRequestsScreenState
         title: correction
             ? l10n.apDeclineCorrectionTitle
             : l10n.apDeclineExtraTitle,
-        message: correction
+        // Live: who sees the reply; the reply starts empty.
+        message: live != null
+            ? (correction
+                  ? l10n.liveDeclineCorrectionBody(_orThey(l10n, live.raisedBy))
+                  : l10n.liveDeclineExtraBody(_orThey(l10n, live.sourceName)))
+            : correction
             ? l10n.apDeclineCorrectionBody
             : l10n.apDeclineExtraBody,
-        initialReply: correction ? l10n.apDeclineCorrectionReply : '',
+        initialReply: live == null && correction
+            ? l10n.apDeclineCorrectionReply
+            : '',
         hint: l10n.apReplyHint,
         confirmLabel: l10n.apDeclineAndReply,
         cancelLabel: l10n.apCancel,
@@ -296,7 +307,14 @@ class _PickupSupervisorApprovalRequestsScreenState
         title: correction
             ? l10n.attentionCorrectionApproved
             : l10n.apExtraApprovedTitle,
-        message: correction
+        message: live != null
+            ? (correction
+                  ? l10n.liveCorrectionApprovedBody(
+                      _orThey(l10n, live.sourceName),
+                      _orThey(l10n, live.raisedBy),
+                    )
+                  : l10n.liveExtraApprovedBody(_orThey(l10n, live.sourceName)))
+            : correction
             ? l10n.attentionCorrectionApprovedMessage
             : l10n.apExtraApprovedBody,
         primaryLabel: l10n.attentionBackToApprovals,

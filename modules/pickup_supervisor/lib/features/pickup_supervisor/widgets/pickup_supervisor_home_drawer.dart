@@ -1,5 +1,8 @@
+import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
+import 'package:pickup_supervisor/features/profile/data/supervisor_profile_live_data.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
@@ -132,6 +135,38 @@ class _DrawerProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return OutboundLiveBuilder<SupervisorProfileLive>(
+      load: SupervisorProfileLive.load,
+      fallback: _header(null),
+      builder: (context, live, _) => _header(live),
+    );
+  }
+
+  /// The signed-in user's photo, or the first letter of their name.
+  Widget _livePhoto(SupervisorProfileLive live) {
+    final initial = Text(
+      (live.name.isNotEmpty ? live.name[0] : '?').toUpperCase(),
+      style: DriverTextStyles.semibold18.copyWith(
+        color: DriverColors.primary500,
+      ),
+    );
+    return CircleAvatar(
+      radius: 24,
+      backgroundColor: DriverColors.primary100,
+      child: (live.photoUrl?.isNotEmpty ?? false)
+          ? ClipOval(
+              child: CachedAppImage(
+                source: live.photoUrl,
+                width: 48,
+                height: 48,
+                placeholder: Center(child: initial),
+              ),
+            )
+          : initial,
+    );
+  }
+
+  Widget _header(SupervisorProfileLive? live) {
     return SizedBox(
       height: 134,
       width: double.infinity,
@@ -149,22 +184,25 @@ class _DrawerProfileHeader extends StatelessWidget {
             right: 24,
             child: Row(
               children: [
-                ClipOval(
-                  child: Image.asset(
-                    '$_imageRoot/kiran_shah.png',
-                    package: _assetPackage,
-                    width: 48,
-                    height: 48,
-                    fit: BoxFit.cover,
+                if (live != null)
+                  _livePhoto(live)
+                else
+                  ClipOval(
+                    child: Image.asset(
+                      '$_imageRoot/kiran_shah.png',
+                      package: _assetPackage,
+                      width: 48,
+                      height: 48,
+                      fit: BoxFit.cover,
+                    ),
                   ),
-                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        l10n.supervisorDrawerUserName,
+                        live?.name ?? l10n.supervisorDrawerUserName,
                         key: const Key('supervisor-drawer-user-name'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -174,7 +212,7 @@ class _DrawerProfileHeader extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        l10n.supervisorDrawerRole,
+                        live?.roleName ?? l10n.supervisorDrawerRole,
                         key: const Key('supervisor-drawer-user-role'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

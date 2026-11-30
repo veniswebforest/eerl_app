@@ -3,6 +3,8 @@ import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/utils/module_date_format.dart';
 import 'package:pickup_supervisor/core/widgets/module_date_range_sheet.dart';
 import 'package:pickup_supervisor/core/widgets/module_header.dart';
+import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
+import 'package:pickup_supervisor/features/collection_report/data/collection_report_live_data.dart';
 import 'package:pickup_supervisor/features/collection_report/model/collection_report_mock_data.dart';
 import 'package:pickup_supervisor/features/collection_report/model/collection_report_models.dart';
 import 'package:pickup_supervisor/features/collection_report/view/collection_report_pdf_screen.dart';
@@ -52,26 +54,85 @@ class _CollectionReportViewState extends State<_CollectionReportView> {
   late ReportPeriod _period = widget.initialPeriod;
   late DateTimeRange? _customRange = widget.initialRange;
 
-  CollectionReportData get _data =>
+  /// Live: the report worked out from SQLite for the chosen period.
+  OutboundLiveSession? _session;
+  Future<CollectionReportData>? _live;
+  CollectionReportData? _lastLive;
+
+  CollectionReportData get _mock =>
       CollectionReportMockData.forPeriod(_period, customRange: _customRange);
+
+  DateTime get _today {
+    final session = _session;
+    return session == null
+        ? CollectionReportMockData.today
+        : reportToday(session);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final session = OutboundLiveSession.of(context);
+    if (session != _session) {
+      _session = session;
+      _reload();
+    }
+  }
+
+  void _reload() {
+    final session = _session;
+    if (session == null) return;
+    _live = CollectionReportLive.load(
+      session,
+      reportRange(_period, _today, custom: _customRange),
+    )..then((data) => _lastLive = data);
+  }
+
+  void _select(ReportPeriod period) => setState(() {
+    _period = period;
+    _reload();
+  });
 
   Future<void> _pickDates() async {
     final range = await showModuleDateRangeSheet(
       context,
-      initialRange: _data.range,
-      lastDate: CollectionReportMockData.today,
+      // Live: the shown period; the design: its sample period.
+      initialRange: _session == null
+          ? _mock.range
+          : _lastLive?.range ??
+                reportRange(_period, _today, custom: _customRange),
+      lastDate: _today,
     );
     if (range == null || !mounted) return;
     setState(() {
       _period = ReportPeriod.custom;
       _customRange = range;
+      _reload();
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final live = _live;
+    if (live == null) return _page(context, _mock);
+    return FutureBuilder<CollectionReportData>(
+      future: live,
+      builder: (context, snapshot) {
+        final data = snapshot.data ?? _lastLive;
+        if (data == null) {
+          return const Scaffold(
+            key: Key('collection-report-loading'),
+            backgroundColor: DriverColors.background,
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        return _page(context, data);
+      },
+    );
+  }
+
+  Widget _page(BuildContext context, CollectionReportData data) {
     final l10n = DriverLocalizations.of(context);
-    final data = _data;
     return Scaffold(
       key: const Key('collection-report-screen'),
       backgroundColor: DriverColors.background,
@@ -106,7 +167,7 @@ class _CollectionReportViewState extends State<_CollectionReportView> {
                 const SizedBox(height: 20),
                 ReportPeriodChips(
                   selected: _period,
-                  onSelected: (p) => setState(() => _period = p),
+                  onSelected: _select,
                   onPickDates: _pickDates,
                 ),
                 const SizedBox(height: 20),

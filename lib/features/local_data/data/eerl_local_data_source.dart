@@ -204,6 +204,21 @@ class EerlLocalDataSource {
     return rows.isEmpty ? null : CenterModel.fromMap(rows.first);
   }
 
+  /// Help & Support's Call Support: the EERL office number
+  /// (`me.outbound.supportPhone`), else the reporting manager's phone.
+  Future<String?> getSupportPhone() async {
+    final rows = await _database.rawQuery('''
+      SELECT
+        MAX(CASE WHEN key = 'outbound_support_phone' THEN value END) AS support_phone,
+        MAX(CASE WHEN key = 'supervisor_phone' THEN value END) AS supervisor_phone
+      FROM ${DatabaseTables.syncMeta}
+    ''');
+    final row = rows.single;
+    final support = (row['support_phone'] as String?)?.trim();
+    if (support != null && support.isNotEmpty) return support;
+    return row['supervisor_phone'] as String?;
+  }
+
   Future<ProfileModel> getProfile() async {
     final rows = await _database.rawQuery('''
       SELECT

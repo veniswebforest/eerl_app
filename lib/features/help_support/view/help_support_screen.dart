@@ -4,6 +4,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
+import 'package:eerl_app/core/utils/phone_dialer.dart';
+import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/shared/widgets/app_screen_header.dart';
 import '../model/help_faq_item.dart';
 import '../widgets/help_faq_list.dart';
@@ -19,6 +21,18 @@ class HelpSupportScreen extends StatefulWidget {
 
 class _HelpSupportScreenState extends State<HelpSupportScreen> {
   int? _expandedFaqIndex = 0;
+
+  /// Looked up on tap, so the screen still opens before the first sync.
+  Future<void> _callSupport() async {
+    String? phone;
+    try {
+      phone = await EerlLocalRepository.instance.getSupportPhone();
+    } catch (_) {
+      phone = null;
+    }
+    if (!mounted) return;
+    await PhoneDialer.call(context, phone);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +99,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                       externalIcon: HelpSupportAssets.externalBlue,
                       accentColor: AppColors.secondary500,
                       iconBackgroundColor: AppColors.secondary100,
+                      onTap: _callSupport,
                     ),
                     const SizedBox(height: 12),
                     SupportContactCard(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
 import 'package:pickup_supervisor/features/route_detail/model/route_detail_mock_data.dart';
 import 'package:pickup_supervisor/features/route_detail/model/route_detail_models.dart';
 import 'package:pickup_supervisor/features/route_detail/view/route_detail_screen.dart';
@@ -40,6 +41,30 @@ void main() {
 
   RouteStop today(String name) =>
       RouteDetailMockData.todayStops.firstWhere((s) => s.name == name);
+
+  testWidgets('Call the person opens the dialer with their number', (
+    tester,
+  ) async {
+    final opened = <Uri>[];
+    ContactLauncher.launcher = (uri) async {
+      opened.add(uri);
+      return true;
+    };
+    addTearDown(() => ContactLauncher.launcher = (_) async => false);
+    await pump(
+      tester,
+      StopDetailScreen(
+        stop: today('Hotel Rajdhani'),
+        stopNumber: 8,
+        totalStops: 9,
+      ),
+    );
+    await tester.ensureVisible(find.byKey(const Key('stop-detail-call')));
+    await tester.tap(find.byKey(const Key('stop-detail-call')));
+    await tester.pump();
+    expect(opened, hasLength(1));
+    expect(opened.single.scheme, 'tel');
+  });
 
   testWidgets('pending stop on an on-route trip has no skip', (tester) async {
     await pump(

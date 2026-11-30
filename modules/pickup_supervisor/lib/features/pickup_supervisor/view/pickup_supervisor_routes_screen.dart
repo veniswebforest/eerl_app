@@ -241,6 +241,10 @@ class _PickupSupervisorRoutesScreenState
                       const SizedBox(height: 16),
                       _RouteFilters(
                         l10n: l10n,
+                        // The chips count the routes shown (live or design).
+                        all: allRoutes.length,
+                        own: allRoutes.where((r) => !r.isContract).length,
+                        contract: allRoutes.where((r) => r.isContract).length,
                         selected: _selectedFilter,
                         onSelected: (value) =>
                             setState(() => _selectedFilter = value),
@@ -392,20 +396,26 @@ class _RoutesSearch extends StatelessWidget {
 class _RouteFilters extends StatelessWidget {
   const _RouteFilters({
     required this.l10n,
+    required this.all,
+    required this.own,
+    required this.contract,
     required this.selected,
     required this.onSelected,
   });
 
   final DriverLocalizations l10n;
+  final int all;
+  final int own;
+  final int contract;
   final int selected;
   final ValueChanged<int> onSelected;
 
   @override
   Widget build(BuildContext context) {
     final labels = [
-      l10n.routesFilterAll,
-      l10n.routesFilterOwn,
-      l10n.routesFilterContract,
+      l10n.liveRoutesFilterAll(all),
+      l10n.liveRoutesFilterOwn(own),
+      l10n.liveRoutesFilterContract(contract),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -921,6 +931,8 @@ Future<List<_RouteItem>> _loadLiveRoutes(
     for (final row in await q.driverNotUsingApp())
       if (row['vehicle_kind'] == 'OWN') row['id'],
   };
+  int n(Map<String, Object?> row, String key) =>
+      (row[key] as num?)?.toInt() ?? 0;
   final items = <_RouteItem>[];
   for (final r in await q.routeCards()) {
     final id = r['id']! as String;
@@ -979,14 +991,25 @@ Future<List<_RouteItem>> _loadLiveRoutes(
           plate: r['vehicle'] as String? ?? '',
           shiftTime: time,
           assignedSources: (r['sources'] as num?)?.toInt() ?? 0,
-          pausedSources: 0,
+          pausedSources: n(r, 'paused_sources'),
           warehouse: r['warehouse_name'] as String? ?? '',
           driverName: r['driver_name'] as String? ?? '',
-          driverPhone: '',
+          driverPhone: r['driver_phone'] as String? ?? '',
           labourName: r['labour_name'] as String? ?? '',
-          daily: 0,
-          weekly: 0,
+          daily: n(r, 'daily'),
+          weekly: n(r, 'weekly'),
+          biWeekly: n(r, 'bi_weekly'),
+          monthly: n(r, 'monthly'),
+          onCall: n(r, 'on_call'),
           contractVehicle: contract,
+          shift:
+              (int.tryParse(
+                        (r['start_time'] as String? ?? '').split(':').first,
+                      ) ??
+                      0) >=
+                  12
+              ? RouteShift.evening
+              : RouteShift.morning,
         ),
       ),
     );

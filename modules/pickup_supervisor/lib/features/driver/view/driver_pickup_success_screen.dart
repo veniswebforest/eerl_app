@@ -27,9 +27,13 @@ class DriverPickupSuccessScreen extends StatelessWidget {
     super.key,
     this.isLastStop = false,
     this.tripId,
+    this.stopId,
   });
 
   final bool isLastStop;
+
+  /// The stop just saved (its name and amount in the message).
+  final String? stopId;
 
   /// The live trip; null shows the design preview.
   final String? tripId;
@@ -40,7 +44,8 @@ class DriverPickupSuccessScreen extends StatelessWidget {
       child: tripId == null
           ? _PickupSuccessView(isLastStop: isLastStop)
           : OutboundLiveBuilder<_LiveAfterStop>(
-              load: (session) => _LiveAfterStop.load(session, tripId!),
+              load: (session) =>
+                  _LiveAfterStop.load(session, tripId!, stopId: stopId),
               fallback: _PickupSuccessView(isLastStop: isLastStop),
               builder: (context, data, _) =>
                   _PickupSuccessView(isLastStop: data.next == null, live: data),
@@ -50,15 +55,22 @@ class DriverPickupSuccessScreen extends StatelessWidget {
 }
 
 class _LiveAfterStop {
-  const _LiveAfterStop(this.trip, this.next);
+  const _LiveAfterStop(this.trip, this.next, {this.saved});
 
   final DriverTripLive? trip;
   final DriverStopLive? next;
 
+  /// The stop just saved; null when the caller did not say which.
+  final DriverStopLive? saved;
+
   static Future<_LiveAfterStop> load(
     OutboundLiveSession session,
-    String tripId,
-  ) async {
+    String tripId, {
+    String? stopId,
+  }) async {
+    final savedRow = stopId == null
+        ? null
+        : await session.queries.driverStop(stopId);
     final tripRow = await session.queries.driverTrip(tripId);
     final trip = tripRow == null ? null : DriverTripLive.fromRow(tripRow);
     final nextRow = await session.queries.nextStop(tripId);
@@ -67,6 +79,9 @@ class _LiveAfterStop {
       nextRow == null
           ? null
           : DriverStopLive.fromRow(nextRow, totalStops: trip?.stops ?? 0),
+      saved: savedRow == null
+          ? null
+          : DriverStopLive.fromRow(savedRow, totalStops: trip?.stops ?? 0),
     );
   }
 }
@@ -128,9 +143,12 @@ class _PickupSuccessView extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      isLastStop
+                      live != null
+                          ? _savedMessage(l10n, live!.saved)
+                          : isLastStop
                           ? l10n.lastPickupSavedMessage
                           : l10n.nextPickupSavedMessage,
+                      key: const Key('driver-success-saved'),
                       textAlign: TextAlign.center,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -178,6 +196,22 @@ class _PickupSuccessView extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// "Shree Sai Dairy · 540 kg + 25 pcs saved." from the stop just saved.
+  static String _savedMessage(DriverLocalizations l10n, DriverStopLive? stop) {
+    if (stop == null) return l10n.liveStopSavedPlain;
+    var pcs = 0.0;
+    for (final line in stop.entryLines) {
+      if (line is Map && (line['unit'] ?? 'KG') != 'KG') {
+        pcs += (line['quantity'] as num?)?.toDouble() ?? 0;
+      }
+    }
+    final parts = [
+      l10n.liveKg(formatKg(stop.recordedKg)),
+      if (pcs > 0) l10n.livePcs(formatKg(pcs)),
+    ];
+    return l10n.liveStopSaved(stop.sourceName, parts.join(' + '));
   }
 
   void _goToNextStop(BuildContext context) {
@@ -276,7 +310,9 @@ class _TripDoneCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            l10n.allTripStopsDone,
+            trip != null
+                ? l10n.liveAllStopsDone(trip!.stops)
+                : l10n.allTripStopsDone,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: DriverTextStyles.semibold12.copyWith(
@@ -285,7 +321,9 @@ class _TripDoneCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            l10n.takeLoadToWarehouse,
+            trip != null && trip!.warehouseName.isNotEmpty
+                ? l10n.liveTakeLoadTo(trip!.warehouseName)
+                : l10n.takeLoadToWarehouse,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: DriverTextStyles.semibold16.copyWith(

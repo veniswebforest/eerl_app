@@ -1,3 +1,5 @@
+import 'package:audioplayers/audioplayers.dart';
+import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -345,14 +347,33 @@ class StopRecordTag extends StatelessWidget {
   );
 }
 
-/// Blue voice-note pill: play button, waveform and duration (static).
-class StopVoiceNote extends StatelessWidget {
-  const StopVoiceNote({super.key, required this.duration, this.expand = false});
+/// Blue voice-note pill: play button, waveform and duration. With a
+/// [source] (the driver's recording) it plays and pauses on tap.
+class StopVoiceNote extends StatefulWidget {
+  const StopVoiceNote({
+    super.key,
+    required this.duration,
+    this.expand = false,
+    this.source,
+  });
 
+  /// Shown until the recording's own length is known.
   final String duration;
 
   /// Full width (0 kg card) or hugging its content.
   final bool expand;
+
+  /// A server URL or a local file; null: the design sample (static).
+  final String? source;
+
+  @override
+  State<StopVoiceNote> createState() => _StopVoiceNoteState();
+}
+
+class _StopVoiceNoteState extends State<StopVoiceNote> {
+  AudioPlayer? _player;
+  bool _playing = false;
+  Duration? _length;
 
   static const _bars = <double>[
     6,
@@ -376,7 +397,48 @@ class StopVoiceNote extends StatelessWidget {
   ];
 
   @override
+  void dispose() {
+    _player?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggle() async {
+    final source = widget.source;
+    if (source == null || source.isEmpty) return;
+    try {
+      final player = _player ??= AudioPlayer()
+        ..onPlayerComplete.listen((_) {
+          if (mounted) setState(() => _playing = false);
+        })
+        ..onDurationChanged.listen((length) {
+          if (mounted) setState(() => _length = length);
+        });
+      if (_playing) {
+        await player.pause();
+        if (mounted) setState(() => _playing = false);
+        return;
+      }
+      await player.play(
+        source.startsWith('http')
+            ? UrlSource(source)
+            : DeviceFileSource(source),
+      );
+      if (mounted) setState(() => _playing = true);
+    } catch (_) {
+      if (mounted) setState(() => _playing = false);
+    }
+  }
+
+  String get _label {
+    final length = _length;
+    if (length == null) return widget.duration;
+    final seconds = length.inSeconds;
+    return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final expand = widget.expand;
     final pill = Container(
       padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
       decoration: BoxDecoration(
@@ -392,7 +454,9 @@ class StopVoiceNote extends StatelessWidget {
               color: DriverColors.blue600,
               shape: BoxShape.circle,
             ),
-            child: stopDetailIcon(StopDetailAssets.voicePlay, 14),
+            child: _playing
+                ? const Icon(Icons.pause, size: 14, color: Colors.white)
+                : stopDetailIcon(StopDetailAssets.voicePlay, 14),
           ),
           const SizedBox(width: 10),
           for (final (i, h) in _bars.indexed) ...[
@@ -408,7 +472,7 @@ class StopVoiceNote extends StatelessWidget {
           ],
           const SizedBox(width: 10),
           Text(
-            duration,
+            _label,
             style: DriverTextStyles.semibold12.copyWith(
               color: DriverColors.blue600,
             ),
@@ -416,13 +480,50 @@ class StopVoiceNote extends StatelessWidget {
         ],
       ),
     );
-    if (expand) return pill;
+    final tappable = widget.source == null
+        ? pill
+        : GestureDetector(
+            key: const Key('stop-detail-voice-play'),
+            onTap: _toggle,
+            child: pill,
+          );
+    if (expand) return tappable;
     return FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
-      child: pill,
+      child: tappable,
     );
   }
+}
+
+/// The driver's photos (live): server URLs or local files, 109 × 70.
+class StopPhotoRow extends StatelessWidget {
+  const StopPhotoRow({super.key, required this.photos});
+
+  final List<String> photos;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    key: const Key('stop-detail-photos'),
+    spacing: 12,
+    runSpacing: 12,
+    children: [
+      for (final photo in photos)
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: CachedAppImage(
+            source: photo,
+            width: 109,
+            height: 70,
+            placeholder: Container(
+              width: 109,
+              height: 70,
+              color: DriverColors.cool200,
+            ),
+          ),
+        ),
+    ],
+  );
 }
 
 /// Grey "Photo from the driver" placeholder.
@@ -540,16 +641,30 @@ class StopCollectedItemsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget image(String asset, double w, double h) => ClipRRect(
-      borderRadius: BorderRadius.circular(6),
-      child: Image.asset(
-        asset,
-        package: StopDetailAssets.package,
-        width: w,
-        height: h,
-        fit: BoxFit.cover,
-      ),
-    );
+    // Design samples are package assets; live photos are URLs or files.
+    Widget image(String source, double w, double h) {
+      final empty = Container(width: w, height: h, color: DriverColors.cool200);
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: source.isEmpty
+            ? empty
+            : source.startsWith('assets/')
+            ? Image.asset(
+                source,
+                package: StopDetailAssets.package,
+                width: w,
+                height: h,
+                fit: BoxFit.cover,
+              )
+            : CachedAppImage(
+                source: source,
+                width: w,
+                height: h,
+                placeholder: empty,
+              ),
+      );
+    }
+
     return Container(
       key: const Key('stop-collected-items'),
       width: double.infinity,
@@ -615,17 +730,16 @@ class StopCollectedItemsCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-            const ModuleDashedLine(color: DriverColors.cool400),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                for (final (i, photo) in it.$5.indexed) ...[
-                  if (i > 0) const SizedBox(width: 12),
-                  image(photo, 109, 70),
-                ],
-              ],
-            ),
+            if (it.$5.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const ModuleDashedLine(color: DriverColors.cool400),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [for (final photo in it.$5) image(photo, 109, 70)],
+              ),
+            ],
             const SizedBox(height: 16),
             const Divider(height: 1, thickness: 1, color: DriverColors.cool600),
           ],

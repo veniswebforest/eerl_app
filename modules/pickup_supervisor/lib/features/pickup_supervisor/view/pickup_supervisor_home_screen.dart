@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
+import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/data/supervisor_live_data.dart';
@@ -8,6 +9,7 @@ import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/core/utils/module_date_format.dart';
 import 'package:pickup_supervisor/core/widgets/module_date_range_sheet.dart';
 import 'package:pickup_supervisor/features/cash_payments/view/cash_payments_screen.dart';
+import 'package:pickup_supervisor/features/collection_report/data/collection_report_live_data.dart';
 import 'package:pickup_supervisor/features/collection_report/model/collection_report_mock_data.dart';
 import 'package:pickup_supervisor/features/collection_report/model/collection_report_models.dart';
 import 'package:pickup_supervisor/features/collection_report/view/collection_report_screen.dart';
@@ -26,6 +28,9 @@ import 'package:pickup_supervisor/features/pickup_supervisor/model/pickup_superv
 import 'package:pickup_supervisor/features/pickup_supervisor/widgets/pickup_supervisor_bottom_navigation.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/widgets/pickup_supervisor_home_drawer.dart';
 import 'package:pickup_supervisor/features/route_actions/view/ask_collection_head_screen.dart';
+import 'package:pickup_supervisor/features/driver_labour/view/driver_labour_directory_screen.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_routes_screen.dart';
+import 'package:pickup_supervisor/features/profile/view/pickup_supervisor_profile_screens.dart';
 
 const _assetRoot = 'assets/icons/supervisor/home';
 const _assetPackage = 'pickup_supervisor';
@@ -165,19 +170,53 @@ class _PickupSupervisorHomePageState extends State<_PickupSupervisorHomePage> {
       backgroundColor: DriverColors.background,
       drawer: widget.onMenuPressed == null
           ? PickupSupervisorHomeDrawer(
+              // Standalone Home: every drawer item opens its screen.
               onItemSelected: (item) {
-                if (item == 'issues') {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const PickupSupervisorIssuesScreen(),
-                    ),
-                  );
-                } else if (item == 'cash-payments') {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const CashPaymentsScreen(),
-                    ),
-                  );
+                void push(Widget screen) => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute<void>(builder: (_) => screen));
+                switch (item) {
+                  case 'issues':
+                    push(const PickupSupervisorIssuesScreen());
+                  case 'cash-payments':
+                    push(const CashPaymentsScreen());
+                  case 'drivers-labour':
+                    push(const DriverLabourDirectoryScreen());
+                  case 'unassigned-sources':
+                    push(
+                      const PickupSupervisorSourcesScreen(
+                        showBottomNavigation: false,
+                      ),
+                    );
+                  case 'extra-pickup':
+                    push(
+                      PickupSupervisorSourcesScreen(
+                        showBottomNavigation: false,
+                        selectedTab: ValueNotifier<int>(1),
+                      ),
+                    );
+                  case 'routes':
+                    push(
+                      const PickupSupervisorRoutesScreen(
+                        showBottomNavigation: false,
+                      ),
+                    );
+                  case 'sync-status':
+                    showSupervisorSyncDialog(context);
+                  case 'notifications':
+                    push(
+                      const DriverLocalizationScope(
+                        child: PickupSupervisorNotificationsScreen(),
+                      ),
+                    );
+                  case 'help-support':
+                    push(
+                      const DriverLocalizationScope(
+                        child: PickupSupervisorHelpSupportScreen(),
+                      ),
+                    );
+                  case 'logout':
+                    showSupervisorLogoutDialog(context);
                 }
               },
             )
@@ -438,7 +477,17 @@ class _DashboardHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        const _Svg('$_assetRoot/notification.svg', size: 45),
+        GestureDetector(
+          key: const Key('supervisor-home-bell'),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const DriverLocalizationScope(
+                child: PickupSupervisorNotificationsScreen(),
+              ),
+            ),
+          ),
+          child: const _Svg('$_assetRoot/notification.svg', size: 45),
+        ),
       ],
     );
   }
@@ -753,6 +802,9 @@ class _CollectionSummaryState extends State<_CollectionSummary> {
   var _period = ReportPeriod.today;
   DateTimeRange? _range;
 
+  /// Live: the summary of the picked dates (the chips' come with Home).
+  SupervisorSummaryLive? _customLive;
+
   CollectionReportData get _data =>
       CollectionReportMockData.forPeriod(_period, customRange: _range);
 
@@ -764,24 +816,56 @@ class _CollectionSummaryState extends State<_CollectionSummary> {
     ),
   );
 
-  void _openLookAt(LookAtOutcome outcome) => Navigator.push(
-    context,
-    MaterialPageRoute<void>(
-      builder: (_) => StopsToLookAtScreen(data: _data, initialOutcome: outcome),
-    ),
-  );
+  Future<void> _openLookAt(LookAtOutcome outcome) async {
+    // Live: the stops behind the tile, from SQLite for the chip's days.
+    final session = OutboundLiveSession.of(context);
+    final data = session == null
+        ? _data
+        : await CollectionReportLive.load(
+            session,
+            reportRange(_period, reportToday(session), custom: _range),
+          );
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            StopsToLookAtScreen(data: data, initialOutcome: outcome),
+      ),
+    );
+  }
 
   Future<void> _pickDates() async {
+    final session = OutboundLiveSession.of(context);
     final range = await showModuleDateRangeSheet(
       context,
       initialRange: _range,
-      lastDate: CollectionReportMockData.today,
+      lastDate: session == null
+          ? CollectionReportMockData.today
+          : reportToday(session),
     );
     if (range == null || !mounted) return;
     setState(() {
       _period = ReportPeriod.custom;
       _range = range;
+      _customLive = null;
     });
+    // Live: the picked days' summary, worked out on the phone.
+    if (session != null) {
+      String day(DateTime d) =>
+          '${d.year.toString().padLeft(4, '0')}-'
+          '${d.month.toString().padLeft(2, '0')}-'
+          '${d.day.toString().padLeft(2, '0')}';
+      SupervisorSummaryLive.load(
+        session,
+        from: day(range.start),
+        to: day(range.end),
+      ).then((summary) {
+        if (mounted && _range == range) {
+          setState(() => _customLive = summary);
+        }
+      });
+    }
     _openReport();
   }
 
@@ -791,7 +875,23 @@ class _CollectionSummaryState extends State<_CollectionSummary> {
     final data = _data;
     // Live: the chip's figures from this phone's 30 days; a custom range
     // is the online report.
-    final live = widget.live?.summaries[_period];
+    // Live: zeros while the picked dates are worked out, never samples.
+    final live = widget.live == null
+        ? null
+        : (_period == ReportPeriod.custom
+                  ? _customLive
+                  : widget.live!.summaries[_period]) ??
+              const SupervisorSummaryLive(
+                trips: 0,
+                stops: 0,
+                collected: 0,
+                zeroKg: 0,
+                atGate: 0,
+                cancelled: 0,
+                missed: 0,
+                kg: 0,
+                pieces: 0,
+              );
     String two(int v) => v.toString().padLeft(2, '0');
     final outcomes = [
       _OutcomeData(
@@ -828,7 +928,11 @@ class _CollectionSummaryState extends State<_CollectionSummary> {
       ),
       _OutcomeData(
         l10n.supervisorTripsToday,
-        live != null ? two(live.trips) : '05',
+        live != null
+            ? two(live.trips)
+            : widget.live != null
+            ? '—'
+            : '05',
         DriverColors.blue600,
         '$_assetRoot/trips_today.svg',
         DriverColors.secondary100,
@@ -1008,10 +1112,18 @@ class _TripsCard extends StatelessWidget {
                     : l10n.supervisorOwnVehicle,
                 secondTag: trip.driverNotUsingApp
                     ? l10n.supervisorDriverNotSetUp
-                    : trip.status,
+                    : switch (trip.status) {
+                        'PLANNED' => l10n.routesPlanned,
+                        'ON_ROUTE' => l10n.routesOnRoute,
+                        'AT_WAREHOUSE' || 'CHECKING' => l10n.rdAtWarehouse,
+                        'APPROVED' => l10n.routesApproved,
+                        'CANCELLED' => l10n.cancelled,
+                        _ => trip.status,
+                      },
                 secondTagWarning: trip.driverNotUsingApp,
                 button: l10n.supervisorCallDriver,
                 tripId: trip.id,
+                phone: trip.driverPhone,
               ),
               if (trip != live!.trips.last) const SizedBox(height: 8),
             ],
@@ -1068,10 +1180,14 @@ class _TripTile extends StatelessWidget {
     required this.secondTagWarning,
     required this.button,
     this.tripId,
+    this.phone,
   });
 
   /// The live trip; null opens the design sample.
   final String? tripId;
+
+  /// The driver's phone: Call driver opens the dialer with it.
+  final String? phone;
   final String title;
   final String progress;
   final String firstTag;
@@ -1152,7 +1268,10 @@ class _TripTile extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
-                onPressed: () {},
+                key: Key('supervisor-call-driver-$title'),
+                onPressed: tripId == null
+                    ? () {}
+                    : () => ContactLauncher.call(context, phone),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(44),
                   backgroundColor: Colors.white,

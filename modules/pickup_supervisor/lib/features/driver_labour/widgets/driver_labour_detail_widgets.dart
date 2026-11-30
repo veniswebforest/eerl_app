@@ -1,3 +1,4 @@
+import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -137,16 +138,31 @@ class DriverLabourInfoCard extends StatelessWidget {
   }
 }
 
+Widget _photo(String? source, Key key) {
+  final empty = ColoredBox(key: key, color: DriverColors.cool200);
+  if (source == null || source.trim().isEmpty) return empty;
+  return CachedAppImage(key: key, source: source, placeholder: empty);
+}
+
 /// Profile photo + ID proof thumbnails.
 class DriverLabourProofCard extends StatelessWidget {
   const DriverLabourProofCard({
     super.key,
     required this.title,
     this.muted = false,
+    this.live = false,
+    this.photoUrl,
+    this.idProofUrl,
   });
 
   final String title;
   final bool muted;
+
+  /// Live: the person's photos ([photoUrl], [idProofUrl]); a grey box when
+  /// none. The design shows its samples.
+  final bool live;
+  final String? photoUrl;
+  final String? idProofUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -176,14 +192,20 @@ class DriverLabourProofCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              thumb(const DriverLabourProfilePhoto()),
+              thumb(
+                live
+                    ? _photo(photoUrl, const Key('driver-labour-photo'))
+                    : const DriverLabourProfilePhoto(),
+              ),
               const SizedBox(width: 12),
               thumb(
-                Image.asset(
-                  DriverLabourAssets.idCard,
-                  package: DriverLabourAssets.package,
-                  fit: BoxFit.cover,
-                ),
+                live
+                    ? _photo(idProofUrl, const Key('driver-labour-id-proof'))
+                    : Image.asset(
+                        DriverLabourAssets.idCard,
+                        package: DriverLabourAssets.package,
+                        fit: BoxFit.cover,
+                      ),
               ),
             ],
           ),

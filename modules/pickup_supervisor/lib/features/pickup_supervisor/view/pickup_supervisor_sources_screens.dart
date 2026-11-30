@@ -1,6 +1,8 @@
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
+import 'package:pickup_supervisor/core/utils/map_launcher.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_add_route_flow.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/data/sources_live_data.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -112,6 +114,8 @@ class _PickupSupervisorSourcesScreenState
                     schedule: p.when,
                     detailName: p.name,
                     tab: 1,
+                    // Opens its pickup point (Add to route puts it on a trip).
+                    liveId: p.sourceId.isEmpty ? null : p.sourceId,
                   ),
               ];
         final visibleItems = items
@@ -225,8 +229,9 @@ class _PickupSupervisorSourcesScreenState
     );
   }
 
+  /// A pickup point opens its detail; an extra pickup opens its pickup
+  /// point's detail with the pickup's day and time.
   void _openSource(BuildContext context, _SourceItem item) {
-    if (item.tab == 1) return;
     Navigator.push(
       context,
       MaterialPageRoute<void>(
@@ -234,6 +239,7 @@ class _PickupSupervisorSourcesScreenState
           mixed: item.mixed,
           sourceName: item.detailName,
           sourceId: item.liveId,
+          extraPickupWhen: item.tab == 1 ? item.schedule : null,
         ),
       ),
     );
@@ -246,10 +252,15 @@ class PickupSupervisorSourceDetailScreen extends StatelessWidget {
     required this.mixed,
     required this.sourceName,
     this.sourceId,
+    this.extraPickupWhen,
   });
 
   final bool mixed;
   final String sourceName;
+
+  /// Opened from Extra Pickups: the pickup's day and time ("Sat 28 Nov ·
+  /// 8:00 am – 10:00 am"), shown above the pickup point's details.
+  final String? extraPickupWhen;
 
   /// The live pickup point; null shows the design sample.
   final String? sourceId;
@@ -292,6 +303,7 @@ class PickupSupervisorSourceDetailScreen extends StatelessWidget {
                     sourceName: live?.name ?? sourceName,
                     mixed: isMixed,
                     live: live,
+                    extraPickupWhen: extraPickupWhen,
                   ),
                 ],
               ),
@@ -464,7 +476,12 @@ class _PickupSupervisorAssignSourceRouteScreenState
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () {},
+                    onPressed: () => Navigator.push<bool>(
+                      context,
+                      MaterialPageRoute<bool>(
+                        builder: (_) => const PickupSupervisorAddRouteScreen(),
+                      ),
+                    ),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                       foregroundColor: DriverColors.primary500,
@@ -988,6 +1005,7 @@ class _SourcesBackButton extends StatelessWidget {
 
 class _SourceDetailCard extends StatelessWidget {
   const _SourceDetailCard({
+    this.extraPickupWhen,
     required this.l10n,
     required this.sourceName,
     required this.mixed,
@@ -998,6 +1016,9 @@ class _SourceDetailCard extends StatelessWidget {
   final String sourceName;
   final bool mixed;
   final LiveSource? live;
+
+  /// Opened from Extra Pickups: the pickup's day and time.
+  final String? extraPickupWhen;
 
   @override
   Widget build(BuildContext context) {
@@ -1019,38 +1040,57 @@ class _SourceDetailCard extends StatelessWidget {
             ),
           ),
           const Divider(height: 18, color: DriverColors.cool400),
+          if (extraPickupWhen != null) ...[
+            _DetailSection(
+              key: const Key('source-detail-extra-pickup'),
+              label: l10n.liveExtraPickupDue,
+              value: _orDash(extraPickupWhen, extraPickupWhen!),
+            ),
+            const Divider(height: 18, color: DriverColors.cool400),
+          ],
           _DetailSection(
             label: l10n.sourcesAddress,
-            value: live?.address ?? l10n.sourcesFullAddress,
-            action: Row(
-              children: [
-                SvgPicture.asset(
-                  '$_iconRoot/maps.svg',
-                  package: _assetPackage,
-                  width: 20,
-                  height: 20,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  l10n.sourcesOpenMaps,
-                  style: DriverTextStyles.bold14.copyWith(
-                    color: DriverColors.primary500,
-                    decoration: TextDecoration.underline,
-                    decorationColor: DriverColors.primary500,
+            value: _orDash(live?.address, l10n.sourcesFullAddress),
+            action: GestureDetector(
+              key: const Key('source-open-maps'),
+              onTap: live == null
+                  ? null
+                  : () => MapLauncher.open(
+                      context,
+                      lat: live!.lat,
+                      lng: live!.lng,
+                      label: live!.name,
+                    ),
+              child: Row(
+                children: [
+                  SvgPicture.asset(
+                    '$_iconRoot/maps.svg',
+                    package: _assetPackage,
+                    width: 20,
+                    height: 20,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  Text(
+                    l10n.sourcesOpenMaps,
+                    style: DriverTextStyles.bold14.copyWith(
+                      color: DriverColors.primary500,
+                      decoration: TextDecoration.underline,
+                      decorationColor: DriverColors.primary500,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           const Divider(height: 18, color: DriverColors.cool400),
           _DetailSection(
             label: l10n.sourcesSchedule,
-            value: live?.schedule ?? l10n.sourcesMonThuSchedule,
+            value: _orDash(live?.schedule, l10n.sourcesMonThuSchedule),
           ),
           const Divider(height: 18, color: DriverColors.cool400),
           _DetailSection(
             label: l10n.sourcesContactNumber,
-            value: live?.phone ?? l10n.sourcesPhone,
+            value: _orDash(live?.phone, l10n.sourcesPhone),
           ),
           const Divider(height: 18, color: DriverColors.cool400),
           Text(l10n.sourcesMaterial, style: DriverTextStyles.semibold14),
@@ -1079,7 +1119,7 @@ class _SourceDetailCard extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    live?.items.join(', ') ?? l10n.sourcesMaterialsList,
+                    _orDash(live?.items.join(', '), l10n.sourcesMaterialsList),
                     style: DriverTextStyles.regular14,
                   ),
                 ),
@@ -1121,8 +1161,19 @@ class _SourceDetailCard extends StatelessWidget {
   }
 }
 
+/// Live: the value, or "—" when the server sent none; the design: [sample].
+String _orDash(String? live, String sample) {
+  if (live == null) return sample;
+  return live.trim().isEmpty ? '—' : live;
+}
+
 class _DetailSection extends StatelessWidget {
-  const _DetailSection({required this.label, required this.value, this.action});
+  const _DetailSection({
+    super.key,
+    required this.label,
+    required this.value,
+    this.action,
+  });
 
   final String label;
   final String value;

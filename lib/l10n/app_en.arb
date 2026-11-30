@@ -2322,5 +2322,12 @@
   "locationGateTurnOn": "Turn on location",
   "locationGatePermissionMessage": "EERL records where each collection happens, so it needs your location. Allow location access to continue.",
   "locationGateServiceMessage": "Your phone’s location (GPS) is off. Turn it on to continue; it works offline too.",
-  "locationGateSettingsMessage": "Location access is turned off for EERL. Open Settings, allow location, then come back."
+  "locationGateSettingsMessage": "Location access is turned off for EERL. Open Settings, allow location, then come back.",
+  "dialerNoPhone": "No phone number",
+  "dialerCannotOpen": "Could not open the dialer for {number}",
+  "@dialerCannotOpen": {
+    "placeholders": {
+      "number": {"type": "String"}
+    }
+  }
 }

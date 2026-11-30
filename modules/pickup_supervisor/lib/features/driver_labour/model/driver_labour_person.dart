@@ -12,7 +12,19 @@ class DriverLabourPerson {
     this.warehouse,
     this.active = true,
     this.inUseRoute,
+    this.id,
+    this.warehouseId,
+    this.photoUrl,
+    this.idProofUrl,
   });
+
+  /// Live: the driver's user id or the labourer's id, and their warehouse.
+  final String? id;
+  final String? warehouseId;
+
+  /// Live: the profile and ID proof photos (URLs); null when none.
+  final String? photoUrl;
+  final String? idProofUrl;
 
   final String name;
   final String code;

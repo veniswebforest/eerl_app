@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
+import 'package:pickup_supervisor/features/cash_payments/data/points_to_pay_live_data.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/core/utils/module_date_format.dart';
 import 'package:pickup_supervisor/core/utils/module_money.dart';
@@ -20,12 +22,20 @@ class PointsToPayScreen extends StatelessWidget {
   const PointsToPayScreen({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const DriverLocalizationScope(child: _PointsView());
+  Widget build(BuildContext context) => DriverLocalizationScope(
+    child: OutboundLiveBuilder<LivePointsToPay>(
+      load: LivePointsToPay.load,
+      fallback: const _PointsView(),
+      builder: (context, live, _) => _PointsView(live: live),
+    ),
+  );
 }
 
 class _PointsView extends StatefulWidget {
-  const _PointsView();
+  const _PointsView({this.live});
+
+  /// Live points and cash in hand; null shows the design samples.
+  final LivePointsToPay? live;
 
   @override
   State<_PointsView> createState() => _PointsViewState();
@@ -50,9 +60,13 @@ class _PointsViewState extends State<_PointsView> {
         CashPaymentsStore.paid,
       ]),
       builder: (context, _) {
-        final owedPoints = CashPaymentsMockData.pointsToPay
-            .where((p) => !CashPaymentsStore.paid.value.contains(p.name))
-            .toList();
+        final live = widget.live;
+        final owedPoints =
+            live?.points ??
+            CashPaymentsMockData.pointsToPay
+                .where((p) => !CashPaymentsStore.paid.value.contains(p.name))
+                .toList();
+        final hold = live?.cashInHand ?? CashPaymentsStore.cashInHand.value;
         final owed = owedPoints.fold(0, (sum, p) => sum + p.owed);
         final query = _search.text.trim().toLowerCase();
         final shown = owedPoints
@@ -68,7 +82,7 @@ class _PointsViewState extends State<_PointsView> {
                 title: l10n.cpPointsToPay,
                 subtitle: l10n.cpOwedHold(
                   moduleRupees(owed),
-                  moduleRupees(CashPaymentsStore.cashInHand.value),
+                  moduleRupees(hold),
                 ),
               ),
               const SizedBox(height: 16),
@@ -126,7 +140,11 @@ class _PointsViewState extends State<_PointsView> {
                             point: shown[i],
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
-                                builder: (_) => PayPointScreen(point: shown[i]),
+                                builder: (_) => PayPointScreen(
+                                  point: shown[i],
+                                  cashInHand: live?.cashInHand,
+                                  today: live?.today,
+                                ),
                               ),
                             ),
                           ),

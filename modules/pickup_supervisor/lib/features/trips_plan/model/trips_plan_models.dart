@@ -71,10 +71,14 @@ class TripPlanTrip {
     this.alert,
     this.progress,
     this.weightKg,
+    this.driverPhone,
   });
 
   /// The live trip id; null in the design samples.
   final String? id;
+
+  /// `driver_phone`, or `rented_driver_phone` for a rented truck.
+  final String? driverPhone;
   final String name;
   final String time;
   final TripStatus status;

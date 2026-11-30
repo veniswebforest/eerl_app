@@ -4,13 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
+import 'package:eerl_app/core/utils/ist_date_time.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
+import 'package:pickup_supervisor/core/utils/map_launcher.dart';
+import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/features/driver/data/driver_live_data.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_dashboard_widgets.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_pickup_form_widgets.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_stops_widgets.dart';
+import 'package:pickup_supervisor/features/route_detail/data/route_detail_live_data.dart'
+    show reasonLabel;
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 
@@ -48,7 +53,35 @@ class _LiveTripSummary {
     required this.lines,
     required this.status,
     required this.mixedKg,
+    this.warehousePhone,
+    this.warehouseLat,
+    this.warehouseLng,
+    this.warehouseAddress,
+    this.tripIndex = 1,
+    this.notCollected = const [],
   });
+
+  /// `warehouses.address`, under the name on the warehouse card.
+  final String? warehouseAddress;
+
+  /// The trip's place in the driver's day ("Trip 2 · at the warehouse").
+  final int tripIndex;
+
+  /// The 0 kg and Cancelled by source stops, for "Not collected (n)".
+  final List<DriverStopLive> notCollected;
+
+  /// The warehouse the load goes to: the hand-over row's, else the trip's.
+  String get warehouseName {
+    final name = status['warehouse_name'] as String?;
+    return name != null && name.trim().isNotEmpty ? name : trip.warehouseName;
+  }
+
+  /// The warehouse in-charge's phone for Call warehouse; null hides it.
+  final String? warehousePhone;
+
+  /// The warehouse's map point (`warehouses.lat`, `lng`) for Open in Maps.
+  final double? warehouseLat;
+  final double? warehouseLng;
 
   final DriverTripLive trip;
 
@@ -76,11 +109,21 @@ class _LiveTripSummary {
     final mixed = stops
         .where((s) => s.status == 'COLLECTED' && s.entryLines.isEmpty)
         .fold<double>(0, (sum, s) => sum + (s.totalKg ?? 0));
+    final location = await q.tripWarehouseLocation(tripId);
+    final dayTrips = await q.driverHomeTrips();
+    final position = dayTrips.indexWhere((row) => row['id'] == tripId);
     return _LiveTripSummary(
+      tripIndex: position < 0 ? 1 : position + 1,
+      notCollected: [
+        for (final stop in stops)
+          if (stop.status == 'NOT_COLLECTED' ||
+              stop.status == 'SOURCE_CANCELLED')
+            stop,
+      ],
+      warehouseAddress: location?['address'] as String?,
       mixedKg: mixed,
       trip: DriverTripLive.fromRow(tripRow),
       lines: [
-        if (mixed > 0) ('Mixed', '${formatKg(mixed)} kg'),
         for (final row in counts)
           (
             row['item_name'] as String? ?? '',
@@ -89,9 +132,23 @@ class _LiveTripSummary {
           ),
       ],
       status: await q.handOverStatus(tripId) ?? const {},
+      warehousePhone:
+          (await q.callWarehouse(tripId))?['in_charge_phone'] as String?,
+      warehouseLat: (location?['lat'] as num?)?.toDouble(),
+      warehouseLng: (location?['lng'] as num?)?.toDouble(),
     );
   }
 }
+
+/// The material rows, a Mixed row first (in the screen's language).
+List<(String, String)> _lines(
+  DriverLocalizations l10n,
+  _LiveTripSummary live,
+) => [
+  if (live.mixedKg > 0)
+    (l10n.mixedMaterial, l10n.liveKg(formatKg(live.mixedKg))),
+  ...live.lines,
+];
 
 class _TripSummaryView extends StatelessWidget {
   const _TripSummaryView({this.live});
@@ -106,20 +163,36 @@ class _TripSummaryView extends StatelessWidget {
       title: live?.trip.routeName ?? l10n.tripOneSummary,
       onBack: () => Navigator.of(context).pop(),
       children: [
-        const _TripStatusCard(status: _TripVisualStatus.done, showCounts: true),
+        _TripStatusCard(
+          status: _TripVisualStatus.done,
+          showCounts: true,
+          trip: live?.trip,
+        ),
         const SizedBox(height: 16),
         _MaterialTotalsCard(
           label: l10n.collectedOnTrip,
           total: live != null
               ? l10n.liveKg(formatKg(live!.totalKg))
               : l10n.tripCollectedTotal,
-          rows: live?.lines ?? _tripMaterialRows(l10n),
+          rows: live != null ? _lines(l10n, live!) : _tripMaterialRows(l10n),
         ),
         const SizedBox(height: 16),
-        const _WarehouseCard(),
+        _WarehouseCard(
+          name: live?.warehouseName,
+          address: live?.warehouseAddress,
+          live: live != null,
+          phone: live?.warehousePhone,
+          lat: live?.warehouseLat,
+          lng: live?.warehouseLng,
+        ),
         const SizedBox(height: 16),
-        const _NotCollectedCard(),
-        const SizedBox(height: 16),
+        if (live == null) ...[
+          const _NotCollectedCard(),
+          const SizedBox(height: 16),
+        ] else if (live!.notCollected.isNotEmpty) ...[
+          _NotCollectedCard(stops: live!.notCollected),
+          const SizedBox(height: 16),
+        ],
         DriverPrimaryButton(
           key: const Key('driver-handover-at-warehouse'),
           label: l10n.handOverAtWarehouse,
@@ -144,12 +217,16 @@ class DriverWarehouseHandoverScreen extends StatelessWidget {
     super.key,
     this.initialStatus = DriverWarehouseHandoverStatus.form,
     this.tripId,
+    this.tripIndex,
   });
 
   final DriverWarehouseHandoverStatus initialStatus;
 
   /// The live trip; null shows the design preview.
   final String? tripId;
+
+  /// The trip's place in the driver's day ("Trip 1 · received").
+  final int? tripIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -164,6 +241,7 @@ class DriverWarehouseHandoverScreen extends StatelessWidget {
                 initialStatus: initialStatus,
                 live: data,
                 session: session,
+                tripIndex: tripIndex,
               ),
             ),
     );
@@ -175,9 +253,11 @@ class _WarehouseHandoverView extends StatefulWidget {
     required this.initialStatus,
     this.live,
     this.session,
+    this.tripIndex,
   });
 
   final DriverWarehouseHandoverStatus initialStatus;
+  final int? tripIndex;
   final _LiveTripSummary? live;
   final OutboundLiveSession? session;
 
@@ -264,17 +344,29 @@ class _WarehouseHandoverViewState extends State<_WarehouseHandoverView> {
       title: widget.live?.trip.routeName ?? l10n.handOverTripOne,
       onBack: () => Navigator.of(context).pop(),
       children: [
-        const _TripStatusCard(status: _TripVisualStatus.done),
+        _TripStatusCard(
+          status: _TripVisualStatus.done,
+          trip: widget.live?.trip,
+        ),
         const SizedBox(height: 16),
         _MaterialTotalsCard(
           label: l10n.yourCountFromStops,
           total: widget.live != null
               ? l10n.liveKg(formatKg(widget.live!.totalKg))
               : l10n.tripCollectedTotal,
-          rows: widget.live?.lines ?? _tripMaterialRows(l10n),
+          rows: widget.live != null
+              ? _lines(l10n, widget.live!)
+              : _tripMaterialRows(l10n),
         ),
         const SizedBox(height: 16),
-        const _WarehouseCard(),
+        _WarehouseCard(
+          name: widget.live?.warehouseName,
+          address: widget.live?.warehouseAddress,
+          live: widget.live != null,
+          phone: widget.live?.warehousePhone,
+          lat: widget.live?.warehouseLat,
+          lng: widget.live?.warehouseLng,
+        ),
         const SizedBox(height: 16),
         _SurfaceCard(
           child: Column(
@@ -317,20 +409,34 @@ class _WarehouseHandoverViewState extends State<_WarehouseHandoverView> {
   Widget _buildWaiting(DriverLocalizations l10n) {
     return _DriverWarehousePage(
       scrollKey: const Key('driver-warehouse-waiting'),
-      title: l10n.tripAtWarehouse,
+      title: widget.live != null
+          ? l10n.liveTripAtWarehouse(widget.tripIndex ?? widget.live!.tripIndex)
+          : l10n.tripAtWarehouse,
       onBack: () => Navigator.of(context).pop(),
       children: [
-        const _TripStatusCard(status: _TripVisualStatus.waiting),
+        _TripStatusCard(
+          status: _TripVisualStatus.waiting,
+          trip: widget.live?.trip,
+        ),
         const SizedBox(height: 16),
         _MaterialTotalsCard(
           label: l10n.youHandedOver,
           total: widget.live != null
               ? l10n.liveKg(formatKg(widget.live!.totalKg))
               : l10n.handedOverTotal,
-          rows: widget.live?.lines ?? _tripMaterialRows(l10n),
+          rows: widget.live != null
+              ? _lines(l10n, widget.live!)
+              : _tripMaterialRows(l10n),
         ),
         const SizedBox(height: 16),
-        const _WarehouseCard(),
+        _WarehouseCard(
+          name: widget.live?.warehouseName,
+          address: widget.live?.warehouseAddress,
+          live: widget.live != null,
+          phone: widget.live?.warehousePhone,
+          lat: widget.live?.warehouseLat,
+          lng: widget.live?.warehouseLng,
+        ),
         const SizedBox(height: 16),
         DriverPrimaryButton(
           key: const Key('driver-waiting-back-home'),
@@ -339,7 +445,7 @@ class _WarehouseHandoverViewState extends State<_WarehouseHandoverView> {
           onPressed: () => _backHome(context),
         ),
         const SizedBox(height: 16),
-        _FooterHint(text: l10n.waitingWarehouseInstruction),
+        _FooterHint(text: _handedOverHint(l10n)),
       ],
     );
   }
@@ -347,10 +453,17 @@ class _WarehouseHandoverViewState extends State<_WarehouseHandoverView> {
   Widget _buildReceived(DriverLocalizations l10n) {
     return _DriverWarehousePage(
       scrollKey: const Key('driver-warehouse-received'),
-      title: l10n.tripReceived,
+      title: widget.live != null
+          ? l10n.liveTripReceivedTitle(
+              widget.tripIndex ?? widget.live!.tripIndex,
+            )
+          : l10n.tripReceived,
       onBack: () => Navigator.of(context).pop(),
       children: [
-        const _TripStatusCard(status: _TripVisualStatus.received),
+        _TripStatusCard(
+          status: _TripVisualStatus.received,
+          trip: widget.live?.trip,
+        ),
         const SizedBox(height: 16),
         _MaterialTotalsCard(
           label: l10n.weighbridgeEnteredByWarehouse,
@@ -385,7 +498,7 @@ class _WarehouseHandoverViewState extends State<_WarehouseHandoverView> {
                 ],
         ),
         const SizedBox(height: 16),
-        _ComparisonCard(l10n: l10n),
+        _ComparisonCard(l10n: l10n, status: widget.live?.status),
         const SizedBox(height: 16),
         DriverPrimaryButton(
           key: const Key('driver-received-back-home'),
@@ -394,9 +507,40 @@ class _WarehouseHandoverViewState extends State<_WarehouseHandoverView> {
           onPressed: () => _backHome(context),
         ),
         const SizedBox(height: 16),
-        _FooterHint(text: l10n.receivedWarehouseInstruction),
+        _FooterHint(text: _receivedBy(l10n)),
       ],
     );
+  }
+
+  /// "Handed over at 11:20 am. The Warehouse Incharge is weighing …" (IST).
+  String _handedOverHint(DriverLocalizations l10n) {
+    final status = widget.live?.status;
+    if (status == null) return l10n.waitingWarehouseInstruction;
+    final at = DateTime.tryParse('${status['handed_over_at'] ?? ''}');
+    final ist = at == null ? null : (at.isUtc ? IstDateTime.fromUtc(at) : at);
+    if (ist == null) return l10n.liveWeighingNoTime;
+    return l10n.liveHandedOverAt(
+      formatClock(
+        '${ist.hour.toString().padLeft(2, '0')}:'
+        '${ist.minute.toString().padLeft(2, '0')}',
+      ),
+    );
+  }
+
+  /// "Received at 11:42 am by Mehul Shah, Warehouse Incharge. …" (IST).
+  String _receivedBy(DriverLocalizations l10n) {
+    final status = widget.live?.status;
+    if (status == null) return l10n.receivedWarehouseInstruction;
+    final at = DateTime.tryParse('${status['weighed_at'] ?? ''}');
+    final ist = at == null ? null : (at.isUtc ? IstDateTime.fromUtc(at) : at);
+    final time = ist == null
+        ? '—'
+        : formatClock(
+            '${ist.hour.toString().padLeft(2, '0')}:'
+            '${ist.minute.toString().padLeft(2, '0')}',
+          );
+    final name = status['weighed_by_name'] as String?;
+    return l10n.liveReceivedBy(time, name ?? '—');
   }
 
   static String _kg(Object? value) =>
@@ -471,10 +615,17 @@ class _DriverWarehousePage extends StatelessWidget {
 }
 
 class _TripStatusCard extends StatelessWidget {
-  const _TripStatusCard({required this.status, this.showCounts = false});
+  const _TripStatusCard({
+    required this.status,
+    this.showCounts = false,
+    this.trip,
+  });
 
   final _TripVisualStatus status;
   final bool showCounts;
+
+  /// The live trip; null shows the design sample.
+  final DriverTripLive? trip;
 
   @override
   Widget build(BuildContext context) {
@@ -494,11 +645,24 @@ class _TripStatusCard extends StatelessWidget {
         : isReceived
         ? '$_assets/check_received.svg'
         : '$_assets/check_green.svg';
-    final vehicle = isWaiting
+    final live = trip;
+    final vehicle = live != null
+        ? [
+            if (live.vehicle.isNotEmpty) live.vehicle,
+            if (isWaiting || isReceived)
+              live.warehouseName
+            else if (live.labourName != null)
+              live.labourName!,
+          ].join(' · ')
+        : isWaiting
         ? l10n.vehicleAtWarehouseSince
         : isReceived
         ? l10n.vehicleAtWarehouse
         : l10n.vehicleCrew;
+    final window = live != null
+        ? '${live.shiftName} · ${formatClock(live.shiftStart)} – '
+              '${formatClock(live.shiftEnd)}'
+        : l10n.morningTripWindow;
 
     return _SurfaceCard(
       child: Column(
@@ -508,7 +672,7 @@ class _TripStatusCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  l10n.morningTripWindow,
+                  window,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: DriverTextStyles.semibold16.copyWith(
@@ -563,28 +727,28 @@ class _TripStatusCard extends StatelessWidget {
             Row(
               children: [
                 _CountTile(
-                  value: '5',
+                  value: '${trip?.collected ?? 5}',
                   label: l10n.collected,
                   background: DriverColors.primary50,
                   valueColor: DriverColors.primary500,
                 ),
                 const SizedBox(width: 6),
                 _CountTile(
-                  value: '0',
+                  value: '${trip?.pending ?? 0}',
                   label: l10n.pendingStatus,
                   background: DriverColors.yellow50,
                   valueColor: DriverColors.yellow700,
                 ),
                 const SizedBox(width: 6),
                 _CountTile(
-                  value: '1',
+                  value: '${trip?.zeroKg ?? 1}',
                   label: l10n.zeroKg,
                   background: DriverColors.cool300,
                   valueColor: DriverColors.neutral800,
                 ),
                 const SizedBox(width: 6),
                 _CountTile(
-                  value: '1',
+                  value: '${trip?.cancelled ?? 1}',
                   label: l10n.cancelled,
                   background: DriverColors.purple50,
                   valueColor: DriverColors.purple600,
@@ -682,6 +846,7 @@ class _MaterialTotalsCard extends StatelessWidget {
 
 class _ValueRow extends StatelessWidget {
   const _ValueRow({
+    super.key,
     required this.label,
     required this.value,
     this.valueColor = DriverColors.neutral950,
@@ -721,11 +886,38 @@ class _ValueRow extends StatelessWidget {
 }
 
 class _WarehouseCard extends StatelessWidget {
-  const _WarehouseCard();
+  const _WarehouseCard({
+    this.name,
+    this.address,
+    this.phone,
+    this.live = false,
+    this.lat,
+    this.lng,
+  });
+
+  /// `warehouses.address`; hidden when empty.
+  final String? address;
+
+  /// The warehouse's map point; Open in Maps opens it in Google Maps.
+  final double? lat;
+  final double? lng;
+
+  /// The trip's warehouse; null shows the design preview.
+  final String? name;
+
+  /// `warehouses.in_charge_phone`: Call warehouse opens the dialer with it.
+  final String? phone;
+
+  /// Live screens hide Call warehouse when the in-charge has no phone.
+  final bool live;
 
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
+    // Live: Open in Maps needs the warehouse's map point, Call warehouse the
+    // in-charge's phone (outbound doc: "NULL: hide the button").
+    final showMaps = !live || (lat != null && lng != null);
+    final showCall = !live || (phone ?? '').trim().isNotEmpty;
     return _SurfaceCard(
       child: Column(
         children: [
@@ -756,44 +948,64 @@ class _WarehouseCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      l10n.warehouseName,
+                      name ?? l10n.warehouseName,
                       style: DriverTextStyles.semibold18.copyWith(
                         color: DriverColors.neutral950,
                       ),
                     ),
-                    Text(
-                      l10n.warehouseAddressDistance,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DriverTextStyles.medium12.copyWith(
-                        color: DriverColors.neutral700,
+                    if (name == null ||
+                        (live && (address ?? '').trim().isNotEmpty))
+                      Text(
+                        name == null
+                            ? l10n.warehouseAddressDistance
+                            : address!.trim(),
+                        key: name == null
+                            ? null
+                            : const Key('driver-warehouse-address'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DriverTextStyles.medium12.copyWith(
+                          color: DriverColors.neutral700,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _WarehouseAction(
-                  key: const Key('driver-open-warehouse-map'),
-                  label: l10n.openInMaps,
-                  asset: '$_assets/navigation.svg',
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _WarehouseAction(
-                  key: const Key('driver-call-warehouse'),
-                  label: l10n.callWarehouse,
-                  asset: '$_assets/phone.svg',
-                ),
-              ),
-            ],
-          ),
+          if (showMaps || showCall) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                if (showMaps)
+                  Expanded(
+                    child: _WarehouseAction(
+                      key: const Key('driver-open-warehouse-map'),
+                      label: l10n.openInMaps,
+                      asset: '$_assets/navigation.svg',
+                      onPressed: live
+                          ? () => MapLauncher.open(
+                              context,
+                              lat: lat,
+                              lng: lng,
+                              label: name,
+                            )
+                          : null,
+                    ),
+                  ),
+                if (showMaps && showCall) const SizedBox(width: 12),
+                if (showCall)
+                  Expanded(
+                    child: _WarehouseAction(
+                      key: const Key('driver-call-warehouse'),
+                      label: l10n.callWarehouse,
+                      asset: '$_assets/phone.svg',
+                      onPressed: () => ContactLauncher.call(context, phone),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -801,17 +1013,23 @@ class _WarehouseCard extends StatelessWidget {
 }
 
 class _WarehouseAction extends StatelessWidget {
-  const _WarehouseAction({super.key, required this.label, required this.asset});
+  const _WarehouseAction({
+    super.key,
+    required this.label,
+    required this.asset,
+    this.onPressed,
+  });
 
   final String label;
   final String asset;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 44,
       child: OutlinedButton.icon(
-        onPressed: () {},
+        onPressed: onPressed ?? () {},
         icon: SvgPicture.asset(asset, package: _package),
         label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
         style: OutlinedButton.styleFrom(
@@ -829,11 +1047,53 @@ class _WarehouseAction extends StatelessWidget {
 }
 
 class _NotCollectedCard extends StatelessWidget {
-  const _NotCollectedCard();
+  const _NotCollectedCard({this.stops});
+
+  /// Live 0 kg and Cancelled by source stops; null shows the design sample.
+  final List<DriverStopLive>? stops;
 
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
+    final stops = this.stops;
+    if (stops != null) {
+      return _SurfaceCard(
+        key: const Key('driver-not-collected-card'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.liveNotCollectedCount(stops.length),
+              style: DriverTextStyles.semibold16.copyWith(
+                color: DriverColors.neutral950,
+              ),
+            ),
+            for (final stop in stops) ...[
+              const SizedBox(height: 10),
+              stop.status == 'NOT_COLLECTED'
+                  ? _NotCollectedStop(
+                      title: stop.sourceName,
+                      chip: l10n.zeroKg,
+                      reason:
+                          reasonLabel(l10n, stop.zeroKgReason) ??
+                          l10n.nothingToCollect,
+                      asset: '$_assets/scale.svg',
+                      background: DriverColors.cool300,
+                      foreground: DriverColors.neutral800,
+                    )
+                  : _NotCollectedStop(
+                      title: stop.sourceName,
+                      chip: l10n.cancelledBySource,
+                      reason: reasonLabel(l10n, stop.sourceCancelReason) ?? '',
+                      asset: '$_assets/cancelled.svg',
+                      background: DriverColors.purple50,
+                      foreground: DriverColors.purple600,
+                    ),
+            ],
+          ],
+        ),
+      );
+    }
     return _SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -939,12 +1199,56 @@ class _NotCollectedStop extends StatelessWidget {
 }
 
 class _ComparisonCard extends StatelessWidget {
-  const _ComparisonCard({required this.l10n});
+  const _ComparisonCard({required this.l10n, this.status});
 
   final DriverLocalizations l10n;
 
+  /// The trip's hand-over row; null shows the design preview.
+  final Map<String, Object?>? status;
+
+  static double? _num(Object? value) => value is num ? value.toDouble() : null;
+
   @override
   Widget build(BuildContext context) {
+    final live = status;
+    var yourCount = l10n.weight1260Kg;
+    var net = l10n.weight1240Kg;
+    var difference = l10n.weightDifference;
+    var differenceColor = DriverColors.yellow700;
+    if (live != null) {
+      final driverKg = _num(live['driver_kg']);
+      final netKg = _num(live['net_kg']);
+      // The server's difference once it has both weights; until then the
+      // same sum on the phone (net less your count).
+      final varianceKg =
+          _num(live['variance_kg']) ??
+          (netKg != null && driverKg != null ? netKg - driverKg : null);
+      final variancePct =
+          _num(live['variance_pct']) ??
+          (varianceKg != null && driverKg != null && driverKg > 0
+              ? varianceKg / driverKg * 100
+              : null);
+      yourCount = driverKg == null ? '—' : l10n.liveKg(formatKg(driverKg));
+      net = netKg == null ? '—' : l10n.liveKg(formatKg(netKg));
+      if (varianceKg == null) {
+        difference = '—';
+      } else if (varianceKg.abs() < 0.005) {
+        difference = l10n.liveNoDifference;
+      } else {
+        final kg = formatKg(varianceKg.abs());
+        final pct = variancePct == null
+            ? '—'
+            : variancePct.abs().toStringAsFixed(1);
+        difference = varianceKg < 0
+            ? l10n.liveDifferenceLess(kg, pct)
+            : l10n.liveDifferenceMore(kg, pct);
+      }
+      final flagged =
+          live['variance_flagged'] == 1 || live['variance_flagged'] == true;
+      differenceColor = flagged
+          ? DriverColors.yellow700
+          : DriverColors.neutral950;
+    }
     return _SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -956,12 +1260,21 @@ class _ComparisonCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          _ValueRow(label: l10n.yourCount, value: l10n.weight1260Kg),
-          _ValueRow(label: l10n.weighbridgeNet, value: l10n.weight1240Kg),
           _ValueRow(
+            key: const Key('driver-compare-your-count'),
+            label: l10n.yourCount,
+            value: yourCount,
+          ),
+          _ValueRow(
+            key: const Key('driver-compare-net'),
+            label: l10n.weighbridgeNet,
+            value: net,
+          ),
+          _ValueRow(
+            key: const Key('driver-compare-difference'),
             label: l10n.difference,
-            value: l10n.weightDifference,
-            valueColor: DriverColors.yellow700,
+            value: difference,
+            valueColor: differenceColor,
           ),
         ],
       ),
@@ -970,7 +1283,7 @@ class _ComparisonCard extends StatelessWidget {
 }
 
 class _SurfaceCard extends StatelessWidget {
-  const _SurfaceCard({required this.child});
+  const _SurfaceCard({super.key, required this.child});
 
   final Widget child;
 

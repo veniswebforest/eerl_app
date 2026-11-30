@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_sources_screens.dart';
+import 'package:pickup_supervisor/features/profile/view/pickup_supervisor_profile_screens.dart';
+import 'package:pickup_supervisor/features/route_detail/data/route_detail_live_data.dart'
+    show nextVisitLabel;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -52,7 +57,18 @@ class _LiveFlag {
     required this.message,
     required this.sourceName,
     required this.sourceAddress,
+    this.sourceId,
+    this.routeName,
+    this.nextPickup,
+    this.extraDay,
   });
+
+  /// The pickup point, its route, next visit and the extra pickup's day:
+  /// what the "what to do" words name.
+  final String? sourceId;
+  final String? routeName;
+  final String? nextPickup;
+  final String? extraDay;
 
   final String id;
   final PickupSupervisorFlagDetailType type;
@@ -69,6 +85,21 @@ class _LiveFlag {
     'UNASSIGNED_EXTRA': PickupSupervisorFlagDetailType.extraPickup,
     'SOURCE_REASSIGNED': PickupSupervisorFlagDetailType.sourceMoved,
   };
+
+  /// "Sat 28 Nov": the extra pickup's due day.
+  static Future<String?> _extraDay(
+    OutboundLiveSession session,
+    String? duePickupId,
+  ) async {
+    if (duePickupId == null) return null;
+    final pickup = await session.queries.duePickupDay(duePickupId);
+    return _day(pickup?['due_date'] as String?);
+  }
+
+  static String? _day(String? iso) {
+    final d = DateTime.tryParse(iso ?? '');
+    return d == null ? null : DateFormat('EEE d MMM').format(d);
+  }
 
   static Future<List<_LiveFlag>> loadOpen(OutboundLiveSession session) async {
     final flags = <_LiveFlag>[];
@@ -87,6 +118,12 @@ class _LiveFlag {
           message: row['message'] as String? ?? '',
           sourceName: source?['name'] as String? ?? '',
           sourceAddress: source?['address'] as String? ?? '',
+          sourceId: sourceId,
+          routeName: source?['route_name'] as String?,
+          nextPickup: type == PickupSupervisorFlagDetailType.sourcePaused
+              ? await nextVisitLabel(session, sourceId, session.clock.today)
+              : null,
+          extraDay: await _extraDay(session, row['due_pickup_id'] as String?),
         ),
       );
     }
@@ -103,7 +140,19 @@ class _LiveFlag {
       summary: message,
       title: base.title,
       rows: [(base.title, message)],
-      whatToDo: base.whatToDo,
+      // Live: this flag's route, next visit and day.
+      whatToDo: switch (type) {
+        PickupSupervisorFlagDetailType.scheduleChanged =>
+          routeName == null
+              ? l10n.liveFgDoScheduleNoRoute
+              : l10n.fgDoSchedule(routeName!),
+        PickupSupervisorFlagDetailType.sourcePaused => l10n.fgDoPaused(
+          nextPickup ?? '—',
+        ),
+        PickupSupervisorFlagDetailType.extraPickup =>
+          extraDay == null ? l10n.fgDoNewSource : l10n.liveFgDoExtra(extraDay!),
+        _ => base.whatToDo,
+      },
       action: base.action,
       closesByItself: base.closesByItself,
     );
@@ -137,8 +186,13 @@ class _FlagsViewState extends State<_FlagsView> {
     final done = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (_) =>
-            PickupSupervisorFlagDetailScreen(type: flag.type, flag: flag),
+        builder: (_) => PickupSupervisorFlagDetailScreen(
+          type: flag.type,
+          flag: flag,
+          sourceId: liveId == null
+              ? null
+              : widget.live?.where((f) => f.id == liveId).firstOrNull?.sourceId,
+        ),
       ),
     );
     if (done != true || !mounted) return;
@@ -224,9 +278,13 @@ class PickupSupervisorFlagDetailScreen extends StatelessWidget {
     super.key,
     required this.type,
     this.flag,
+    this.sourceId,
   });
 
   final PickupSupervisorFlagDetailType type;
+
+  /// Live: the flag's pickup point; the follow-up opens it (Add to route).
+  final String? sourceId;
 
   /// A live flag; null shows the design sample of [type].
   final PickupFlag? flag;
@@ -252,13 +310,20 @@ class PickupSupervisorFlagDetailScreen extends StatelessWidget {
                   label: actionLabel,
                   variant: ModuleButtonVariant.outline,
                   height: 52,
-                  // Static: every follow-up opens Routes.
+                  // Live: the flag's pickup point (Add to route there);
+                  // otherwise Routes.
                   onPressed: () => Navigator.push(
                     context,
                     MaterialPageRoute<void>(
-                      builder: (_) => const PickupSupervisorRoutesScreen(
-                        showBottomNavigation: false,
-                      ),
+                      builder: (_) => sourceId != null
+                          ? PickupSupervisorSourceDetailScreen(
+                              mixed: true,
+                              sourceName: flag.name,
+                              sourceId: sourceId,
+                            )
+                          : const PickupSupervisorRoutesScreen(
+                              showBottomNavigation: false,
+                            ),
                     ),
                   ),
                 ),
@@ -336,11 +401,22 @@ class _FlagsHeader extends StatelessWidget {
               ),
             ),
           ),
-          SvgPicture.asset(
-            '$_assetRoot/notification.svg',
-            package: _assetPackage,
-            width: 45,
-            height: 45,
+          GestureDetector(
+            key: const Key('supervisor-flags-bell'),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => const DriverLocalizationScope(
+                  child: PickupSupervisorNotificationsScreen(),
+                ),
+              ),
+            ),
+            child: SvgPicture.asset(
+              '$_assetRoot/notification.svg',
+              package: _assetPackage,
+              width: 45,
+              height: 45,
+            ),
           ),
         ],
       ),
@@ -479,7 +555,13 @@ class _EmptyFlags extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _EmptyFlagsIllustration(month: l10n.flagOctober),
+              // The calendar shows this month.
+              _EmptyFlagsIllustration(
+                month: DateFormat(
+                  'MMMM',
+                  Localizations.localeOf(context).toLanguageTag(),
+                ).format(DateTime.now()).toLowerCase(),
+              ),
               const SizedBox(height: 32),
               Text(
                 l10n.flagNothingToCheck,

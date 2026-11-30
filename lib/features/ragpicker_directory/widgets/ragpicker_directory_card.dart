@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
+import 'package:eerl_app/core/utils/phone_dialer.dart';
 
 class RagpickerDirectoryCard extends StatelessWidget {
   const RagpickerDirectoryCard({
@@ -49,26 +50,34 @@ class RagpickerDirectoryCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: item.isActive
-                            ? AppColors.primary100
-                            : AppColors.red50,
-                        shape: BoxShape.circle,
-                      ),
-                      child: SvgPicture.asset(
-                        item.isActive
-                            ? 'assets/icons/ragpicker_call_supervisor.svg'
-                            : 'assets/icons/ragpicker_deactivated.svg',
-                        colorFilter: item.isActive
-                            ? null
-                            : const ColorFilter.mode(
-                                AppColors.red500,
-                                BlendMode.srcIn,
-                              ),
+                    GestureDetector(
+                      key: Key('ragpicker-call-${item.id}'),
+                      behavior: HitTestBehavior.opaque,
+                      // Active ragpickers: the phone icon opens the dialer.
+                      onTap: item.isActive
+                          ? () => PhoneDialer.call(context, item.phone)
+                          : null,
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: item.isActive
+                              ? AppColors.primary100
+                              : AppColors.red50,
+                          shape: BoxShape.circle,
+                        ),
+                        child: SvgPicture.asset(
+                          item.isActive
+                              ? 'assets/icons/ragpicker_call_supervisor.svg'
+                              : 'assets/icons/ragpicker_deactivated.svg',
+                          colorFilter: item.isActive
+                              ? null
+                              : const ColorFilter.mode(
+                                  AppColors.red500,
+                                  BlendMode.srcIn,
+                                ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),

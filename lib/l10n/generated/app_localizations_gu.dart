@@ -4748,4 +4748,12 @@ class AppLocalizationsGu extends AppLocalizations {
   @override
   String get locationGateSettingsMessage =>
       'EERL માટે લોકેશન ઍક્સેસ બંધ છે. સેટિંગ્સ ખોલો, લોકેશનની મંજૂરી આપો, પછી પાછા આવો.';
+
+  @override
+  String get dialerNoPhone => 'ફોન નંબર નથી';
+
+  @override
+  String dialerCannotOpen(String number) {
+    return '$number માટે ડાયલર ખોલી શકાયું નથી';
+  }
 }

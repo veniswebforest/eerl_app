@@ -235,7 +235,13 @@ class _IssueDetailViewState extends State<_IssueDetailView> {
               ),
               lines: [
                 (l10n.isBy, by),
-                (l10n.isTold, l10n.isToldValue(issue.iecName)),
+                // No IEC on the pickup point: only the office is told.
+                (
+                  l10n.isTold,
+                  issue.iecName.trim().isEmpty
+                      ? l10n.liveToldOffice
+                      : l10n.isToldValue(issue.iecName),
+                ),
               ],
             ),
           ],

@@ -3410,7 +3410,7 @@
       }
     }
   },
-  "livePickupsTab": "Pickups ({count})",
+  "livePickupsTab": "Extra Pickups ({count})",
   "@livePickupsTab": {
     "placeholders": {
       "count": {
@@ -3437,5 +3437,360 @@
       }
     }
   },
-  "liveNoExtraPickups": "No extra pickups waiting for a trip"
+  "liveNoExtraPickups": "No extra pickups waiting for a trip",
+  "liveDifferenceLess": "{kg} kg less ({pct}%)",
+  "@liveDifferenceLess": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "liveDifferenceMore": "{kg} kg more ({pct}%)",
+  "@liveDifferenceMore": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "liveNoDifference": "No difference",
+  "liveNoPhone": "No phone number",
+  "liveCannotCall": "Could not open the dialer for {number}",
+  "@liveCannotCall": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "liveCannotMessage": "Could not open messages for {number}",
+  "@liveCannotMessage": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "liveTripReceivedTitle": "Trip {index} · received",
+  "@liveTripReceivedTitle": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "liveReceivedBy": "Received at {time} by {name}, Warehouse Incharge. If the difference looks wrong, raise an issue.",
+  "@liveReceivedBy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "liveHideSummary": "Hide summary",
+  "liveShowSummary": "Show summary",
+  "liveNoMapLocation": "No map location for this place",
+  "liveCannotOpenMaps": "Could not open Google Maps",
+  "liveSyncWaiting": "{count, plural, =1{1 change not sent yet} other{{count} changes not sent yet}}",
+  "@liveSyncWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveSyncFailed": "{count, plural, =1{1 change could not be sent} other{{count} changes could not be sent}}",
+  "@liveSyncFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveLastSynced": "Last synced: {time}",
+  "@liveLastSynced": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "liveNeverSynced": "Not synced yet",
+  "liveSyncNotDoneTitle": "Not Synced Yet",
+  "liveSyncOfflineHint": "Check your internet. They will send by themselves once you are online.",
+  "liveSyncAllSentHint": "Everything on this phone has reached the server.",
+  "liveLogoutNotSent": "{count, plural, =1{1 change not sent yet: sync first} other{{count} changes not sent yet: sync first}}",
+  "@liveLogoutNotSent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveOfflineStatus": "You’re Offline",
+  "liveStopSaved": "{source} · {amount} saved.",
+  "@liveStopSaved": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "liveStopSavedPlain": "Pickup saved.",
+  "livePcs": "{count} pcs",
+  "@livePcs": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "liveAllStopsDone": "ALL {count} STOPS OF THIS TRIP DONE",
+  "@liveAllStopsDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveTakeLoadTo": "Take the load to {warehouse}",
+  "@liveTakeLoadTo": {
+    "placeholders": {
+      "warehouse": {
+        "type": "String"
+      }
+    }
+  },
+  "liveNotCollectedCount": "Not collected ({count})",
+  "@liveNotCollectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveTripAtWarehouse": "Trip {index} · at the warehouse",
+  "@liveTripAtWarehouse": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "liveHandedOverAt": "Handed over at {time}. The Warehouse Incharge is weighing the vehicle; the weighbridge weight shows here when they save it.",
+  "@liveHandedOverAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "liveWeighingNoTime": "The Warehouse Incharge is weighing the vehicle; the weighbridge weight shows here when they save it.",
+  "liveSupervisorChecksPhotos": "{name} checks it against your photos",
+  "@liveSupervisorChecksPhotos": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "liveSupervisorChecksPhotosNoName": "Your supervisor checks it against your photos",
+  "liveWhatIsWrongAt": "What is wrong? {source} · stop {stop}",
+  "@liveWhatIsWrongAt": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "stop": {
+        "type": "int"
+      }
+    }
+  },
+  "liveShouldRead": "What it should read",
+  "liveCorrectionNoteHint": "What is wrong, and why. Example: the scale photo shows a different weight.",
+  "livePcsUnit": "pcs",
+  "liveCorrectionNeedsNote": "Choose what is wrong and add a note",
+  "liveCorrectionNotSaved": "This stop has no saved record to correct yet",
+  "liveCorrectionBadValue": "Enter a value more than 0 for every row",
+  "liveCorrectionFailed": "Could not save the request. Try again.",
+  "liveStopCollection": "Stop {stop} · collection",
+  "@liveStopCollection": {
+    "placeholders": {
+      "stop": {
+        "type": "int"
+      }
+    }
+  },
+  "liveCorrectionRequested": "Correction requested",
+  "liveLocationMatchedAt": "Location matched · {metres} m from the pickup point",
+  "@liveLocationMatchedAt": {
+    "placeholders": {
+      "metres": {
+        "type": "String"
+      }
+    }
+  },
+  "liveLocationNotMatchedAt": "Location not matched · {metres} m from the pickup point",
+  "@liveLocationNotMatchedAt": {
+    "placeholders": {
+      "metres": {
+        "type": "String"
+      }
+    }
+  },
+  "liveLocationUnknown": "Location not checked: GPS is off or this pickup point has no map point",
+  "liveVoiceNoteLabel": "Voice note",
+  "liveZeroTitle": "0 kg · {reason}",
+  "@liveZeroTitle": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "liveAhInfo": "Goes to {name} (Collection Head). They answer in the web panel; you see the reply in My requests.",
+  "@liveAhInfo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "liveAhSentBody": "{name} (Collection Head) answers in the web panel. You see the reply in My requests.",
+  "@liveAhSentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "liveTheOffice": "the office",
+  "liveExAddedBody": "{name} on {date}, {time}. It joins that day's trip of its route, and the driver sees it there.",
+  "@liveExAddedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "liveAddPickupsEmpty": "No other pickups are due that day.",
+  "liveAddPickupsOnTrip": "On {route}",
+  "@liveAddPickupsOnTrip": {
+    "placeholders": {
+      "route": {
+        "type": "String"
+      }
+    }
+  },
+  "liveAddPickupsSave": "{count, plural, =0{Add to this trip} =1{Add 1 pickup} other{Add {count} pickups}}",
+  "@liveAddPickupsSave": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveAddPickupsDone": "{count, plural, =1{1 pickup added to this trip.} other{{count} pickups added to this trip.}}",
+  "@liveAddPickupsDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveMapNoPoints": "This trip's pickup points have no map points yet.",
+  "liveRetakePhoto": "Retake photo",
+  "liveNoWarehouse": "No warehouse on this phone yet. Sync and try again.",
+  "liveDeclineCorrectionBody": "{name} sees your reply. The stop stays as recorded.",
+  "@liveDeclineCorrectionBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "liveDeclineExtraBody": "{source} sees your reply. No pickup is added.",
+  "@liveDeclineExtraBody": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "liveCorrectionApprovedBody": "{source}'s record is corrected. {name} is told.",
+  "@liveCorrectionApprovedBody": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "liveExtraApprovedBody": "{source} is added as an extra pickup. It joins its route's trip that day.",
+  "@liveExtraApprovedBody": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "liveThey": "They",
+  "liveFgDoScheduleNoRoute": "Add it to a route that reaches it on the new days and in the new time.",
+  "liveFgDoExtra": "Add the pickup point to a route so the {day} pickup gets on a trip.",
+  "@liveFgDoExtra": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "liveToldOffice": "The office.",
+  "liveRoutesFilterAll": "All {count}",
+  "@liveRoutesFilterAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveRoutesFilterOwn": "Own vehicle {count}",
+  "@liveRoutesFilterOwn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveRoutesFilterContract": "Contract vehicle {count}",
+  "@liveRoutesFilterContract": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveExtraPickupDue": "Extra pickup",
+  "liveNoDataFound": "No data found",
+  "liveSaveFailedTryAgain": "Could not save. Try again."
 }

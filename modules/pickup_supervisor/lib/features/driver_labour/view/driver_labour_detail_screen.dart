@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
+import 'package:pickup_supervisor/features/driver_labour/data/driver_labour_live_data.dart';
 import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:pickup_supervisor/core/widgets/module_page.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -40,6 +44,61 @@ class _DetailViewState extends State<_DetailView> {
 
   String get _warehouse => widget.person.warehouse ?? '';
 
+  /// Live: the online deactivate / activate; the list refreshes on the next
+  /// sync. False (the server's message shown) when it was refused.
+  Future<bool> _online({required bool active}) async {
+    final person = widget.person;
+    final session = OutboundLiveSession.of(context);
+    final id = person.id;
+    final warehouseId = person.warehouseId;
+    // The design preview only changes the screen.
+    if (session == null || person.id == null) return true;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final l10n = DriverLocalizations.of(context);
+    if (id == null || warehouseId == null) {
+      messenger?.showSnackBar(
+        SnackBar(content: Text(l10n.liveSaveFailedTryAgain)),
+      );
+      return false;
+    }
+    try {
+      await WarehousePersonApi.create().setActive(
+        kind: person.kind,
+        id: id,
+        warehouseId: warehouseId,
+        active: active,
+      );
+    } on WarehousePersonException catch (error) {
+      if (!mounted) return false;
+      if (error.code == 'IN_USE') {
+        // On an active route or a coming trip: "Can't deactivate yet".
+        final routes = error.details.isEmpty
+            ? (person.inUseRoute ?? '—')
+            : error.details.join(', ');
+        await showDriverLabourConfirmDialog(
+          context,
+          title: l10n.dlInUseTitle,
+          message: _isDriver
+              ? l10n.dlInUseDriverBody(person.name, routes)
+              : l10n.dlInUseLabourBody(person.name, routes),
+          confirmLabel: l10n.dlOk,
+          confirmColor: DriverColors.primary500,
+          confirmRadius: 12,
+        );
+      } else {
+        messenger?.showSnackBar(SnackBar(content: Text(error.message)));
+      }
+      return false;
+    } catch (_) {
+      messenger?.showSnackBar(
+        SnackBar(content: Text(l10n.liveSaveFailedTryAgain)),
+      );
+      return false;
+    }
+    unawaited(session.syncNow().catchError((_) {}));
+    return true;
+  }
+
   Future<void> _deactivate(DriverLocalizations l10n) async {
     final person = widget.person;
     final route = person.inUseRoute;
@@ -68,6 +127,8 @@ class _DetailViewState extends State<_DetailView> {
       confirmColor: DriverColors.red500,
     );
     if (!mounted || !confirmed) return;
+    if (!await _online(active: false)) return;
+    if (!mounted) return;
     setState(() => _active = false);
     ModuleToast.show(
       context,
@@ -91,6 +152,8 @@ class _DetailViewState extends State<_DetailView> {
       confirmRadius: 12,
     );
     if (!mounted || !confirmed) return;
+    if (!await _online(active: true)) return;
+    if (!mounted) return;
     setState(() => _active = true);
     ModuleToast.show(
       context,
@@ -185,7 +248,13 @@ class _DetailViewState extends State<_DetailView> {
             ],
           ),
           const SizedBox(height: 16),
-          DriverLabourProofCard(title: l10n.dlProfilePhoto, muted: muted),
+          DriverLabourProofCard(
+            title: l10n.dlProfilePhoto,
+            muted: muted,
+            live: person.id != null,
+            photoUrl: person.photoUrl,
+            idProofUrl: person.idProofUrl,
+          ),
         ],
       ),
     );

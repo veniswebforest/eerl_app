@@ -37,7 +37,8 @@ class ReportLookAtRow {
   final int count;
 }
 
-/// Mock collection figures for one period.
+/// Collection figures for one period: from SQLite (live) or the design
+/// samples.
 class CollectionReportData {
   const CollectionReportData({
     required this.range,
@@ -52,7 +53,18 @@ class CollectionReportData {
     required this.routes,
     required this.categories,
     required this.lookAt,
+    this.lookAtStops,
+    this.madeBy,
+    this.madeAt,
   });
+
+  /// Live: the pickup points behind each "Stops to look at" outcome, newest
+  /// first; null shows the design samples.
+  final Map<LookAtOutcome, List<LookAtStop>>? lookAtStops;
+
+  /// Live: who the PDF is made for, and when.
+  final String? madeBy;
+  final DateTime? madeAt;
 
   final DateTimeRange range;
   final int kg;
@@ -91,6 +103,8 @@ enum LookAtReason {
   closed,
   refused,
   vehicleFull,
+  notReachable,
+  other,
 }
 
 /// One pickup point on the "Stops to look at" screen.
@@ -102,7 +116,13 @@ class LookAtStop {
     required this.reason,
     this.route,
     this.detailValue = '',
+    this.stopId,
+    this.tripId,
   });
+
+  /// Live: the stop (due pickup) and its trip, to open its stop detail.
+  final String? stopId;
+  final String? tripId;
 
   final String name;
 

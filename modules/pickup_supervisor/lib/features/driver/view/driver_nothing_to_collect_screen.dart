@@ -13,6 +13,7 @@ import 'package:pickup_supervisor/features/driver/service/driver_photo_capture.d
 import 'package:pickup_supervisor/features/driver/widgets/driver_dashboard_widgets.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_pickup_form_widgets.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_stops_widgets.dart';
+import 'package:pickup_supervisor/features/driver/widgets/driver_voice_note_recorder.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 
@@ -53,7 +54,13 @@ class _NothingToCollectView extends StatefulWidget {
 
 class _NothingToCollectViewState extends State<_NothingToCollectView> {
   static const _maximumPhotos = 2;
-  static const _recoveryId = 'driver.pickup.nothing_to_collect';
+
+  /// Per stop, so a photo of another stop is never restored here.
+  String get _recoveryId =>
+      'driver.pickup.nothing_to_collect.${widget.target?.stopId ?? ''}';
+
+  /// The recorded voice note (live: saved with the entry).
+  String? _voicePath;
 
   final TextEditingController _noteController = TextEditingController();
   final List<XFile> _photos = [];
@@ -79,6 +86,7 @@ class _NothingToCollectViewState extends State<_NothingToCollectView> {
       zeroKgReason: _reasonCodes[_reason],
       photoPaths: [for (final photo in _photos) photo.path],
       note: _noteController.text,
+      voicePath: _voicePath,
     );
     if (!mounted) return;
     setState(() => _saving = false);
@@ -255,7 +263,9 @@ class _NothingToCollectViewState extends State<_NothingToCollectView> {
                             limit: l10n.max150Characters,
                           ),
                           const SizedBox(height: 8),
-                          const _VoiceNoteRow(),
+                          DriverVoiceNoteRecorder(
+                            onRecordingChanged: (path) => _voicePath = path,
+                          ),
                           const SizedBox(height: 28),
                           DriverPrimaryButton(
                             label: l10n.saveAsZeroKg,
@@ -476,63 +486,4 @@ class _NoteField extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _VoiceNoteRow extends StatelessWidget {
-  const _VoiceNoteRow();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = DriverLocalizations.of(context);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
-      decoration: BoxDecoration(
-        color: DriverColors.surface,
-        border: Border.all(color: DriverColors.cool400),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            padding: const EdgeInsets.all(8),
-            decoration: const BoxDecoration(
-              color: DriverColors.primary500,
-              shape: BoxShape.circle,
-            ),
-            child: SvgPicture.asset('$_assets/mic.svg', package: _package),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.holdToRecordVoiceNote,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DriverTextStyles.semibold14.copyWith(
-                    color: DriverColors.neutral950,
-                  ),
-                ),
-                Text(
-                  l10n.upToOneMinute,
-                  style: DriverTextStyles.medium12.copyWith(
-                    color: DriverColors.neutral500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            l10n.voiceNoteZeroTime,
-            style: DriverTextStyles.medium14.copyWith(
-              color: DriverColors.neutral500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

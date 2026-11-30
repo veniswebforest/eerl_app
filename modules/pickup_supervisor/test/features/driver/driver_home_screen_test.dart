@@ -108,12 +108,22 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // Later in the day the summary starts hidden: closed eye.
+    expect(find.text('420 kg so far'), findsNothing);
+    expect(find.byKey(const Key('driver-summary-eye-closed')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('driver-summary-toggle')));
     await tester.pumpAndSettle();
 
     expect(find.text('420 kg so far'), findsOneWidget);
+    expect(find.byKey(const Key('driver-summary-eye-open')), findsOneWidget);
     expect(find.byKey(const Key('driver-home-scroll')), findsOneWidget);
+
+    // And back: hidden again, closed eye.
+    await tester.tap(find.byKey(const Key('driver-summary-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('420 kg so far'), findsNothing);
+    expect(find.byKey(const Key('driver-summary-eye-closed')), findsOneWidget);
   });
 
   testWidgets('uses Gujarati localization without widget hardcoding', (

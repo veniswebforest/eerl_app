@@ -1656,5 +1656,7 @@
   "locationGateTurnOn": "लोकेशन चालू करें",
   "locationGatePermissionMessage": "EERL हर कलेक्शन कहाँ हुआ यह दर्ज करता है, इसलिए उसे आपकी लोकेशन चाहिए। आगे बढ़ने के लिए लोकेशन की अनुमति दें।",
   "locationGateServiceMessage": "आपके फ़ोन की लोकेशन (GPS) बंद है। आगे बढ़ने के लिए इसे चालू करें; यह ऑफ़लाइन भी चलती है।",
-  "locationGateSettingsMessage": "EERL के लिए लोकेशन ऐक्सेस बंद है। सेटिंग्स खोलें, लोकेशन की अनुमति दें, फिर वापस आएँ।"
+  "locationGateSettingsMessage": "EERL के लिए लोकेशन ऐक्सेस बंद है। सेटिंग्स खोलें, लोकेशन की अनुमति दें, फिर वापस आएँ।",
+  "dialerNoPhone": "फ़ोन नंबर नहीं है",
+  "dialerCannotOpen": "{number} के लिए डायलर नहीं खुल सका"
 }

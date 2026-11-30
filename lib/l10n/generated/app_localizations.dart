@@ -8928,6 +8928,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Location access is turned off for EERL. Open Settings, allow location, then come back.'**
   String get locationGateSettingsMessage;
+
+  /// No description provided for @dialerNoPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'No phone number'**
+  String get dialerNoPhone;
+
+  /// No description provided for @dialerCannotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the dialer for {number}'**
+  String dialerCannotOpen(String number);
 }
 
 class _AppLocalizationsDelegate

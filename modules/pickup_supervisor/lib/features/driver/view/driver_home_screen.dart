@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
+import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
+import 'package:pickup_supervisor/core/utils/driver_connectivity.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -15,6 +18,7 @@ import 'package:pickup_supervisor/features/profile/view/driver_profile_screen.da
 import 'package:pickup_supervisor/features/driver/view/driver_raise_issue_screen.dart';
 import 'package:pickup_supervisor/features/driver/view/driver_stop_detail_screen.dart';
 import 'package:pickup_supervisor/features/driver/view/driver_stops_screen.dart';
+import 'package:pickup_supervisor/features/driver/view/driver_trip_summary_screen.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_dashboard_widgets.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
@@ -296,6 +300,7 @@ class _DashboardHeader extends StatelessWidget {
             name: live == null
                 ? null
                 : (live!.supervisorName ?? l10n.liveNoSupervisor),
+            phone: live?.supervisorPhone,
           ),
           const SizedBox(height: 12),
           _OnlineCard(
@@ -304,6 +309,7 @@ class _DashboardHeader extends StatelessWidget {
                 : viewMode == DriverHomeViewMode.notStarted,
             pending: live?.unsent ?? 3,
             onSync: session?.syncNow,
+            checkNetwork: live != null,
           ),
           const SizedBox(height: 24),
           _SummarySection(
@@ -369,10 +375,13 @@ class _ProfileButton extends StatelessWidget {
 }
 
 class _PickupSupervisorCard extends StatelessWidget {
-  const _PickupSupervisorCard({this.name});
+  const _PickupSupervisorCard({this.name, this.phone});
 
   /// `me.supervisor.name`; null shows the design sample.
   final String? name;
+
+  /// `me.supervisor.phone`: Call opens the dialer, Message the SMS app.
+  final String? phone;
 
   @override
   Widget build(BuildContext context) {
@@ -419,16 +428,20 @@ class _PickupSupervisorCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _ContactButton(
+                  key: const Key('driver-supervisor-call'),
                   label: l10n.call,
                   icon: '$_assetRoot/phone_white.svg',
                   filled: true,
+                  onPressed: () => ContactLauncher.call(context, phone),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: _ContactButton(
+                  key: const Key('driver-supervisor-message'),
                   label: l10n.message,
                   icon: '$_assetRoot/message_green.svg',
+                  onPressed: () => ContactLauncher.message(context, phone),
                 ),
               ),
             ],
@@ -441,21 +454,24 @@ class _PickupSupervisorCard extends StatelessWidget {
 
 class _ContactButton extends StatelessWidget {
   const _ContactButton({
+    super.key,
     required this.label,
     required this.icon,
     this.filled = false,
+    this.onPressed,
   });
 
   final String label;
   final String icon;
   final bool filled;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 44,
       child: OutlinedButton.icon(
-        onPressed: () {},
+        onPressed: onPressed ?? () {},
         icon: _ExactSvg(asset: icon, size: 20),
         label: Text(label),
         style: OutlinedButton.styleFrom(
@@ -477,8 +493,13 @@ class _ContactButton extends StatelessWidget {
   }
 }
 
-class _OnlineCard extends StatelessWidget {
-  const _OnlineCard({this.synced = false, this.pending = 3, this.onSync});
+class _OnlineCard extends StatefulWidget {
+  const _OnlineCard({
+    this.synced = false,
+    this.pending = 3,
+    this.onSync,
+    this.checkNetwork = false,
+  });
 
   /// "Everything is synced" instead of the pending count.
   final bool synced;
@@ -487,10 +508,45 @@ class _OnlineCard extends StatelessWidget {
   final int pending;
   final Future<void> Function()? onSync;
 
+  /// Live: follow the phone's network; the design always shows online.
+  final bool checkNetwork;
+
+  @override
+  State<_OnlineCard> createState() => _OnlineCardState();
+}
+
+class _OnlineCardState extends State<_OnlineCard> {
+  bool _online = true;
+  StreamSubscription<void>? _changes;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.checkNetwork) {
+      _check();
+      _changes = DriverConnectivity.listen(_check);
+    }
+  }
+
+  @override
+  void dispose() {
+    _changes?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _check() async {
+    final online = await DriverConnectivity.check();
+    if (mounted && online != _online) setState(() => _online = online);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
+    final synced = widget.synced;
+    final pending = widget.pending;
+    final onSync = widget.onSync;
     return DriverSurfaceCard(
+      key: Key(_online ? 'driver-online-card' : 'driver-offline-card'),
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
@@ -506,9 +562,11 @@ class _OnlineCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  l10n.onlineStatus,
+                  _online ? l10n.onlineStatus : l10n.liveOfflineStatus,
                   style: DriverTextStyles.semibold16.copyWith(
-                    color: DriverColors.primary500,
+                    color: _online
+                        ? DriverColors.primary500
+                        : DriverColors.red600,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -669,8 +727,17 @@ class _SummarySection extends StatelessWidget {
             onPressed: onToggle,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 28, height: 28),
-            icon: const _ExactSvg(
-              asset: '$_assetRoot/summary_eye.svg',
+            tooltip: expanded ? l10n.liveHideSummary : l10n.liveShowSummary,
+            // Open eye while the summary shows; closed eye once hidden.
+            icon: _ExactSvg(
+              key: Key(
+                expanded
+                    ? 'driver-summary-eye-open'
+                    : 'driver-summary-eye-closed',
+              ),
+              asset: expanded
+                  ? '$_assetRoot/summary_eye.svg'
+                  : '$_assetRoot/summary_eye_closed.svg',
               size: 28,
             ),
           ),
@@ -991,7 +1058,7 @@ extension on _TripsSection {
           ],
           if (after != null) ...[
             const SizedBox(height: 16),
-            _SubsectionTitle(l10n.afterThat(1)),
+            _SubsectionTitle(l10n.afterThat(day.afterCount)),
             const SizedBox(height: 12),
             _StopCard(
               data: _liveStopData(l10n, after, lockedAfter: next?.stopOrder),
@@ -1069,6 +1136,7 @@ _StopData _liveStopData(
   lockedAfterStop: lockedAfter,
   stopId: stop.id,
   tripId: stop.tripId,
+  phone: stop.contactPhone,
 );
 
 String _liveDateLine(BuildContext context, DriverHomeLive live) {
@@ -1427,9 +1495,13 @@ class _StopData {
     this.lockedAfterStop,
     this.stopId,
     this.tripId,
+    this.phone,
   });
   final String? stopId;
   final String? tripId;
+
+  /// The person at the pickup point; Call opens the dialer with it.
+  final String? phone;
   final String name;
   final String material;
   final int current;
@@ -1541,7 +1613,7 @@ class _StopCard extends StatelessWidget {
                   width: 100,
                   height: 44,
                   child: OutlinedButton.icon(
-                    onPressed: () {},
+                    onPressed: () => ContactLauncher.call(context, data.phone),
                     icon: const _ExactSvg(
                       asset: '$_assetRoot/phone_green.svg',
                       size: 20,
@@ -1566,6 +1638,9 @@ class _StopCard extends StatelessWidget {
                         ? FilledButton(
                             onPressed: null,
                             style: FilledButton.styleFrom(
+                              padding: EdgeInsetsGeometry.symmetric(
+                                horizontal: 4,
+                              ),
                               disabledBackgroundColor: DriverColors.cool300,
                               disabledForegroundColor: DriverColors.neutral800,
                               shape: RoundedRectangleBorder(
@@ -1593,7 +1668,7 @@ class _StopCard extends StatelessWidget {
                             label: Text(l10n.enterCollection),
                             style: FilledButton.styleFrom(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
+                                horizontal: 4,
                               ),
                               backgroundColor: DriverColors.primary500,
                               shape: RoundedRectangleBorder(
@@ -1707,7 +1782,7 @@ class _CollapsedTripCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
-    return DriverSurfaceCard(
+    final card = DriverSurfaceCard(
       child: Row(
         children: [
           const _IconTile(
@@ -1771,6 +1846,22 @@ class _CollapsedTripCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (!later) return card;
+    // A delivered trip opens At the warehouse: Waiting, then Received.
+    return GestureDetector(
+      key: Key('driver-delivered-trip-$index'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DriverWarehouseHandoverScreen(
+            initialStatus: DriverWarehouseHandoverStatus.received,
+            tripId: live?.id,
+            tripIndex: index,
+          ),
+        ),
+      ),
+      child: card,
     );
   }
 }
@@ -1926,7 +2017,7 @@ class _IconTile extends StatelessWidget {
 }
 
 class _ExactSvg extends StatelessWidget {
-  const _ExactSvg({required this.asset, required this.size});
+  const _ExactSvg({super.key, required this.asset, required this.size});
   final String asset;
   final double size;
   @override

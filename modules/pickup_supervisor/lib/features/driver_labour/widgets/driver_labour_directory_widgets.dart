@@ -4,6 +4,7 @@ import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/features/driver_labour/widgets/driver_labour_assets.dart';
 import 'package:pickup_supervisor/features/driver_labour/widgets/driver_labour_common_widgets.dart';
+import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
 
 class DriverLabourSearchField extends StatelessWidget {
   const DriverLabourSearchField({
@@ -106,21 +107,29 @@ class DriverLabourPersonCard extends StatelessWidget {
                     const SizedBox(height: 12),
                     Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: inactive
-                                ? DriverColors.red50
-                                : DriverColors.primary100,
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                          child: SvgPicture.asset(
-                            inactive
-                                ? DriverLabourAssets.deactivate
-                                : DriverLabourAssets.phone,
-                            package: DriverLabourAssets.package,
-                            width: 20,
-                            height: 20,
+                        GestureDetector(
+                          key: Key('driver-labour-call-$name'),
+                          behavior: HitTestBehavior.opaque,
+                          // Active people: the phone icon opens the dialer.
+                          onTap: inactive
+                              ? null
+                              : () => ContactLauncher.call(context, phone),
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: inactive
+                                  ? DriverColors.red50
+                                  : DriverColors.primary100,
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                            child: SvgPicture.asset(
+                              inactive
+                                  ? DriverLabourAssets.deactivate
+                                  : DriverLabourAssets.phone,
+                              package: DriverLabourAssets.package,
+                              width: 20,
+                              height: 20,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),

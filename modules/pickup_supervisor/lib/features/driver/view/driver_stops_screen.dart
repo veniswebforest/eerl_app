@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -13,6 +14,8 @@ import 'package:pickup_supervisor/features/driver/view/driver_location_flow_scre
 import 'package:pickup_supervisor/features/driver/view/driver_stop_detail_screen.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_dashboard_widgets.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_stops_widgets.dart';
+import 'package:pickup_supervisor/features/route_detail/data/route_detail_live_data.dart'
+    show reasonLabel;
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 
@@ -77,25 +80,30 @@ class _LiveStopsView extends StatelessWidget {
     String material(DriverStopLive s) => s.pickupType == DriverPickupType.sorted
         ? l10n.sortedMaterial
         : l10n.mixedMaterial;
-    Widget openCard(DriverStopLive stop, {required bool isNext}) =>
-        _FullStopCard(
-          key: ValueKey('driver-stop-${stop.id}'),
-          title: l10n.stopCardTitle(stop.sourceName, material(stop)),
-          position: l10n.stopPosition(stop.stopOrder, data.stops.length),
-          location: stop.address,
-          schedule: stop.window ?? l10n.liveAnyTime,
-          contact: stop.contact,
-          isNext: isNext,
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => DriverStopDetailScreen(
-                pickupType: stop.pickupType,
-                stopId: stop.id,
-                tripId: stop.tripId,
-              ),
-            ),
+    Widget openCard(
+      DriverStopLive stop, {
+      required bool isNext,
+      int? lockedAfterStop,
+    }) => _FullStopCard(
+      key: ValueKey('driver-stop-${stop.id}'),
+      title: l10n.stopCardTitle(stop.sourceName, material(stop)),
+      position: l10n.stopPosition(stop.stopOrder, data.stops.length),
+      location: stop.address,
+      schedule: stop.window ?? l10n.liveAnyTime,
+      contact: stop.contact,
+      phone: stop.contactPhone,
+      isNext: isNext,
+      lockedAfterStop: lockedAfterStop,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DriverStopDetailScreen(
+            pickupType: stop.pickupType,
+            stopId: stop.id,
+            tripId: stop.tripId,
           ),
-        );
+        ),
+      ),
+    );
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
@@ -114,7 +122,9 @@ class _LiveStopsView extends StatelessWidget {
               ),
               children: [
                 DriverStopsPageHeader(
-                  title: trip?.routeName ?? l10n.tripOneStops,
+                  title: (trip?.routeName ?? '').isNotEmpty
+                      ? trip!.routeName
+                      : l10n.tripOneStops,
                   backAsset: 'assets/icons/driver/stops_v2/back.svg',
                   onBack: () => Navigator.of(context).pop(),
                 ),
@@ -129,9 +139,14 @@ class _LiveStopsView extends StatelessWidget {
                 if (open.length > 1) ...[
                   const SizedBox(height: 12),
                   _SectionLabel(l10n.stillToCollect(open.length - 1)),
-                  for (final stop in open.skip(1)) ...[
+                  for (var i = 1; i < open.length; i++) ...[
                     const SizedBox(height: 12),
-                    openCard(stop, isNext: false),
+                    // Opens once the stop before it in the list is done.
+                    openCard(
+                      open[i],
+                      isNext: false,
+                      lockedAfterStop: open[i - 1].stopOrder,
+                    ),
                   ],
                 ],
                 if (done.isNotEmpty) ...[
@@ -159,12 +174,20 @@ class _LiveStopsView extends StatelessWidget {
     final (status, value, type) = switch (stop.status) {
       'COLLECTED' => (
         l10n.collectedLabel,
-        l10n.liveKg(formatKg(stop.totalKg ?? _linesKg(stop))),
+        l10n.liveKg(formatKg(stop.recordedKg)),
         _DoneType.collected,
       ),
-      'NOT_COLLECTED' => (l10n.zeroKg, l10n.nothingToCollect, _DoneType.zero),
+      'NOT_COLLECTED' => (
+        l10n.zeroKg,
+        reasonLabel(l10n, stop.zeroKgReason) ?? l10n.nothingToCollect,
+        _DoneType.zero,
+      ),
       'AT_GATE' => (l10n.gateTeamWillEnter, '', _DoneType.zero),
-      _ => (l10n.cancelledBySource, '', _DoneType.cancelled),
+      _ => (
+        l10n.cancelledBySource,
+        reasonLabel(l10n, stop.sourceCancelReason) ?? '',
+        _DoneType.cancelled,
+      ),
     };
     return _DoneStopCard(
       key: ValueKey('driver-done-stop-${stop.id}'),
@@ -182,16 +205,6 @@ class _LiveStopsView extends StatelessWidget {
             )
           : null,
     );
-  }
-
-  static double _linesKg(DriverStopLive stop) {
-    var total = 0.0;
-    for (final line in stop.entryLines) {
-      if (line is Map && line['unit'] == 'KG') {
-        total += (line['quantity'] as num?)?.toDouble() ?? 0;
-      }
-    }
-    return total;
   }
 }
 
@@ -542,7 +555,9 @@ class _FullStopCard extends StatelessWidget {
     required this.schedule,
     required this.contact,
     required this.onTap,
+    this.phone,
     this.isNext = false,
+    this.lockedAfterStop = 6,
   });
 
   final String title;
@@ -550,8 +565,15 @@ class _FullStopCard extends StatelessWidget {
   final String location;
   final String schedule;
   final String contact;
+
+  /// The person at the pickup point; Call opens the dialer with it.
+  final String? phone;
   final VoidCallback onTap;
   final bool isNext;
+
+  /// The stop this one opens after (live: the stop before it in the list;
+  /// the design sample says 6).
+  final int? lockedAfterStop;
 
   @override
   Widget build(BuildContext context) {
@@ -647,7 +669,7 @@ class _FullStopCard extends StatelessWidget {
                   width: 100,
                   height: 44,
                   child: OutlinedButton.icon(
-                    onPressed: () {},
+                    onPressed: () => ContactLauncher.call(context, phone),
                     icon: SvgPicture.asset(
                       '$_homeAssets/phone_green.svg',
                       package: _package,
@@ -682,11 +704,14 @@ class _FullStopCard extends StatelessWidget {
                             )
                           : null,
                       label: Text(
-                        isNext ? l10n.enterCollection : l10n.opensAfterStop(6),
+                        isNext
+                            ? l10n.enterCollection
+                            : l10n.opensAfterStop(lockedAfterStop ?? 6),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       style: FilledButton.styleFrom(
+                        padding: EdgeInsetsGeometry.symmetric(horizontal: 4),
                         backgroundColor: DriverColors.primary500,
                         disabledBackgroundColor: DriverColors.cool300,
                         disabledForegroundColor: DriverColors.neutral800,
@@ -703,7 +728,7 @@ class _FullStopCard extends StatelessWidget {
             if (!isNext) ...[
               const SizedBox(height: 8),
               Text(
-                l10n.unlockStopMessage,
+                l10n.unlockAfterStop(lockedAfterStop ?? 6),
                 style: DriverTextStyles.medium12.copyWith(
                   color: DriverColors.neutral800,
                 ),

@@ -1,4 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
+import 'package:pickup_supervisor/features/driver/service/driver_photo_capture.dart';
+import 'package:pickup_supervisor/features/driver_labour/data/driver_labour_live_data.dart';
 import 'package:pickup_supervisor/core/forms/module_input_rules.dart';
 import 'package:pickup_supervisor/core/widgets/module_page.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -46,6 +51,93 @@ class _FormViewState extends State<_FormView> {
   );
   final _removedPhotos = <String>{};
 
+  /// Live: each photo as a URL (on file) or a local path (just taken);
+  /// keyed 'profile' / 'id-proof'.
+  late final Map<String, String?> _livePhotos = {
+    'profile': widget.person?.photoUrl,
+    'id-proof': widget.person?.idProofUrl,
+  };
+  OutboundLiveSession? _session;
+  String? _warehouseId;
+  bool _saving = false;
+
+  bool get _live => _session != null;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final session = OutboundLiveSession.of(context);
+    if (session == null || session == _session) return;
+    _session = session;
+    _warehouseId = widget.person?.warehouseId;
+    // Add: the supervisor's first warehouse (the form has no picker).
+    if (_warehouseId == null) {
+      session.queries.warehousePicker().then((rows) {
+        if (mounted && rows.isNotEmpty) {
+          setState(() => _warehouseId = rows.first['id'] as String?);
+        }
+      });
+    }
+  }
+
+  Future<void> _capture(String keyName, String title) async {
+    final photo = await DriverPhotoCaptureScope.of(
+      context,
+    ).capture(context, recoveryId: 'supervisor.person.$keyName', title: title);
+    if (photo != null && mounted) {
+      setState(() => _livePhotos[keyName] = photo.path);
+    }
+  }
+
+  /// Live save: uploads new photos, then `PUT /warehouse-drivers/{id}` or
+  /// `/warehouse-labour/{id}` (online). The list refreshes on the next sync.
+  Future<void> _saveLive(DriverLocalizations l10n) async {
+    final session = _session!;
+    final warehouseId = _warehouseId;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (warehouseId == null) {
+      messenger?.showSnackBar(SnackBar(content: Text(l10n.liveNoWarehouse)));
+      return;
+    }
+    setState(() => _saving = true);
+    final api = WarehousePersonApi.create();
+    try {
+      Future<String?> url(String key) async {
+        final value = _livePhotos[key];
+        if (value == null || value.startsWith('http')) return value;
+        return api.uploadPhoto(value);
+      }
+
+      final mobile = _mobile.text.replaceAll(RegExp(r'\s'), '');
+      final idNumber = _aadhaar.text.trim();
+      await api.save(
+        kind: widget.kind,
+        id: widget.person?.id ?? session.newId(),
+        warehouseId: warehouseId,
+        name: _name.text.trim(),
+        phone: mobile.isEmpty ? null : mobile,
+        idNumber: idNumber.isEmpty ? null : idNumber,
+        photoUrl: await url('profile'),
+        idProofUrl: await url('id-proof'),
+      );
+    } on WarehousePersonException catch (error) {
+      if (mounted) setState(() => _saving = false);
+      messenger?.showSnackBar(SnackBar(content: Text(error.message)));
+      return;
+    } catch (_) {
+      // Anything unexpected: say so, and let them try again.
+      if (mounted) setState(() => _saving = false);
+      messenger?.showSnackBar(
+        SnackBar(content: Text(l10n.liveSaveFailedTryAgain)),
+      );
+      return;
+    }
+    unawaited(session.syncNow().catchError((_) {}));
+    if (!mounted) return;
+    setState(() => _saving = false);
+    Navigator.of(context).maybePop();
+  }
+
   /// Errors show after the first Save, then update as the user types.
   var _submitted = false;
 
@@ -81,7 +173,12 @@ class _FormViewState extends State<_FormView> {
         _nameError(l10n) == null &&
         _mobileError(l10n) == null &&
         _idError(l10n) == null;
-    if (valid) Navigator.of(context).maybePop();
+    if (!valid) return;
+    if (_live) {
+      _saveLive(l10n);
+    } else {
+      Navigator.of(context).maybePop();
+    }
   }
 
   @override
@@ -98,8 +195,11 @@ class _FormViewState extends State<_FormView> {
     final title = _isEdit
         ? (_isDriver ? l10n.dlEditDriver : l10n.dlEditLabour)
         : (_isDriver ? l10n.dlAddNewDriver : l10n.dlAddNewLabour);
-    // Edit starts with both photos on file; Add starts with none.
-    bool has(String photo) => _isEdit && !_removedPhotos.contains(photo);
+    // Edit starts with both photos on file; Add starts with none. Live:
+    // the person's own photos.
+    bool has(String photo, String keyName) => _live
+        ? _livePhotos[keyName] != null
+        : _isEdit && !_removedPhotos.contains(photo);
     Widget photoSection(String label, String photo, String keyName) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -113,18 +213,24 @@ class _FormViewState extends State<_FormView> {
         DriverCaptureArea(
           captureKey: Key('driver-labour-capture-$keyName'),
           label: l10n.dlCapturePhoto,
-          icon: has(photo)
+          icon: has(photo, keyName)
               ? DriverLabourAssets.cameraAddDisabled
               : DriverLabourAssets.cameraAdd,
-          active: !has(photo),
+          active: !has(photo, keyName),
+          onTap: _live ? () => _capture(keyName, label) : null,
         ),
-        if (has(photo)) ...[
+        if (has(photo, keyName)) ...[
           const SizedBox(height: 8),
           SizedBox(
             width: 139,
             child: DriverLabourPhotoTile(
               asset: photo,
-              onRemove: () => setState(() => _removedPhotos.add(photo)),
+              source: _live ? _livePhotos[keyName] : null,
+              onRemove: () => setState(
+                () => _live
+                    ? _livePhotos[keyName] = null
+                    : _removedPhotos.add(photo),
+              ),
             ),
           ),
         ],
@@ -147,7 +253,7 @@ class _FormViewState extends State<_FormView> {
               key: const Key('driver-labour-form-save'),
               radius: 12,
               label: l10n.dlSave,
-              onPressed: () => _save(l10n),
+              onPressed: _saving ? null : () => _save(l10n),
             ),
           ),
         ],

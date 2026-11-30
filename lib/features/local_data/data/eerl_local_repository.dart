@@ -35,6 +35,8 @@ class EerlLocalRepository {
   Future<List<CenterModel>> getAllCenters() => _local.getAllCenters();
   Future<CenterModel?> getCenter(String id) => _local.getCenter(id);
   Future<ProfileModel> getProfile() => _local.getProfile();
+
+  Future<String?> getSupportPhone() => _local.getSupportPhone();
   Future<AgentHomeSummaryModel> getAgentHomeSummary() =>
       _local.getAgentHomeSummary();
   Future<SupervisorHomeSummaryModel> getSupervisorHomeSummary({

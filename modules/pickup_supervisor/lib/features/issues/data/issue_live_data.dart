@@ -40,6 +40,7 @@ SupervisorIssue _issue(Map<String, Object?> row, OutboundLiveSession session) {
       row['escalated_at'] as String? ?? row['decided_at'] as String?,
     ),
     resolution: row['resolution_note'] as String? ?? '',
+    iecName: row['iec_name'] as String? ?? '',
   );
 }
 

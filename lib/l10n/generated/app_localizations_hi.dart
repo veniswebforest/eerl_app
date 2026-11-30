@@ -4767,4 +4767,12 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get locationGateSettingsMessage =>
       'EERL के लिए लोकेशन ऐक्सेस बंद है। सेटिंग्स खोलें, लोकेशन की अनुमति दें, फिर वापस आएँ।';
+
+  @override
+  String get dialerNoPhone => 'फ़ोन नंबर नहीं है';
+
+  @override
+  String dialerCannotOpen(String number) {
+    return '$number के लिए डायलर नहीं खुल सका';
+  }
 }

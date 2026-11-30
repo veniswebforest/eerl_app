@@ -16,6 +16,17 @@ class AppHttpClient {
 
 /// Debug-only wire logger used by every API service sharing [AppHttpClient].
 /// It emits a copyable cURL before the call and the complete response after it.
+/// A request body for the log: text as it is; a binary body (a photo
+/// upload) as its size, since it is not UTF-8 and would throw if decoded.
+String? _requestBodyForLog(http.BaseRequest request) {
+  if (request is! http.Request || request.bodyBytes.isEmpty) return null;
+  try {
+    return request.body;
+  } on FormatException {
+    return '<binary ${request.bodyBytes.length} bytes>';
+  }
+}
+
 class ApiLoggingHttpClient extends http.BaseClient {
   ApiLoggingHttpClient(this._inner);
 
@@ -29,9 +40,7 @@ class ApiLoggingHttpClient extends http.BaseClient {
       request.method,
       request.url,
       headers: request.headers,
-      body: request is http.Request && request.body.isNotEmpty
-          ? request.body
-          : null,
+      body: _requestBodyForLog(request),
     );
     final stopwatch = Stopwatch()..start();
     try {

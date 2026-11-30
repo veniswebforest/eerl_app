@@ -13,6 +13,10 @@ import 'package:pickup_supervisor/features/driver/service/driver_photo_capture.d
 import 'package:pickup_supervisor/features/driver/widgets/driver_dashboard_widgets.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_pickup_form_widgets.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_stops_widgets.dart';
+import 'package:eerl_app/features/outbound/data/outbound_writes.dart'
+    show StopOutcome;
+import 'package:pickup_supervisor/features/driver/data/driver_stop_entry.dart';
+import 'package:pickup_supervisor/features/driver/widgets/driver_voice_note_recorder.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 
@@ -20,16 +24,21 @@ const _package = 'pickup_supervisor';
 const _assets = 'assets/icons/driver/location_flow';
 
 class DriverGateTeamEntryScreen extends StatelessWidget {
-  const DriverGateTeamEntryScreen({super.key});
+  const DriverGateTeamEntryScreen({super.key, this.target});
+
+  /// The live stop; null shows the design preview.
+  final DriverStopTarget? target;
 
   @override
   Widget build(BuildContext context) {
-    return const DriverLocalizationScope(child: _GateTeamEntryView());
+    return DriverLocalizationScope(child: _GateTeamEntryView(target: target));
   }
 }
 
 class _GateTeamEntryView extends StatefulWidget {
-  const _GateTeamEntryView();
+  const _GateTeamEntryView({this.target});
+
+  final DriverStopTarget? target;
 
   @override
   State<_GateTeamEntryView> createState() => _GateTeamEntryViewState();
@@ -37,7 +46,33 @@ class _GateTeamEntryView extends StatefulWidget {
 
 class _GateTeamEntryViewState extends State<_GateTeamEntryView> {
   static const _maximumPhotos = 2;
-  static const _recoveryId = 'driver.pickup.gate_team';
+
+  /// Per stop, so a photo of another stop is never restored here.
+  String get _recoveryId =>
+      'driver.pickup.gate_team.${widget.target?.stopId ?? ''}';
+
+  /// The recorded voice note (live: saved with the entry).
+  String? _voicePath;
+  bool _saving = false;
+
+  /// "Gate team will enter" (outcome `GATE`): the stop waits for the gate;
+  /// the weight the driver noted goes as a rough `totalKg`.
+  Future<void> _saveLive(DriverStopTarget target) async {
+    final text = _weightController.text.trim();
+    setState(() => _saving = true);
+    final saved = await recordDriverStop(
+      context,
+      target: target,
+      outcome: StopOutcome.gate,
+      totalKg: text.isEmpty ? null : double.tryParse(text),
+      photoPaths: [for (final photo in _photos) photo.path],
+      note: _noteController.text,
+      voicePath: _voicePath,
+    );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (saved) Navigator.of(context).pop();
+  }
 
   final TextEditingController _weightController = TextEditingController();
 
@@ -122,7 +157,7 @@ class _GateTeamEntryViewState extends State<_GateTeamEntryView> {
                             onBack: () => Navigator.of(context).pop(),
                           ),
                           const SizedBox(height: 24),
-                          const _GateStopCard(),
+                          _GateStopCard(target: widget.target),
                           const SizedBox(height: 20),
                           Text(
                             l10n.weightYouNotedOptional,
@@ -200,22 +235,34 @@ class _GateTeamEntryViewState extends State<_GateTeamEntryView> {
                           const SizedBox(height: 8),
                           _GateNoteField(controller: _noteController),
                           const SizedBox(height: 8),
-                          const _GateVoiceNote(),
+                          DriverVoiceNoteRecorder(
+                            onRecordingChanged: (path) => _voicePath = path,
+                          ),
                           const SizedBox(height: 28),
                           DriverPrimaryButton(
                             key: const Key('driver-mark-gate-team'),
                             label: l10n.markForGateTeam,
                             radius: 12,
-                            onPressed: () {
-                              if (ModuleValidators.positiveDecimal(
-                                    l10n,
-                                    _weightController.text,
-                                  ) !=
-                                  null) {
-                                return;
-                              }
-                              Navigator.of(context).pop();
-                            },
+                            onPressed: _saving
+                                ? null
+                                : () {
+                                    if (_weightController.text
+                                            .trim()
+                                            .isNotEmpty &&
+                                        ModuleValidators.positiveDecimal(
+                                              l10n,
+                                              _weightController.text,
+                                            ) !=
+                                            null) {
+                                      return;
+                                    }
+                                    final target = widget.target;
+                                    if (target == null) {
+                                      Navigator.of(context).pop();
+                                    } else {
+                                      _saveLive(target);
+                                    }
+                                  },
                           ),
                         ],
                       ),
@@ -232,7 +279,9 @@ class _GateTeamEntryViewState extends State<_GateTeamEntryView> {
 }
 
 class _GateStopCard extends StatelessWidget {
-  const _GateStopCard();
+  const _GateStopCard({this.target});
+
+  final DriverStopTarget? target;
 
   @override
   Widget build(BuildContext context) {
@@ -261,7 +310,11 @@ class _GateStopCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  l10n.shreeSaiStopSeven,
+                  target == null
+                      ? l10n.shreeSaiStopSeven
+                      : '${target!.sourceName} · '
+                            '${l10n.stopPosition(target!.stopOrder, target!.totalStops)}',
+                  key: const Key('driver-gate-stop-title'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: DriverTextStyles.semibold16.copyWith(
@@ -376,63 +429,6 @@ class _GateNoteField extends StatelessWidget {
             borderSide: const BorderSide(color: DriverColors.primary500),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _GateVoiceNote extends StatelessWidget {
-  const _GateVoiceNote();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = DriverLocalizations.of(context);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
-      decoration: BoxDecoration(
-        color: DriverColors.surface,
-        border: Border.all(color: DriverColors.cool400),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            padding: const EdgeInsets.all(8),
-            decoration: const BoxDecoration(
-              color: DriverColors.primary500,
-              shape: BoxShape.circle,
-            ),
-            child: SvgPicture.asset('$_assets/mic.svg', package: _package),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.holdToRecordVoiceNote,
-                  style: DriverTextStyles.semibold14.copyWith(
-                    color: DriverColors.neutral950,
-                  ),
-                ),
-                Text(
-                  l10n.upToOneMinute,
-                  style: DriverTextStyles.medium12.copyWith(
-                    color: DriverColors.neutral500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            l10n.voiceNoteZeroTime,
-            style: DriverTextStyles.medium14.copyWith(
-              color: DriverColors.neutral500,
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -5,6 +5,7 @@ import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 import 'package:pickup_supervisor/features/cash_payments/view/cash_payments_screen.dart';
 import 'package:pickup_supervisor/features/driver_labour/view/driver_labour_directory_screen.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/model/pickup_supervisor_bottom_nav_item.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/model/pickup_supervisor_tab_request.dart';
 import 'package:pickup_supervisor/features/issues/view/issues_screen.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_home_screen.dart';
 import 'package:pickup_supervisor/features/profile/view/pickup_supervisor_profile_screens.dart';
@@ -44,7 +45,32 @@ class _PickupSupervisorDashboardShellState
   final _sourcesTab = ValueNotifier<int>(0);
 
   @override
+  void initState() {
+    super.initState();
+    PickupSupervisorTabRequest.request.addListener(_onTabRequest);
+  }
+
+  /// A pushed screen asked for a tab (e.g. Add sources → Sources).
+  void _onTabRequest() {
+    final asked = PickupSupervisorTabRequest.request.value;
+    if (asked == null || !mounted) return;
+    PickupSupervisorTabRequest.request.value = null;
+    final l10n = lookupDriverLocalizations(Localizations.localeOf(context));
+    final items = _items(l10n)
+        .where(
+          (item) =>
+              item.isVisibleFor(widget.activeRole, widget.grantedPermissions),
+        )
+        .toList(growable: false);
+    final index = items.indexWhere((i) => i.pageKey == asked.pageKey);
+    if (index < 0) return;
+    if (asked.pageKey == 'sources') _sourcesTab.value = asked.sourcesTab;
+    setState(() => _selectedIndex = index);
+  }
+
+  @override
   void dispose() {
+    PickupSupervisorTabRequest.request.removeListener(_onTabRequest);
     _sourcesTab.dispose();
     super.dispose();
   }
@@ -122,7 +148,10 @@ class _PickupSupervisorDashboardShellState
                     ),
                   );
                 } else if (item == 'logout') {
-                  setState(() => _selectedIndex = 3);
+                  showSupervisorLogoutDialog(
+                    context,
+                    onLogout: widget.onLogout,
+                  );
                 }
               },
             ),

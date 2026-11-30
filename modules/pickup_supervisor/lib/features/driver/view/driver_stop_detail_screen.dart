@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -10,6 +11,7 @@ import 'package:pickup_supervisor/features/driver/data/driver_live_data.dart';
 import 'package:pickup_supervisor/features/driver/data/driver_stop_entry.dart';
 import 'package:pickup_supervisor/features/driver/model/driver_pickup_stop.dart';
 import 'package:pickup_supervisor/features/driver/view/driver_mixed_waste_form_screen.dart';
+import 'package:pickup_supervisor/features/driver/view/driver_gate_team_entry_screen.dart';
 import 'package:pickup_supervisor/features/driver/view/driver_nothing_to_collect_screen.dart';
 import 'package:pickup_supervisor/features/driver/view/driver_sorted_waste_form_screen.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_dashboard_widgets.dart';
@@ -172,6 +174,24 @@ class _DriverStopDetailView extends StatelessWidget {
                               ),
                             ),
                           ),
+                          const SizedBox(height: 12),
+                          // The stop is left for the gate team to enter.
+                          TextButton(
+                            key: const Key('driver-gate-team-will-enter'),
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => DriverGateTeamEntryScreen(
+                                  target: live?.target,
+                                ),
+                              ),
+                            ),
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size.fromHeight(44),
+                              foregroundColor: DriverColors.primary500,
+                              textStyle: DriverTextStyles.bold16,
+                            ),
+                            child: Text(l10n.gateTeamWillEnter),
+                          ),
                         ],
                       ),
                     ),
@@ -323,7 +343,14 @@ class _PickupPersonCard extends StatelessWidget {
               SizedBox(
                 height: 38,
                 child: FilledButton.icon(
-                  onPressed: () {},
+                  onPressed: () => ContactLauncher.call(
+                    context,
+                    live != null
+                        ? live!.contactPhone
+                        : isMixed
+                        ? l10n.mixedDriverPhoneNumber
+                        : l10n.pickupContactPhone,
+                  ),
                   icon: SvgPicture.asset(
                     '$_assets/phone.svg',
                     package: _package,
@@ -451,31 +478,67 @@ class _RequestInformationCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Container(
-            height: 32,
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: DriverColors.yellow50,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SvgPicture.asset(
-                  '$_assets/pending.svg',
-                  package: _package,
-                  width: 20,
-                  height: 20,
+          Builder(
+            builder: (context) {
+              // Live: the stop's own state; the design shows Pending.
+              final (label, background, foreground) = switch (live?.status) {
+                'COLLECTED' => (
+                  l10n.collectedLabel,
+                  DriverColors.primary50,
+                  DriverColors.primary500,
                 ),
-                const SizedBox(width: 6),
-                Text(
+                'NOT_COLLECTED' => (
+                  l10n.zeroKg,
+                  DriverColors.cool300,
+                  DriverColors.neutral800,
+                ),
+                'AT_GATE' => (
+                  l10n.gateTeamWillEnter,
+                  DriverColors.cool300,
+                  DriverColors.neutral800,
+                ),
+                'SOURCE_CANCELLED' => (
+                  l10n.cancelledBySource,
+                  DriverColors.purple50,
+                  DriverColors.purple600,
+                ),
+                _ => (
                   l10n.pendingStatus,
-                  style: DriverTextStyles.semibold12.copyWith(
-                    color: DriverColors.yellow600,
-                  ),
+                  DriverColors.yellow50,
+                  DriverColors.yellow600,
                 ),
-              ],
-            ),
+              };
+              final pending = label == l10n.pendingStatus;
+              return Container(
+                key: const Key('driver-stop-status-chip'),
+                height: 32,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: background,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (pending) ...[
+                      SvgPicture.asset(
+                        '$_assets/pending.svg',
+                        package: _package,
+                        width: 20,
+                        height: 20,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Text(
+                      label,
+                      style: DriverTextStyles.semibold12.copyWith(
+                        color: foreground,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         ],
       ),

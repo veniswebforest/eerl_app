@@ -132,12 +132,15 @@ class _ExtraPickupViewState extends State<_ExtraPickupView> {
         child: ApprovalSuccessPopup(
           key: const Key('extra-pickup-added'),
           title: l10n.exAddedTitle,
-          message: l10n.exAddedBody(
-            s.stopName,
-            _dateLabel(l10n),
-            s.time,
-            s.routeName,
-          ),
+          // Live: the picked day, not always "tomorrow".
+          message: session != null && sourceId != null
+              ? l10n.liveExAddedBody(s.stopName, _dateLabel(l10n), s.time)
+              : l10n.exAddedBody(
+                  s.stopName,
+                  _dateLabel(l10n),
+                  s.time,
+                  s.routeName,
+                ),
           primaryLabel: l10n.exBackToStop,
           onPrimary: () {
             Navigator.of(popupContext).pop();

@@ -16,16 +16,35 @@ const _package = 'pickup_supervisor';
 const _homeAssets = 'assets/icons/driver/home_v2';
 
 class DriverCorrectionRequestSentScreen extends StatelessWidget {
-  const DriverCorrectionRequestSentScreen({super.key});
+  const DriverCorrectionRequestSentScreen({
+    super.key,
+    this.summary,
+    this.supervisorName,
+  });
+
+  /// What was asked: "Hotel Rajdhani · Weight · 50 kg → 60 kg"; null shows
+  /// the design sample.
+  final String? summary;
+
+  /// The trip's supervisor (`me.supervisor`), who checks it.
+  final String? supervisorName;
 
   @override
   Widget build(BuildContext context) {
-    return const DriverLocalizationScope(child: _CorrectionRequestSentView());
+    return DriverLocalizationScope(
+      child: _CorrectionRequestSentView(
+        summary: summary,
+        supervisorName: supervisorName,
+      ),
+    );
   }
 }
 
 class _CorrectionRequestSentView extends StatelessWidget {
-  const _CorrectionRequestSentView();
+  const _CorrectionRequestSentView({this.summary, this.supervisorName});
+
+  final String? summary;
+  final String? supervisorName;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +100,8 @@ class _CorrectionRequestSentView extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      l10n.correctionRequestSummary,
+                      summary ?? l10n.correctionRequestSummary,
+                      key: const Key('driver-correction-summary'),
                       textAlign: TextAlign.center,
                       style: DriverTextStyles.semibold14.copyWith(
                         color: DriverColors.neutral600,
@@ -106,7 +126,13 @@ class _CorrectionRequestSentView extends StatelessWidget {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            l10n.supervisorChecksPhotos,
+                            summary == null
+                                ? l10n.supervisorChecksPhotos
+                                : (supervisorName ?? '').trim().isEmpty
+                                ? l10n.liveSupervisorChecksPhotosNoName
+                                : l10n.liveSupervisorChecksPhotos(
+                                    supervisorName!.trim(),
+                                  ),
                             style: DriverTextStyles.semibold16.copyWith(
                               color: DriverColors.neutral950,
                             ),

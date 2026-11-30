@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
+import 'package:pickup_supervisor/features/driver_labour/data/driver_labour_live_data.dart';
 import 'package:pickup_supervisor/core/widgets/module_segmented_switch.dart';
 import 'package:pickup_supervisor/core/widgets/module_page.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -26,9 +28,17 @@ class DriverLabourDirectoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DriverLocalizationScope(
-    child: _DirectoryView(
-      initialKind: initialKind,
-      initialShowActive: initialShowActive,
+    child: OutboundLiveBuilder<LiveDriverLabour>(
+      load: LiveDriverLabour.load,
+      fallback: _DirectoryView(
+        initialKind: initialKind,
+        initialShowActive: initialShowActive,
+      ),
+      builder: (context, live, _) => _DirectoryView(
+        initialKind: initialKind,
+        initialShowActive: initialShowActive,
+        live: live,
+      ),
     ),
   );
 }
@@ -37,10 +47,14 @@ class _DirectoryView extends StatefulWidget {
   const _DirectoryView({
     required this.initialKind,
     required this.initialShowActive,
+    this.live,
   });
 
   final DriverLabourKind initialKind;
   final bool initialShowActive;
+
+  /// Live people from SQLite; null shows the design samples.
+  final LiveDriverLabour? live;
 
   @override
   State<_DirectoryView> createState() => _DirectoryViewState();
@@ -65,9 +79,18 @@ class _DirectoryViewState extends State<_DirectoryView> {
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
     final query = _search.text.trim().toLowerCase();
-    final people = DriverLabourMockData.peopleFor(_kind, active: _showActive)
-        .where((p) => query.isEmpty || p.name.toLowerCase().contains(query))
-        .toList(growable: false);
+    final live = widget.live;
+    final people =
+        (live == null
+                ? DriverLabourMockData.peopleFor(_kind, active: _showActive)
+                : live.of(_kind).where((p) => p.active == _showActive))
+            .where((p) => query.isEmpty || p.name.toLowerCase().contains(query))
+            .toList(growable: false);
+    int count(DriverLabourKind kind) => live == null
+        ? (kind == DriverLabourKind.driver
+              ? DriverLabourMockData.driverCount
+              : DriverLabourMockData.labourCount)
+        : live.of(kind).where((p) => p.active == _showActive).length;
     final isDriver = _kind == DriverLabourKind.driver;
     final showAdd = _showActive || people.isEmpty;
 
@@ -110,8 +133,8 @@ class _DirectoryViewState extends State<_DirectoryView> {
           ModuleSegmentedSwitch(
             keyPrefix: 'driver-labour-tab',
             labels: [
-              l10n.dlTabDrivers(DriverLabourMockData.driverCount),
-              l10n.dlTabLabour(DriverLabourMockData.labourCount),
+              l10n.dlTabDrivers(count(DriverLabourKind.driver)),
+              l10n.dlTabLabour(count(DriverLabourKind.labour)),
             ],
             selectedIndex: isDriver ? 0 : 1,
             onChanged: (index) => setState(

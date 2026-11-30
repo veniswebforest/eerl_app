@@ -6,10 +6,12 @@ import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/core/utils/module_date_format.dart';
 import 'package:pickup_supervisor/core/widgets/module_count_chip.dart';
 import 'package:pickup_supervisor/core/widgets/module_header.dart';
+import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/collection_report/model/collection_report_mock_data.dart';
 import 'package:pickup_supervisor/features/collection_report/model/collection_report_models.dart';
 import 'package:pickup_supervisor/features/collection_report/widgets/collection_report_text.dart';
 import 'package:pickup_supervisor/features/collection_report/widgets/look_at_widgets.dart';
+import 'package:pickup_supervisor/features/route_detail/data/route_detail_live_data.dart';
 import 'package:pickup_supervisor/features/route_detail/model/route_detail_mock_data.dart';
 import 'package:pickup_supervisor/features/route_detail/model/route_detail_models.dart';
 import 'package:pickup_supervisor/features/stop_detail/view/stop_detail_screen.dart';
@@ -51,7 +53,31 @@ class _StopsToLookAtViewState extends State<_StopsToLookAtView> {
   int _count(LookAtOutcome o) =>
       widget.data.lookAt.firstWhere((r) => r.outcome == o).count;
 
-  void _openStop(LookAtStop s) {
+  Future<void> _openStop(LookAtStop s) async {
+    final session = OutboundLiveSession.of(context);
+    if (widget.data.lookAtStops != null) {
+      // Live: the stop as its trip shows it (no trip: nothing to open).
+      final tripId = s.tripId;
+      if (session == null || tripId == null) return;
+      final l10n = DriverLocalizations.of(context);
+      final trip = await LiveTripDetail.load(session, tripId, l10n);
+      final stops = trip?.stops ?? const <RouteStop>[];
+      final index = stops.indexWhere((stop) => stop.id == s.stopId);
+      if (trip == null || index < 0 || !mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => StopDetailScreen(
+            stop: stops[index],
+            tripState: trip.state,
+            summary: trip.summary,
+            stopNumber: index + 1,
+            totalStops: stops.length,
+            tripDate: trip.tripDateLabel,
+          ),
+        ),
+      );
+      return;
+    }
     final found = RouteDetailMockData.lookAtStop(s.name, switch (_outcome) {
       LookAtOutcome.missed => StopStatus.missed,
       LookAtOutcome.cancelledBySource => StopStatus.cancelledBySource,
@@ -71,8 +97,11 @@ class _StopsToLookAtViewState extends State<_StopsToLookAtView> {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
-    final all = CollectionReportMockData.lookAtStops[_outcome]!;
-    final stops = all.take(min(_count(_outcome), all.length)).toList();
+    // Live: every stop behind the count; the design: its samples.
+    final liveStops = widget.data.lookAtStops?[_outcome];
+    final all = liveStops ?? CollectionReportMockData.lookAtStops[_outcome]!;
+    final stops =
+        liveStops ?? all.take(min(_count(_outcome), all.length)).toList();
     return Scaffold(
       key: const Key('stops-to-look-at-screen'),
       backgroundColor: DriverColors.background,

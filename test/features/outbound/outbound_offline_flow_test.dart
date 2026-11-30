@@ -126,7 +126,10 @@ void main() {
   };
 
   Future<int> count(String table, [String where = '1']) async =>
-      (await db.rawQuery('SELECT COUNT(*) AS n FROM $table WHERE $where')).single['n']! as int;
+      (await db.rawQuery(
+            'SELECT COUNT(*) AS n FROM $table WHERE $where',
+          )).single['n']!
+          as int;
 
   group('schema', () {
     test('creates every outbound table and index', () async {
@@ -610,6 +613,158 @@ void main() {
           ),
         );
         expect(await queries.correctionRequested('p-1'), isTrue);
+      },
+    );
+  });
+
+  group('trip answer in the API shape', () {
+    test(
+      'a hand-over answer with nested stops is mapped, not rejected',
+      () async {
+        await applyPage({
+          'tables': {
+            'pickup_trips': {
+              'upserts': [
+                trip(
+                  id: 't-9',
+                  status: 'ON_ROUTE',
+                  stops: [stop('a', 't-9', 1), stop('b', 't-9', 2)],
+                ),
+              ],
+            },
+          },
+        });
+
+        // As POST /pickup-trips/{id}/hand-over answers: nested objects.
+        Map<String, Object?> apiStop(String id, int order, String sourceId) => {
+          'id': id,
+          'source': {
+            'id': sourceId,
+            'name': 'Shop $id',
+            'number': 'SUR-SRC-$id',
+            'areaName': 'Adajan',
+          },
+          'origin': 'SCHEDULE',
+          'status': 'COLLECTED',
+          'missed': false,
+          'dueDate': _today,
+          'windowStart': '07:30',
+          'windowEnd': '09:00',
+          'expectedQtyKg': null,
+          'note': null,
+          'trip': {'id': 't-9', 'number': 'TRP-9'},
+          'stopOrder': order,
+          'displayState': 'COLLECTED',
+          'materialMode': 'SORTED',
+          'items': [
+            {'itemId': 'item-1', 'name': 'Paper', 'unit': 'KG'},
+          ],
+          'skipReasons': <Object>[],
+          'entry': {
+            'id': 'e-$id',
+            'outcome': 'COLLECTED',
+            'lines': [
+              {
+                'itemId': 'item-1',
+                'itemName': 'Paper',
+                'quantity': 12,
+                'unit': 'KG',
+                'photoUrl': 'https://x/p.jpg',
+              },
+            ],
+            'totalKg': 12,
+            'photoUrls': ['https://x/p.jpg'],
+            'note': 'ok',
+            'gpsMatched': false,
+            'recordedAt': '2026-11-27T04:10:00.000Z',
+            'recordedBy': {'userId': _driver, 'name': 'Ravi'},
+            'method': 'DRIVER',
+            'createdAt': '2026-11-27T04:10:02.000Z',
+          },
+        };
+
+        await db.runInTransaction((txn) async {
+          await OutboundSyncApplier.applyAnswer(
+            txn,
+            entity: 'pickup_trips',
+            entityId: 't-9',
+            data: {
+              'id': 't-9',
+              'number': 'TRP-9',
+              'route': {'id': 'r-1', 'name': 'Route A'},
+              'tripDate': _today,
+              'vehicleKind': 'OWN',
+              'supervisor': {'userId': _supervisor, 'name': 'Kiran'},
+              'warehouse': {'id': 'w-1', 'name': 'Sachin', 'code': 'SCH'},
+              'shift': {
+                'id': 'sh-1',
+                'name': 'Morning',
+                'start': '06:00',
+                'end': '14:00',
+              },
+              'vehicle': {'id': 'v-1', 'plateNumber': 'GJ05AB1234'},
+              'rented': null,
+              'driver': {'userId': _driver, 'name': 'Ravi', 'phone': '9000'},
+              'labour': null,
+              'status': 'AT_WAREHOUSE',
+              'changedForToday': false,
+              'change': null,
+              // Stop "b" left the trip; stop "c" is new to the phone.
+              'stops': [apiStop('a', 1, 's-a'), apiStop('c', 2, 's-c')],
+              'cancelledBySource': <Object>[],
+              'startedAt': '2026-11-27T04:00:00.000Z',
+              'receipt': {
+                'handedOver': {
+                  'at': '2026-11-27T04:20:00.000Z',
+                  'by': {'userId': _driver, 'name': 'Ravi'},
+                  'bags': 150,
+                },
+                'weighbridge': {
+                  'grossKg': null,
+                  'slipPhotoUrls': <Object>[],
+                  'by': null,
+                },
+                'driverKg': 24,
+                'variance': null,
+                'approved': null,
+                'sentBack': null,
+              },
+            },
+          );
+        });
+
+        final saved = (await db.query(
+          'pickup_trips',
+          where: "id = 't-9'",
+        )).single;
+        expect(saved['sync_state'], 'synced');
+        expect(saved['status'], 'AT_WAREHOUSE');
+        expect(saved['bag_count'], 150);
+        expect(saved['handed_over_at'], '2026-11-27T04:20:00.000Z');
+        expect(saved['driver_kg'], 24);
+        expect(saved['route_name'], 'Route A');
+        expect(saved['labour_id'], isNull);
+
+        final stops = await db.query(
+          'trip_stops',
+          where: "trip_id = 't-9'",
+          orderBy: 'stop_order',
+        );
+        expect(stops.map((s) => s['id']), ['a', 'c']);
+        final a = stops.first;
+        expect(a['source_id'], 's-a');
+        expect(a['status'], 'COLLECTED');
+        expect(a['outcome'], 'COLLECTED');
+        expect(a['total_kg'], 12);
+        expect(a['recorded_by_name'], 'Ravi');
+        expect(jsonDecode(a['item_ids']! as String), ['item-1']);
+        expect(
+          (jsonDecode(a['entry_lines']! as String) as List).single['item_id'],
+          'item-1',
+        );
+        // Not in the answer: the phone keeps the source's map point.
+        expect(a['lat'], 21.17);
+        expect(stops.last['source_id'], 's-c');
       },
     );
   });

@@ -60,8 +60,11 @@ class CollectionReportPdfScreen extends StatelessWidget {
                               data: data,
                               period: period,
                               supervisorName:
+                                  data.madeBy ??
                                   CollectionReportMockData.supervisorName,
-                              madeAt: CollectionReportMockData.madeAt,
+                              madeAt:
+                                  data.madeAt ??
+                                  CollectionReportMockData.madeAt,
                             ),
                           ),
                         ),

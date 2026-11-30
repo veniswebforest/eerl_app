@@ -75,7 +75,11 @@ class PickupPointToPay {
     this.weekday,
     this.lastPaid,
     this.dueToday = false,
+    this.sourceId,
   });
+
+  /// Live: the pickup point paid (`outbound_sources.id`).
+  final String? sourceId;
 
   final String name;
 

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:eerl_app/shared/widgets/app_language_selector.dart';
 import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
+import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
 import 'package:pickup_supervisor/features/profile/data/supervisor_profile_live_data.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -41,6 +43,27 @@ Future<bool> showSupervisorSyncDialog(BuildContext context) async {
         const DriverLocalizationScope(child: _AlreadySyncedDialog()),
   );
   return true;
+}
+
+/// The logout dialog (profile, and the drawer's Logout). Live: warns when
+/// changes are still waiting to be sent.
+Future<void> showSupervisorLogoutDialog(
+  BuildContext context, {
+  Future<void> Function(BuildContext context)? onLogout,
+}) async {
+  final session = OutboundLiveSession.of(context);
+  final unsent = session == null ? 1 : await session.queries.unsentChanges();
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    barrierColor: Colors.black.withValues(alpha: .58),
+    builder: (_) => DriverLocalizationScope(
+      child: _LogoutDialog(
+        showPendingWarning: unsent > 0,
+        onLogout: onLogout == null ? null : () => onLogout(context),
+      ),
+    ),
+  );
 }
 
 class PickupSupervisorProfileScreen extends StatefulWidget {
@@ -815,7 +838,102 @@ class PickupSupervisorNotificationsScreen extends StatelessWidget {
           : _ProfileAppBar(title: l10n.profileNotifications),
       body: showEmpty
           ? const _EmptyNotifications()
-          : const _NotificationsList(),
+          : OutboundLiveBuilder<List<Map<String, Object?>>>(
+              load: (session) =>
+                  session.queries.roleNotifications('PICKUP_SUPERVISOR'),
+              fallback: const _NotificationsList(),
+              builder: (context, rows, session) => rows.isEmpty
+                  ? const _EmptyNotifications()
+                  : _LiveNotificationsList(
+                      rows: rows,
+                      today: session.clock.today,
+                    ),
+            ),
+    );
+  }
+}
+
+/// Notifications from SQLite (`notifications`): Today, then Earlier, each
+/// with the server's title and words and its time in IST.
+class _LiveNotificationsList extends StatelessWidget {
+  const _LiveNotificationsList({required this.rows, required this.today});
+
+  final List<Map<String, Object?>> rows;
+  final String today;
+
+  static DateTime? _ist(Object? iso) {
+    final at = DateTime.tryParse('${iso ?? ''}');
+    return at?.toUtc().add(const Duration(hours: 5, minutes: 30));
+  }
+
+  static String _day(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  _NotificationData _data(Map<String, Object?> row, bool isToday) {
+    final type = '${row['type'] ?? ''}'.toUpperCase();
+    final (icon, color, background) = type.contains('ISSUE')
+        ? (
+            Icons.report_problem_outlined,
+            DriverColors.primary500,
+            DriverColors.primary50,
+          )
+        : type.contains('SKIP') || type.contains('CANCEL')
+        ? (Icons.block_rounded, DriverColors.primary500, DriverColors.primary50)
+        : type.contains('SOURCE') || type.contains('PICKUP_POINT')
+        ? (
+            Icons.add_location_alt_outlined,
+            DriverColors.secondary500,
+            DriverColors.secondary100,
+          )
+        : (
+            Icons.notifications_none_rounded,
+            DriverColors.neutral600,
+            DriverColors.neutral100,
+          );
+    final at = _ist(row['created_at']);
+    final time = at == null
+        ? ''
+        : isToday
+        ? DateFormat('h:mm a').format(at)
+        : DateFormat('EEE d MMM, h:mm a').format(at);
+    return _NotificationData(
+      icon,
+      color,
+      background,
+      row['title'] as String? ?? '',
+      row['body'] as String? ?? '',
+      time,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = DriverLocalizations.of(context);
+    final todays = <_NotificationData>[];
+    final earlier = <_NotificationData>[];
+    for (final row in rows) {
+      final at = _ist(row['created_at']);
+      final isToday = at != null && _day(at) == today;
+      (isToday ? todays : earlier).add(_data(row, isToday));
+    }
+    return ListView(
+      key: const Key('supervisor-notifications-live'),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      children: [
+        if (todays.isNotEmpty) ...[
+          _SectionTitle(l10n.profileToday),
+          const SizedBox(height: 10),
+          _NotificationCard(items: todays),
+        ],
+        if (todays.isNotEmpty && earlier.isNotEmpty) const SizedBox(height: 24),
+        if (earlier.isNotEmpty) ...[
+          _SectionTitle(l10n.profileEarlier),
+          const SizedBox(height: 10),
+          _NotificationCard(items: earlier),
+        ],
+      ],
     );
   }
 }
@@ -1062,6 +1180,31 @@ class _PickupSupervisorHelpSupportScreenState
     extends State<PickupSupervisorHelpSupportScreen> {
   int _expanded = 0;
 
+  /// Live: `me.outbound.supportPhone`; the card hides while it is null.
+  bool _live = false;
+  String? _supportPhone;
+
+  /// `me.outbound.supportWhatsapp`; the Instant help card hides while null.
+  String? _supportWhatsapp;
+  bool _loaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loaded) return;
+    _loaded = true;
+    final session = OutboundLiveSession.of(context);
+    if (session == null) return;
+    _live = true;
+    session.queries.helpAndSupport().then((row) {
+      if (!mounted) return;
+      setState(() {
+        _supportPhone = row?['support_phone'] as String?;
+        _supportWhatsapp = row?['support_whatsapp'] as String?;
+      });
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
@@ -1077,23 +1220,32 @@ class _PickupSupervisorHelpSupportScreenState
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         children: [
-          _SupportCard(
-            iconAsset: '$_helpIcons/call.svg',
-            externalAsset: '$_helpIcons/external_blue.svg',
-            color: DriverColors.secondary500,
-            backgroundColor: DriverColors.secondary100,
-            title: l10n.profileCallSupport,
-            subtitle: l10n.profileCallSupportSubtitle,
-          ),
-          const SizedBox(height: 12),
-          _SupportCard(
-            iconAsset: '$_helpIcons/whatsapp.svg',
-            externalAsset: '$_helpIcons/external_green.svg',
-            color: DriverColors.primary500,
-            backgroundColor: DriverColors.primary50,
-            title: l10n.profileInstantHelp,
-            subtitle: l10n.profileInstantHelpSubtitle,
-          ),
+          if (!_live || (_supportPhone ?? '').trim().isNotEmpty) ...[
+            _SupportCard(
+              key: const Key('supervisor-call-support'),
+              iconAsset: '$_helpIcons/call.svg',
+              externalAsset: '$_helpIcons/external_blue.svg',
+              color: DriverColors.secondary500,
+              backgroundColor: DriverColors.secondary100,
+              title: l10n.profileCallSupport,
+              subtitle: l10n.profileCallSupportSubtitle,
+              onTap: () => ContactLauncher.call(context, _supportPhone),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (!_live || (_supportWhatsapp ?? '').trim().isNotEmpty)
+            _SupportCard(
+              key: const Key('supervisor-whatsapp-support'),
+              iconAsset: '$_helpIcons/whatsapp.svg',
+              externalAsset: '$_helpIcons/external_green.svg',
+              color: DriverColors.primary500,
+              backgroundColor: DriverColors.primary50,
+              title: l10n.profileInstantHelp,
+              subtitle: l10n.profileInstantHelpSubtitle,
+              onTap: _live
+                  ? () => ContactLauncher.whatsapp(context, _supportWhatsapp)
+                  : null,
+            ),
           const SizedBox(height: 24),
           Text(
             l10n.profileFaqTitle,
@@ -1171,12 +1323,14 @@ class _PickupSupervisorHelpSupportScreenState
 
 class _SupportCard extends StatelessWidget {
   const _SupportCard({
+    super.key,
     required this.iconAsset,
     required this.externalAsset,
     required this.color,
     required this.backgroundColor,
     required this.title,
     required this.subtitle,
+    this.onTap,
   });
   final String iconAsset;
   final String externalAsset;
@@ -1184,12 +1338,22 @@ class _SupportCard extends StatelessWidget {
   final Color backgroundColor;
   final String title;
   final String subtitle;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => Material(
+    color: DriverColors.neutral50,
+    borderRadius: BorderRadius.circular(12),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: _content(),
+    ),
+  );
+
+  Widget _content() => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: DriverColors.neutral50,
       border: Border.all(color: color),
       borderRadius: BorderRadius.circular(12),
     ),

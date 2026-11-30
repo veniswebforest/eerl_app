@@ -10,6 +10,7 @@ import 'package:pickup_supervisor/features/route_detail/view/route_detail_screen
 import 'package:pickup_supervisor/features/trips_plan/model/trips_plan_models.dart';
 import 'package:pickup_supervisor/features/trips_plan/widgets/trips_plan_assets.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
+import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
 
 const _cardShadow = BoxShadow(
   color: Color(0x1F000000),
@@ -378,7 +379,7 @@ class TripsPlanTripCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 10),
-          const _CallDriverButton(),
+          _CallDriverButton(phone: trip.driverPhone),
         ],
       ),
     );
@@ -463,7 +464,10 @@ class _InfoBox extends StatelessWidget {
 }
 
 class _CallDriverButton extends StatelessWidget {
-  const _CallDriverButton();
+  const _CallDriverButton({this.phone});
+
+  /// The trip's driver; Call driver opens the dialer with it.
+  final String? phone;
 
   @override
   Widget build(BuildContext context) {
@@ -473,7 +477,7 @@ class _CallDriverButton extends StatelessWidget {
       width: double.infinity,
       child: OutlinedButton.icon(
         key: const Key('trips-plan-call-driver'),
-        onPressed: () {},
+        onPressed: () => ContactLauncher.call(context, phone),
         style: OutlinedButton.styleFrom(
           backgroundColor: DriverColors.neutral50,
           foregroundColor: DriverColors.primary500,

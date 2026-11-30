@@ -12,6 +12,7 @@ import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/core/utils/input_formatters.dart';
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:eerl_app/shared/widgets/supervisor_avatar.dart';
+import 'package:eerl_app/core/utils/phone_dialer.dart';
 
 class D2dVehicleDetailsForm extends StatefulWidget {
   const D2dVehicleDetailsForm({
@@ -81,8 +82,14 @@ class _D2dVehicleDetailsFormState extends State<D2dVehicleDetailsForm> {
     super.dispose();
   }
 
+  /// The call button dials the supervisor; with no phone on file it shows
+  /// who the supervisor is (or that none is set) instead.
   void _showSupervisor() {
     FocusScope.of(context).unfocus();
+    if (PhoneDialer.cleanNumber(widget.supervisorPhone).isNotEmpty) {
+      PhoneDialer.call(context, widget.supervisorPhone);
+      return;
+    }
     final hasSupervisor = widget.supervisorName?.trim().isNotEmpty == true;
     showModalBottomSheet<void>(
       context: context,

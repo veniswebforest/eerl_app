@@ -5,7 +5,14 @@ import 'package:pickup_supervisor/features/trips_plan/model/trips_plan_models.da
 /// Trips plan · Today and Tomorrow from SQLite (outbound doc, Pickup
 /// Supervisor screens · Trips Plan). Later days are the online plan.
 class LiveTripsPlan {
-  const LiveTripsPlan({required this.today, required this.tomorrow});
+  const LiveTripsPlan({
+    required this.today,
+    required this.tomorrow,
+    this.areas = '',
+  });
+
+  /// The areas the supervisor covers: "Adajan, Vesu, Pal".
+  final String areas;
 
   final List<TripPlanTrip> today;
   final List<TripPlanTrip> tomorrow;
@@ -17,6 +24,10 @@ class LiveTripsPlan {
       LiveTripsPlan(
         today: await _day(session, session.clock.today),
         tomorrow: await _day(session, session.clock.tomorrow),
+        areas: [
+          for (final a in await session.queries.supervisorAreas())
+            a['name'] as String? ?? '',
+        ].where((name) => name.isNotEmpty).join(', '),
       );
 
   static Future<List<TripPlanTrip>> _day(
@@ -61,6 +72,13 @@ class LiveTripsPlan {
             driver: row['driver_name'] as String? ?? '',
             helper: row['labour_name'] as String?,
             transporter: contract ? row['transporter_name'] as String? : null,
+            // Changed for today: whose place the driver takes.
+            coveringFor:
+                row['changed_for_today'] == 1 &&
+                    row['route_driver_name'] != null &&
+                    row['route_driver_name'] != row['driver_name']
+                ? row['route_driver_name'] as String?
+                : null,
           ),
           schedule: TripSchedule(
             stops: stops,
@@ -70,6 +88,7 @@ class LiveTripsPlan {
             monthly: categories['MONTHLY'] ?? 0,
             onCall: categories['ON_CALL'] ?? 0,
             paused: inactive,
+            extra: (row['extra'] as num?)?.toInt() ?? 0,
           ),
           alert: notUsing.contains(id)
               ? TripAlert.driverNotUsingApp
@@ -80,6 +99,7 @@ class LiveTripsPlan {
               ? null
               : TripProgress(TripProgressKind.collectedOf, collected, stops),
           weightKg: status == 'PLANNED' ? null : formatKg(kg),
+          driverPhone: row['driver_phone'] as String?,
         ),
       );
     }
