@@ -243,7 +243,11 @@ void main() {
       find.byKey(const Key('driver-correction-note')),
       'The scale photo shows 60 kg',
     );
+    // Sending goes through session.change: the outbox starts and the
+    // screens (the home card's sync status) reload.
+    final ticks = session.changes.value;
     await tap(tester, find.byKey(const Key('driver-send-correction')));
+    expect(session.changes.value, greaterThan(ticks));
 
     expect(
       find.text('Shop c-1 · Weight · PET Bottles 50 kg → 60 kg'),

@@ -5217,4 +5217,110 @@ class DriverLocalizationsGu extends DriverLocalizations {
 
   @override
   String get liveSaveFailedTryAgain => 'સેવ થઈ શક્યું નહીં. ફરી પ્રયાસ કરો.';
+
+  @override
+  String livePickupPointsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count પિકઅપ પોઇન્ટ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get liveApprovalsEmpty => 'મંજૂર કરવા માટે કંઈ નથી';
+
+  @override
+  String get liveApprovalsEmptyBody =>
+      'તમારા ડ્રાઇવરના સુધારા અને IEC એક્ઝિક્યુટિવના વધારાના પિકઅપ મંજૂરી માટે અહીં દેખાશે.';
+
+  @override
+  String get liveApprovalsEmptyDone => 'હજી કંઈ નક્કી થયું નથી';
+
+  @override
+  String get liveApprovalsEmptyDoneBody =>
+      'તમે મંજૂર કે નામંજૂર કરેલી વિનંતીઓ અહીં દેખાશે.';
+
+  @override
+  String get liveMyRequestsEmpty => 'હજી કોઈ વિનંતી નથી';
+
+  @override
+  String liveMyRequestsEmptyBody(String name) {
+    return 'જ્યારે તમે $name પાસે વાહન, મજૂર અથવા પિકઅપ પોઇન્ટમાં ફેરફાર માંગશો, ત્યારે તે જવાબ સાથે અહીં દેખાશે.';
+  }
+
+  @override
+  String get liveMyRequestsEmptyFilter => 'અહીં કંઈ નથી';
+
+  @override
+  String get liveMyRequestsEmptyFilterBody =>
+      'તમારી કોઈ વિનંતી આ સ્થિતિમાં નથી.';
+
+  @override
+  String get liveLookAtEmptyMissed => 'કોઈ ચૂકી ગયેલા સ્ટોપ નથી';
+
+  @override
+  String get liveLookAtEmptyMissedBody =>
+      'આ અઠવાડિયે ન નોંધાયેલા સ્ટોપ અહીં દેખાશે, કેમ ચૂકી ગયા તે સાથે.';
+
+  @override
+  String get liveLookAtEmptyCancelled => 'કોઈ રદ થયેલા સ્ટોપ નથી';
+
+  @override
+  String get liveLookAtEmptyCancelledBody =>
+      'આ અઠવાડિયે રદ થયેલા સ્ટોપ અહીં દેખાશે, કોણે અને કેમ રદ કર્યા તે સાથે.';
+
+  @override
+  String get liveLookAtEmptyZeroKg => 'કોઈ 0 kg સ્ટોપ નથી';
+
+  @override
+  String get liveLookAtEmptyZeroKgBody =>
+      'આ અઠવાડિયે જ્યાં કંઈ એકત્ર ન થયું તે સ્ટોપ કારણ સાથે અહીં દેખાશે.';
+
+  @override
+  String get liveNobodyOwed => 'હાલ કોઈને પૈસા આપવાના બાકી નથી.';
+
+  @override
+  String get liveNoCashRequestsYet => 'હજી કોઈ રોકડ વિનંતી નથી';
+
+  @override
+  String get liveNoCashRequestsYetBody =>
+      'જ્યારે તમે ઓફિસ પાસે રોકડ માંગશો, ત્યારે તમારી વિનંતી અને ઓફિસનો જવાબ અહીં દેખાશે.';
+
+  @override
+  String get liveNoPaymentsYet => 'હજી કોઈ ચુકવણી નથી';
+
+  @override
+  String get liveNoPaymentsYetBody =>
+      'પિકઅપ પોઇન્ટને તમે કરેલી ચુકવણી અહીં દેખાશે.';
+
+  @override
+  String liveNothingOwedHold(String hold) {
+    return 'કંઈ બાકી નથી · તમારી પાસે $hold';
+  }
+
+  @override
+  String get liveNobodyToPay => 'હાલ કોઈને ચૂકવવાનું નથી';
+
+  @override
+  String get liveNobodyToPayBody =>
+      'આપેલા માલ માટે પૈસા બાકી હોય ત્યારે પિકઅપ પોઇન્ટ અહીં દેખાશે.';
+
+  @override
+  String get liveNoneInAreaYet => 'તમારા વિસ્તારમાં હજી કોઈ નથી';
+
+  @override
+  String get liveNoPickupPointsYet => 'હજી કોઈ પિકઅપ પોઇન્ટ નથી';
+
+  @override
+  String get liveNoPickupPointsYetBody =>
+      'IEC એક્ઝિક્યુટિવ તમારા વિસ્તારમાં સ્રોત નોંધે પછી પિકઅપ પોઇન્ટ અહીં દેખાશે.';
+
+  @override
+  String get liveNoIssues => 'કોઈ સમસ્યા નથી';
+
+  @override
+  String get liveNoIssuesBody =>
+      'જ્યારે ડ્રાઇવર ટ્રિપમાં સમસ્યા જણાવે, જેમ કે વાહન બગડવું અથવા સ્રોત પર તકલીફ, ત્યારે તે અહીં દેખાશે.';
 }

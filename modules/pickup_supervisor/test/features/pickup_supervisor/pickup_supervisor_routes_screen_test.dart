@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pickup_supervisor/features/route_detail/view/route_detail_screen.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_dashboard_shell.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_routes_screen.dart';
 
@@ -13,17 +14,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('tapping a route card opens the Trips plan screen', (
-    tester,
-  ) async {
+  testWidgets('tapping a route card opens its Trip details', (tester) async {
     await pumpScreen(tester, const PickupSupervisorDashboardShell());
     await tester.tap(find.byKey(const Key('supervisor-nav-routes')));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('route-card-pal-gam')));
     await tester.pumpAndSettle();
-    expect(find.text('Trips plan'), findsOneWidget);
-    expect(find.text('Today'), findsOneWidget);
+    expect(find.byType(RouteDetailScreen), findsOneWidget);
+    expect(find.text('Trip details'), findsOneWidget);
+    expect(find.text('Trips plan'), findsNothing);
 
     await tester.tap(find.byKey(const Key('module-back-button')));
     await tester.pumpAndSettle();

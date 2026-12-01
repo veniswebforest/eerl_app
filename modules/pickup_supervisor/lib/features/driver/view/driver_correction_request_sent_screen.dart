@@ -64,136 +64,152 @@ class _CorrectionRequestSentView extends StatelessWidget {
                 ),
               ),
             ),
-            Center(
-              child: Container(
-                key: const Key('driver-correction-sent-modal'),
-                width: math.min(MediaQuery.sizeOf(context).width - 40, 335),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: DriverColors.surface,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Image.asset(
-                      '$driverPickupImageRoot/success_illustration.png',
-                      package: driverAssetPackage,
-                      width: 135,
-                      height: 135,
-                      fit: BoxFit.contain,
+            // A short phone scrolls the card instead of cutting it off.
+            SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: math.max(0, constraints.maxHeight - 40),
                     ),
-                    const SizedBox(height: 24),
-                    Text(
-                      l10n.requestSent,
-                      textAlign: TextAlign.center,
-                      style: DriverTextStyles.bold24.copyWith(
-                        color: DriverColors.neutral950,
-                      ),
-                    ),
-                    Text(
-                      l10n.toYourSupervisor,
-                      textAlign: TextAlign.center,
-                      style: DriverTextStyles.bold24.copyWith(
-                        color: DriverColors.primary500,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      summary ?? l10n.correctionRequestSummary,
-                      key: const Key('driver-correction-summary'),
-                      textAlign: TextAlign.center,
-                      style: DriverTextStyles.semibold14.copyWith(
-                        color: DriverColors.neutral600,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: DriverColors.cool100,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.whatHappensNext,
-                            style: DriverTextStyles.semibold12.copyWith(
-                              color: DriverColors.primary500,
+                    child: Center(
+                      child: Container(
+                        key: const Key('driver-correction-sent-modal'),
+                        width: math.min(
+                          MediaQuery.sizeOf(context).width - 40,
+                          335,
+                        ),
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: DriverColors.surface,
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Image.asset(
+                              '$driverPickupImageRoot/success_illustration.png',
+                              package: driverAssetPackage,
+                              width: 135,
+                              height: 135,
+                              fit: BoxFit.contain,
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            summary == null
-                                ? l10n.supervisorChecksPhotos
-                                : (supervisorName ?? '').trim().isEmpty
-                                ? l10n.liveSupervisorChecksPhotosNoName
-                                : l10n.liveSupervisorChecksPhotos(
-                                    supervisorName!.trim(),
+                            const SizedBox(height: 24),
+                            Text(
+                              l10n.requestSent,
+                              textAlign: TextAlign.center,
+                              style: DriverTextStyles.bold24.copyWith(
+                                color: DriverColors.neutral950,
+                              ),
+                            ),
+                            Text(
+                              l10n.toYourSupervisor,
+                              textAlign: TextAlign.center,
+                              style: DriverTextStyles.bold24.copyWith(
+                                color: DriverColors.primary500,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              summary ?? l10n.correctionRequestSummary,
+                              key: const Key('driver-correction-summary'),
+                              textAlign: TextAlign.center,
+                              style: DriverTextStyles.semibold14.copyWith(
+                                color: DriverColors.neutral600,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: DriverColors.cool100,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.whatHappensNext,
+                                    style: DriverTextStyles.semibold12.copyWith(
+                                      color: DriverColors.primary500,
+                                    ),
                                   ),
-                            style: DriverTextStyles.semibold16.copyWith(
-                              color: DriverColors.neutral950,
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    summary == null
+                                        ? l10n.supervisorChecksPhotos
+                                        : (supervisorName ?? '').trim().isEmpty
+                                        ? l10n.liveSupervisorChecksPhotosNoName
+                                        : l10n.liveSupervisorChecksPhotos(
+                                            supervisorName!.trim(),
+                                          ),
+                                    style: DriverTextStyles.semibold16.copyWith(
+                                      color: DriverColors.neutral950,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  _NextStep(
+                                    asset: '$_homeAssets/pin.svg',
+                                    text: l10n.correctionRequestedUntil,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  _NextStep(
+                                    asset: '$_homeAssets/contact.svg',
+                                    text: l10n.correctionNotification,
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          _NextStep(
-                            asset: '$_homeAssets/pin.svg',
-                            text: l10n.correctionRequestedUntil,
-                          ),
-                          const SizedBox(height: 8),
-                          _NextStep(
-                            asset: '$_homeAssets/contact.svg',
-                            text: l10n.correctionNotification,
-                          ),
-                        ],
+                            const SizedBox(height: 16),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 52,
+                              child: FilledButton(
+                                key: const Key('driver-correction-back-stops'),
+                                onPressed: () => Navigator.of(context).popUntil(
+                                  (route) =>
+                                      route.settings.name ==
+                                          DriverStopsScreen.routeName ||
+                                      route.isFirst,
+                                ),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: DriverColors.primary500,
+                                  foregroundColor: DriverColors.surface,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  textStyle: DriverTextStyles.bold16,
+                                ),
+                                child: Text(l10n.backToMyStops),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 52,
+                              child: FilledButton(
+                                key: const Key('driver-correction-back-home'),
+                                onPressed: () => Navigator.of(
+                                  context,
+                                ).popUntil((route) => route.isFirst),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: DriverColors.cool200,
+                                  foregroundColor: DriverColors.neutral950,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  textStyle: DriverTextStyles.semibold16,
+                                ),
+                                child: Text(l10n.backToHome),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: FilledButton(
-                        key: const Key('driver-correction-back-stops'),
-                        onPressed: () => Navigator.of(context).popUntil(
-                          (route) =>
-                              route.settings.name ==
-                                  DriverStopsScreen.routeName ||
-                              route.isFirst,
-                        ),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: DriverColors.primary500,
-                          foregroundColor: DriverColors.surface,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          textStyle: DriverTextStyles.bold16,
-                        ),
-                        child: Text(l10n.backToMyStops),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: FilledButton(
-                        key: const Key('driver-correction-back-home'),
-                        onPressed: () => Navigator.of(
-                          context,
-                        ).popUntil((route) => route.isFirst),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: DriverColors.cool200,
-                          foregroundColor: DriverColors.neutral950,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          textStyle: DriverTextStyles.semibold16,
-                        ),
-                        child: Text(l10n.backToHome),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

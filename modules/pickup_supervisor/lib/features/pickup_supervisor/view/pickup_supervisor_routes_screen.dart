@@ -10,7 +10,6 @@ import 'package:pickup_supervisor/features/route_actions/model/route_actions_mod
 import 'package:pickup_supervisor/features/route_detail/model/route_detail_mock_data.dart';
 import 'package:pickup_supervisor/features/route_detail/model/route_detail_models.dart';
 import 'package:pickup_supervisor/features/route_detail/view/route_detail_screen.dart';
-import 'package:pickup_supervisor/features/trips_plan/view/trips_plan_screen.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/model/pickup_supervisor_bottom_nav_item.dart';
@@ -93,36 +92,47 @@ class _PickupSupervisorRoutesScreenState
   }
 
   void _openRoute(_RouteItem route) {
-    if (route.liveTripId != null) {
+    // Live: the route's Trip details — today's trip, else tomorrow's.
+    final tripId = route.liveTripId ?? route.liveNextTripId;
+    if (tripId != null) {
       Navigator.push(
         context,
         MaterialPageRoute<void>(
-          builder: (_) => RouteDetailScreen(tripId: route.liveTripId),
+          builder: (_) => RouteDetailScreen(tripId: tripId),
         ),
       );
       return;
     }
     if (route.liveSummary != null) {
+      // No trip made yet (or switched off): the route's own Trip details.
       Navigator.push(
         context,
         MaterialPageRoute<void>(
-          builder: (_) => route.status == _RouteStatus.switchedOff
-              ? RouteDetailScreen(
-                  tripState: TripState.planned,
-                  switchedOff: true,
-                  routeKey: route.keyName,
-                  liveRouteId: route.keyName,
-                  summary: route.liveSummary,
-                )
-              : const TripsPlanScreen(),
+          builder: (_) => RouteDetailScreen(
+            tripState: TripState.planned,
+            switchedOff: route.status == _RouteStatus.switchedOff,
+            routeKey: route.keyName,
+            liveRouteId: route.keyName,
+            summary: route.liveSummary,
+          ),
         ),
       );
       return;
     }
     if (route.status != _RouteStatus.switchedOff) {
+      // The design: the route's Trip details in the card's state.
       Navigator.push(
         context,
-        MaterialPageRoute<void>(builder: (_) => const TripsPlanScreen()),
+        MaterialPageRoute<void>(
+          builder: (_) => RouteDetailScreen(
+            tripState: switch (route.status) {
+              _RouteStatus.planned => TripState.planned,
+              _RouteStatus.approved => TripState.approved,
+              _ => TripState.onRoute,
+            },
+            routeKey: route.keyName,
+          ),
+        ),
       );
       return;
     }
@@ -683,9 +693,14 @@ class _RouteTag extends StatelessWidget {
             ),
             const SizedBox(width: 5),
           ],
-          Text(
-            text,
-            style: DriverTextStyles.semibold12.copyWith(color: foreground),
+          // A long vehicle / driver tag cuts off inside the card.
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: DriverTextStyles.semibold12.copyWith(color: foreground),
+            ),
           ),
         ],
       ),
@@ -927,6 +942,14 @@ Future<List<_RouteItem>> _loadLiveRoutes(
     final routeId = routeTrip?['route_id'] as String?;
     if (routeId != null) trips[routeId] = t;
   }
+  // No trip today: the route's trip tomorrow opens instead.
+  final tomorrowTrips = <String, String>{};
+  for (final t in await q.supervisorTripsOfDay(session.clock.tomorrow)) {
+    if (t['status'] == 'CANCELLED') continue;
+    final routeTrip = await q.driverTrip(t['id']! as String);
+    final routeId = routeTrip?['route_id'] as String?;
+    if (routeId != null) tomorrowTrips[routeId] = t['id']! as String;
+  }
   final notUsing = {
     for (final row in await q.driverNotUsingApp())
       if (row['vehicle_kind'] == 'OWN') row['id'],
@@ -986,6 +1009,7 @@ Future<List<_RouteItem>> _loadLiveRoutes(
         driverNotUsingApp: notUsing.contains(tripId),
         progress: stops == 0 ? 0 : collected / stops,
         liveTripId: tripId,
+        liveNextTripId: active ? tomorrowTrips[id] : null,
         liveSummary: RouteSummary(
           name: name,
           plate: r['vehicle'] as String? ?? '',
@@ -1034,7 +1058,11 @@ class _RouteItem {
     this.progress = 0,
     this.liveTripId,
     this.liveSummary,
+    this.liveNextTripId,
   });
+
+  /// Live: the route's trip tomorrow, opened when it has none today.
+  final String? liveNextTripId;
 
   /// Live: today's trip of the route, and the route for its detail.
   final String? liveTripId;
@@ -1075,6 +1103,7 @@ class _RouteItem {
     progress: progress ?? this.progress,
     liveTripId: liveTripId,
     liveSummary: liveSummary,
+    liveNextTripId: liveNextTripId,
   );
 }
 

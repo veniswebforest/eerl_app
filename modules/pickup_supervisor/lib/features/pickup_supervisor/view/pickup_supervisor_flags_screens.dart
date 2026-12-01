@@ -556,7 +556,7 @@ class _EmptyFlags extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               // The calendar shows this month.
-              _EmptyFlagsIllustration(
+              PickupFlagsEmptyIllustration(
                 month: DateFormat(
                   'MMMM',
                   Localizations.localeOf(context).toLanguageTag(),
@@ -586,8 +586,9 @@ class _EmptyFlags extends StatelessWidget {
   }
 }
 
-class _EmptyFlagsIllustration extends StatelessWidget {
-  const _EmptyFlagsIllustration({required this.month});
+/// The calendar phone of the empty Flags and Issues screens.
+class PickupFlagsEmptyIllustration extends StatelessWidget {
+  const PickupFlagsEmptyIllustration({super.key, required this.month});
 
   final String month;
 

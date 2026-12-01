@@ -15,7 +15,13 @@ class LiveSource {
     required this.items,
     this.lat,
     this.lng,
+    this.routeName,
+    this.paused = false,
   });
+
+  /// The route it is on; null: unassigned.
+  final String? routeName;
+  final bool paused;
 
   /// The pickup point's map point, for Open in Google Maps.
   final double? lat;
@@ -50,6 +56,8 @@ class LiveSource {
       ],
       lat: (row['lat'] as num?)?.toDouble(),
       lng: (row['lng'] as num?)?.toDouble(),
+      routeName: row['route_name'] as String?,
+      paused: row['status'] == 'PAUSED',
     );
   }
 }

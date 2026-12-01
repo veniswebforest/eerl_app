@@ -3792,5 +3792,54 @@
   },
   "liveExtraPickupDue": "Extra pickup",
   "liveNoDataFound": "No data found",
-  "liveSaveFailedTryAgain": "Could not save. Try again."
+  "liveSaveFailedTryAgain": "Could not save. Try again.",
+  "livePickupPointsCount": "{count, plural, =1{1 pickup point} other{{count} pickup points}}",
+  "@livePickupPointsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveApprovalsEmpty": "Nothing to approve",
+  "liveApprovalsEmptyBody": "Corrections from your drivers and extra pickups from IEC Executives show up here for you to approve.",
+  "liveApprovalsEmptyDone": "Nothing decided yet",
+  "liveApprovalsEmptyDoneBody": "Requests you approve or decline show up here.",
+  "liveMyRequestsEmpty": "No requests yet",
+  "liveMyRequestsEmptyBody": "When you ask {name} for a vehicle, labour or a change to a pickup point, it shows up here with the answer.",
+  "@liveMyRequestsEmptyBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "liveMyRequestsEmptyFilter": "Nothing here",
+  "liveMyRequestsEmptyFilterBody": "None of your requests is in this state.",
+  "liveLookAtEmptyMissed": "No missed stops",
+  "liveLookAtEmptyMissedBody": "Stops not recorded this week show up here, with why they were missed.",
+  "liveLookAtEmptyCancelled": "No cancelled stops",
+  "liveLookAtEmptyCancelledBody": "Stops called off this week show up here, with who called them off and why.",
+  "liveLookAtEmptyZeroKg": "No 0 kg stops",
+  "liveLookAtEmptyZeroKgBody": "Stops where nothing was collected this week show up here, with the reason.",
+  "liveNobodyOwed": "Nobody is owed money right now.",
+  "liveNoCashRequestsYet": "No cash requests yet",
+  "liveNoCashRequestsYetBody": "When you ask the office for cash, your request and the office’s answer show up here.",
+  "liveNoPaymentsYet": "No payments yet",
+  "liveNoPaymentsYetBody": "Payments you make to pickup points show up here.",
+  "liveNothingOwedHold": "Nothing owed · you hold {hold}",
+  "@liveNothingOwedHold": {
+    "placeholders": {
+      "hold": {
+        "type": "String"
+      }
+    }
+  },
+  "liveNobodyToPay": "Nobody to pay right now",
+  "liveNobodyToPayBody": "Pickup points show up here when they are owed money for the material they handed over.",
+  "liveNoneInAreaYet": "None in your area yet",
+  "liveNoPickupPointsYet": "No pickup points yet",
+  "liveNoPickupPointsYetBody": "Pickup points show up here once an IEC Executive signs up sources in your area.",
+  "liveNoIssues": "No issues",
+  "liveNoIssuesBody": "When a driver reports a problem on a trip, such as a breakdown or trouble at a source, it shows up here."
 }

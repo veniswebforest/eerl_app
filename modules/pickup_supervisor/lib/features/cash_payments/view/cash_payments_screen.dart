@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_empty_state.dart';
 import 'package:intl/intl.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -223,10 +224,27 @@ class _CashViewState extends State<_CashView> {
                     setState(() => _tab = CashActivityTab.values[i]),
               ),
               const SizedBox(height: 16),
-              ...(_tab == CashActivityTab.payments
+              if ((_tab == CashActivityTab.payments
                       ? _payments(l10n)
                       : _requests(l10n))
-                  .expand((w) => [w, const SizedBox(height: 12)]),
+                  .isEmpty)
+                // Figma PS-M08 Cash & Payments · Empty.
+                ModuleEmptyState(
+                  key: Key('cash-empty-${_tab.name}'),
+                  topGap: 104,
+                  illustration: const ApprovalsEmptyIllustration(),
+                  title: _tab == CashActivityTab.payments
+                      ? l10n.liveNoPaymentsYet
+                      : l10n.liveNoCashRequestsYet,
+                  message: _tab == CashActivityTab.payments
+                      ? l10n.liveNoPaymentsYetBody
+                      : l10n.liveNoCashRequestsYetBody,
+                )
+              else
+                ...(_tab == CashActivityTab.payments
+                        ? _payments(l10n)
+                        : _requests(l10n))
+                    .expand((w) => [w, const SizedBox(height: 12)]),
             ],
           ),
         );

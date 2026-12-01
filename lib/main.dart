@@ -24,7 +24,6 @@ import 'core/utils/image_compressor.dart';
 import 'features/auth/data/auth_session_storage.dart';
 import 'features/auth/presentation/auth_provider.dart';
 import 'features/bootstrap/service/bootstrap_sync_service.dart';
-import 'shared/widgets/in_app_camera_screen.dart';
 import 'shared/widgets/network_status_overlay.dart';
 
 void main() async {
@@ -159,15 +158,9 @@ class _EerlAppState extends State<EerlApp> with WidgetsBindingObserver {
       restorationScopeId: 'eerl-app',
       builder: (context, child) {
         return DriverPhotoCaptureScope(
-          adapter: DriverPhotoCaptureAdapter(
-            capture: (captureContext, {required recoveryId, required title}) =>
-                InAppCameraScreen.capture(
-                  captureContext,
-                  recoveryId: recoveryId,
-                  title: title,
-                ),
-            recover: ImageCompressor.claimRecoveredImage,
-          ),
+          // Driver / Pickup Supervisor photos: this app's in-app camera,
+          // compression and recovery.
+          adapter: DriverPhotoCaptureAdapter.mainApp,
           // GPS is required: the app stays behind the location page until
           // permission is granted and location is on.
           // Driver and Pickup Supervisor screens read SQLite through it.

@@ -605,6 +605,24 @@ class _OrderedStopsBackdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
     final top = MediaQuery.paddingOf(context).top;
+    // Only a blurred picture behind the popup: on a short phone it is laid
+    // out at least 700 tall and cut off at the bottom instead of overflowing.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = math.max(constraints.maxHeight, 700.0);
+        return ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topCenter,
+            minHeight: height,
+            maxHeight: height,
+            child: _backdrop(l10n, top),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _backdrop(DriverLocalizations l10n, double top) {
     return Padding(
       padding: EdgeInsets.fromLTRB(20, top + 18, 20, 20),
       child: Column(

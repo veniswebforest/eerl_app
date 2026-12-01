@@ -8989,6 +8989,174 @@ abstract class DriverLocalizations {
   /// In en, this message translates to:
   /// **'Could not save. Try again.'**
   String get liveSaveFailedTryAgain;
+
+  /// No description provided for @livePickupPointsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 pickup point} other{{count} pickup points}}'**
+  String livePickupPointsCount(int count);
+
+  /// No description provided for @liveApprovalsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to approve'**
+  String get liveApprovalsEmpty;
+
+  /// No description provided for @liveApprovalsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Corrections from your drivers and extra pickups from IEC Executives show up here for you to approve.'**
+  String get liveApprovalsEmptyBody;
+
+  /// No description provided for @liveApprovalsEmptyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing decided yet'**
+  String get liveApprovalsEmptyDone;
+
+  /// No description provided for @liveApprovalsEmptyDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests you approve or decline show up here.'**
+  String get liveApprovalsEmptyDoneBody;
+
+  /// No description provided for @liveMyRequestsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests yet'**
+  String get liveMyRequestsEmpty;
+
+  /// No description provided for @liveMyRequestsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When you ask {name} for a vehicle, labour or a change to a pickup point, it shows up here with the answer.'**
+  String liveMyRequestsEmptyBody(String name);
+
+  /// No description provided for @liveMyRequestsEmptyFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here'**
+  String get liveMyRequestsEmptyFilter;
+
+  /// No description provided for @liveMyRequestsEmptyFilterBody.
+  ///
+  /// In en, this message translates to:
+  /// **'None of your requests is in this state.'**
+  String get liveMyRequestsEmptyFilterBody;
+
+  /// No description provided for @liveLookAtEmptyMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'No missed stops'**
+  String get liveLookAtEmptyMissed;
+
+  /// No description provided for @liveLookAtEmptyMissedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops not recorded this week show up here, with why they were missed.'**
+  String get liveLookAtEmptyMissedBody;
+
+  /// No description provided for @liveLookAtEmptyCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'No cancelled stops'**
+  String get liveLookAtEmptyCancelled;
+
+  /// No description provided for @liveLookAtEmptyCancelledBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops called off this week show up here, with who called them off and why.'**
+  String get liveLookAtEmptyCancelledBody;
+
+  /// No description provided for @liveLookAtEmptyZeroKg.
+  ///
+  /// In en, this message translates to:
+  /// **'No 0 kg stops'**
+  String get liveLookAtEmptyZeroKg;
+
+  /// No description provided for @liveLookAtEmptyZeroKgBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops where nothing was collected this week show up here, with the reason.'**
+  String get liveLookAtEmptyZeroKgBody;
+
+  /// No description provided for @liveNobodyOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is owed money right now.'**
+  String get liveNobodyOwed;
+
+  /// No description provided for @liveNoCashRequestsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No cash requests yet'**
+  String get liveNoCashRequestsYet;
+
+  /// No description provided for @liveNoCashRequestsYetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When you ask the office for cash, your request and the office’s answer show up here.'**
+  String get liveNoCashRequestsYetBody;
+
+  /// No description provided for @liveNoPaymentsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet'**
+  String get liveNoPaymentsYet;
+
+  /// No description provided for @liveNoPaymentsYetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments you make to pickup points show up here.'**
+  String get liveNoPaymentsYetBody;
+
+  /// No description provided for @liveNothingOwedHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing owed · you hold {hold}'**
+  String liveNothingOwedHold(String hold);
+
+  /// No description provided for @liveNobodyToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody to pay right now'**
+  String get liveNobodyToPay;
+
+  /// No description provided for @liveNobodyToPayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup points show up here when they are owed money for the material they handed over.'**
+  String get liveNobodyToPayBody;
+
+  /// No description provided for @liveNoneInAreaYet.
+  ///
+  /// In en, this message translates to:
+  /// **'None in your area yet'**
+  String get liveNoneInAreaYet;
+
+  /// No description provided for @liveNoPickupPointsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No pickup points yet'**
+  String get liveNoPickupPointsYet;
+
+  /// No description provided for @liveNoPickupPointsYetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup points show up here once an IEC Executive signs up sources in your area.'**
+  String get liveNoPickupPointsYetBody;
+
+  /// No description provided for @liveNoIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'No issues'**
+  String get liveNoIssues;
+
+  /// No description provided for @liveNoIssuesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When a driver reports a problem on a trip, such as a breakdown or trouble at a source, it shows up here.'**
+  String get liveNoIssuesBody;
 }
 
 class _DriverLocalizationsDelegate

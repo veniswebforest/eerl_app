@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_flags_screens.dart';
+import 'package:pickup_supervisor/core/widgets/module_empty_state.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/features/issues/data/issue_live_data.dart';
@@ -73,6 +76,23 @@ class _IssuesViewState extends State<_IssuesView> {
             ],
           ),
           const SizedBox(height: 24),
+          if (_issues.isEmpty)
+            // Figma PS-M03 Issues · Empty: the calendar phone (as Flags).
+            ModuleEmptyState(
+              key: const Key('issues-empty'),
+              aboveHeight: 126,
+              illustration: SizedBox(
+                height: 214.68,
+                child: PickupFlagsEmptyIllustration(
+                  month: DateFormat(
+                    'MMMM',
+                    Localizations.localeOf(context).toLanguageTag(),
+                  ).format(DateTime.now()).toLowerCase(),
+                ),
+              ),
+              title: l10n.liveNoIssues,
+              message: l10n.liveNoIssuesBody,
+            ),
           for (final (i, issue) in _issues.indexed) ...[
             if (i > 0) const SizedBox(height: 16),
             IssueListCard(issue: issue, onTap: () => _open(i)),

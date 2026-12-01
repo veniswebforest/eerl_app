@@ -336,10 +336,15 @@ class StopRecordTag extends StatelessWidget {
       children: [
         stopDetailIcon(icon, 14),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: DriverTextStyles.semibold12.copyWith(
-            color: amber ? DriverColors.amber800 : DriverColors.primary500,
+        // A long label cuts off inside the card.
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: DriverTextStyles.semibold12.copyWith(
+              color: amber ? DriverColors.amber800 : DriverColors.primary500,
+            ),
           ),
         ),
       ],
@@ -545,10 +550,14 @@ class StopPhotoPlaceholder extends StatelessWidget {
       children: [
         stopDetailIcon(StopDetailAssets.camera, 20),
         const SizedBox(width: 8),
-        Text(
-          label,
-          style: DriverTextStyles.medium12.copyWith(
-            color: DriverColors.slate600,
+        // A long label wraps instead of running off the card.
+        Flexible(
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: DriverTextStyles.medium12.copyWith(
+              color: DriverColors.slate600,
+            ),
           ),
         ),
       ],

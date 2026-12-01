@@ -45,3 +45,6 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 .agents/mcp_config.json
+
+# Google Maps API key (iOS)
+**/ios/Flutter/Secrets.xcconfig

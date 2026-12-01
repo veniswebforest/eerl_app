@@ -5240,4 +5240,111 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String get liveSaveFailedTryAgain => 'Could not save. Try again.';
+
+  @override
+  String livePickupPointsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pickup points',
+      one: '1 pickup point',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get liveApprovalsEmpty => 'Nothing to approve';
+
+  @override
+  String get liveApprovalsEmptyBody =>
+      'Corrections from your drivers and extra pickups from IEC Executives show up here for you to approve.';
+
+  @override
+  String get liveApprovalsEmptyDone => 'Nothing decided yet';
+
+  @override
+  String get liveApprovalsEmptyDoneBody =>
+      'Requests you approve or decline show up here.';
+
+  @override
+  String get liveMyRequestsEmpty => 'No requests yet';
+
+  @override
+  String liveMyRequestsEmptyBody(String name) {
+    return 'When you ask $name for a vehicle, labour or a change to a pickup point, it shows up here with the answer.';
+  }
+
+  @override
+  String get liveMyRequestsEmptyFilter => 'Nothing here';
+
+  @override
+  String get liveMyRequestsEmptyFilterBody =>
+      'None of your requests is in this state.';
+
+  @override
+  String get liveLookAtEmptyMissed => 'No missed stops';
+
+  @override
+  String get liveLookAtEmptyMissedBody =>
+      'Stops not recorded this week show up here, with why they were missed.';
+
+  @override
+  String get liveLookAtEmptyCancelled => 'No cancelled stops';
+
+  @override
+  String get liveLookAtEmptyCancelledBody =>
+      'Stops called off this week show up here, with who called them off and why.';
+
+  @override
+  String get liveLookAtEmptyZeroKg => 'No 0 kg stops';
+
+  @override
+  String get liveLookAtEmptyZeroKgBody =>
+      'Stops where nothing was collected this week show up here, with the reason.';
+
+  @override
+  String get liveNobodyOwed => 'Nobody is owed money right now.';
+
+  @override
+  String get liveNoCashRequestsYet => 'No cash requests yet';
+
+  @override
+  String get liveNoCashRequestsYetBody =>
+      'When you ask the office for cash, your request and the office’s answer show up here.';
+
+  @override
+  String get liveNoPaymentsYet => 'No payments yet';
+
+  @override
+  String get liveNoPaymentsYetBody =>
+      'Payments you make to pickup points show up here.';
+
+  @override
+  String liveNothingOwedHold(String hold) {
+    return 'Nothing owed · you hold $hold';
+  }
+
+  @override
+  String get liveNobodyToPay => 'Nobody to pay right now';
+
+  @override
+  String get liveNobodyToPayBody =>
+      'Pickup points show up here when they are owed money for the material they handed over.';
+
+  @override
+  String get liveNoneInAreaYet => 'None in your area yet';
+
+  @override
+  String get liveNoPickupPointsYet => 'No pickup points yet';
+
+  @override
+  String get liveNoPickupPointsYetBody =>
+      'Pickup points show up here once an IEC Executive signs up sources in your area.';
+
+  @override
+  String get liveNoIssues => 'No issues';
+
+  @override
+  String get liveNoIssuesBody =>
+      'When a driver reports a problem on a trip, such as a breakdown or trouble at a source, it shows up here.';
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:eerl_app/shared/widgets/app_language_selector.dart';
 import 'package:eerl_app/shared/widgets/cached_app_image.dart';
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
 import 'package:pickup_supervisor/features/profile/data/supervisor_profile_live_data.dart';
@@ -26,15 +27,37 @@ Future<bool> showSupervisorSyncDialog(BuildContext context) async {
   final unsent = session == null ? null : await session.queries.unsentChanges();
   if (!context.mounted) return false;
   if (unsent != 0) {
+    // Sync Now sends every outbox entry to its API (as the main app's Sync
+    // data does) while the dialog shows a loader; the download of fresh
+    // server data then runs on in the background.
     final synced = await showDialog<bool>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: .58),
-      builder: (_) =>
-          DriverLocalizationScope(child: _SyncOfflineDialog(unsent: unsent)),
+      builder: (_) => DriverLocalizationScope(
+        child: _SyncOfflineDialog(
+          unsent: unsent,
+          onSync: session == null
+              ? null
+              : () => session.syncNow(waitForRefresh: false),
+        ),
+      ),
     );
     if (!context.mounted || synced != true) return false;
-    await session?.syncNow();
-    if (!context.mounted) return false;
+    if (session != null) {
+      // Offline, or the server refused some: say what is still on the phone.
+      final left = await session.queries.unsentChanges();
+      if (!context.mounted) return false;
+      if (left > 0) {
+        final l10n = DriverLocalizations.of(context);
+        ModuleToast.show(
+          context,
+          kind: ModuleToastKind.error,
+          title: l10n.liveSyncNotDoneTitle,
+          message: l10n.liveNotSent(left),
+        );
+        return false;
+      }
+    }
   }
   await showDialog<void>(
     context: context,
@@ -565,62 +588,94 @@ class _CardDivider extends StatelessWidget {
       const Divider(height: 1, color: DriverColors.cool200);
 }
 
-class _SyncOfflineDialog extends StatelessWidget {
-  const _SyncOfflineDialog({this.unsent});
+class _SyncOfflineDialog extends StatefulWidget {
+  const _SyncOfflineDialog({this.unsent, this.onSync});
 
   /// Changes not sent yet; null shows the design sample.
   final int? unsent;
 
+  /// Sends the outbox (live); the dialog closes with true when it is done.
+  /// Null: closes at once.
+  final Future<void> Function()? onSync;
+
+  @override
+  State<_SyncOfflineDialog> createState() => _SyncOfflineDialogState();
+}
+
+class _SyncOfflineDialogState extends State<_SyncOfflineDialog> {
+  bool _syncing = false;
+
+  Future<void> _sync() async {
+    if (_syncing) return;
+    final onSync = widget.onSync;
+    if (onSync != null) {
+      setState(() => _syncing = true);
+      try {
+        await onSync();
+      } catch (_) {
+        // Offline or the server is down: the outbox count says what is left.
+      }
+    }
+    if (mounted) Navigator.pop(context, true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
-    return _ProfileDialog(
-      iconAsset: '$_profileIcons/sync_cloud.svg',
-      onClose: () => Navigator.pop(context),
-      title: l10n.profileSyncOfflineData,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          border: Border.all(color: DriverColors.cool400),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: DriverColors.yellow50,
-                    borderRadius: BorderRadius.circular(10),
+    final unsent = widget.unsent;
+    return PopScope(
+      canPop: !_syncing,
+      child: _ProfileDialog(
+        iconAsset: '$_profileIcons/sync_cloud.svg',
+        onClose: () {
+          if (!_syncing) Navigator.pop(context);
+        },
+        title: l10n.profileSyncOfflineData,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            border: Border.all(color: DriverColors.cool400),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: DriverColors.yellow50,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: SvgPicture.asset(
+                      '$_profileIcons/sync_pending_collection.svg',
+                      package: _package,
+                    ),
                   ),
-                  child: SvgPicture.asset(
-                    '$_profileIcons/sync_pending_collection.svg',
-                    package: _package,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      unsent == null
+                          ? l10n.profileChangesNotSent
+                          : l10n.liveNotSent(unsent),
+                      style: DriverTextStyles.semibold16,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    unsent == null
-                        ? l10n.profileChangesNotSent
-                        : l10n.liveNotSent(unsent!),
-                    style: DriverTextStyles.semibold16,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _PrimaryButton(
-              key: const Key('profile-sync-now'),
-              label: l10n.profileSyncNow,
-              iconAsset: '$_profileIcons/sync_refresh.svg',
-              onPressed: () => Navigator.pop(context, true),
-            ),
-          ],
+                ],
+              ),
+              const SizedBox(height: 16),
+              _PrimaryButton(
+                key: const Key('profile-sync-now'),
+                label: l10n.profileSyncNow,
+                iconAsset: '$_profileIcons/sync_refresh.svg',
+                busy: _syncing,
+                onPressed: _sync,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1450,24 +1505,38 @@ class _PrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.iconAsset,
     this.color = DriverColors.primary500,
+    this.busy = false,
   });
   final String label;
   final VoidCallback onPressed;
   final String? iconAsset;
   final Color color;
 
+  /// Working (Sync Now sending): a loader in place of the icon, taps ignored.
+  final bool busy;
+
   @override
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
     height: 52,
     child: FilledButton.icon(
-      onPressed: onPressed,
+      onPressed: busy ? () {} : onPressed,
       style: FilledButton.styleFrom(
         backgroundColor: color,
         foregroundColor: DriverColors.neutral50,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
-      icon: iconAsset != null
+      icon: busy
+          ? const SizedBox(
+              key: Key('profile-button-busy'),
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.2,
+                color: DriverColors.neutral50,
+              ),
+            )
+          : iconAsset != null
           ? SvgPicture.asset(
               iconAsset!,
               package: _package,

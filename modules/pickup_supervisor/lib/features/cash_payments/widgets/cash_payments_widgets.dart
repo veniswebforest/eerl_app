@@ -191,19 +191,25 @@ class PointsToPayCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            l10n.cpPointsOwed(count, moduleRupees(owed)),
+            // Figma Cash & Payments · Empty: nobody owed, no button.
+            count == 0
+                ? l10n.liveNobodyOwed
+                : l10n.cpPointsOwed(count, moduleRupees(owed)),
+            key: const Key('cash-points-owed-line'),
             style: DriverTextStyles.medium14.copyWith(
               color: DriverColors.neutral600,
             ),
           ),
-          const SizedBox(height: 16),
-          ModuleButton(
-            key: const Key('cash-see-who-to-pay'),
-            label: l10n.cpSeeWhoToPay,
-            height: 52,
-            radius: 14,
-            onPressed: onTap,
-          ),
+          if (count > 0) ...[
+            const SizedBox(height: 16),
+            ModuleButton(
+              key: const Key('cash-see-who-to-pay'),
+              label: l10n.cpSeeWhoToPay,
+              height: 52,
+              radius: 14,
+              onPressed: onTap,
+            ),
+          ],
         ],
       ),
     );

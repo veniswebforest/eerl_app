@@ -77,14 +77,29 @@ class _PayViewState extends State<_PayView> {
       widget.point.sourceId != null && OutboundLiveSession.of(context) != null;
   DateTime get _today => widget.today ?? CashPaymentsMockData.today;
 
+  String get _recoveryId => 'supervisor.pay.${widget.point.sourceId ?? ''}';
+  bool _restored = false;
+
   Future<void> _captureReceipt() async {
     final l10n = DriverLocalizations.of(context);
-    final photo = await DriverPhotoCaptureScope.of(context).capture(
+    final photo = await DriverPhotoCaptureScope.of(
       context,
-      recoveryId: 'supervisor.pay.${widget.point.sourceId ?? ''}',
-      title: l10n.cpReceiptPhoto,
-    );
+    ).capture(context, recoveryId: _recoveryId, title: l10n.cpReceiptPhoto);
     if (photo != null && mounted) setState(() => _receipt = photo);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_restored) return;
+    _restored = true;
+    // A receipt photo taken just before Android killed the app comes back
+    // (the main app's camera recovery), as on the other photo screens.
+    final recover = DriverPhotoCaptureScope.of(context).recover;
+    if (recover == null) return;
+    recover(_recoveryId).then((photo) {
+      if (photo != null && mounted) setState(() => _receipt = photo);
+    });
   }
 
   @override

@@ -2,9 +2,9 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
-import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/core/utils/module_date_format.dart';
 import 'package:pickup_supervisor/core/widgets/module_count_chip.dart';
+import 'package:pickup_supervisor/core/widgets/module_empty_state.dart';
 import 'package:pickup_supervisor/core/widgets/module_header.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/collection_report/model/collection_report_mock_data.dart';
@@ -140,15 +140,22 @@ class _StopsToLookAtViewState extends State<_StopsToLookAtView> {
                 ),
                 const SizedBox(height: 16),
                 if (stops.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 40),
-                    child: Text(
-                      l10n.lkEmpty,
-                      textAlign: TextAlign.center,
-                      style: DriverTextStyles.medium14.copyWith(
-                        color: DriverColors.neutral600,
-                      ),
-                    ),
+                  // Figma PS-M01 Stops to Look At · Empty.
+                  ModuleEmptyState(
+                    key: Key('look-at-empty-${_outcome.name}'),
+                    illustration: const TruckEmptyIllustration(),
+                    title: switch (_outcome) {
+                      LookAtOutcome.missed => l10n.liveLookAtEmptyMissed,
+                      LookAtOutcome.cancelledBySource =>
+                        l10n.liveLookAtEmptyCancelled,
+                      LookAtOutcome.zeroKg => l10n.liveLookAtEmptyZeroKg,
+                    },
+                    message: switch (_outcome) {
+                      LookAtOutcome.missed => l10n.liveLookAtEmptyMissedBody,
+                      LookAtOutcome.cancelledBySource =>
+                        l10n.liveLookAtEmptyCancelledBody,
+                      LookAtOutcome.zeroKg => l10n.liveLookAtEmptyZeroKgBody,
+                    },
                   ),
                 for (final (i, s) in stops.indexed) ...[
                   if (i > 0) const SizedBox(height: 16),

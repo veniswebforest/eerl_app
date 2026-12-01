@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_routes_screen.dart';
+import 'package:pickup_supervisor/features/route_detail/view/route_detail_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Routes: the All / Own vehicle / Contract vehicle chips on SQLite.
@@ -27,6 +28,42 @@ void main() {
         BootstrapData.fromJson({
           'cursor': 'c-1',
           'tables': {
+            'pickup_trips': {
+              'upserts': [
+                {
+                  'id': 't-today',
+                  'route_id': 'r-1',
+                  'route_name': 'Live Own Route',
+                  'trip_date': '2026-11-27',
+                  'supervisor_id': 'u-sup',
+                  'warehouse_id': 'w-1',
+                  'warehouse_name': 'Sachin',
+                  'shift_id': 'sh-1',
+                  'shift_name': 'Morning',
+                  'shift_start': '06:00',
+                  'shift_end': '14:00',
+                  'vehicle_kind': 'OWN',
+                  'vehicle_plate': 'GJ05AB1234',
+                  'status': 'PLANNED',
+                },
+                {
+                  'id': 't-tomorrow',
+                  'route_id': 'r-2',
+                  'route_name': 'Live Hired Route',
+                  'trip_date': '2026-11-28',
+                  'supervisor_id': 'u-sup',
+                  'warehouse_id': 'w-1',
+                  'warehouse_name': 'Sachin',
+                  'shift_id': 'sh-1',
+                  'shift_name': 'Morning',
+                  'shift_start': '06:00',
+                  'shift_end': '14:00',
+                  'vehicle_kind': 'CONTRACT',
+                  'rented_vehicle_number': 'GJ05XX0001',
+                  'status': 'PLANNED',
+                },
+              ],
+            },
             'warehouses': {
               'replace': [
                 {'id': 'w-1', 'name': 'Sachin', 'code': 'SCH'},
@@ -121,6 +158,22 @@ void main() {
     await settle();
     expect(find.text('Live Hired Route'), findsOneWidget);
     expect(find.text('Live Own Route'), findsNothing);
+
+    // A card opens its route's Trip details: today's trip…
+    await tester.tap(find.byKey(const Key('route-filter-0')));
+    await settle();
+    await tester.tap(find.byKey(const Key('route-card-r-1')));
+    await settle();
+    expect(find.byType(RouteDetailScreen), findsOneWidget);
+    expect(find.text('Fri, 27 Nov 2026'), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await settle();
+
+    // …or, with none today, tomorrow's.
+    await tester.tap(find.byKey(const Key('route-card-r-2')));
+    await settle();
+    expect(find.byType(RouteDetailScreen), findsOneWidget);
+    expect(find.text('Sat, 28 Nov 2026'), findsOneWidget);
     addTearDown(tester.view.reset);
   });
 }

@@ -10,6 +10,8 @@ import 'package:path/path.dart' as p;
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/cash_payments/view/points_to_pay_screen.dart';
 import 'package:pickup_supervisor/features/driver_labour/view/driver_labour_directory_screen.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_home_screen.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_pickup_points_screen.dart';
 import 'package:pickup_supervisor/features/profile/view/pickup_supervisor_profile_screens.dart';
 import 'package:pickup_supervisor/features/route_actions/view/ask_collection_head_screen.dart';
 import 'package:pickup_supervisor/features/route_detail/data/route_detail_live_data.dart';
@@ -124,6 +126,7 @@ void main() {
                 'name': 'Hotel Rajdhani',
                 'material_mode': 'MIXED',
                 'iec_owner_name': 'Neha Joshi',
+                'pickup_category': 'DAILY',
                 'pickup_supervisor_id': _me,
               },
               {
@@ -131,6 +134,7 @@ void main() {
                 'status': 'PAUSED',
                 'name': 'City Bakery',
                 'material_mode': 'MIXED',
+                'pickup_category': 'WEEKLY',
                 'pickup_supervisor_id': _me,
                 'source_pauses': [
                   {
@@ -334,5 +338,52 @@ void main() {
     await open(tester, const TripsPlanScreen());
     expect(find.text('Katargam'), findsOneWidget);
     expect(find.text('Adajan, Vesu, Pal'), findsNothing);
+  });
+
+  testWidgets('Home › My pickup points opens the list; a point its detail', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      const PickupSupervisorHomeScreen(showBottomNavigation: false),
+    );
+    final card = find.byKey(const Key('supervisor-pickup-points-card'));
+    await tester.ensureVisible(card);
+    await tester.tap(card);
+    await settle(tester);
+    expect(
+      find.byKey(const Key('supervisor-pickup-points-screen')),
+      findsOneWidget,
+    );
+    expect(find.text('2 pickup points'), findsOneWidget);
+    expect(find.text('Hotel Rajdhani · Mixed'), findsOneWidget);
+    expect(find.text('City Bakery · Mixed'), findsOneWidget);
+
+    // Weekly: only City Bakery.
+    await tester.tap(find.byKey(const Key('pickup-points-filter-WEEKLY')));
+    await settle(tester);
+    expect(find.text('Hotel Rajdhani · Mixed'), findsNothing);
+    expect(find.text('City Bakery · Mixed'), findsOneWidget);
+
+    // Daily: Hotel Rajdhani, on Route A; its detail says so.
+    await tester.tap(find.byKey(const Key('pickup-points-filter-DAILY')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('pickup-point-s-1')));
+    await settle(tester);
+    final status = tester.widget<Text>(
+      find.byKey(const Key('source-detail-status')),
+    );
+    expect(status.data, 'Route A');
+  });
+
+  testWidgets('a Home category row opens the list on that category', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      const PickupSupervisorPickupPointsScreen(initialCategory: 'WEEKLY'),
+    );
+    expect(find.text('City Bakery · Mixed'), findsOneWidget);
+    expect(find.text('Hotel Rajdhani · Mixed'), findsNothing);
   });
 }

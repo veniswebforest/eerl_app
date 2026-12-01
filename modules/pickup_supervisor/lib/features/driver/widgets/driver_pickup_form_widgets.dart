@@ -37,6 +37,10 @@ class DriverPickupStopSummary extends StatelessWidget {
         color: DriverColors.surface,
         borderRadius: BorderRadius.circular(12),
       ),
+      // A long location label (a mismatch, or Gujarati / Hindi) used to push
+      // the row past the card: the pill takes at most half the screen and
+      // cuts off. (Screen width, not a LayoutBuilder: the mixed form lays
+      // this card out inside an IntrinsicHeight.)
       child: Row(
         children: [
           Expanded(
@@ -65,6 +69,9 @@ class DriverPickupStopSummary extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Container(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * .5,
+            ),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: locationMatched
@@ -83,9 +90,13 @@ class DriverPickupStopSummary extends StatelessWidget {
                   colorFilter: ColorFilter.mode(accent, BlendMode.srcIn),
                 ),
                 const SizedBox(width: 4),
-                Text(
-                  locationLabel,
-                  style: DriverTextStyles.semibold12.copyWith(color: accent),
+                Flexible(
+                  child: Text(
+                    locationLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DriverTextStyles.semibold12.copyWith(color: accent),
+                  ),
                 ),
               ],
             ),

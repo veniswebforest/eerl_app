@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
+import 'package:pickup_supervisor/core/widgets/module_sync_button.dart';
 import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
 import 'package:pickup_supervisor/core/utils/driver_connectivity.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
@@ -308,7 +309,9 @@ class _DashboardHeader extends StatelessWidget {
                 ? live!.unsent == 0
                 : viewMode == DriverHomeViewMode.notStarted,
             pending: live?.unsent ?? 3,
-            onSync: session?.syncNow,
+            onSync: session == null
+                ? null
+                : () => session!.syncNow(waitForRefresh: false),
             checkNetwork: live != null,
           ),
           const SizedBox(height: 24),
@@ -573,6 +576,10 @@ class _OnlineCardState extends State<_OnlineCard> {
                 Text(
                   synced
                       ? l10n.dhEverythingSynced
+                      // Live: every change still on the phone (a stop, a
+                      // correction, a cash request …), not only collections.
+                      : widget.checkNetwork
+                      ? l10n.liveSyncWaiting(pending)
                       : l10n.pendingCollections(pending),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -586,17 +593,10 @@ class _OnlineCardState extends State<_OnlineCard> {
           const SizedBox(width: 8),
           SizedBox(
             height: 40,
-            child: FilledButton(
-              onPressed: onSync ?? () {},
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                backgroundColor: DriverColors.primary500,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                textStyle: DriverTextStyles.bold12,
-              ),
-              child: Text(l10n.syncNow),
+            child: ModuleSyncButton(
+              key: const Key('driver-sync-now'),
+              label: l10n.syncNow,
+              onSync: onSync,
             ),
           ),
         ],

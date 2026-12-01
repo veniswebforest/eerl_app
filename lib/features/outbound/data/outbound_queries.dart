@@ -239,8 +239,11 @@ class OutboundQueries {
   /// The supervisor's pickup points, by area.
   Future<List<OutboundRow>> supervisorPickupPoints() => _all('''
     SELECT s.id, s.number, s.name, s.status, s.area_name, s.material_mode, s.contact_phone,
+           s.address, s.pickup_category,
            (SELECT summary FROM pickup_schedules p WHERE p.source_id = s.id AND p.effective_from <= :today
-             ORDER BY p.effective_from DESC LIMIT 1) AS schedule_summary
+             ORDER BY p.effective_from DESC LIMIT 1) AS schedule_summary,
+           (SELECT r.name FROM pickup_route_stops rs JOIN pickup_routes r ON r.id = rs.route_id
+             WHERE rs.source_id = s.id) AS route_name
     FROM outbound_sources s
     WHERE s.pickup_supervisor_id = :me AND s.status IN ('ACTIVE', 'PAUSED')
     ORDER BY s.area_name, s.name''');

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
+import 'package:pickup_supervisor/core/widgets/module_sync_button.dart';
 import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -23,6 +24,7 @@ import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_attention_screens.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_flags_screens.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_pickup_points_screen.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_sources_screens.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/model/pickup_supervisor_bottom_nav_item.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/widgets/pickup_supervisor_bottom_navigation.dart';
@@ -367,7 +369,9 @@ class _HeaderArea extends StatelessWidget {
           _OnlineCard(
             l10n: l10n,
             unsent: live?.unsent,
-            onSync: session?.syncNow,
+            onSync: session == null
+                ? null
+                : () => session!.syncNow(waitForRefresh: false),
           ),
           const SizedBox(height: 24),
           _AttentionCard(l10n: l10n, live: live),
@@ -538,21 +542,10 @@ class _OnlineCard extends StatelessWidget {
               ],
             ),
           ),
-          FilledButton(
+          ModuleSyncButton(
             key: const Key('supervisor-sync-now'),
-            onPressed: onSync ?? () {},
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 40),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              backgroundColor: DriverColors.primary500,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: Text(
-              l10n.supervisorSyncNow,
-              style: DriverTextStyles.bold12.copyWith(color: Colors.white),
-            ),
+            label: l10n.supervisorSyncNow,
+            onSync: onSync,
           ),
         ],
       ),
@@ -1352,7 +1345,7 @@ class _PickupPointsCard extends StatelessWidget {
         (l10n.supervisorOnCall, counts['ON_CALL'] ?? 0),
       ];
       final top = values.fold<int>(0, (m, v) => v.$2 > m ? v.$2 : m);
-      return _pickupCard([
+      return _pickupCard(context, [
         for (final v in values) (v.$1, v.$2, top == 0 ? 0.0 : v.$2 / top),
       ]);
     }
@@ -1364,56 +1357,90 @@ class _PickupPointsCard extends StatelessWidget {
       (l10n.supervisorOnCall, 9, 9 / 42),
     ];
 
-    return _pickupCard(rows);
+    return _pickupCard(context, rows);
   }
 
-  Widget _pickupCard(List<(String, int, double)> rows) {
-    return _SurfaceCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              const _IconTile(
-                asset: '$_assetRoot/pin.svg',
-                background: DriverColors.primary100,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.supervisorPickupPoints,
-                      style: DriverTextStyles.semibold18.copyWith(
-                        color: DriverColors.neutral950,
+  static const _categoryKeys = [
+    'DAILY',
+    'WEEKLY',
+    'BI_WEEKLY',
+    'MONTHLY',
+    'ON_CALL',
+  ];
+
+  /// My pickup points: the whole list, or one category's.
+  void _openPoints(BuildContext context, [String? category]) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              PickupSupervisorPickupPointsScreen(initialCategory: category),
+        ),
+      );
+
+  Widget _pickupCard(BuildContext context, List<(String, int, double)> rows) {
+    return GestureDetector(
+      key: const Key('supervisor-pickup-points-card'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _openPoints(context),
+      child: _SurfaceCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                const _IconTile(
+                  asset: '$_assetRoot/pin.svg',
+                  background: DriverColors.primary100,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.supervisorPickupPoints,
+                        style: DriverTextStyles.semibold18.copyWith(
+                          color: DriverColors.neutral950,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      live != null
-                          ? l10n.livePickupPointsByCategory(
-                              live!.categories.values.fold(0, (a, b) => a + b),
-                              live!.areas,
-                            )
-                          : l10n.supervisorPickupPointsSubtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DriverTextStyles.medium12.copyWith(
-                        color: DriverColors.neutral700,
+                      const SizedBox(height: 2),
+                      Text(
+                        live != null
+                            ? l10n.livePickupPointsByCategory(
+                                live!.categories.values.fold(
+                                  0,
+                                  (a, b) => a + b,
+                                ),
+                                live!.areas,
+                              )
+                            : l10n.supervisorPickupPointsSubtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DriverTextStyles.medium12.copyWith(
+                          color: DriverColors.neutral700,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            for (final (i, row) in rows.indexed) ...[
+              GestureDetector(
+                key: Key('supervisor-pickup-points-${_categoryKeys[i]}'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _openPoints(context, _categoryKeys[i]),
+                child: _ProgressRow(
+                  label: row.$1,
+                  value: row.$2,
+                  fraction: row.$3,
                 ),
               ),
+              if (row != rows.last) const SizedBox(height: 12),
             ],
-          ),
-          const SizedBox(height: 12),
-          for (final row in rows) ...[
-            _ProgressRow(label: row.$1, value: row.$2, fraction: row.$3),
-            if (row != rows.last) const SizedBox(height: 12),
           ],
-        ],
+        ),
       ),
     );
   }

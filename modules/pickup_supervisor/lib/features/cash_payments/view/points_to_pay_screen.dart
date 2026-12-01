@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_empty_state.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/features/cash_payments/data/points_to_pay_live_data.dart';
@@ -80,10 +81,9 @@ class _PointsViewState extends State<_PointsView> {
             children: [
               CashFormHeader(
                 title: l10n.cpPointsToPay,
-                subtitle: l10n.cpOwedHold(
-                  moduleRupees(owed),
-                  moduleRupees(hold),
-                ),
+                subtitle: owed == 0
+                    ? l10n.liveNothingOwedHold(moduleRupees(hold))
+                    : l10n.cpOwedHold(moduleRupees(owed), moduleRupees(hold)),
               ),
               const SizedBox(height: 16),
               DriverLabourSearchField(
@@ -118,7 +118,16 @@ class _PointsViewState extends State<_PointsView> {
               ),
               const SizedBox(height: 12),
               Expanded(
-                child: shown.isEmpty
+                child: owedPoints.isEmpty
+                    // Figma PS-M08 Pickup Points to Pay · Empty.
+                    ? ModuleEmptyState(
+                        key: const Key('points-to-pay-empty'),
+                        expand: true,
+                        illustration: const MapEmptyIllustration(),
+                        title: l10n.liveNobodyToPay,
+                        message: l10n.liveNobodyToPayBody,
+                      )
+                    : shown.isEmpty
                     ? Center(
                         child: Text(
                           l10n.cpNothingToPay,

@@ -1,5 +1,4 @@
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -164,10 +163,11 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
     }
   }
 
-  /// Planned stops can be skipped, so they live in state.
+  /// Planned stops can be skipped, so they live in state. A live route
+  /// opened without a trip has none (never the design's samples).
   late final List<RouteStop> _stops = [
     ...?widget.screen.live?.stops,
-    if (widget.screen.live == null)
+    if (widget.screen.live == null && widget.screen.liveRouteId == null)
       ...widget.screen.driverNotUsingApp
           ? RouteDetailMockData.palGamStops
           : switch (widget.screen.tripState) {
@@ -464,9 +464,8 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
-    // Live trips show the list: the design's map has no real pin layout yet.
+    // The map view has no Add sources, live or preview.
     final showMap =
-        _live == null &&
         _state == TripState.onRoute &&
         _isThisTrip &&
         _view == RouteDetailView.map;
@@ -661,9 +660,10 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
         '${format.format(day.add(const Duration(days: 7)))}';
   }
 
-  /// The trip on the map (live): each stop at its map point, placed in the
-  /// card's area; the next stop and its distance from the last recorded one
-  /// (or the warehouse), worked out on the phone.
+  /// The trip on a real map (live): each stop at its pin, numbered in
+  /// visiting order, lines back to the warehouse; tapping a pin opens the
+  /// stop. The next stop and its distance from the last recorded one (or
+  /// the warehouse), worked out on the phone.
   Widget _liveMap() {
     final l10n = DriverLocalizations.of(context);
     final live = _live!;
@@ -684,21 +684,6 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
         ),
       );
     }
-    final lats = [for (final (_, s) in placed) s.lat!];
-    final lngs = [for (final (_, s) in placed) s.lng!];
-    final minLat = lats.reduce(math.min), maxLat = lats.reduce(math.max);
-    final minLng = lngs.reduce(math.min), maxLng = lngs.reduce(math.max);
-    double spread(double a, double b) => (b - a).abs() < 1e-9 ? 1 : b - a;
-    // North up: the canvas is 311 × 380; keep clear of the warehouse corner.
-    final points = [
-      for (final (number, s) in placed)
-        MapStopPoint(
-          number,
-          16 + (s.lng! - minLng) / spread(minLng, maxLng) * 240,
-          16 + (maxLat - s.lat!) / spread(minLat, maxLat) * 270,
-          s.status,
-        ),
-    ];
     final nextIndex = _stops.indexWhere((s) => s.status == StopStatus.nextStop);
     final next = nextIndex < 0 ? null : _stops[nextIndex];
     double? fromLat = live.warehouseLat, fromLng = live.warehouseLng;
@@ -716,7 +701,21 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
         ? '—'
         : '${formatKg(DriverStopLocation.metresBetween(fromLat, fromLng, next!.lat!, next.lng!) / 1000)} km';
     return RouteDetailMapCard(
-      points: points,
+      map: RouteDetailTripMap(
+        pins: [
+          for (final (number, s) in placed)
+            TripMapPin(
+              number: number,
+              lat: s.lat!,
+              lng: s.lng!,
+              status: s.status,
+              onTap: () => _openStop(s),
+            ),
+        ],
+        warehouseName: _summary.warehouse,
+        warehouseLat: live.warehouseLat,
+        warehouseLng: live.warehouseLng,
+      ),
       warehouseName: _summary.warehouse,
       nextNumber: next == null ? 0 : nextIndex + 1,
       nextName: next?.name ?? '—',

@@ -1,6 +1,7 @@
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_empty_state.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/data/requests_live_data.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -102,8 +103,24 @@ class _PickupSupervisorApprovalRequestsScreenState
             ],
           ),
           const SizedBox(height: 16),
-          ...(_showDone ? _doneCards(l10n) : _pendingCards(context, l10n))
-              .expand((card) => [card, const SizedBox(height: 16)]),
+          if ((_showDone ? _doneCards(l10n) : _pendingCards(context, l10n))
+              .isEmpty)
+            // Figma PS-M01 Approval Requests · Empty.
+            ModuleEmptyState(
+              key: Key(
+                _showDone ? 'approvals-empty-done' : 'approvals-empty-pending',
+              ),
+              illustration: const ApprovalsEmptyIllustration(),
+              title: _showDone
+                  ? l10n.liveApprovalsEmptyDone
+                  : l10n.liveApprovalsEmpty,
+              message: _showDone
+                  ? l10n.liveApprovalsEmptyDoneBody
+                  : l10n.liveApprovalsEmptyBody,
+            )
+          else
+            ...(_showDone ? _doneCards(l10n) : _pendingCards(context, l10n))
+                .expand((card) => [card, const SizedBox(height: 16)]),
         ],
       ),
     );
@@ -341,6 +358,9 @@ class _PickupSupervisorMyRequestsScreenState
     extends State<PickupSupervisorMyRequestsScreen> {
   var _selectedFilter = 0;
 
+  /// Live: the Collection Head's name (or "the office").
+  String? _headName;
+
   @override
   Widget build(BuildContext context) {
     return DriverLocalizationScope(
@@ -348,7 +368,13 @@ class _PickupSupervisorMyRequestsScreenState
         builder: (context) {
           final l10n = DriverLocalizations.of(context);
           return OutboundLiveBuilder<List<LiveMyRequest>>(
-            load: (session) => LiveMyRequest.load(session, l10n),
+            load: (session) async {
+              // Who the empty state names: the Collection Head.
+              final head = await session.queries.collectionHead();
+              final name = (head?['name'] as String?)?.trim() ?? '';
+              _headName = name.isEmpty ? l10n.liveTheOffice : name;
+              return LiveMyRequest.load(session, l10n);
+            },
             fallback: _page(context, l10n, null),
             builder: (context, live, _) => _page(context, l10n, live),
           );
@@ -440,12 +466,27 @@ class _PickupSupervisorMyRequestsScreenState
             compact: true,
           ),
           const SizedBox(height: 16),
-          ...visible.map(
-            (request) => Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: _MyRequestCard(request: request, l10n: l10n),
+          if (visible.isEmpty)
+            // Figma PS-M01 My Requests to the Collection Head · Empty.
+            ModuleEmptyState(
+              key: const Key('my-requests-empty'),
+              illustration: const RequestsEmptyIllustration(),
+              title: requests.isEmpty
+                  ? l10n.liveMyRequestsEmpty
+                  : l10n.liveMyRequestsEmptyFilter,
+              message: requests.isEmpty
+                  ? l10n.liveMyRequestsEmptyBody(
+                      _headName ?? l10n.liveTheOffice,
+                    )
+                  : l10n.liveMyRequestsEmptyFilterBody,
+            )
+          else
+            ...visible.map(
+              (request) => Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: _MyRequestCard(request: request, l10n: l10n),
+              ),
             ),
-          ),
         ],
       ),
     );

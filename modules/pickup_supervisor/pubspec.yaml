@@ -41,7 +41,7 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   url_launcher: ^6.3.3
-
+  google_maps_flutter: ^2.18.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -100,6 +100,7 @@ flutter:
     - assets/images/supervisor/drawer/
     - assets/images/supervisor/profile/
     - assets/images/supervisor/approvals/
+    - assets/images/supervisor/pickup_points/
     - assets/images/stop_detail/
     - assets/images/route_actions/no_trips/
     - assets/icons/supervisor/approvals/

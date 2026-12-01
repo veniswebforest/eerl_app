@@ -875,9 +875,14 @@ class _ValueRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Text(
-            value,
-            style: DriverTextStyles.semibold14.copyWith(color: valueColor),
+          // A long value (Gujarati / Hindi status) wraps instead of pushing
+          // the row past the card.
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: DriverTextStyles.semibold14.copyWith(color: valueColor),
+            ),
           ),
         ],
       ),
@@ -1159,24 +1164,32 @@ class _NotCollectedStop extends StatelessWidget {
         const SizedBox(height: 6),
         Row(
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              decoration: BoxDecoration(
-                color: background,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SvgPicture.asset(asset, package: _package),
-                  const SizedBox(width: 6),
-                  Text(
-                    chip,
-                    style: DriverTextStyles.semibold12.copyWith(
-                      color: foreground,
+            // The chip keeps to its text but never pushes the row past the
+            // card on a narrow phone; its label cuts off instead.
+            Flexible(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: background,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SvgPicture.asset(asset, package: _package),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        chip,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DriverTextStyles.semibold12.copyWith(
+                          color: foreground,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             const SizedBox(width: 8),

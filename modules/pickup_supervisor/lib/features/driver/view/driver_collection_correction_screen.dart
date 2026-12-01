@@ -186,18 +186,22 @@ class _CollectionCorrectionViewState extends State<_CollectionCorrectionView> {
     ].join(', ');
     setState(() => _sending = true);
     try {
-      await session.writes.askRequest(
-        OutboundRequestDraft(
-          id: session.newId(),
-          kind: 'ENTRY_CORRECTION',
-          raisedAs: 'DRIVER',
-          sendTo: 'SUPERVISOR',
-          details: '$types: $note',
-          entryId: entryId,
-          duePickupId: live.stop.id,
-          tripId: live.stop.tripId.isEmpty ? null : live.stop.tripId,
-          sourceName: live.stop.sourceName,
-          correction: correction,
+      // Through change(): the outbox starts sending and the screens (the
+      // home card's sync status) reload, as every other driver action does.
+      await session.change(
+        () => session.writes.askRequest(
+          OutboundRequestDraft(
+            id: session.newId(),
+            kind: 'ENTRY_CORRECTION',
+            raisedAs: 'DRIVER',
+            sendTo: 'SUPERVISOR',
+            details: '$types: $note',
+            entryId: entryId,
+            duePickupId: live.stop.id,
+            tripId: live.stop.tripId.isEmpty ? null : live.stop.tripId,
+            sourceName: live.stop.sourceName,
+            correction: correction,
+          ),
         ),
       );
     } catch (error) {

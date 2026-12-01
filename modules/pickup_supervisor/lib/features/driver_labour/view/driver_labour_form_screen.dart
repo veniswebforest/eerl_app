@@ -69,6 +69,7 @@ class _FormViewState extends State<_FormView> {
     final session = OutboundLiveSession.of(context);
     if (session == null || session == _session) return;
     _session = session;
+    unawaited(_restorePhotos());
     _warehouseId = widget.person?.warehouseId;
     // Add: the supervisor's first warehouse (the form has no picker).
     if (_warehouseId == null) {
@@ -77,6 +78,19 @@ class _FormViewState extends State<_FormView> {
           setState(() => _warehouseId = rows.first['id'] as String?);
         }
       });
+    }
+  }
+
+  /// A photo taken just before Android killed the app comes back (the main
+  /// app's camera recovery), as on the other photo screens.
+  Future<void> _restorePhotos() async {
+    final recover = DriverPhotoCaptureScope.of(context).recover;
+    if (recover == null) return;
+    for (final keyName in _livePhotos.keys.toList()) {
+      final photo = await recover('supervisor.person.$keyName');
+      if (photo != null && mounted) {
+        setState(() => _livePhotos[keyName] = photo.path);
+      }
     }
   }
 

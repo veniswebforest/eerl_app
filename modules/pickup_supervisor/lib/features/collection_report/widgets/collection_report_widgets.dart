@@ -380,7 +380,8 @@ class ReportRow extends StatelessWidget {
               ],
             ),
           ),
-          if (tag != null) ...[const SizedBox(width: 8), tag!],
+          // The tag shrinks (its text wraps) before the row runs off.
+          if (tag != null) ...[const SizedBox(width: 8), Flexible(child: tag!)],
           const SizedBox(width: 8),
           Text(
             value,

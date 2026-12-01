@@ -5,6 +5,7 @@ import 'package:eerl_app/core/local_database/app_database.dart';
 import 'package:eerl_app/core/local_database/database_tables.dart';
 import 'package:eerl_app/core/utils/uuid_generator.dart';
 import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
+import 'package:eerl_app/features/bootstrap/service/outgoing_sync_service.dart';
 import 'package:eerl_app/features/outbound/data/outbound_clock.dart';
 import 'package:eerl_app/features/outbound/data/outbound_queries.dart';
 import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
@@ -27,8 +28,10 @@ class OutboundLiveSession {
     required this.clock,
     AppDatabase? database,
     BootstrapSyncService? sync,
+    Future<void> Function()? sendOutbox,
   }) : _database = database ?? AppDatabase.instance,
-       _sync = sync; // ignore: prefer_initializing_formals
+       _sync = sync, // ignore: prefer_initializing_formals
+       _sendOutbox = sendOutbox; // ignore: prefer_initializing_formals
 
   final OutboundActor actor;
   final OutboundQueries queries;
@@ -36,6 +39,10 @@ class OutboundLiveSession {
   final OutboundClock clock;
   final AppDatabase _database;
   final BootstrapSyncService? _sync;
+
+  /// Sends every outbox entry to the API now (uploads waiting photos first,
+  /// clears retry delays, re-queues failed rows): the main app's Sync now.
+  final Future<void> Function()? _sendOutbox;
 
   /// Ticks after a local change or a finished sync: screens reload.
   final ValueNotifier<int> changes = ValueNotifier<int>(0);
@@ -46,6 +53,7 @@ class OutboundLiveSession {
     AppDatabase? database,
     BootstrapSyncService? sync,
     OutboundClock? clock,
+    Future<void> Function()? sendOutbox,
   }) async {
     final db = database ?? AppDatabase.instance;
     final id = await db.getSyncMeta('user_id');
@@ -63,16 +71,20 @@ class OutboundLiveSession {
       clock: time,
       database: db,
       sync: sync ?? BootstrapSyncService.instance,
+      sendOutbox: sendOutbox ?? OutgoingSyncService.instance.retryAllAndDrain,
     );
   }
 
-  /// A test or preview session over a given database (no sync service).
+  /// A test or preview session over a given database (no sync service;
+  /// [sendOutbox] stands in for the outbox API calls of Sync now).
   @visibleForTesting
   static OutboundLiveSession forTesting({
     required OutboundActor actor,
     required AppDatabase database,
     required OutboundClock clock,
+    Future<void> Function()? sendOutbox,
   }) => OutboundLiveSession._(
+    sendOutbox: sendOutbox,
     actor: actor,
     queries: OutboundQueries(
       actorId: actor.id,
@@ -133,12 +145,36 @@ class OutboundLiveSession {
     return result;
   }
 
-  /// Sync now (pull to refresh, the Sync now button).
-  Future<void> syncNow() async {
+  /// Sync now (pull to refresh, the Sync now button), as the main app's
+  /// Sync data dialog does it: first every outbox entry goes to its API
+  /// (photos uploaded first), then, once nothing is left on the phone, the
+  /// server's data is downloaded (`/bootstrap`).
+  ///
+  /// [waitForRefresh] false returns as soon as the outbox is sent and lets
+  /// the download run on in the background (the Sync dialogs: the result
+  /// shows without waiting for every page).
+  Future<void> syncNow({bool waitForRefresh = true}) async {
+    final send = _sendOutbox;
+    if (send != null) {
+      try {
+        await send();
+      } finally {
+        changes.value++;
+      }
+    }
     final sync = _sync;
     if (sync == null) return;
-    await sync.triggerBootstrap(trigger: BootstrapTrigger.pullToRefresh);
-    changes.value++;
+    // Bootstrap never downloads while local changes wait (it would skip
+    // anyway); they go first, on the next Sync now or local change.
+    if (await queries.unsentChanges() > 0) return;
+    final refresh = sync
+        .triggerBootstrap(trigger: BootstrapTrigger.pullToRefresh)
+        .whenComplete(() => changes.value++);
+    if (waitForRefresh) {
+      await refresh;
+    } else {
+      unawaited(refresh.catchError((Object _) {}));
+    }
   }
 
   void _onSync() => changes.value++;

@@ -1022,6 +1022,7 @@ class _SourceDetailCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final onRoute = live?.routeName != null;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -1062,6 +1063,7 @@ class _SourceDetailCard extends StatelessWidget {
                       label: live!.name,
                     ),
               child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   SvgPicture.asset(
                     '$_iconRoot/maps.svg',
@@ -1070,12 +1072,15 @@ class _SourceDetailCard extends StatelessWidget {
                     height: 20,
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    l10n.sourcesOpenMaps,
-                    style: DriverTextStyles.bold14.copyWith(
-                      color: DriverColors.primary500,
-                      decoration: TextDecoration.underline,
-                      decorationColor: DriverColors.primary500,
+                  // A long translation wraps instead of running off the card.
+                  Flexible(
+                    child: Text(
+                      l10n.sourcesOpenMaps,
+                      style: DriverTextStyles.bold14.copyWith(
+                        color: DriverColors.primary500,
+                        decoration: TextDecoration.underline,
+                        decorationColor: DriverColors.primary500,
+                      ),
                     ),
                   ),
                 ],
@@ -1133,7 +1138,11 @@ class _SourceDetailCard extends StatelessWidget {
             height: 32,
             padding: const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(
-              color: DriverColors.yellow50,
+              color: onRoute
+                  ? DriverColors.primary50
+                  : live?.paused == true
+                  ? DriverColors.purple50
+                  : DriverColors.yellow50,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -1147,9 +1156,19 @@ class _SourceDetailCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  l10n.sourcesUnassignedStatus,
+                  // Live: its route, Paused, or Unassigned.
+                  onRoute
+                      ? live!.routeName!
+                      : live?.paused == true
+                      ? l10n.rdLegendPaused
+                      : l10n.sourcesUnassignedStatus,
+                  key: const Key('source-detail-status'),
                   style: DriverTextStyles.semibold12.copyWith(
-                    color: DriverColors.yellow600,
+                    color: onRoute
+                        ? DriverColors.primary500
+                        : live?.paused == true
+                        ? DriverColors.purple600
+                        : DriverColors.yellow600,
                   ),
                 ),
               ],

@@ -81,7 +81,10 @@ void main() {
         data: CollectionReportMockData.forPeriod(ReportPeriod.yesterday),
       ),
     );
-    expect(find.text('Nothing to look at for these dates'), findsOneWidget);
+    // Figma PS-M01 Stops to Look At · Empty: the truck, title and line.
+    expect(find.byKey(const Key('look-at-empty-missed')), findsOneWidget);
+    expect(find.byKey(const Key('truck-empty-illustration')), findsOneWidget);
+    expect(find.text('No missed stops'), findsOneWidget);
   });
 
   testWidgets('report rows open the matching tab', (tester) async {
