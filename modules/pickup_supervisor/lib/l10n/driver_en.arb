@@ -2183,6 +2183,7 @@
   "ctInfo": "Only this trip changes. The route keeps its own team. To change the team for good, edit the route.",
   "ctOnRoute": "On the route",
   "ctDriver": "Driver",
+  "ctVehicle": "Vehicle",
   "ctLabour": "Labour",
   "ctAbsent": "Absent",
   "ctPerson": "{name} (••• {tail})",
@@ -2207,6 +2208,17 @@
       }
     }
   },
+  "ctVehicleForTrip": "Vehicle for this trip",
+  "ctVehicleUnavailable": "Vehicle unavailable",
+  "ctReplacesPlain": "Replaces {name}",
+  "@ctReplacesPlain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ctBusyVehicleNote": "A busy vehicle is on another trip at this time and cannot be chosen.",
   "ctDriverForTrip": "Driver for this trip",
   "ctLabourForTrip": "Labour for this trip",
   "ctReplaces": "Replaces {name} (absent)",
@@ -2256,8 +2268,8 @@
       }
     }
   },
-  "ctBusyDriverNote": "You can still choose a busy driver. The app warns you about the clash.",
-  "ctBusyLabourNote": "You can still choose a busy labour. The app warns you about the clash.",
+  "ctBusyDriverNote": "A busy driver is on another trip at this time and cannot be chosen.",
+  "ctBusyLabourNote": "A busy labour is on another trip at this time and cannot be chosen.",
   "ctSavedTitle": "Saved for this trip!",
   "ctSavedBody": "{name} drives on {date}. Both drivers are told.",
   "@ctSavedBody": {
@@ -3841,5 +3853,7 @@
   "liveNoPickupPointsYet": "No pickup points yet",
   "liveNoPickupPointsYetBody": "Pickup points show up here once an IEC Executive signs up sources in your area.",
   "liveNoIssues": "No issues",
-  "liveNoIssuesBody": "When a driver reports a problem on a trip, such as a breakdown or trouble at a source, it shows up here."
+  "liveNoIssuesBody": "When a driver reports a problem on a trip, such as a breakdown or trouble at a source, it shows up here.",
+  "sourcesNoRoutesTitle": "No data found",
+  "sourcesNoRoutesMessage": "There are no active routes yet. Add a new route, then assign this pickup point to it."
 }

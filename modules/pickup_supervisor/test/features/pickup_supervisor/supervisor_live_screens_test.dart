@@ -373,7 +373,7 @@ void main() {
     final status = tester.widget<Text>(
       find.byKey(const Key('source-detail-status')),
     );
-    expect(status.data, 'Route A');
+    expect(status.data, 'Unassigned');
   });
 
   testWidgets('a Home category row opens the list on that category', (

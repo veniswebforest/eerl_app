@@ -237,6 +237,21 @@ void main() {
     // Stop 2 is the next stop: its distance from stop 1 (0 kg, recorded).
     expect(find.textContaining('Next: 2 · Shop p-2'), findsOneWidget);
 
+    // Street map by default; the switch turns on satellite imagery.
+    expect(map.mapType, MapType.normal);
+    await tester.tap(find.byKey(const Key('trip-map-type-satellite')));
+    await tester.pump();
+    expect(
+      tester.widget<_MapStandIn>(find.byType(_MapStandIn)).map.mapType,
+      MapType.hybrid,
+    );
+    await tester.tap(find.byKey(const Key('trip-map-type-map')));
+    await tester.pump();
+    expect(
+      tester.widget<_MapStandIn>(find.byType(_MapStandIn)).map.mapType,
+      MapType.normal,
+    );
+
     // Tapping a pin opens the same stop screen as the list.
     markers['stop-3']!.onTap!();
     await settle(tester);

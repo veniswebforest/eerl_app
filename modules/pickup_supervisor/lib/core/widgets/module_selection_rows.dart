@@ -31,7 +31,9 @@ class ModuleRadioCard extends StatelessWidget {
 
   /// 16px title and 14px padding (sheets) instead of 14px / 12px (forms).
   final bool large;
-  final VoidCallback onTap;
+
+  /// Null: the option cannot be chosen (greyed).
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

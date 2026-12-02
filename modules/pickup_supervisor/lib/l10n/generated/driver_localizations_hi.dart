@@ -3675,6 +3675,9 @@ class DriverLocalizationsHi extends DriverLocalizations {
   String get ctDriver => 'ड्राइवर';
 
   @override
+  String get ctVehicle => 'वाहन';
+
+  @override
   String get ctLabour => 'श्रमिक';
 
   @override
@@ -3689,6 +3692,21 @@ class DriverLocalizationsHi extends DriverLocalizations {
   String ctPersonNote(String person, String note) {
     return '$person · $note';
   }
+
+  @override
+  String get ctVehicleForTrip => 'इस ट्रिप के लिए वाहन';
+
+  @override
+  String get ctVehicleUnavailable => 'वाहन उपलब्ध नहीं';
+
+  @override
+  String ctReplacesPlain(String name) {
+    return '$name की जगह';
+  }
+
+  @override
+  String get ctBusyVehicleNote =>
+      'व्यस्त वाहन इस समय दूसरी ट्रिप पर है, इसलिए उसे चुना नहीं जा सकता।';
 
   @override
   String get ctDriverForTrip => 'इस ट्रिप के लिए ड्राइवर';
@@ -3736,11 +3754,11 @@ class DriverLocalizationsHi extends DriverLocalizations {
 
   @override
   String get ctBusyDriverNote =>
-      'आप फिर भी व्यस्त ड्राइवर चुन सकते हैं। ऐप आपको टकराव के बारे में चेतावनी देता है।';
+      'व्यस्त ड्राइवर इस समय दूसरी ट्रिप पर है, इसलिए उसे चुना नहीं जा सकता।';
 
   @override
   String get ctBusyLabourNote =>
-      'आप फिर भी व्यस्त श्रमिक चुन सकते हैं। ऐप आपको टकराव के बारे में चेतावनी देता है।';
+      'व्यस्त श्रमिक इस समय दूसरी ट्रिप पर है, इसलिए उसे चुना नहीं जा सकता।';
 
   @override
   String get ctSavedTitle => 'इस ट्रिप के लिए सेव हो गया!';
@@ -5335,4 +5353,11 @@ class DriverLocalizationsHi extends DriverLocalizations {
   @override
   String get liveNoIssuesBody =>
       'जब कोई ड्राइवर ट्रिप में समस्या बताए, जैसे वाहन खराब होना या स्रोत पर दिक्कत, तो वह यहाँ दिखेगी।';
+
+  @override
+  String get sourcesNoRoutesTitle => 'कोई डेटा नहीं मिला';
+
+  @override
+  String get sourcesNoRoutesMessage =>
+      'अभी कोई सक्रिय रूट नहीं है। नया रूट जोड़ें, फिर इस पिकअप पॉइंट को उसमें जोड़ें।';
 }

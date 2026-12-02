@@ -355,8 +355,10 @@ class OutboundQueries {
   /// Today's and tomorrow's DUE pickups on no trip.
   Future<List<OutboundRow>> unassignedPickups() => _all(
     '''
-    SELECT p.id, p.source_id, p.source_name, p.due_date, p.window_start, p.window_end, p.origin
+    SELECT p.id, p.source_id, p.source_name, p.due_date, p.window_start, p.window_end, p.origin,
+           o.address AS source_address
     FROM due_pickups p
+    LEFT JOIN outbound_sources o ON o.id = p.source_id
     WHERE p.pickup_supervisor_id = :me AND p.status = 'DUE' AND p.trip_id IS NULL
       AND p.due_date IN (:today, :tomorrow)
     ORDER BY p.due_date, p.window_start IS NULL, p.window_start, p.source_name''',
@@ -669,6 +671,62 @@ class OutboundQueries {
                        WHERE o.trip_date = t.trip_date AND o.shift_id = t.shift_id
                          AND o.status <> 'CANCELLED' AND o.id <> t.id AND o.labour_id IS NOT NULL)
     ORDER BY l.name''',
+    {'trip_id': tripId},
+  );
+
+  /// Every active van of the trip's warehouse; the ones on another trip that
+  /// day and shift carry that trip (`busy_route`, `busy_start`), free first.
+  Future<List<OutboundRow>> teamVans(String tripId) => _all(
+    '''
+    SELECT v.id, v.plate_number, v.number,
+      (SELECT o.route_name FROM pickup_trips o
+        WHERE o.trip_date = t.trip_date AND o.shift_id = t.shift_id
+          AND o.status <> 'CANCELLED' AND o.id <> t.id AND o.vehicle_id = v.id LIMIT 1) AS busy_route,
+      (SELECT o.shift_start FROM pickup_trips o
+        WHERE o.trip_date = t.trip_date AND o.shift_id = t.shift_id
+          AND o.status <> 'CANCELLED' AND o.id <> t.id AND o.vehicle_id = v.id LIMIT 1) AS busy_start
+    FROM pickup_trips t
+    JOIN outbound_vehicles v ON v.warehouse_id = t.warehouse_id AND v.is_active = 1
+    WHERE t.id = :trip_id
+    ORDER BY busy_route IS NOT NULL, v.plate_number''',
+    {'trip_id': tripId},
+  );
+
+  /// Every active driver of the trip's warehouse; the ones on another trip
+  /// that day and shift carry that trip (`busy_route`, `busy_start`), free
+  /// first (Change Driver or Labour: busy are greyed).
+  Future<List<OutboundRow>> teamDrivers(String tripId) => _all(
+    '''
+    SELECT x.user_id, x.name, x.phone,
+      (SELECT o.route_name FROM pickup_trips o
+         WHERE o.trip_date = t.trip_date AND o.shift_id = t.shift_id
+           AND o.status <> 'CANCELLED' AND o.id <> t.id AND o.driver_id = x.user_id LIMIT 1) AS busy_route,
+      (SELECT o.shift_start FROM pickup_trips o
+         WHERE o.trip_date = t.trip_date AND o.shift_id = t.shift_id
+           AND o.status <> 'CANCELLED' AND o.id <> t.id AND o.driver_id = x.user_id LIMIT 1) AS busy_start
+    FROM pickup_trips t
+    JOIN warehouse_drivers x ON x.warehouse_id = t.warehouse_id AND x.is_active = 1
+    WHERE t.id = :trip_id
+    ORDER BY busy_route IS NOT NULL, x.name''',
+    {'trip_id': tripId},
+  );
+
+  /// Every active labourer of the trip's warehouse; the ones on another trip
+  /// that day and shift carry that trip (`busy_route`, `busy_start`), free
+  /// first (Change Driver or Labour: busy are greyed).
+  Future<List<OutboundRow>> teamLabour(String tripId) => _all(
+    '''
+    SELECT x.id, x.name, x.phone,
+      (SELECT o.route_name FROM pickup_trips o
+         WHERE o.trip_date = t.trip_date AND o.shift_id = t.shift_id
+           AND o.status <> 'CANCELLED' AND o.id <> t.id AND o.labour_id = x.id LIMIT 1) AS busy_route,
+      (SELECT o.shift_start FROM pickup_trips o
+         WHERE o.trip_date = t.trip_date AND o.shift_id = t.shift_id
+           AND o.status <> 'CANCELLED' AND o.id <> t.id AND o.labour_id = x.id LIMIT 1) AS busy_start
+    FROM pickup_trips t
+    JOIN warehouse_labour x ON x.warehouse_id = t.warehouse_id AND x.is_active = 1
+    WHERE t.id = :trip_id
+    ORDER BY busy_route IS NOT NULL, x.name''',
     {'trip_id': tripId},
   );
 

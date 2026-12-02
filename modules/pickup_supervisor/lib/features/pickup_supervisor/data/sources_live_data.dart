@@ -70,6 +70,7 @@ class LiveUnassignedPickup {
     required this.name,
     required this.when,
     required this.extra,
+    this.address = '',
   });
 
   final String id;
@@ -79,6 +80,9 @@ class LiveUnassignedPickup {
   /// "2026-11-27 · 8:00 am – 10:00 am".
   final String when;
   final bool extra;
+
+  /// The pickup point's address.
+  final String address;
 }
 
 /// Unassigned: your Active and Paused pickup points on no active route,
@@ -112,6 +116,7 @@ class LiveUnassigned {
                     '${formatClock(p['window_end']! as String)}',
             ].join(' · '),
             extra: p['origin'] == 'EXTRA',
+            address: p['source_address'] as String? ?? '',
           ),
       ],
     );

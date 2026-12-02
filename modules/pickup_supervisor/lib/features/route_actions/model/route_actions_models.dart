@@ -32,7 +32,7 @@ class TeamPerson {
 }
 
 /// Why the team changes for one trip.
-enum TeamChangeReason { absent, other }
+enum TeamChangeReason { absent, breakdown, vehicleUnavailable, other }
 
 /// Why stops move to another trip.
 enum MoveReason { breakdown, vehicleNotAvailable, driverAbsent, other }

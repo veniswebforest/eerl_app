@@ -3669,6 +3669,9 @@ class DriverLocalizationsGu extends DriverLocalizations {
   String get ctDriver => 'ડ્રાઇવર';
 
   @override
+  String get ctVehicle => 'વાહન';
+
+  @override
   String get ctLabour => 'મજૂર';
 
   @override
@@ -3683,6 +3686,21 @@ class DriverLocalizationsGu extends DriverLocalizations {
   String ctPersonNote(String person, String note) {
     return '$person · $note';
   }
+
+  @override
+  String get ctVehicleForTrip => 'આ ટ્રિપ માટે વાહન';
+
+  @override
+  String get ctVehicleUnavailable => 'વાહન ઉપલબ્ધ નથી';
+
+  @override
+  String ctReplacesPlain(String name) {
+    return '$name ની જગ્યાએ';
+  }
+
+  @override
+  String get ctBusyVehicleNote =>
+      'વ્યસ્ત વાહન આ સમયે બીજી ટ્રિપ પર છે, તેથી તેને પસંદ કરી શકાતું નથી.';
 
   @override
   String get ctDriverForTrip => 'આ ટ્રિપ માટે ડ્રાઇવર';
@@ -3730,11 +3748,11 @@ class DriverLocalizationsGu extends DriverLocalizations {
 
   @override
   String get ctBusyDriverNote =>
-      'તમે હજી પણ વ્યસ્ત ડ્રાઇવર પસંદ કરી શકો છો. ઍપ તમને ટકરાવ વિશે ચેતવે છે.';
+      'વ્યસ્ત ડ્રાઇવર આ સમયે બીજી ટ્રિપ પર છે, તેથી તેને પસંદ કરી શકાતો નથી.';
 
   @override
   String get ctBusyLabourNote =>
-      'તમે હજી પણ વ્યસ્ત મજૂર પસંદ કરી શકો છો. ઍપ તમને ટકરાવ વિશે ચેતવે છે.';
+      'વ્યસ્ત મજૂર આ સમયે બીજી ટ્રિપ પર છે, તેથી તેને પસંદ કરી શકાતો નથી.';
 
   @override
   String get ctSavedTitle => 'આ ટ્રિપ માટે સેવ થયું!';
@@ -5323,4 +5341,11 @@ class DriverLocalizationsGu extends DriverLocalizations {
   @override
   String get liveNoIssuesBody =>
       'જ્યારે ડ્રાઇવર ટ્રિપમાં સમસ્યા જણાવે, જેમ કે વાહન બગડવું અથવા સ્રોત પર તકલીફ, ત્યારે તે અહીં દેખાશે.';
+
+  @override
+  String get sourcesNoRoutesTitle => 'કોઈ ડેટા મળ્યો નથી';
+
+  @override
+  String get sourcesNoRoutesMessage =>
+      'હજી કોઈ સક્રિય રૂટ નથી. નવો રૂટ ઉમેરો, પછી આ પિકઅપ પોઇન્ટ તેમાં ઉમેરો.';
 }

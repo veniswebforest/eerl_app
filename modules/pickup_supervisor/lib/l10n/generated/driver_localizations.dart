@@ -6614,6 +6614,12 @@ abstract class DriverLocalizations {
   /// **'Driver'**
   String get ctDriver;
 
+  /// No description provided for @ctVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get ctVehicle;
+
   /// No description provided for @ctLabour.
   ///
   /// In en, this message translates to:
@@ -6637,6 +6643,30 @@ abstract class DriverLocalizations {
   /// In en, this message translates to:
   /// **'{person} · {note}'**
   String ctPersonNote(String person, String note);
+
+  /// No description provided for @ctVehicleForTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle for this trip'**
+  String get ctVehicleForTrip;
+
+  /// No description provided for @ctVehicleUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle unavailable'**
+  String get ctVehicleUnavailable;
+
+  /// No description provided for @ctReplacesPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaces {name}'**
+  String ctReplacesPlain(String name);
+
+  /// No description provided for @ctBusyVehicleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A busy vehicle is on another trip at this time and cannot be chosen.'**
+  String get ctBusyVehicleNote;
 
   /// No description provided for @ctDriverForTrip.
   ///
@@ -6713,13 +6743,13 @@ abstract class DriverLocalizations {
   /// No description provided for @ctBusyDriverNote.
   ///
   /// In en, this message translates to:
-  /// **'You can still choose a busy driver. The app warns you about the clash.'**
+  /// **'A busy driver is on another trip at this time and cannot be chosen.'**
   String get ctBusyDriverNote;
 
   /// No description provided for @ctBusyLabourNote.
   ///
   /// In en, this message translates to:
-  /// **'You can still choose a busy labour. The app warns you about the clash.'**
+  /// **'A busy labour is on another trip at this time and cannot be chosen.'**
   String get ctBusyLabourNote;
 
   /// No description provided for @ctSavedTitle.
@@ -9157,6 +9187,18 @@ abstract class DriverLocalizations {
   /// In en, this message translates to:
   /// **'When a driver reports a problem on a trip, such as a breakdown or trouble at a source, it shows up here.'**
   String get liveNoIssuesBody;
+
+  /// No description provided for @sourcesNoRoutesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No data found'**
+  String get sourcesNoRoutesTitle;
+
+  /// No description provided for @sourcesNoRoutesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no active routes yet. Add a new route, then assign this pickup point to it.'**
+  String get sourcesNoRoutesMessage;
 }
 
 class _DriverLocalizationsDelegate

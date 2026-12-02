@@ -110,7 +110,7 @@ class _PickupSupervisorSourcesScreenState
                 for (final p in live.pickups)
                   _SourceItem(
                     title: p.name,
-                    address: '',
+                    address: p.address,
                     schedule: p.when,
                     detailName: p.name,
                     tab: 1,
@@ -445,27 +445,33 @@ class _PickupSupervisorAssignSourceRouteScreenState
                 children: [
                   const _SourcesBackButton(),
                   const SizedBox(height: 24),
-                  ...List.generate(routes.length, (index) {
-                    final selected = index == _selectedRoute;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: Column(
-                        children: [
-                          _RouteChoiceCard(
-                            data: routes[index],
-                            selected: selected,
-                            onTap: routes[index].disabled
-                                ? null
-                                : () => setState(() => _selectedRoute = index),
-                          ),
-                          if (live == null && index == 0 && selected) ...[
-                            const SizedBox(height: 16),
-                            _RouteWarning(l10n: l10n),
+                  // No active route to choose: say so, with the add-new
+                  // button below still there.
+                  if (live != null && live.isEmpty)
+                    _NoRoutes(l10n: l10n)
+                  else
+                    ...List.generate(routes.length, (index) {
+                      final selected = index == _selectedRoute;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Column(
+                          children: [
+                            _RouteChoiceCard(
+                              data: routes[index],
+                              selected: selected,
+                              onTap: routes[index].disabled
+                                  ? null
+                                  : () =>
+                                        setState(() => _selectedRoute = index),
+                            ),
+                            if (live == null && index == 0 && selected) ...[
+                              const SizedBox(height: 16),
+                              _RouteWarning(l10n: l10n),
+                            ],
                           ],
-                        ],
-                      ),
-                    );
-                  }),
+                        ),
+                      );
+                    }),
                 ],
               ),
             ),
@@ -976,6 +982,54 @@ class _EmptySources extends StatelessWidget {
   }
 }
 
+/// Add to route with no active route: a vector icon and "No data found".
+class _NoRoutes extends StatelessWidget {
+  const _NoRoutes({required this.l10n});
+
+  final DriverLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    // Centred in the room below the back button and above the buttons.
+    final room = MediaQuery.sizeOf(context).height - 280;
+    return SizedBox(
+      key: const Key('supervisor-assign-no-routes'),
+      width: double.infinity,
+      height: room < 320 ? 320 : room,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SvgPicture.asset(
+              '$_iconRoot/no_routes.svg',
+              package: _assetPackage,
+              width: 120,
+              height: 120,
+            ),
+            const SizedBox(height: 24),
+            Text(
+              l10n.sourcesNoRoutesTitle,
+              textAlign: TextAlign.center,
+              style: DriverTextStyles.bold24.copyWith(
+                color: DriverColors.neutral950,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.sourcesNoRoutesMessage,
+              textAlign: TextAlign.center,
+              style: DriverTextStyles.medium14.copyWith(
+                color: DriverColors.neutral700,
+                height: 18 / 14,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _SourcesBackButton extends StatelessWidget {
   const _SourcesBackButton();
 
@@ -1022,7 +1076,6 @@ class _SourceDetailCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final onRoute = live?.routeName != null;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -1138,11 +1191,7 @@ class _SourceDetailCard extends StatelessWidget {
             height: 32,
             padding: const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(
-              color: onRoute
-                  ? DriverColors.primary50
-                  : live?.paused == true
-                  ? DriverColors.purple50
-                  : DriverColors.yellow50,
+              color: DriverColors.yellow50,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -1156,19 +1205,11 @@ class _SourceDetailCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  // Live: its route, Paused, or Unassigned.
-                  onRoute
-                      ? live!.routeName!
-                      : live?.paused == true
-                      ? l10n.rdLegendPaused
-                      : l10n.sourcesUnassignedStatus,
+                  // The same status as the Sources list card.
+                  l10n.sourcesUnassignedStatus,
                   key: const Key('source-detail-status'),
                   style: DriverTextStyles.semibold12.copyWith(
-                    color: onRoute
-                        ? DriverColors.primary500
-                        : live?.paused == true
-                        ? DriverColors.purple600
-                        : DriverColors.yellow600,
+                    color: DriverColors.yellow600,
                   ),
                 ),
               ],

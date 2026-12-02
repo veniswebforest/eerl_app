@@ -31,8 +31,6 @@ class ChangeTeamScreen extends StatelessWidget {
 
   final String routeName;
   final String tripDate;
-
-  /// The live trip; null shows the design preview.
   final String? tripId;
 
   @override
@@ -66,6 +64,7 @@ class _LiveTeam {
     required this.labour,
     required this.drivers,
     required this.labourers,
+    required this.vans,
     required this.stopIds,
   });
 
@@ -75,6 +74,9 @@ class _LiveTeam {
   final List<TeamPerson> drivers;
   final List<TeamPerson> labourers;
 
+  /// The warehouse's vans (busy ones greyed); empty on a hired truck.
+  final List<TeamPerson> vans;
+
   /// The trip's stops in order: a team change keeps them.
   final List<String> stopIds;
 
@@ -82,12 +84,25 @@ class _LiveTeam {
     final q = session.queries;
     final trip = await q.driverTrip(id);
     if (trip == null) return null;
-    TeamPerson person(String? id, String? name, String? phone) => TeamPerson(
-      id: id,
-      phone: phone,
-      name: name ?? '',
-      phoneTail: _tail(phone),
-    );
+    TeamPerson person(
+      String? id,
+      String? name,
+      String? phone, [
+      Map<String, Object?>? row,
+    ]) {
+      final busyRoute = row?['busy_route'] as String?;
+      return TeamPerson(
+        id: id,
+        phone: phone,
+        name: name ?? '',
+        phoneTail: _tail(phone),
+        // On another trip that day and shift: listed, but not selectable.
+        busyWith: busyRoute == null
+            ? null
+            : (busyRoute, formatClock(row?['busy_start'] as String? ?? '')),
+      );
+    }
+
     return _LiveTeam(
       trip: trip,
       driver: person(
@@ -103,21 +118,39 @@ class _LiveTeam {
               trip['labour_phone'] as String?,
             ),
       drivers: [
-        for (final d in await q.freeDrivers(id))
+        for (final d in await q.teamDrivers(id))
           person(
             d['user_id'] as String?,
             d['name'] as String?,
             d['phone'] as String?,
+            d,
           ),
       ],
       labourers: [
-        for (final l in await q.freeLabour(id))
+        for (final l in await q.teamLabour(id))
           person(
             l['id'] as String?,
             l['name'] as String?,
             l['phone'] as String?,
+            l,
           ),
       ],
+      vans: trip['vehicle_kind'] == 'CONTRACT'
+          ? const []
+          : [
+              for (final v in await q.teamVans(id))
+                TeamPerson(
+                  id: v['id'] as String?,
+                  name: v['plate_number'] as String? ?? '',
+                  phoneTail: '',
+                  busyWith: v['busy_route'] == null
+                      ? null
+                      : (
+                          v['busy_route']! as String,
+                          formatClock(v['busy_start'] as String? ?? ''),
+                        ),
+                ),
+            ],
       stopIds: [
         for (final s in await q.tripStopsWithState(id)) s['id']! as String,
       ],
@@ -137,7 +170,9 @@ class _ChangeTeamView extends StatefulWidget {
 
 class _ChangeTeamViewState extends State<_ChangeTeamView> {
   _LiveTeam? get _live => widget.live;
+
   TeamPerson get _driver => _live?.driver ?? RouteActionsMockData.routeDriver;
+
   TeamPerson get _labour =>
       _live?.labour ??
       (_live != null
@@ -149,6 +184,7 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
       ? null
       : RouteActionsMockData.people.first;
   TeamPerson? _newLabour;
+  TeamPerson? _newVan;
   TeamChangeReason? _reason = TeamChangeReason.absent;
   final _note = TextEditingController();
   bool _saving = false;
@@ -168,7 +204,7 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
   bool get _canSave =>
       !_saving &&
       _reason != null &&
-      (_newDriver != null || _newLabour != null) &&
+      (_newDriver != null || _newLabour != null || _newVan != null) &&
       (_live == null ||
           _reason != TeamChangeReason.other ||
           _note.text.trim().isNotEmpty);
@@ -188,14 +224,17 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
       final driver = _newDriver ?? _driver;
       final labour = _newLabour ?? live.labour;
       final rented = trip['vehicle_kind'] == 'CONTRACT';
+      final plate = _newVan?.name ?? trip['vehicle_plate'] as String?;
       setState(() => _saving = true);
       try {
         await session.change(
           () => session.writes.changeTripForToday(
             tripId: trip['id']! as String,
             team: TripTeam(
-              vehicleId: rented ? null : trip['vehicle_id'] as String?,
-              vehiclePlate: trip['vehicle_plate'] as String?,
+              vehicleId: rented
+                  ? null
+                  : (_newVan?.id ?? trip['vehicle_id'] as String?),
+              vehiclePlate: plate,
               rented: rented
                   ? RentedVehicle(
                       vehicleNumber:
@@ -215,7 +254,12 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
               labourPhone: labour?.phone,
             ),
             stopIds: live.stopIds,
-            reason: _reason == TeamChangeReason.absent ? 'ABSENT' : 'OTHER',
+            reason: switch (_reason) {
+              TeamChangeReason.absent => 'ABSENT',
+              TeamChangeReason.breakdown => 'BREAKDOWN',
+              TeamChangeReason.vehicleUnavailable => 'VEHICLE_UNAVAILABLE',
+              _ => 'OTHER',
+            },
             note: _reason == TeamChangeReason.other ? _note.text.trim() : null,
           ),
         );
@@ -230,6 +274,32 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
       }
     }
     navigator.pop(change);
+  }
+
+  Future<void> _pickVan() async {
+    final l10n = DriverLocalizations.of(context);
+    final live = _live;
+    if (live == null) return;
+    final chosen = await showModuleSheet<TeamPerson>(
+      context,
+      builder: (_) => DriverLocalizationScope(
+        child: TeamPersonSheet(
+          key: const Key('van-sheet'),
+          title: l10n.ctVehicleForTrip,
+          freeOn: l10n.ctFreeOn(
+            widget.screen.tripDate,
+            '${formatClock(live.trip['shift_start'] as String? ?? '')} – '
+            '${formatClock(live.trip['shift_end'] as String? ?? '')}',
+          ),
+          busyNote: l10n.ctBusyVehicleNote,
+          people: live.vans,
+          selected: _newVan,
+          plain: true,
+        ),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    setState(() => _newVan = chosen);
   }
 
   Future<void> _pick({required bool driver}) async {
@@ -297,18 +367,43 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
                 _OnRouteCard(
                   driver: _driver,
                   labour: _labour,
+                  vehicle: _live == null
+                      ? null
+                      : (_live!.trip['vehicle_plate'] as String? ??
+                            _live!.trip['rented_vehicle_number'] as String?),
                   // Absent only when the driver is replaced for that reason.
                   absent:
                       _newDriver != null && _reason == TeamChangeReason.absent,
                 ),
                 const SizedBox(height: 20),
+                if (_live != null && _live!.vans.isNotEmpty) ...[
+                  ModuleFieldLabel(l10n.ctVehicleForTrip),
+                  const SizedBox(height: 8),
+                  ModuleSelectBox(
+                    key: const Key('change-team-van'),
+                    caption: _newVan == null
+                        ? l10n.ctNoChange
+                        : l10n.ctReplacesPlain(
+                            _live!.trip['vehicle_plate'] as String? ?? '',
+                          ),
+                    value:
+                        _newVan?.name ??
+                        _live!.trip['vehicle_plate'] as String? ??
+                        '—',
+                    trailing: chevron,
+                    onTap: _pickVan,
+                  ),
+                  const SizedBox(height: 20),
+                ],
                 ModuleFieldLabel(l10n.ctDriverForTrip, required: true),
                 const SizedBox(height: 8),
                 ModuleSelectBox(
                   key: const Key('change-team-driver'),
                   caption: _newDriver == null
                       ? l10n.ctNoChange
-                      : l10n.ctReplaces(_driver.name),
+                      : _reason == TeamChangeReason.absent
+                      ? l10n.ctReplaces(_driver.name)
+                      : l10n.ctReplacesPlain(_driver.name),
                   value: _personLine(l10n, _newDriver ?? _driver),
                   trailing: chevron,
                   onTap: () => _pick(driver: true),
@@ -320,7 +415,9 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
                   key: const Key('change-team-labour'),
                   caption: _newLabour == null
                       ? l10n.ctNoChange
-                      : l10n.ctReplaces(_labour.name),
+                      : _reason == TeamChangeReason.absent
+                      ? l10n.ctReplaces(_labour.name)
+                      : l10n.ctReplacesPlain(_labour.name),
                   value: _newLabour == null
                       ? l10n.ctPerson(_labour.name, _labour.phoneTail)
                       : _personLine(l10n, _newLabour!),
@@ -332,9 +429,15 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
                 const SizedBox(height: 8),
                 ModuleChoiceWrap<TeamChangeReason>(
                   keyPrefix: 'change-team-reason',
-                  values: TeamChangeReason.values,
+                  // The design shows Absent and Other; live adds the van's.
+                  values: _live == null
+                      ? const [TeamChangeReason.absent, TeamChangeReason.other]
+                      : TeamChangeReason.values,
                   labelOf: (r) => switch (r) {
                     TeamChangeReason.absent => l10n.ctAbsent,
+                    TeamChangeReason.breakdown => l10n.msBreakdown,
+                    TeamChangeReason.vehicleUnavailable =>
+                      l10n.ctVehicleUnavailable,
                     TeamChangeReason.other => l10n.ctOther,
                   },
                   isSelected: (r) => r == _reason,
@@ -371,10 +474,14 @@ class _OnRouteCard extends StatelessWidget {
   const _OnRouteCard({
     required this.driver,
     required this.labour,
+    this.vehicle,
     this.absent = true,
   });
 
   final bool absent;
+
+  /// Live: the trip's van or hired truck.
+  final String? vehicle;
 
   final TeamPerson driver;
   final TeamPerson labour;
@@ -434,6 +541,26 @@ class _OnRouteCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           person(l10n.ctLabour, labour),
+          if (vehicle != null) ...[
+            const SizedBox(height: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.ctVehicle,
+                  style: DriverTextStyles.medium12.copyWith(
+                    color: DriverColors.neutral400,
+                  ),
+                ),
+                Text(
+                  vehicle!,
+                  style: DriverTextStyles.semibold14.copyWith(
+                    color: DriverColors.neutral950,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

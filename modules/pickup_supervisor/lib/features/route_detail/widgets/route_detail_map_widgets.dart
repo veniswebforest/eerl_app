@@ -402,6 +402,9 @@ class _RouteDetailTripMapState extends State<RouteDetailTripMap> {
   double? _iconRatio;
   String _iconSignature = '';
 
+  /// Satellite imagery (with road and place names) instead of the street map.
+  bool _satellite = false;
+
   LatLng? get _warehouse =>
       widget.warehouseLat == null || widget.warehouseLng == null
       ? null
@@ -504,6 +507,7 @@ class _RouteDetailTripMapState extends State<RouteDetailTripMap> {
       gestureRecognizers: {
         Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
       },
+      mapType: _satellite ? MapType.hybrid : MapType.normal,
       mapToolbarEnabled: false,
       myLocationButtonEnabled: false,
       compassEnabled: false,
@@ -522,7 +526,7 @@ class _RouteDetailTripMapState extends State<RouteDetailTripMap> {
             polylineId: const PolylineId('to-go'),
             points: dashed,
             width: 4,
-            color: DriverColors.slate600,
+            color: _satellite ? Colors.white : DriverColors.slate600,
             patterns: [PatternItem.dash(20), PatternItem.gap(12)],
           ),
       },
@@ -559,7 +563,70 @@ class _RouteDetailTripMapState extends State<RouteDetailTripMap> {
       borderRadius: BorderRadius.circular(12),
       child: SizedBox(
         height: widget.height,
-        child: RouteDetailTripMap.mapBuilder(map),
+        child: Stack(
+          children: [
+            Positioned.fill(child: RouteDetailTripMap.mapBuilder(map)),
+            Positioned(
+              left: 8,
+              top: 8,
+              child: _MapTypeToggle(
+                satellite: _satellite,
+                onChanged: (value) => setState(() => _satellite = value),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Map | Satellite" switch over the trip map's corner.
+class _MapTypeToggle extends StatelessWidget {
+  const _MapTypeToggle({required this.satellite, required this.onChanged});
+
+  final bool satellite;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget option(String label, bool value, Key key) {
+      final selected = satellite == value;
+      return GestureDetector(
+        key: key,
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onChanged(value),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: selected ? DriverColors.primary500 : Colors.transparent,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: selected ? Colors.white : DriverColors.slate600,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Material(
+      color: Colors.white,
+      elevation: 2,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.all(2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            option('Map', false, const Key('trip-map-type-map')),
+            option('Satellite', true, const Key('trip-map-type-satellite')),
+          ],
+        ),
       ),
     );
   }

@@ -97,8 +97,11 @@ void main() {
     expect(find.text('Rakesh Sharma (••• 2458) · Free today'), findsOneWidget);
     await tap(tester, find.byKey(const Key('change-team-labour')));
     expect(find.text('Labour for this trip'), findsWidgets);
-    await tap(tester, find.byKey(const Key('team-person-9510')));
+    // A busy labourer is listed (greyed) but cannot be chosen.
     expect(find.textContaining('Busy: Pal Gam Morning'), findsOneWidget);
+    await tap(tester, find.byKey(const Key('team-person-9510')));
+    expect(find.text('Labour for this trip'), findsWidgets);
+    await tap(tester, find.byKey(const Key('team-person-3310')));
     await tap(tester, find.byKey(const Key('change-team-save')));
     expect(find.byType(ChangeTeamScreen), findsNothing);
     expect(find.text('Saved for this trip!'), findsOneWidget);

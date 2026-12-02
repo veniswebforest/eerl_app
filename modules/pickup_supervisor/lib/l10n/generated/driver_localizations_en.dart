@@ -3679,6 +3679,9 @@ class DriverLocalizationsEn extends DriverLocalizations {
   String get ctDriver => 'Driver';
 
   @override
+  String get ctVehicle => 'Vehicle';
+
+  @override
   String get ctLabour => 'Labour';
 
   @override
@@ -3693,6 +3696,21 @@ class DriverLocalizationsEn extends DriverLocalizations {
   String ctPersonNote(String person, String note) {
     return '$person · $note';
   }
+
+  @override
+  String get ctVehicleForTrip => 'Vehicle for this trip';
+
+  @override
+  String get ctVehicleUnavailable => 'Vehicle unavailable';
+
+  @override
+  String ctReplacesPlain(String name) {
+    return 'Replaces $name';
+  }
+
+  @override
+  String get ctBusyVehicleNote =>
+      'A busy vehicle is on another trip at this time and cannot be chosen.';
 
   @override
   String get ctDriverForTrip => 'Driver for this trip';
@@ -3740,11 +3758,11 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String get ctBusyDriverNote =>
-      'You can still choose a busy driver. The app warns you about the clash.';
+      'A busy driver is on another trip at this time and cannot be chosen.';
 
   @override
   String get ctBusyLabourNote =>
-      'You can still choose a busy labour. The app warns you about the clash.';
+      'A busy labour is on another trip at this time and cannot be chosen.';
 
   @override
   String get ctSavedTitle => 'Saved for this trip!';
@@ -5347,4 +5365,11 @@ class DriverLocalizationsEn extends DriverLocalizations {
   @override
   String get liveNoIssuesBody =>
       'When a driver reports a problem on a trip, such as a breakdown or trouble at a source, it shows up here.';
+
+  @override
+  String get sourcesNoRoutesTitle => 'No data found';
+
+  @override
+  String get sourcesNoRoutesMessage =>
+      'There are no active routes yet. Add a new route, then assign this pickup point to it.';
 }
