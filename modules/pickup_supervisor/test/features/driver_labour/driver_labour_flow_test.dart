@@ -88,6 +88,9 @@ void main() {
 
   testWidgets('add driver form: two optional photos and Save', (tester) async {
     await pumpDirectory(tester);
+    // The form is taller than the screen with the Warehouse field.
+    tester.view.physicalSize = const Size(375, 1200);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('driver-labour-add')));
     await tester.pumpAndSettle();
     expect(find.text('Add New Driver'), findsOneWidget);
@@ -162,6 +165,9 @@ void main() {
     tester,
   ) async {
     await pumpDirectory(tester);
+    // The form is taller than the screen with the Warehouse field.
+    tester.view.physicalSize = const Size(375, 1200);
+    await tester.pumpAndSettle();
     await openPerson(tester, 2);
     await tester.tap(find.byKey(const Key('driver-labour-edit')));
     await tester.pumpAndSettle();

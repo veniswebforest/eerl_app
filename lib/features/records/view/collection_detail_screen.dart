@@ -83,7 +83,7 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
             return Center(
               child: TextButton(
                 onPressed: _controller.load,
-                child: const Text('Retry'),
+                child: Text(context.l10n.uiRetry),
               ),
             );
           }

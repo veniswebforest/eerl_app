@@ -12,10 +12,14 @@ void goToRoleHome(
 }) {
   switch (role) {
     case DashboardUserRole.driver:
-      context.go(AppRoutes.driverHome);
-      return;
     case DashboardUserRole.pickupSupervisor:
-      context.go(AppRoutes.pickupSupervisorHome);
+      context.go(
+        homeLocationForRole(role),
+        extra: HomeRouteData(
+          role: role,
+          showInitialLoginLoader: showInitialLoginLoader,
+        ),
+      );
       return;
     case DashboardUserRole.collectionAgent:
     case DashboardUserRole.collectionManager:

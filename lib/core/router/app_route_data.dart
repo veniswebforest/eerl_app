@@ -95,7 +95,11 @@ class _AppRouteExtraEncoder extends Converter<Object?, Object?> {
     ],
     ExpenseModel value => [
       'ExpenseModel',
-      {...value.toMap(), 'category_name': value.categoryName},
+      {
+        ...value.toMap(),
+        'category_name': value.categoryName,
+        'subcategory_name': value.subcategoryName,
+      },
     ],
     CashRequestModel value => ['CashRequestModel', value.toMap()],
     SupervisorTaskDetailStatus value => [

@@ -5,6 +5,7 @@ import 'package:eerl_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/driver/service/driver_photo_capture.dart';
 import 'package:provider/provider.dart';
@@ -157,6 +158,8 @@ class _EerlAppState extends State<EerlApp> with WidgetsBindingObserver {
     return MaterialApp.router(
       restorationScopeId: 'eerl-app',
       builder: (context, child) {
+        // Dates (month and day names) follow the chosen language too.
+        Intl.defaultLocale = Localizations.localeOf(context).languageCode;
         return DriverPhotoCaptureScope(
           // Driver / Pickup Supervisor photos: this app's in-app camera,
           // compression and recovery.

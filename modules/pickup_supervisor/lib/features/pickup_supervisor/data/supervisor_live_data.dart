@@ -124,6 +124,35 @@ class SupervisorHomeLive {
   /// The Today, Yesterday, Week and Month chips.
   final Map<ReportPeriod, SupervisorSummaryLive> summaries;
 
+  /// Nothing yet: every count 0 (before the first sync).
+  factory SupervisorHomeLive.empty() {
+    const none = SupervisorSummaryLive(
+      trips: 0,
+      stops: 0,
+      collected: 0,
+      zeroKg: 0,
+      atGate: 0,
+      cancelled: 0,
+      missed: 0,
+      kg: 0,
+      pieces: 0,
+    );
+    return SupervisorHomeLive(
+      approvals: 0,
+      openIssues: 0,
+      myRequests: 0,
+      openFlags: 0,
+      tripsToday: 0,
+      trips: const [],
+      categories: const {},
+      unassignedSources: 0,
+      unsent: 0,
+      areas: '',
+      today: DateTime.now(),
+      summaries: {for (final period in ReportPeriod.values) period: none},
+    );
+  }
+
   static Future<SupervisorHomeLive> load(OutboundLiveSession session) async {
     final q = session.queries;
     final attention = await q.supervisorAttention() ?? const {};

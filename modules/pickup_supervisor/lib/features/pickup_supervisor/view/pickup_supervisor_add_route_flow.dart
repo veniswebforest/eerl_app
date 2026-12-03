@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:pickup_supervisor/features/driver_labour/data/driver_labour_live_data.dart';
+import 'package:pickup_supervisor/features/driver_labour/model/driver_labour_person.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -141,7 +143,7 @@ class _PickupSupervisorAddRouteScreenState
                 const SizedBox(height: 24),
                 _FieldLabel(label: l10n.addRouteWarehouse, required: true),
                 const SizedBox(height: 8),
-                _SelectionField(
+                RouteSelectionField(
                   key: const Key('add-route-warehouse'),
                   value: _warehouse,
                   hint: l10n.addRouteSelectWarehouse,
@@ -152,7 +154,7 @@ class _PickupSupervisorAddRouteScreenState
                   }),
                 ),
                 if (_warehouseOpen)
-                  _RadioOptions(
+                  RouteRadioOptions(
                     keyPrefix: 'warehouse-option',
                     items: warehouses,
                     selected: _warehouse,
@@ -172,7 +174,7 @@ class _PickupSupervisorAddRouteScreenState
                 const SizedBox(height: 24),
                 _FieldLabel(label: l10n.addRouteShift, required: true),
                 const SizedBox(height: 8),
-                _SelectionField(
+                RouteSelectionField(
                   key: const Key('add-route-shift'),
                   value: _shift,
                   hint: l10n.addRouteSelectShift,
@@ -183,7 +185,7 @@ class _PickupSupervisorAddRouteScreenState
                   }),
                 ),
                 if (_shiftOpen)
-                  _RadioOptions(
+                  RouteRadioOptions(
                     keyPrefix: 'shift-option',
                     items: shifts,
                     selected: _shift,
@@ -377,7 +379,7 @@ class _PickupSupervisorAddRouteAssignmentScreenState
                 const SizedBox(height: 24),
                 _FieldLabel(label: l10n.addRouteSelectVehicle, required: true),
                 const SizedBox(height: 8),
-                _SelectionField(
+                RouteSelectionField(
                   key: const Key('add-route-vehicle'),
                   value: _vehicle == null
                       ? null
@@ -665,12 +667,44 @@ class _PickupSupervisorAddRouteAssignmentScreenState
     BuildContext context, {
     required bool driver,
   }) async {
-    final added = await showDialog<bool>(
+    final session = _session;
+    final warehouseId = widget.warehouseId;
+    final added = await showDialog<Object>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: .6),
-      builder: (_) =>
-          DriverLocalizationScope(child: _AddPersonDialog(driver: driver)),
+      builder: (_) => DriverLocalizationScope(
+        child: _AddPersonDialog(
+          driver: driver,
+          // Live: added to the warehouse chosen in Step 1.
+          session: session,
+          warehouseId: warehouseId,
+          warehouse: widget.warehouse,
+        ),
+      ),
     );
+    if (added is _Choice && session != null && warehouseId != null) {
+      await _loadLive(session, warehouseId);
+      if (!mounted) return;
+      setState(() {
+        // Listed at once, even before the sync brings the row.
+        final list = [...?(driver ? _liveDrivers : _liveLabour)];
+        if (!list.any((c) => c.id == added.id)) list.add(added);
+        if (driver) {
+          _liveDrivers = list;
+          _driver = added.label;
+          _driverController.text = added.label;
+          _driverSearch = '';
+          _driverOpen = false;
+        } else {
+          _liveLabour = list;
+          _labour = added.label;
+          _labourController.text = added.label;
+          _labourSearch = '';
+          _labourOpen = false;
+        }
+      });
+      return;
+    }
     if (added == true && context.mounted) {
       final l10n = DriverLocalizations.of(context);
       setState(() {
@@ -1076,8 +1110,10 @@ InputDecoration _inputDecoration(
   ),
 );
 
-class _SelectionField extends StatelessWidget {
-  const _SelectionField({
+/// The dropdown field of Add a new route (also the Warehouse field of Add
+/// New Driver / Labour).
+class RouteSelectionField extends StatelessWidget {
+  const RouteSelectionField({
     super.key,
     required this.value,
     required this.hint,
@@ -1189,8 +1225,10 @@ class _SearchSelectionField extends StatelessWidget {
   }
 }
 
-class _RadioOptions extends StatelessWidget {
-  const _RadioOptions({
+/// The options opened under a [RouteSelectionField].
+class RouteRadioOptions extends StatelessWidget {
+  const RouteRadioOptions({
+    super.key,
     required this.keyPrefix,
     required this.items,
     required this.selected,
@@ -1560,9 +1598,19 @@ class _VehiclePicker extends StatelessWidget {
 }
 
 class _AddPersonDialog extends StatefulWidget {
-  const _AddPersonDialog({required this.driver});
+  const _AddPersonDialog({
+    required this.driver,
+    this.session,
+    this.warehouseId,
+    this.warehouse = '',
+  });
 
   final bool driver;
+
+  /// Live: the person is saved online to this warehouse.
+  final OutboundLiveSession? session;
+  final String? warehouseId;
+  final String warehouse;
 
   @override
   State<_AddPersonDialog> createState() => _AddPersonDialogState();
@@ -1605,8 +1653,60 @@ class _AddPersonDialogState extends State<_AddPersonDialog> {
 
   void _save() {
     FocusScope.of(context).unfocus();
-    if (_formKey.currentState?.validate() != true) return;
-    Navigator.pop(context, true);
+    if (_saving || _formKey.currentState?.validate() != true) return;
+    if (widget.session == null || widget.warehouseId == null) {
+      Navigator.pop(context, true);
+      return;
+    }
+    unawaited(_saveLive());
+  }
+
+  bool _saving = false;
+
+  /// The server's refusal, shown above the buttons.
+  String? _error;
+
+  /// `PUT /warehouse-drivers/{id}` or `/warehouse-labour/{id}` (online).
+  Future<void> _saveLive() async {
+    final session = widget.session!;
+    final l10n = DriverLocalizations.of(context);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final api = WarehousePersonApi.create();
+    final id = session.newId();
+    final name = _fullNameController.text.trim();
+    final mobile = _mobileController.text.trim();
+    final idNumber = _aadhaarController.text.trim();
+    try {
+      final photo = _photo;
+      await api.save(
+        kind: widget.driver ? DriverLabourKind.driver : DriverLabourKind.labour,
+        id: id,
+        warehouseId: widget.warehouseId!,
+        name: name,
+        phone: mobile.isEmpty ? null : mobile,
+        idNumber: idNumber.isEmpty ? null : idNumber,
+        photoUrl: photo == null ? null : await api.uploadPhoto(photo.path),
+      );
+    } on WarehousePersonException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = error.message;
+      });
+      return;
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = l10n.liveSaveFailedTryAgain;
+      });
+      return;
+    }
+    await session.syncNow().catchError((_) {});
+    if (mounted) Navigator.pop(context, _Choice(id, name));
   }
 
   String? _validateName(String? value, DriverLocalizations l10n) {
@@ -1660,17 +1760,26 @@ class _AddPersonDialogState extends State<_AddPersonDialog> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text.rich(
-                  TextSpan(
-                    text: l10n.addRouteAddNewDriverPrefix,
-                    children: [
-                      TextSpan(
-                        text: widget.driver
-                            ? l10n.addRouteDriverWord
-                            : l10n.addRouteLabourWord,
-                        style: const TextStyle(color: DriverColors.primary500),
-                      ),
-                    ],
-                  ),
+                  // Live: the title names the warehouse; there is no field.
+                  widget.session != null
+                      ? TextSpan(
+                          text: widget.driver
+                              ? l10n.dlAddDriverTo(widget.warehouse)
+                              : l10n.dlAddLabourTo(widget.warehouse),
+                        )
+                      : TextSpan(
+                          text: l10n.addRouteAddNewDriverPrefix,
+                          children: [
+                            TextSpan(
+                              text: widget.driver
+                                  ? l10n.addRouteDriverWord
+                                  : l10n.addRouteLabourWord,
+                              style: const TextStyle(
+                                color: DriverColors.primary500,
+                              ),
+                            ),
+                          ],
+                        ),
                   textAlign: TextAlign.center,
                   style: DriverTextStyles.bold24.copyWith(
                     color: DriverColors.neutral950,
@@ -1784,6 +1893,17 @@ class _AddPersonDialogState extends State<_AddPersonDialog> {
                       style: DriverTextStyles.regular12.copyWith(
                         color: DriverColors.neutral600,
                       ),
+                    ),
+                  ),
+                ],
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    _error!,
+                    key: const Key('add-person-error'),
+                    textAlign: TextAlign.center,
+                    style: DriverTextStyles.medium12.copyWith(
+                      color: DriverColors.red600,
                     ),
                   ),
                 ],

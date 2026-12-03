@@ -311,6 +311,7 @@ abstract final class MobileWriteValidator {
   static void _expense(Map<String, Object?> value) {
     _requiredText(value, 'centerId');
     _requiredText(value, 'categoryId');
+    _optionalText(value, 'subcategoryId');
     _number(value, 'amount', min: 0.0000001, max: 9999999, decimals: 2);
     _dateTime(value, 'spentAt');
     _optionalText(value, 'note', max: 255);

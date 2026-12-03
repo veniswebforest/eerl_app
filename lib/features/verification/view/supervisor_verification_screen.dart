@@ -168,7 +168,7 @@ class _SupervisorVerificationScreenState
                         child: Center(
                           child: TextButton(
                             onPressed: _controller.load,
-                            child: const Text('Retry'),
+                            child: Text(context.l10n.uiRetry),
                           ),
                         ),
                       )

@@ -13,9 +13,10 @@ class ExpenseCategorySelector extends StatefulWidget {
     required this.isOpen,
     required this.onToggle,
     required this.onSelected,
-    required this.requestNewCategoryLabel,
-    required this.onRequestNewCategory,
+    this.requestNewCategoryLabel,
+    this.onRequestNewCategory,
     this.selectedIndex,
+    this.keyPrefix = 'expense-category',
   });
 
   final String placeholder;
@@ -23,9 +24,13 @@ class ExpenseCategorySelector extends StatefulWidget {
   final bool isOpen;
   final VoidCallback onToggle;
   final ValueChanged<int> onSelected;
-  final String requestNewCategoryLabel;
-  final VoidCallback onRequestNewCategory;
+
+  /// The "request a new category" button under the list; left out for the
+  /// subcategory picker.
+  final String? requestNewCategoryLabel;
+  final VoidCallback? onRequestNewCategory;
   final int? selectedIndex;
+  final String keyPrefix;
 
   @override
   State<ExpenseCategorySelector> createState() =>
@@ -51,7 +56,7 @@ class _ExpenseCategorySelectorState extends State<ExpenseCategorySelector> {
     return Column(
       children: [
         InkWell(
-          key: const Key('expense-category-selector'),
+          key: Key('${widget.keyPrefix}-selector'),
           onTap: widget.onToggle,
           borderRadius: BorderRadius.vertical(
             top: const Radius.circular(10),
@@ -119,7 +124,7 @@ class _ExpenseCategorySelectorState extends State<ExpenseCategorySelector> {
                       itemBuilder: (context, index) {
                         final selected = widget.selectedIndex == index;
                         return InkWell(
-                          key: ValueKey('expense-category-$index'),
+                          key: ValueKey('${widget.keyPrefix}-$index'),
                           onTap: () => widget.onSelected(index),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
@@ -167,35 +172,36 @@ class _ExpenseCategorySelectorState extends State<ExpenseCategorySelector> {
                     ),
                   ),
                 ),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton.icon(
-                    key: const Key('request-new-expense-category'),
-                    onPressed: widget.onRequestNewCategory,
-                    style: ElevatedButton.styleFrom(
-                      elevation: 0,
-                      foregroundColor: Colors.white,
-                      backgroundColor: AppColors.primary500,
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.vertical(
-                          bottom: Radius.circular(9),
+                if (widget.onRequestNewCategory != null)
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      key: const Key('request-new-expense-category'),
+                      onPressed: widget.onRequestNewCategory,
+                      style: ElevatedButton.styleFrom(
+                        elevation: 0,
+                        foregroundColor: Colors.white,
+                        backgroundColor: AppColors.primary500,
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.vertical(
+                            bottom: Radius.circular(9),
+                          ),
+                        ),
+                        textStyle: AppTextStyles.semiboldH9_14,
+                      ),
+                      icon: SvgPicture.asset(
+                        'assets/icons/help_support/add.svg',
+                        width: 20,
+                        height: 20,
+                        colorFilter: const ColorFilter.mode(
+                          Colors.white,
+                          BlendMode.srcIn,
                         ),
                       ),
-                      textStyle: AppTextStyles.semiboldH9_14,
+                      label: Text(widget.requestNewCategoryLabel!),
                     ),
-                    icon: SvgPicture.asset(
-                      'assets/icons/help_support/add.svg',
-                      width: 20,
-                      height: 20,
-                      colorFilter: const ColorFilter.mode(
-                        Colors.white,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-                    label: Text(widget.requestNewCategoryLabel),
                   ),
-                ),
               ],
             ),
           ),

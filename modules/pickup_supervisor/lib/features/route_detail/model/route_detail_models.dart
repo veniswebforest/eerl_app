@@ -255,7 +255,22 @@ enum RouteShift { morning, evening }
 
 /// A driver swap for one trip ("Changed for today").
 class TripTeamChange {
-  const TripTeamChange({required this.driver, required this.replaces});
+  const TripTeamChange({
+    required this.driver,
+    required this.replaces,
+    this.driverChanged = true,
+    this.message,
+    this.clash,
+  });
+
+  /// False when only the labour, van or stops changed.
+  final bool driverChanged;
+
+  /// Live: what changed and why, under "Changed for today".
+  final String? message;
+
+  /// Live, just saved: the busy person or van chosen anyway.
+  final String? clash;
 
   final String driver;
 

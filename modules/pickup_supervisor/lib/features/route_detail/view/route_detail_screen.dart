@@ -58,11 +58,15 @@ class RouteDetailScreen extends StatelessWidget {
     this.tripId,
     this.live,
     this.liveRouteId,
+    this.routeWeek,
   });
 
-  /// A live route opened without a trip (switched off): switching it on
-  /// queues the write for this route.
+  /// A live route opened without a trip (none made yet, or switched off): it
+  /// shows its next 7 days, and switching it off or on is queued for it.
   final String? liveRouteId;
+
+  /// [liveRouteId]'s loaded week (set by this screen itself).
+  final LiveRouteWeek? routeWeek;
 
   /// The live trip; null shows the design preview.
   final String? tripId;
@@ -91,6 +95,27 @@ class RouteDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final id = tripId;
+    final routeId = liveRouteId;
+    if (id == null && routeId != null && routeWeek == null) {
+      return DriverLocalizationScope(
+        child: OutboundLiveBuilder<LiveRouteWeek>(
+          load: (session) => LiveRouteWeek.load(session, routeId),
+          fallback: _RouteDetailView(screen: this),
+          builder: (context, week, _) => _RouteDetailView(
+            key: ValueKey(week),
+            screen: RouteDetailScreen(
+              tripState: TripState.planned,
+              initialPeriod: RouteDetailPeriod.next7Days,
+              summary: summary,
+              switchedOff: !week.routeActive,
+              routeKey: routeKey,
+              liveRouteId: routeId,
+              routeWeek: week,
+            ),
+          ),
+        ),
+      );
+    }
     if (id == null || live != null) {
       return DriverLocalizationScope(child: _RouteDetailView(screen: this));
     }
@@ -142,6 +167,9 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
   late String? _cancelReason = widget.screen.live?.cancelReason;
 
   LiveTripDetail? get _live => widget.screen.live;
+
+  /// A live route with no trip: there is no team, stop or trip to change.
+  bool get _routeOnly => _live == null && widget.screen.liveRouteId != null;
   OutboundLiveSession? get _session => OutboundLiveSession.of(context);
 
   /// Runs a queued trip write; false (message shown) when refused.
@@ -242,12 +270,18 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
       ),
     );
     if (change == null || !mounted) return;
-    setState(() => _change = change);
+    // Live: the saved trip reloads from SQLite with its own status.
+    if (_live == null) setState(() => _change = change);
     ModuleToast.show(
       context,
       kind: ModuleToastKind.success,
       title: l10n.ctSavedTitle,
-      message: l10n.ctSavedBody(change.driver, _tripDate),
+      message: [
+        change.driverChanged
+            ? l10n.ctSavedBody(change.driver, _tripDate)
+            : l10n.ctSavedTeamBody(_tripDate),
+        ?change.clash,
+      ].join(' '),
     );
   }
 
@@ -296,7 +330,7 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
     MaterialPageRoute(
       builder: (_) => AskCollectionHeadScreen(
         routeName: _summary.name,
-        routeId: _live?.routeId,
+        routeId: _live?.routeId ?? widget.screen.liveRouteId,
       ),
     ),
   );
@@ -386,12 +420,38 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
       context,
       builder: (_) => DriverLocalizationScope(
         child: RouteActionsSheet(
-          title: onRoute
+          title: _routeOnly
+              ? name
+              : onRoute
               ? l10n.raOnRouteTitle(name)
               : l10n.taSheetTitle(name, _tripDate),
-          message: onRoute ? l10n.raOnRouteBody : l10n.taSheetBody,
+          message: _routeOnly
+              ? l10n.liveNoTripToday
+              : onRoute
+              ? l10n.raOnRouteBody
+              : l10n.taSheetBody,
           cancelLabel: l10n.apCancel,
-          actions: onRoute
+          actions: _routeOnly
+              ? [
+                  RouteAction(
+                    keyName: 'ask-head',
+                    icon: RouteDetailAssets.actionMessage,
+                    iconBackground: DriverColors.primary100,
+                    title: l10n.supervisorAskCollectionHead,
+                    subtitle: l10n.raAskHeadBody,
+                    onTap: _askHead,
+                  ),
+                  RouteAction(
+                    keyName: 'switch-off',
+                    icon: RouteActionsAssets.power,
+                    iconBackground: DriverColors.red100,
+                    title: l10n.taSwitchOffRoute,
+                    subtitle: l10n.taSwitchOffRouteBody,
+                    danger: true,
+                    onTap: () => _confirmSwitch(on: false),
+                  ),
+                ]
+              : onRoute
               ? [
                   // Handed over: the trip has nothing left to complete.
                   if (_live?.handedOver != true)
@@ -545,19 +605,23 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
               ),
             ],
             const SizedBox(height: 24),
-            ModuleSegmentedSwitch(
-              keyPrefix: 'route-detail-period',
-              labels: [l10n.rdThisTrip, l10n.rdNext7Days],
-              selectedIndex: _isThisTrip ? 0 : 1,
-              onChanged: (index) => setState(
-                () => _period = index == 0
-                    ? RouteDetailPeriod.today
-                    : RouteDetailPeriod.next7Days,
+            if (!_routeOnly) ...[
+              ModuleSegmentedSwitch(
+                keyPrefix: 'route-detail-period',
+                labels: [l10n.rdThisTrip, l10n.rdNext7Days],
+                selectedIndex: _isThisTrip ? 0 : 1,
+                onChanged: (index) => setState(
+                  () => _period = index == 0
+                      ? RouteDetailPeriod.today
+                      : RouteDetailPeriod.next7Days,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
+            ],
             Text(
-              _live != null
+              _routeOnly
+                  ? _weekLine(_session?.clock.today)
+                  : _live != null
                   ? _liveDateLine()
                   : !_isThisTrip
                   ? l10n.rdDateRange
@@ -655,6 +719,12 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
   String _liveDateLine() {
     final day = DateTime.tryParse(_live!.tripDate) ?? DateTime.now();
     if (_isThisTrip) return DateFormat('EEE, d MMM yyyy').format(day);
+    return _weekLine(_live!.tripDate);
+  }
+
+  /// "Fri 4 Dec – Thu 10 Dec": the 7 days after [from] (`YYYY-MM-DD`).
+  String _weekLine(String? from) {
+    final day = DateTime.tryParse(from ?? '') ?? DateTime.now();
     final format = DateFormat('EEE d MMM');
     return '${format.format(day.add(const Duration(days: 1)))} – '
         '${format.format(day.add(const Duration(days: 7)))}';
@@ -726,8 +796,22 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
 
   List<Widget> _upcomingContent(DriverLocalizations l10n) {
     // Live: the route's points with their visits in the next 7 days.
-    final stops = _live?.upcoming ?? RouteDetailMockData.nextSevenDaysStops;
+    final stops =
+        _live?.upcoming ??
+        (_routeOnly
+            ? widget.screen.routeWeek?.upcoming ?? const <RouteStop>[]
+            : RouteDetailMockData.nextSevenDaysStops);
     return [
+      if (_routeOnly && stops.isEmpty)
+        Center(
+          child: Text(
+            l10n.liveNoDataFound,
+            key: const Key('route-detail-week-empty'),
+            style: DriverTextStyles.medium14.copyWith(
+              color: DriverColors.neutral600,
+            ),
+          ),
+        ),
       for (var i = 0; i < stops.length; i++) ...[
         if (i > 0) const SizedBox(height: 16),
         RouteDetailStopCard(

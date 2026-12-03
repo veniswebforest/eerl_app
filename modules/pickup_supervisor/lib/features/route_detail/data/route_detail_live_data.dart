@@ -289,58 +289,10 @@ class LiveTripDetail {
     final contract = trip['vehicle_kind'] == 'CONTRACT';
     final day = DateTime.tryParse(tripDate) ?? DateTime.now();
 
-    // Next 7 Days: each route point's visits after the trip's day.
-    final weekEnd = _isoDay(day.add(const Duration(days: 7)));
-    final upcoming = <RouteStop>[];
-    for (final source in routeSources) {
-      final sourceId = source['id']! as String;
-      final days = <DateTime>[];
-      for (final p in await q.upcomingPickups(sourceId)) {
-        final due = p['due_date'] as String? ?? '';
-        final inWeek =
-            due.compareTo(tripDate) > 0 && due.compareTo(weekEnd) <= 0;
-        if (!inWeek) continue;
-        if (!const {'DUE', 'PLANNED'}.contains(p['status'])) continue;
-        final d = DateTime.tryParse(due);
-        if (d != null) days.add(d);
-      }
-      if (days.isEmpty) continue;
-      final point = await q.pickupPointDetail(sourceId);
-      upcoming.add(
-        RouteStop(
-          sourceId: sourceId,
-          name: source['name'] as String? ?? '',
-          type: point?['material_mode'] == 'SORTED'
-              ? StopType.sorted
-              : StopType.mixed,
-          address: source['address'] as String? ?? '',
-          schedule: StopSchedule(
-            StopScheduleKind.text,
-            time:
-                (await q.scheduleInForce(sourceId))?['summary'] as String? ??
-                '',
-          ),
-          status: StopStatus.pending,
-          nextVisits: [
-            for (final d in days) DateFormat('EEE d MMM').format(d),
-          ].join(', '),
-          contact: _contact(point),
-          iecName: point?['iec_owner_name'] as String?,
-          iecPhone: point?['iec_owner_phone'] as String?,
-        ),
-      );
-    }
+    final upcoming = await _weekAhead(session, routeSources, day);
 
-    // Changed for today: the route's own driver, if someone else drives.
-    final routeDriver = route?['driver_name'] as String?;
-    final tripDriver =
-        (trip['driver_name'] ?? trip['rented_driver_name']) as String?;
-    final change =
-        trip['changed_for_today'] == 1 &&
-            routeDriver != null &&
-            tripDriver != null &&
-            routeDriver != tripDriver
-        ? TripTeamChange(driver: tripDriver, replaces: routeDriver)
+    final change = trip['changed_for_today'] == 1
+        ? _changedForToday(l10n, trip, await q.tripRouteTeam(tripId))
         : null;
     final warehouse = await q.tripWarehouseLocation(tripId);
     return LiveTripDetail(
@@ -416,6 +368,121 @@ class LiveTripDetail {
             ),
     );
   }
+}
+
+/// A route with no trip made yet (or switched off): its pickup points' visits
+/// in the next 7 days, from SQLite.
+class LiveRouteWeek {
+  const LiveRouteWeek({required this.upcoming, required this.routeActive});
+
+  final List<RouteStop> upcoming;
+  final bool routeActive;
+
+  static Future<LiveRouteWeek> load(
+    OutboundLiveSession session,
+    String routeId,
+  ) async {
+    final q = session.queries;
+    final route = (await q.routeCards())
+        .where((r) => r['id'] == routeId)
+        .firstOrNull;
+    final today = DateTime.tryParse(session.clock.today) ?? DateTime.now();
+    return LiveRouteWeek(
+      upcoming: await _weekAhead(session, await q.routeSources(routeId), today),
+      routeActive: (route?['is_active'] as num?) != 0,
+    );
+  }
+}
+
+/// Next 7 Days: each route point's visits in the week after [day].
+Future<List<RouteStop>> _weekAhead(
+  OutboundLiveSession session,
+  List<Map<String, Object?>> routeSources,
+  DateTime day,
+) async {
+  final q = session.queries;
+  final from = _isoDay(day);
+  final weekEnd = _isoDay(day.add(const Duration(days: 7)));
+  final upcoming = <RouteStop>[];
+  for (final source in routeSources) {
+    final sourceId = source['id']! as String;
+    final days = <DateTime>[];
+    for (final p in await q.upcomingPickups(sourceId)) {
+      final due = p['due_date'] as String? ?? '';
+      final inWeek = due.compareTo(from) > 0 && due.compareTo(weekEnd) <= 0;
+      if (!inWeek) continue;
+      if (!const {'DUE', 'PLANNED'}.contains(p['status'])) continue;
+      final d = DateTime.tryParse(due);
+      if (d != null) days.add(d);
+    }
+    if (days.isEmpty) continue;
+    final point = await q.pickupPointDetail(sourceId);
+    upcoming.add(
+      RouteStop(
+        sourceId: sourceId,
+        name: source['name'] as String? ?? '',
+        type: point?['material_mode'] == 'SORTED'
+            ? StopType.sorted
+            : StopType.mixed,
+        address: source['address'] as String? ?? '',
+        schedule: StopSchedule(
+          StopScheduleKind.text,
+          time:
+              (await q.scheduleInForce(sourceId))?['summary'] as String? ?? '',
+        ),
+        status: StopStatus.pending,
+        nextVisits: [
+          for (final d in days) DateFormat('EEE d MMM').format(d),
+        ].join(', '),
+        contact: _contact(point),
+        iecName: point?['iec_owner_name'] as String?,
+        iecPhone: point?['iec_owner_phone'] as String?,
+      ),
+    );
+  }
+  return upcoming;
+}
+
+/// "Changed for today": the driver, labour and van that differ from the
+/// route's own, and the reason the trip keeps.
+TripTeamChange _changedForToday(
+  DriverLocalizations l10n,
+  Map<String, Object?> trip,
+  Map<String, Object?>? route,
+) {
+  String text(Object? value) => (value as String?)?.trim() ?? '';
+  final driver = text(trip['driver_name'] ?? trip['rented_driver_name']);
+  final routeDriver = text(route?['driver_name']);
+  final labour = text(trip['labour_name']);
+  final routeLabour = text(route?['labour_name']);
+  final van = text(trip['vehicle_plate'] ?? trip['rented_vehicle_number']);
+  final routeVan = text(route?['vehicle']);
+  bool differs(String now, String before) =>
+      route != null && now != before && now.isNotEmpty;
+  String line(String what, String now, String before) =>
+      l10n.ctChangeLine(what, now, before.isEmpty ? '—' : before);
+  final lines = [
+    if (differs(driver, routeDriver)) line(l10n.ctDriver, driver, routeDriver),
+    if (differs(labour, routeLabour)) line(l10n.ctLabour, labour, routeLabour),
+    if (differs(van, routeVan)) line(l10n.ctVehicle, van, routeVan),
+  ];
+  final note = text(trip['change_note']);
+  final reason = switch (trip['change_reason']) {
+    'ABSENT' => l10n.ctAbsent,
+    'BREAKDOWN' => l10n.msBreakdown,
+    'VEHICLE_UNAVAILABLE' => l10n.ctVehicleUnavailable,
+    'OTHER' => note.isEmpty ? l10n.ctOther : note,
+    _ => null,
+  };
+  return TripTeamChange(
+    driver: driver,
+    replaces: routeDriver,
+    driverChanged: differs(driver, routeDriver) && routeDriver.isNotEmpty,
+    message: [
+      if (lines.isEmpty) l10n.ctChangedStops else ...lines,
+      if (reason != null) l10n.ctReasonLine(reason),
+    ].join('\n'),
+  );
 }
 
 /// A 0 kg or Cancelled by source reason code in words.

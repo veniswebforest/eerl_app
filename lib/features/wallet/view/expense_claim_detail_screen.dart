@@ -62,7 +62,7 @@ class _ExpenseClaimDetailScreenState extends State<ExpenseClaimDetailScreen> {
       ExpenseClaimDetailStatus.rejected => l10n.expenseRejectedSupervisor,
     };
     final category = _valueOrFallback(
-      expense?.categoryName,
+      expense?.categoryLabel,
       fallback: expense?.categoryId,
     );
     final requestedBy = _valueOrFallback(

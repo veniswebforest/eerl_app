@@ -674,21 +674,21 @@ class OutboundQueries {
     {'trip_id': tripId},
   );
 
-  /// Every active van of the trip's warehouse; the ones on another trip that
-  /// day and shift carry that trip (`busy_route`, `busy_start`), free first.
-  Future<List<OutboundRow>> teamVans(String tripId) => _all(
+  /// The team of the trip's route itself ("On the route": it keeps this team
+  /// whatever one trip changes).
+  Future<OutboundRow?> tripRouteTeam(String tripId) => _one(
     '''
-    SELECT v.id, v.plate_number, v.number,
-      (SELECT o.route_name FROM pickup_trips o
-        WHERE o.trip_date = t.trip_date AND o.shift_id = t.shift_id
-          AND o.status <> 'CANCELLED' AND o.id <> t.id AND o.vehicle_id = v.id LIMIT 1) AS busy_route,
-      (SELECT o.shift_start FROM pickup_trips o
-        WHERE o.trip_date = t.trip_date AND o.shift_id = t.shift_id
-          AND o.status <> 'CANCELLED' AND o.id <> t.id AND o.vehicle_id = v.id LIMIT 1) AS busy_start
+    SELECT COALESCE(r.driver_id, '') AS driver_id,
+           COALESCE(d.name, r.rented_driver_name) AS driver_name,
+           COALESCE(d.phone, r.rented_driver_phone) AS driver_phone,
+           r.labour_id, l.name AS labour_name, l.phone AS labour_phone,
+           r.vehicle_id, COALESCE(v.plate_number, r.rented_vehicle_number) AS vehicle
     FROM pickup_trips t
-    JOIN outbound_vehicles v ON v.warehouse_id = t.warehouse_id AND v.is_active = 1
-    WHERE t.id = :trip_id
-    ORDER BY busy_route IS NOT NULL, v.plate_number''',
+    JOIN pickup_routes r ON r.id = t.route_id
+    LEFT JOIN warehouse_drivers d ON d.user_id = r.driver_id AND d.warehouse_id = r.warehouse_id
+    LEFT JOIN warehouse_labour l ON l.id = r.labour_id
+    LEFT JOIN outbound_vehicles v ON v.id = r.vehicle_id
+    WHERE t.id = :trip_id''',
     {'trip_id': tripId},
   );
 
@@ -703,7 +703,19 @@ class OutboundQueries {
            AND o.status <> 'CANCELLED' AND o.id <> t.id AND o.driver_id = x.user_id LIMIT 1) AS busy_route,
       (SELECT o.shift_start FROM pickup_trips o
          WHERE o.trip_date = t.trip_date AND o.shift_id = t.shift_id
-           AND o.status <> 'CANCELLED' AND o.id <> t.id AND o.driver_id = x.user_id LIMIT 1) AS busy_start
+           AND o.status <> 'CANCELLED' AND o.id <> t.id AND o.driver_id = x.user_id LIMIT 1) AS busy_start,
+      (SELECT o.shift_end FROM pickup_trips o
+         WHERE o.trip_date = t.trip_date AND o.shift_id = t.shift_id
+           AND o.status <> 'CANCELLED' AND o.id <> t.id AND o.driver_id = x.user_id LIMIT 1) AS busy_end,
+      (SELECT o.route_name FROM pickup_trips o
+         WHERE o.trip_date = t.trip_date AND o.shift_id <> t.shift_id AND o.shift_start > t.shift_start
+           AND o.status <> 'CANCELLED' AND o.driver_id = x.user_id ORDER BY o.shift_start LIMIT 1) AS later_route,
+      (SELECT o.shift_start FROM pickup_trips o
+         WHERE o.trip_date = t.trip_date AND o.shift_id <> t.shift_id AND o.shift_start > t.shift_start
+           AND o.status <> 'CANCELLED' AND o.driver_id = x.user_id ORDER BY o.shift_start LIMIT 1) AS later_start,
+      (SELECT o.shift_end FROM pickup_trips o
+         WHERE o.trip_date = t.trip_date AND o.shift_id <> t.shift_id AND o.shift_start > t.shift_start
+           AND o.status <> 'CANCELLED' AND o.driver_id = x.user_id ORDER BY o.shift_start LIMIT 1) AS later_end
     FROM pickup_trips t
     JOIN warehouse_drivers x ON x.warehouse_id = t.warehouse_id AND x.is_active = 1
     WHERE t.id = :trip_id
@@ -722,7 +734,19 @@ class OutboundQueries {
            AND o.status <> 'CANCELLED' AND o.id <> t.id AND o.labour_id = x.id LIMIT 1) AS busy_route,
       (SELECT o.shift_start FROM pickup_trips o
          WHERE o.trip_date = t.trip_date AND o.shift_id = t.shift_id
-           AND o.status <> 'CANCELLED' AND o.id <> t.id AND o.labour_id = x.id LIMIT 1) AS busy_start
+           AND o.status <> 'CANCELLED' AND o.id <> t.id AND o.labour_id = x.id LIMIT 1) AS busy_start,
+      (SELECT o.shift_end FROM pickup_trips o
+         WHERE o.trip_date = t.trip_date AND o.shift_id = t.shift_id
+           AND o.status <> 'CANCELLED' AND o.id <> t.id AND o.labour_id = x.id LIMIT 1) AS busy_end,
+      (SELECT o.route_name FROM pickup_trips o
+         WHERE o.trip_date = t.trip_date AND o.shift_id <> t.shift_id AND o.shift_start > t.shift_start
+           AND o.status <> 'CANCELLED' AND o.labour_id = x.id ORDER BY o.shift_start LIMIT 1) AS later_route,
+      (SELECT o.shift_start FROM pickup_trips o
+         WHERE o.trip_date = t.trip_date AND o.shift_id <> t.shift_id AND o.shift_start > t.shift_start
+           AND o.status <> 'CANCELLED' AND o.labour_id = x.id ORDER BY o.shift_start LIMIT 1) AS later_start,
+      (SELECT o.shift_end FROM pickup_trips o
+         WHERE o.trip_date = t.trip_date AND o.shift_id <> t.shift_id AND o.shift_start > t.shift_start
+           AND o.status <> 'CANCELLED' AND o.labour_id = x.id ORDER BY o.shift_start LIMIT 1) AS later_end
     FROM pickup_trips t
     JOIN warehouse_labour x ON x.warehouse_id = t.warehouse_id AND x.is_active = 1
     WHERE t.id = :trip_id

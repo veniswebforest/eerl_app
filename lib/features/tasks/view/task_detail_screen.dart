@@ -123,7 +123,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     final image = await InAppCameraScreen.capture(
       context,
       recoveryId: _cameraRecoveryId,
-      title: 'Capture Task Proof',
+      title: context.l10n.uiCaptureTaskProof,
     );
     if (image != null && mounted) {
       setState(() => _proofImages.add(image.path));

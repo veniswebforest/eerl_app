@@ -854,6 +854,22 @@ class CollectionItemModel {
   };
 }
 
+class ExpenseSubcategoryModel {
+  const ExpenseSubcategoryModel({
+    required this.id,
+    required this.categoryId,
+    required this.name,
+  });
+  final String id;
+  final String categoryId;
+  final String name;
+  factory ExpenseSubcategoryModel.fromMap(DbMap map) => ExpenseSubcategoryModel(
+    id: map['id'] as String,
+    categoryId: map['category_id'] as String,
+    name: map['name'] as String,
+  );
+}
+
 class ExpenseModel {
   const ExpenseModel({
     required this.id,
@@ -861,6 +877,7 @@ class ExpenseModel {
     required this.userId,
     this.userName,
     required this.categoryId,
+    this.subcategoryId,
     required this.amount,
     this.note,
     required this.status,
@@ -873,12 +890,16 @@ class ExpenseModel {
     this.updatedAt,
     required this.syncState,
     this.categoryName,
+    this.subcategoryName,
   });
   final String id;
   final String centerId;
   final String userId;
   final String? userName;
   final String categoryId;
+
+  /// The optional second level ("Diesel" under "Fuel"); null: none.
+  final String? subcategoryId;
   final double amount;
   final String? note;
   final String status;
@@ -891,12 +912,26 @@ class ExpenseModel {
   final String? updatedAt;
   final String syncState;
   final String? categoryName;
+  final String? subcategoryName;
+
+  /// "Fuel › Diesel", or just the category when there is no subcategory.
+  String get categoryLabel {
+    final category = categoryName?.trim().isNotEmpty == true
+        ? categoryName!.trim()
+        : categoryId;
+    final child = subcategoryName?.trim() ?? '';
+    return subcategoryId == null || child.isEmpty
+        ? category
+        : '$category › $child';
+  }
+
   factory ExpenseModel.fromMap(DbMap map) => ExpenseModel(
     id: map['id'] as String,
     centerId: map['center_id'] as String,
     userId: map['user_id'] as String,
     userName: map['user_name'] as String?,
     categoryId: map['category_id'] as String,
+    subcategoryId: map['subcategory_id'] as String?,
     amount: _double(map['amount']),
     note: map['note'] as String?,
     status: map['status'] as String,
@@ -909,6 +944,7 @@ class ExpenseModel {
     updatedAt: map['updated_at'] as String?,
     syncState: map['sync_state'] as String,
     categoryName: map['category_name'] as String?,
+    subcategoryName: map['subcategory_name'] as String?,
   );
   DbMap toMap() => {
     'id': id,
@@ -916,6 +952,7 @@ class ExpenseModel {
     'user_id': userId,
     'user_name': userName,
     'category_id': categoryId,
+    'subcategory_id': subcategoryId,
     'amount': amount,
     'note': note,
     'status': status,

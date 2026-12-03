@@ -1158,6 +1158,172 @@ class AppLocalizationsGu extends AppLocalizations {
   String get expenseReasonDescription => 'કારણ/વર્ણન';
 
   @override
+  String get uiRetry => 'ફરી પ્રયાસ કરો';
+
+  @override
+  String get uiTryAgain => 'ફરી પ્રયાસ કરો';
+
+  @override
+  String get uiAppLocked => 'ઍપ લૉક છે';
+
+  @override
+  String get uiAppLockedHint =>
+      'આગળ વધવા માટે તમારા ફોનના લૉક કે બાયોમેટ્રિક્સથી ખાતરી કરો';
+
+  @override
+  String get uiUnlockApp => 'ઍપ અનલૉક કરો';
+
+  @override
+  String get uiExit => 'બહાર નીકળો';
+
+  @override
+  String get uiAppLock => 'ઍપ લૉક';
+
+  @override
+  String get uiCaptureTaskPhoto => 'કાર્યનો ફોટો લો';
+
+  @override
+  String get uiCaptureTaskProof => 'કાર્યનો પુરાવો લો';
+
+  @override
+  String get uiCaptureRagpickerPhoto => 'રેગપિકરનો ફોટો લો';
+
+  @override
+  String get uiCaptureRequestPhoto => 'વિનંતીનો ફોટો લો';
+
+  @override
+  String get uiCaptureAnswerProof => 'જવાબનો પુરાવો લો';
+
+  @override
+  String get uiBluetoothScale => 'બ્લૂટૂથ વજન કાંટો';
+
+  @override
+  String get uiNearbyBluetooth => 'નજીકનાં બ્લૂટૂથ ક્લાસિક ઉપકરણો';
+
+  @override
+  String get uiOpenAppSettings => 'ઍપ સેટિંગ્સ ખોલો';
+
+  @override
+  String uiExampleHint(String value) {
+    return 'દા.ત. $value';
+  }
+
+  @override
+  String uiDraftSummary(String quantity, String count) {
+    return '$quantity • $count વસ્તુઓ';
+  }
+
+  @override
+  String get uiRequestRejected => 'વિનંતી નામંજૂર!';
+
+  @override
+  String uiNumberRejected(String number) {
+    return '$number નામંજૂર.';
+  }
+
+  @override
+  String get uiStockInHand => 'સેન્ટરમાં હાજર સ્ટોક';
+
+  @override
+  String get uiArrangedTruck => 'ગોઠવેલ ટ્રક';
+
+  @override
+  String get uiTruckArrives => 'ટ્રક આવશે';
+
+  @override
+  String get uiApprovedBy => 'મંજૂર કરનાર';
+
+  @override
+  String get uiAgentDispatch => 'એજન્ટ ડિસ્પેચ';
+
+  @override
+  String get uiDriver => 'ડ્રાઇવર';
+
+  @override
+  String get uiDriverDetail => 'ડ્રાઇવરની વિગત';
+
+  @override
+  String get uiLoadedWeight => 'ભરેલું વજન';
+
+  @override
+  String get uiBales => 'ગાંસડી / બોરી';
+
+  @override
+  String get uiDispatchedAt => 'ડિસ્પેચ સમય';
+
+  @override
+  String get uiVehicleNumber => 'વાહન નંબર';
+
+  @override
+  String get uiLoadedAt => 'ભરવાનો સમય';
+
+  @override
+  String get uiVehiclePhoto => 'વાહનનો ફોટો';
+
+  @override
+  String get uiTransferNotSaved =>
+      'ટ્રાન્સફર વિનંતી સાચવી શકાઈ નહીં. ફરી પ્રયાસ કરો.';
+
+  @override
+  String get uiRejectTransfer => 'ટ્રાન્સફર નામંજૂર કરો';
+
+  @override
+  String get uiConfirmRejection => 'નામંજૂરીની ખાતરી કરો';
+
+  @override
+  String get uiRemarks => 'નોંધ';
+
+  @override
+  String get uiDispatched => 'ડિસ્પેચ થયું';
+
+  @override
+  String uiNumberDispatched(String number) {
+    return '$number ડિસ્પેચ થયું છે.';
+  }
+
+  @override
+  String get uiSelectCenter => 'સેન્ટર પસંદ કરો.';
+
+  @override
+  String get uiExpenseLoadFailed => 'ખર્ચની માહિતી લોડ થઈ શકી નહીં.';
+
+  @override
+  String get uiNoExpenses => 'કોઈ ખર્ચ મળ્યો નથી.';
+
+  @override
+  String uiReviewNotSaved(String error) {
+    return 'કલેક્શન રિવ્યૂ સાચવાયો નહીં: $error';
+  }
+
+  @override
+  String uiBin(String bin) {
+    return 'બિન: $bin';
+  }
+
+  @override
+  String get uiVerifyCollection => 'કલેક્શનની વિગતો ચકાસો';
+
+  @override
+  String uiCaptureFailed(String error) {
+    return 'ફોટો લઈ શકાયો નહીં: $error';
+  }
+
+  @override
+  String get uiOpeningCamera => 'કૅમેરા ખૂલી રહ્યો છે...';
+
+  @override
+  String get uiRetake => 'ફરી લો';
+
+  @override
+  String get uiUseSystemCamera => 'ફોનનો કૅમેરા વાપરો';
+
+  @override
+  String get expenseSubcategoryLabel => 'પેટા કેટેગરી (વૈકલ્પિક)';
+
+  @override
+  String get selectExpenseSubcategory => 'પેટા કેટેગરી પસંદ કરો';
+
+  @override
   String get selectExpenseCategory => 'ખર્ચ શ્રેણી પસંદ કરો';
 
   @override

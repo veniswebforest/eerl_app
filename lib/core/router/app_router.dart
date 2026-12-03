@@ -44,6 +44,7 @@ import 'package:eerl_app/features/tasks/view/task_detail_screen.dart';
 import 'package:eerl_app/features/transfer_requests/view/create_transfer_request_screen.dart';
 import 'package:eerl_app/features/transfer_requests/view/transfer_request_detail_screen.dart';
 import 'package:eerl_app/features/transfer_requests/view/transfer_requests_screen.dart';
+import 'package:eerl_app/shared/widgets/initial_login_sync_overlay.dart';
 import 'package:eerl_app/features/verification/view/reject_collection_screen.dart';
 import 'package:eerl_app/features/verification/view/verification_detail_screen.dart';
 import 'package:eerl_app/features/wallet/model/cash_request_detail_status.dart';
@@ -88,6 +89,10 @@ class AppRouter {
     );
   }
 
+  /// Whether a module home was opened straight from signing in.
+  static bool _fromLogin(Object? extra) =>
+      extra is HomeRouteData && extra.showInitialLoginLoader;
+
   static List<RouteBase> _routes(
     GlobalKey<NavigatorState> rootNavigatorKey,
     WidgetBuilder? homeBuilder,
@@ -126,24 +131,30 @@ class AppRouter {
       path: AppRoutes.driverHome,
       name: 'driverHome',
       parentNavigatorKey: rootNavigatorKey,
-      builder: (_, _) => DriverHomeScreen(
-        onLogout: (context) async {
-          final router = GoRouter.of(context);
-          await context.read<AuthProvider>().logout();
-          router.go(AppRoutes.login);
-        },
+      builder: (_, state) => InitialLoginSyncOverlay(
+        show: _fromLogin(state.extra),
+        child: DriverHomeScreen(
+          onLogout: (context) async {
+            final router = GoRouter.of(context);
+            await context.read<AuthProvider>().logout();
+            router.go(AppRoutes.login);
+          },
+        ),
       ),
     ),
     GoRoute(
       path: AppRoutes.pickupSupervisorHome,
       name: 'pickupSupervisorHome',
       parentNavigatorKey: rootNavigatorKey,
-      builder: (_, _) => PickupSupervisorDashboardShell(
-        onLogout: (context) async {
-          final router = GoRouter.of(context);
-          await context.read<AuthProvider>().logout();
-          router.go(AppRoutes.login);
-        },
+      builder: (_, state) => InitialLoginSyncOverlay(
+        show: _fromLogin(state.extra),
+        child: PickupSupervisorDashboardShell(
+          onLogout: (context) async {
+            final router = GoRouter.of(context);
+            await context.read<AuthProvider>().logout();
+            router.go(AppRoutes.login);
+          },
+        ),
       ),
     ),
     GoRoute(

@@ -17,7 +17,7 @@ class AppDatabase {
 
   static const _logTag = '[AppDatabase]';
   static const databaseName = 'eerl_local.db';
-  static const databaseVersion = 16;
+  static const databaseVersion = 17;
 
   static Database? _database;
   static Future<Database>? _openingDatabase;
@@ -355,6 +355,38 @@ class AppDatabase {
       await _ensureOutboundSchema(db);
       _log('Added outbound schema in version 16');
     }
+    if (oldVersion < 17) {
+      await _ensureExpenseSubcategorySchema(db);
+      // One scope reset once the outbox has emptied: the next Bootstrap is a
+      // full download with the subcategories and `expenses.subcategory_id`.
+      final syncMeta = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+        [DatabaseTables.syncMeta],
+      );
+      if (syncMeta.isNotEmpty) {
+        await db.insert(DatabaseTables.syncMeta, const {
+          'key': 'expense_subcategories_refetch_required',
+          'value': '1',
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      _log('Added expense subcategory schema in version 17');
+    }
+  }
+
+  /// `expense_subcategories` and `expenses.subcategory_id` (1 Dec 2026).
+  Future<void> _ensureExpenseSubcategorySchema(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ${DatabaseTables.expenseSubcategories} (
+        id TEXT PRIMARY KEY,
+        category_id TEXT NOT NULL REFERENCES ${DatabaseTables.expenseCategories} (id),
+        name TEXT NOT NULL,
+        is_active INTEGER NOT NULL
+      )
+    ''');
+    await _addMissingColumns(db, DatabaseTables.expenses, {
+      'subcategory_id':
+          'TEXT REFERENCES ${DatabaseTables.expenseSubcategories} (id)',
+    });
   }
 
   /// Creates every outbound table and index that is missing. All statements
@@ -559,6 +591,8 @@ class AppDatabase {
         capacity_kg REAL
       )
     ''');
+
+    await _ensureExpenseSubcategorySchema(db);
 
     const additiveColumns = <String, Map<String, String>>{
       DatabaseTables.myCenters: {'agent_number': 'INTEGER'},
@@ -783,6 +817,7 @@ class AppDatabase {
         DatabaseTables.vehicles,
         DatabaseTables.mrfPeople,
         DatabaseTables.ragpickers,
+        DatabaseTables.expenseSubcategories,
         DatabaseTables.expenseCategories,
         DatabaseTables.centerPeople,
         DatabaseTables.myCenters,
@@ -849,6 +884,7 @@ class AppDatabase {
         DatabaseTables.vehicles,
         DatabaseTables.mrfPeople,
         DatabaseTables.ragpickers,
+        DatabaseTables.expenseSubcategories,
         DatabaseTables.expenseCategories,
         DatabaseTables.centerPeople,
         DatabaseTables.myCenters,

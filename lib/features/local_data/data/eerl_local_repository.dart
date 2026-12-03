@@ -207,14 +207,20 @@ class EerlLocalRepository {
     reason: reason,
     remarks: remarks,
   );
+  Future<List<ExpenseSubcategoryModel>> getExpenseSubcategories(
+    String categoryId,
+  ) => _local.getExpenseSubcategories(categoryId);
+
   Future<String> saveExpense({
     required String categoryId,
+    String? subcategoryId,
     required double amount,
     required List<String> receiptPaths,
     String? note,
     String? collectionId,
   }) => _local.saveExpense(
     categoryId: categoryId,
+    subcategoryId: subcategoryId,
     amount: amount,
     receiptPaths: receiptPaths,
     note: note,

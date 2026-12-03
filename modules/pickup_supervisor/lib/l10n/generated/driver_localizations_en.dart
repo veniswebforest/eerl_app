@@ -3698,9 +3698,6 @@ class DriverLocalizationsEn extends DriverLocalizations {
   }
 
   @override
-  String get ctVehicleForTrip => 'Vehicle for this trip';
-
-  @override
   String get ctVehicleUnavailable => 'Vehicle unavailable';
 
   @override
@@ -3709,8 +3706,51 @@ class DriverLocalizationsEn extends DriverLocalizations {
   }
 
   @override
-  String get ctBusyVehicleNote =>
-      'A busy vehicle is on another trip at this time and cannot be chosen.';
+  String ctClash(String name, String route, String time) {
+    return 'Clash: $name is also on $route, $time.';
+  }
+
+  @override
+  String ctSavedTeamBody(String date) {
+    return 'The change is saved for $date.';
+  }
+
+  @override
+  String ctChangeLine(String what, String now, String before) {
+    return '$what: $now for $before';
+  }
+
+  @override
+  String ctReasonLine(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String get ctChangedStops => 'Changed for this trip only.';
+
+  @override
+  String dlAddDriverTo(String warehouse) {
+    return 'Add driver to $warehouse';
+  }
+
+  @override
+  String dlAddLabourTo(String warehouse) {
+    return 'Add labour to $warehouse';
+  }
+
+  @override
+  String get liveNoTripMessage =>
+      'No trip has been put for you today. You’ll get a message when one is added.';
+
+  @override
+  String liveNoTripMessageFrom(String name) {
+    return '$name hasn’t put you on a trip today. You’ll get a message when one is added.';
+  }
+
+  @override
+  String livePickupPointsNoArea(int count) {
+    return '$count pickup points · by category';
+  }
 
   @override
   String get ctDriverForTrip => 'Driver for this trip';
@@ -3758,11 +3798,11 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String get ctBusyDriverNote =>
-      'A busy driver is on another trip at this time and cannot be chosen.';
+      'You can still choose a busy driver. The app warns you about the clash.';
 
   @override
   String get ctBusyLabourNote =>
-      'A busy labour is on another trip at this time and cannot be chosen.';
+      'You can still choose a busy labour. The app warns you about the clash.';
 
   @override
   String get ctSavedTitle => 'Saved for this trip!';

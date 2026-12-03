@@ -193,11 +193,15 @@ class BootstrapSyncService extends ChangeNotifier {
         await _database.getSyncMeta('cash_requests_refetch_required') == '1';
     final fixedPointNeedsRefetch =
         await _database.getSyncMeta('fixed_point_refetch_required') == '1';
+    final expenseSubcategoriesNeedRefetch =
+        await _database.getSyncMeta('expense_subcategories_refetch_required') ==
+        '1';
     final schemaRefetchRequired =
         itemImagesNeedRefetch ||
         transferDispatchNeedsRefetch ||
         cashRequestsNeedRefetch ||
-        fixedPointNeedsRefetch;
+        fixedPointNeedsRefetch ||
+        expenseSubcategoriesNeedRefetch;
     var schemaResetDone = false;
     String? cursor = await _database.getSyncMeta('cursor');
     if (cursor != null && cursor.isEmpty) cursor = null;
@@ -297,6 +301,12 @@ class BootstrapSyncService extends ChangeNotifier {
       }
       if (fixedPointNeedsRefetch) {
         await _database.setSyncMeta('fixed_point_refetch_required', '0');
+      }
+      if (expenseSubcategoriesNeedRefetch) {
+        await _database.setSyncMeta(
+          'expense_subcategories_refetch_required',
+          '0',
+        );
       }
       _log('One-time schema full refetch completed');
     }

@@ -73,7 +73,7 @@ class SupervisorAgentRequestCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "Verify Collection Details",
+                    context.l10n.uiVerifyCollection,
                     style: AppTextStyles.semiboldH9_14.copyWith(
                       color: AppColors.neutral950,
                     ),

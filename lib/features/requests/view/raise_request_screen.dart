@@ -134,7 +134,7 @@ class _RaiseRequestScreenState extends State<RaiseRequestScreen> {
     final photo = await InAppCameraScreen.capture(
       context,
       recoveryId: _cameraRecoveryId,
-      title: 'Capture Request Photo',
+      title: context.l10n.uiCaptureRequestPhoto,
     );
     if (photo == null || !mounted) return;
     setState(() => _photoPaths.add(photo.path));

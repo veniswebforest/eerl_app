@@ -3694,9 +3694,6 @@ class DriverLocalizationsHi extends DriverLocalizations {
   }
 
   @override
-  String get ctVehicleForTrip => 'इस ट्रिप के लिए वाहन';
-
-  @override
   String get ctVehicleUnavailable => 'वाहन उपलब्ध नहीं';
 
   @override
@@ -3705,8 +3702,51 @@ class DriverLocalizationsHi extends DriverLocalizations {
   }
 
   @override
-  String get ctBusyVehicleNote =>
-      'व्यस्त वाहन इस समय दूसरी ट्रिप पर है, इसलिए उसे चुना नहीं जा सकता।';
+  String ctClash(String name, String route, String time) {
+    return 'टकराव: $name $route, $time पर भी है।';
+  }
+
+  @override
+  String ctSavedTeamBody(String date) {
+    return '$date के लिए बदलाव सेव हो गया।';
+  }
+
+  @override
+  String ctChangeLine(String what, String now, String before) {
+    return '$what: $before की जगह $now';
+  }
+
+  @override
+  String ctReasonLine(String reason) {
+    return 'कारण: $reason';
+  }
+
+  @override
+  String get ctChangedStops => 'सिर्फ़ इस ट्रिप के लिए बदला गया।';
+
+  @override
+  String dlAddDriverTo(String warehouse) {
+    return '$warehouse में ड्राइवर जोड़ें';
+  }
+
+  @override
+  String dlAddLabourTo(String warehouse) {
+    return '$warehouse में श्रमिक जोड़ें';
+  }
+
+  @override
+  String get liveNoTripMessage =>
+      'आज आपके लिए कोई ट्रिप नहीं रखी गई है। ट्रिप जुड़ने पर आपको संदेश मिलेगा।';
+
+  @override
+  String liveNoTripMessageFrom(String name) {
+    return '$name ने आज आपको किसी ट्रिप पर नहीं रखा है। ट्रिप जुड़ने पर आपको संदेश मिलेगा।';
+  }
+
+  @override
+  String livePickupPointsNoArea(int count) {
+    return '$count पिकअप पॉइंट · श्रेणी के अनुसार';
+  }
 
   @override
   String get ctDriverForTrip => 'इस ट्रिप के लिए ड्राइवर';
@@ -3754,11 +3794,11 @@ class DriverLocalizationsHi extends DriverLocalizations {
 
   @override
   String get ctBusyDriverNote =>
-      'व्यस्त ड्राइवर इस समय दूसरी ट्रिप पर है, इसलिए उसे चुना नहीं जा सकता।';
+      'आप फिर भी व्यस्त ड्राइवर चुन सकते हैं। ऐप आपको टकराव के बारे में चेतावनी देता है।';
 
   @override
   String get ctBusyLabourNote =>
-      'व्यस्त श्रमिक इस समय दूसरी ट्रिप पर है, इसलिए उसे चुना नहीं जा सकता।';
+      'आप फिर भी व्यस्त श्रमिक चुन सकते हैं। ऐप आपको टकराव के बारे में चेतावनी देता है।';
 
   @override
   String get ctSavedTitle => 'इस ट्रिप के लिए सेव हो गया!';

@@ -302,8 +302,11 @@ class _D2dMaterialCard extends StatelessWidget {
                         required: true,
                         value: verifiedWeight,
                         unit: unitLabel,
-                        hint:
-                            'ex ${collectionWeight.trim().isEmpty ? '123.00' : collectionWeight.trim()}',
+                        hint: context.l10n.uiExampleHint(
+                          collectionWeight.trim().isEmpty
+                              ? '123.00'
+                              : collectionWeight.trim(),
+                        ),
                         bluetoothTarget: bluetoothTarget,
                         onBluetoothTap: onBluetoothTap,
                         textInputAction: TextInputAction.done,

@@ -516,7 +516,7 @@ class _CollectionReceiptScreenState extends State<CollectionReceiptScreen> {
             return Center(
               child: TextButton(
                 onPressed: _controller.load,
-                child: const Text('Retry'),
+                child: Text(context.l10n.uiRetry),
               ),
             );
           }

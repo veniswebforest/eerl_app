@@ -307,7 +307,7 @@ class _ExpenseListScreenState extends State<_ExpenseListScreen> {
           item: SupervisorExpenseItem(
             agentName: _displayValue(expense.userName, expense.userId),
             role: l.supervisorExpenseAgentRole,
-            category: _displayValue(expense.categoryName, expense.categoryId),
+            category: _displayValue(expense.categoryLabel, expense.categoryId),
             date: _formatExpenseDate(expense.createdAt),
             amount: _formatExpenseAmount(expense.amount),
             status: _supervisorExpenseStatus(expense.status),
@@ -866,7 +866,7 @@ class _ExpenseDetailContent extends StatelessWidget {
             children: [
               ExpenseDetailRow(
                 label: l.expenseDetailCategory,
-                value: _displayValue(expense.categoryName, expense.categoryId),
+                value: _displayValue(expense.categoryLabel, expense.categoryId),
               ),
               const _Divider(),
               ExpenseDetailRow(
@@ -1626,9 +1626,12 @@ class _ExpenseLoadError extends StatelessWidget {
           color: AppColors.red500,
         ),
         const SizedBox(height: 12),
-        const Text('Unable to load expense data.'),
+        Text(context.l10n.uiExpenseLoadFailed),
         const SizedBox(height: 12),
-        OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
+        OutlinedButton(
+          onPressed: onRetry,
+          child: Text(context.l10n.uiTryAgain),
+        ),
       ],
     ),
   );
@@ -1638,9 +1641,9 @@ class _ExpenseEmptyState extends StatelessWidget {
   const _ExpenseEmptyState();
 
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 40),
-    child: Center(child: Text('No expenses found.')),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 40),
+    child: Center(child: Text(context.l10n.uiNoExpenses)),
   );
 }
 

@@ -1160,6 +1160,172 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expenseReasonDescription => 'Reason/Description';
 
   @override
+  String get uiRetry => 'Retry';
+
+  @override
+  String get uiTryAgain => 'Try again';
+
+  @override
+  String get uiAppLocked => 'App is Locked';
+
+  @override
+  String get uiAppLockedHint =>
+      'Authenticate with your device lock or biometrics to continue';
+
+  @override
+  String get uiUnlockApp => 'Unlock App';
+
+  @override
+  String get uiExit => 'Exit';
+
+  @override
+  String get uiAppLock => 'App Lock';
+
+  @override
+  String get uiCaptureTaskPhoto => 'Capture Task Photo';
+
+  @override
+  String get uiCaptureTaskProof => 'Capture Task Proof';
+
+  @override
+  String get uiCaptureRagpickerPhoto => 'Capture Ragpicker Photo';
+
+  @override
+  String get uiCaptureRequestPhoto => 'Capture Request Photo';
+
+  @override
+  String get uiCaptureAnswerProof => 'Capture Answer Proof';
+
+  @override
+  String get uiBluetoothScale => 'Bluetooth scale';
+
+  @override
+  String get uiNearbyBluetooth => 'Nearby Bluetooth Classic devices';
+
+  @override
+  String get uiOpenAppSettings => 'Open app settings';
+
+  @override
+  String uiExampleHint(String value) {
+    return 'ex $value';
+  }
+
+  @override
+  String uiDraftSummary(String quantity, String count) {
+    return '$quantity • $count items';
+  }
+
+  @override
+  String get uiRequestRejected => 'Request Rejected!';
+
+  @override
+  String uiNumberRejected(String number) {
+    return '$number rejected.';
+  }
+
+  @override
+  String get uiStockInHand => 'Stock in hand at the centre';
+
+  @override
+  String get uiArrangedTruck => 'Arranged truck';
+
+  @override
+  String get uiTruckArrives => 'Truck arrives';
+
+  @override
+  String get uiApprovedBy => 'Approved by';
+
+  @override
+  String get uiAgentDispatch => 'Agent dispatch';
+
+  @override
+  String get uiDriver => 'Driver';
+
+  @override
+  String get uiDriverDetail => 'Driver Detail';
+
+  @override
+  String get uiLoadedWeight => 'Loaded weight';
+
+  @override
+  String get uiBales => 'Bales / boris';
+
+  @override
+  String get uiDispatchedAt => 'Dispatched at';
+
+  @override
+  String get uiVehicleNumber => 'Vehicle number';
+
+  @override
+  String get uiLoadedAt => 'Loaded at';
+
+  @override
+  String get uiVehiclePhoto => 'Vehicle Photo';
+
+  @override
+  String get uiTransferNotSaved =>
+      'Transfer request could not be saved. Please try again.';
+
+  @override
+  String get uiRejectTransfer => 'Reject transfer';
+
+  @override
+  String get uiConfirmRejection => 'Confirm Rejection';
+
+  @override
+  String get uiRemarks => 'Remarks';
+
+  @override
+  String get uiDispatched => 'Dispatched';
+
+  @override
+  String uiNumberDispatched(String number) {
+    return '$number has been dispatched.';
+  }
+
+  @override
+  String get uiSelectCenter => 'Select a center.';
+
+  @override
+  String get uiExpenseLoadFailed => 'Unable to load expense data.';
+
+  @override
+  String get uiNoExpenses => 'No expenses found.';
+
+  @override
+  String uiReviewNotSaved(String error) {
+    return 'Collection review was not saved: $error';
+  }
+
+  @override
+  String uiBin(String bin) {
+    return 'Bin: $bin';
+  }
+
+  @override
+  String get uiVerifyCollection => 'Verify Collection Details';
+
+  @override
+  String uiCaptureFailed(String error) {
+    return 'Failed to capture photo: $error';
+  }
+
+  @override
+  String get uiOpeningCamera => 'Opening camera...';
+
+  @override
+  String get uiRetake => 'Retake';
+
+  @override
+  String get uiUseSystemCamera => 'Use System Camera';
+
+  @override
+  String get expenseSubcategoryLabel => 'Subcategory (optional)';
+
+  @override
+  String get selectExpenseSubcategory => 'Select subcategory';
+
+  @override
   String get selectExpenseCategory => 'Select Expense Category';
 
   @override

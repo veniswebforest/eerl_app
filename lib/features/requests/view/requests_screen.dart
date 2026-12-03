@@ -167,7 +167,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
                         ? Center(
                             child: TextButton(
                               onPressed: _controller.load,
-                              child: const Text('Retry'),
+                              child: Text(context.l10n.uiRetry),
                             ),
                           )
                         : RefreshIndicator(

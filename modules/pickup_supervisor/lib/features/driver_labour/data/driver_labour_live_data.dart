@@ -129,13 +129,13 @@ class WarehousePersonApi {
   Future<Map<String, Object?>> _call(
     String method,
     String path,
-    Map<String, Object?> body,
+    Map<String, Object?>? body,
   ) async {
     final http.Response response;
     try {
       final request = http.Request(method, _uri(path))
-        ..headers.addAll(await _headers())
-        ..body = jsonEncode(body);
+        ..headers.addAll(await _headers());
+      if (body != null) request.body = jsonEncode(body);
       response = await http.Response.fromStream(
         await _client.send(request).timeout(_timeout),
       );
@@ -250,7 +250,8 @@ class WarehousePersonApi {
     'idProofUrl': ?idProofUrl,
   });
 
-  /// `POST …/deactivate` or `/activate`.
+  /// `POST …/deactivate` or `/activate`: a driver's names the warehouse, a
+  /// labourer's takes no body.
   Future<void> setActive({
     required DriverLabourKind kind,
     required String id,
@@ -260,7 +261,7 @@ class WarehousePersonApi {
     await _call(
       'POST',
       '/${_base(kind)}/$id/${active ? 'activate' : 'deactivate'}',
-      {'warehouseId': warehouseId},
+      kind == DriverLabourKind.driver ? {'warehouseId': warehouseId} : null,
     );
     // The lists show the change at once; the next sync confirms it.
     try {

@@ -100,7 +100,7 @@ class _SupervisorResolveRequestScreenState
         context,
         picker: _imagePicker,
         recoveryId: _cameraRecoveryId,
-        title: 'Capture Answer Proof',
+        title: context.l10n.uiCaptureAnswerProof,
       );
       if (photo != null && mounted) {
         await _addCapturedPhoto(photo);

@@ -177,7 +177,7 @@ class _ConfigureMaterialScreenState extends State<ConfigureMaterialScreen> {
                     child: Center(
                       child: TextButton(
                         onPressed: _loadItems,
-                        child: const Text('Retry'),
+                        child: Text(context.l10n.uiRetry),
                       ),
                     ),
                   )

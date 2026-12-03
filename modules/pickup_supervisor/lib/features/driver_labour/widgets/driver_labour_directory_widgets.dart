@@ -66,7 +66,13 @@ class DriverLabourPersonCard extends StatelessWidget {
     required this.phone,
     required this.onTap,
     this.inactive = false,
+    this.code,
+    this.warehouse,
   });
+
+  /// Live: the person's code and, under it, their warehouse.
+  final String? code;
+  final String? warehouse;
 
   final String name;
   final String phone;
@@ -104,6 +110,26 @@ class DriverLabourPersonCard extends StatelessWidget {
                             : DriverColors.neutral950,
                       ),
                     ),
+                    if (code != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        code!,
+                        style: DriverTextStyles.medium12.copyWith(
+                          color: DriverColors.neutral600,
+                        ),
+                      ),
+                    ],
+                    if (warehouse != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        warehouse!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DriverTextStyles.medium12.copyWith(
+                          color: DriverColors.neutral700,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     Row(
                       children: [

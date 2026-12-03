@@ -74,7 +74,7 @@ class _SupervisorTransferRejectScreenState
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.backgroundColor,
     appBar: CustomAppBar(
-      title: 'Reject transfer',
+      title: context.l10n.uiRejectTransfer,
       onBackTap: widget.onBack,
       backIconAsset: 'assets/icons/records/back.svg',
       titleStyle: AppTextStyles.semiboldH6_20,
@@ -106,8 +106,8 @@ class _SupervisorTransferRejectScreenState
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text(
-                    'Confirm Rejection',
+                : Text(
+                    context.l10n.uiConfirmRejection,
                     style: AppTextStyles.boldH7_16,
                   ),
           ),
@@ -152,7 +152,7 @@ class _SupervisorTransferRejectScreenState
               ],
               const SizedBox(height: 24),
               Text(
-                'Remarks',
+                context.l10n.uiRemarks,
                 style: AppTextStyles.mediumSH8_14.copyWith(
                   color: AppColors.neutral950,
                 ),

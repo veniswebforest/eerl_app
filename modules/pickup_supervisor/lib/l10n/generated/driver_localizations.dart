@@ -6644,12 +6644,6 @@ abstract class DriverLocalizations {
   /// **'{person} · {note}'**
   String ctPersonNote(String person, String note);
 
-  /// No description provided for @ctVehicleForTrip.
-  ///
-  /// In en, this message translates to:
-  /// **'Vehicle for this trip'**
-  String get ctVehicleForTrip;
-
   /// No description provided for @ctVehicleUnavailable.
   ///
   /// In en, this message translates to:
@@ -6662,11 +6656,65 @@ abstract class DriverLocalizations {
   /// **'Replaces {name}'**
   String ctReplacesPlain(String name);
 
-  /// No description provided for @ctBusyVehicleNote.
+  /// No description provided for @ctClash.
   ///
   /// In en, this message translates to:
-  /// **'A busy vehicle is on another trip at this time and cannot be chosen.'**
-  String get ctBusyVehicleNote;
+  /// **'Clash: {name} is also on {route}, {time}.'**
+  String ctClash(String name, String route, String time);
+
+  /// No description provided for @ctSavedTeamBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The change is saved for {date}.'**
+  String ctSavedTeamBody(String date);
+
+  /// No description provided for @ctChangeLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{what}: {now} for {before}'**
+  String ctChangeLine(String what, String now, String before);
+
+  /// No description provided for @ctReasonLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String ctReasonLine(String reason);
+
+  /// No description provided for @ctChangedStops.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed for this trip only.'**
+  String get ctChangedStops;
+
+  /// No description provided for @dlAddDriverTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add driver to {warehouse}'**
+  String dlAddDriverTo(String warehouse);
+
+  /// No description provided for @dlAddLabourTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add labour to {warehouse}'**
+  String dlAddLabourTo(String warehouse);
+
+  /// No description provided for @liveNoTripMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No trip has been put for you today. You’ll get a message when one is added.'**
+  String get liveNoTripMessage;
+
+  /// No description provided for @liveNoTripMessageFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} hasn’t put you on a trip today. You’ll get a message when one is added.'**
+  String liveNoTripMessageFrom(String name);
+
+  /// No description provided for @livePickupPointsNoArea.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pickup points · by category'**
+  String livePickupPointsNoArea(int count);
 
   /// No description provided for @ctDriverForTrip.
   ///
@@ -6743,13 +6791,13 @@ abstract class DriverLocalizations {
   /// No description provided for @ctBusyDriverNote.
   ///
   /// In en, this message translates to:
-  /// **'A busy driver is on another trip at this time and cannot be chosen.'**
+  /// **'You can still choose a busy driver. The app warns you about the clash.'**
   String get ctBusyDriverNote;
 
   /// No description provided for @ctBusyLabourNote.
   ///
   /// In en, this message translates to:
-  /// **'A busy labour is on another trip at this time and cannot be chosen.'**
+  /// **'You can still choose a busy labour. The app warns you about the clash.'**
   String get ctBusyLabourNote;
 
   /// No description provided for @ctSavedTitle.

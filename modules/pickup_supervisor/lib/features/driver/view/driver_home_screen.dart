@@ -120,6 +120,7 @@ class _DriverHomePageState extends State<_DriverHomePage> {
     return OutboundLiveBuilder<DriverHomeLive>(
       load: DriverHomeLive.load,
       fallback: _page(context, null, null),
+      zero: (context) => _page(context, DriverHomeLive.empty, null),
       builder: (context, live, session) => _page(context, live, session),
     );
   }
@@ -1025,7 +1026,12 @@ extension on _TripsSection {
         children: [
           DriverSectionTitle(title: l10n.todaysTrips),
           const SizedBox(height: 16),
-          const _NoTripCard(),
+          // Live: the supervisor's own name, never the design's.
+          _NoTripCard(
+            message: day.supervisorName == null || day.supervisorName == '—'
+                ? l10n.liveNoTripMessage
+                : l10n.liveNoTripMessageFrom(day.supervisorName!),
+          ),
         ],
       );
     }
@@ -1908,7 +1914,10 @@ class _TripBadge extends StatelessWidget {
 }
 
 class _NoTripCard extends StatelessWidget {
-  const _NoTripCard();
+  const _NoTripCard({this.message});
+
+  /// Live: why there is no trip; null shows the design's sentence.
+  final String? message;
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
@@ -1926,7 +1935,7 @@ class _NoTripCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            l10n.noTripMessage,
+            message ?? l10n.noTripMessage,
             textAlign: TextAlign.center,
             style: DriverTextStyles.medium14.copyWith(
               color: DriverColors.neutral600,

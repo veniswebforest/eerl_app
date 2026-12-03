@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -127,14 +128,14 @@ class _AppLockScreenState extends State<AppLockScreen> {
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    'App is Locked',
+                    context.l10n.uiAppLocked,
                     style: AppTextStyles.boldH5_24.copyWith(
                       color: AppColors.neutral950,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Authenticate with your device lock or biometrics to continue',
+                    context.l10n.uiAppLockedHint,
                     textAlign: TextAlign.center,
                     style: AppTextStyles.regularB7_14.copyWith(
                       color: AppColors.neutral600,
@@ -167,7 +168,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                               ),
                             )
                           : Text(
-                              'Unlock App',
+                              context.l10n.uiUnlockApp,
                               style: AppTextStyles.semiboldH8_16.copyWith(
                                 color: Colors.white,
                               ),
@@ -188,7 +189,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                         ),
                       ),
                       child: Text(
-                        'Exit',
+                        context.l10n.uiExit,
                         style: AppTextStyles.semiboldH8_16.copyWith(
                           color: AppColors.neutral700,
                         ),

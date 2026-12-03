@@ -173,6 +173,11 @@ class _DirectoryViewState extends State<_DirectoryView> {
                           key: Key('driver-labour-person-$index'),
                           name: person.name,
                           phone: person.phone ?? l10n.dlNoPhone,
+                          // Live: one list across every warehouse.
+                          code: person.id == null ? null : person.code,
+                          warehouse: person.id == null
+                              ? null
+                              : person.warehouse,
                           inactive: !person.active,
                           onTap: () =>
                               _open(DriverLabourDetailScreen(person: person)),

@@ -14,6 +14,8 @@ import 'package:pickup_supervisor/features/driver_labour/model/driver_labour_per
 import 'package:pickup_supervisor/features/driver_labour/widgets/driver_labour_assets.dart';
 import 'package:pickup_supervisor/features/driver_labour/widgets/driver_labour_common_widgets.dart';
 import 'package:pickup_supervisor/features/driver_labour/widgets/driver_labour_form_widgets.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_add_route_flow.dart'
+    show RouteRadioOptions, RouteSelectionField;
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 
@@ -59,6 +61,12 @@ class _FormViewState extends State<_FormView> {
   };
   OutboundLiveSession? _session;
   String? _warehouseId;
+
+  /// Add: the warehouses to choose from (name by id order); live from the
+  /// phone's `warehouses`, else the design samples.
+  List<(String, String)>? _warehouses;
+  String? _warehouse;
+  var _warehouseOpen = false;
   bool _saving = false;
 
   bool get _live => _session != null;
@@ -71,12 +79,20 @@ class _FormViewState extends State<_FormView> {
     _session = session;
     unawaited(_restorePhotos());
     _warehouseId = widget.person?.warehouseId;
-    // Add: the supervisor's first warehouse (the form has no picker).
-    if (_warehouseId == null) {
+    // Add: choose among the phone's warehouses; only one is filled in.
+    if (widget.person == null) {
       session.queries.warehousePicker().then((rows) {
-        if (mounted && rows.isNotEmpty) {
-          setState(() => _warehouseId = rows.first['id'] as String?);
-        }
+        if (!mounted) return;
+        setState(() {
+          _warehouses = [
+            for (final r in rows)
+              (r['id']! as String, r['name'] as String? ?? ''),
+          ];
+          if (rows.length == 1) {
+            _warehouseId = _warehouses!.first.$1;
+            _warehouse = _warehouses!.first.$2;
+          }
+        });
       });
     }
   }
@@ -110,6 +126,7 @@ class _FormViewState extends State<_FormView> {
     final warehouseId = _warehouseId;
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (warehouseId == null) {
+      // No warehouse on this phone at all (the field asks otherwise).
       messenger?.showSnackBar(SnackBar(content: Text(l10n.liveNoWarehouse)));
       return;
     }
@@ -170,6 +187,98 @@ class _FormViewState extends State<_FormView> {
     if (_submitted) setState(() {});
   }
 
+  /// Live Add: a warehouse must be chosen.
+  String? _warehouseError(DriverLocalizations l10n) =>
+      _live &&
+          !_isEdit &&
+          _warehouseId == null &&
+          (_warehouses?.isNotEmpty ?? false)
+      ? l10n.addRouteSelectWarehouse
+      : null;
+
+  /// Warehouse *: a dropdown on Add; plain text on Edit, or when there is
+  /// only one to choose.
+  Widget _warehouseField(DriverLocalizations l10n) {
+    // The design opens with a warehouse chosen.
+    if (!_live) _warehouse ??= l10n.addRouteWarehouseAdajan;
+    final names = _live
+        ? [for (final w in _warehouses ?? const <(String, String)>[]) w.$2]
+        : [
+            l10n.addRouteWarehouseAdajan,
+            l10n.addRouteWarehouseVesu,
+            l10n.addRouteWarehouseKatargam,
+            l10n.addRouteWarehousePal,
+            l10n.addRouteWarehouseUdhna,
+          ];
+    final fixed = _isEdit || (_live && names.length == 1);
+    final error = _submitted ? _warehouseError(l10n) : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text.rich(
+          TextSpan(
+            text: l10n.addRouteWarehouse,
+            children: [
+              if (!fixed)
+                const TextSpan(
+                  text: ' *',
+                  style: TextStyle(color: DriverColors.red600),
+                ),
+            ],
+          ),
+          style: DriverTextStyles.medium14.copyWith(
+            color: DriverColors.neutral950,
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (fixed)
+          Text(
+            (_isEdit ? widget.person!.warehouse : _warehouse) ?? '—',
+            key: const Key('driver-labour-warehouse-text'),
+            style: DriverTextStyles.semibold14.copyWith(
+              color: DriverColors.neutral950,
+            ),
+          )
+        else ...[
+          RouteSelectionField(
+            key: const Key('driver-labour-warehouse'),
+            value: _warehouse,
+            hint: l10n.addRouteSelectWarehouse,
+            expanded: _warehouseOpen,
+            onTap: () {
+              FocusScope.of(context).unfocus();
+              setState(() => _warehouseOpen = !_warehouseOpen);
+            },
+          ),
+          if (_warehouseOpen)
+            RouteRadioOptions(
+              keyPrefix: 'driver-labour-warehouse-option',
+              items: names,
+              selected: _warehouse,
+              onSelected: (value) => setState(() {
+                _warehouse = value;
+                _warehouseId = _warehouses
+                    ?.where((w) => w.$2 == value)
+                    .firstOrNull
+                    ?.$1;
+                _warehouseOpen = false;
+              }),
+            ),
+          if (error != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              error,
+              key: const Key('driver-labour-warehouse-error'),
+              style: DriverTextStyles.medium12.copyWith(
+                color: DriverColors.red600,
+              ),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+
   String? _nameError(DriverLocalizations l10n) =>
       ModuleValidators.fullName(l10n, _name.text);
 
@@ -184,6 +293,7 @@ class _FormViewState extends State<_FormView> {
     FocusScope.of(context).unfocus();
     setState(() => _submitted = true);
     final valid =
+        _warehouseError(l10n) == null &&
         _nameError(l10n) == null &&
         _mobileError(l10n) == null &&
         _idError(l10n) == null;
@@ -285,6 +395,10 @@ class _FormViewState extends State<_FormView> {
             ),
           ),
           const SizedBox(height: 24),
+          if (!_isEdit || widget.person!.warehouse != null) ...[
+            _warehouseField(l10n),
+            const SizedBox(height: 16),
+          ],
           DriverLabourTextField(
             label: l10n.dlFullName,
             hint: l10n.dlEnterFullName,

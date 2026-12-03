@@ -16,7 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Labour: Deactivate and Reactivate call `POST /warehouse-labour/{id}/…`
-/// with the labourer's warehouse, and the list shows the change; a
+/// with no body, and the list shows the change; a
 /// labourer on a route gets "Can't deactivate yet".
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -64,7 +64,10 @@ void main() {
     WarehousePersonApi.create = () => WarehousePersonApi(
       token: () async => 'token',
       client: MockClient((request) async {
-        calls.add((request.url.path, jsonDecode(request.body) as Map));
+        calls.add((
+          request.url.path,
+          request.body.isEmpty ? {} : jsonDecode(request.body) as Map,
+        ));
         if (refuse) {
           return http.Response(
             jsonEncode({
@@ -137,7 +140,8 @@ void main() {
     await tap(tester, 'driver-labour-dialog-confirm');
 
     expect(calls.single.$1, '/api/v1/mobile/warehouse-labour/l-1/deactivate');
-    expect(calls.single.$2, {'warehouseId': 'w-1'});
+    // A labourer's deactivate takes no body.
+    expect(calls.single.$2, isEmpty);
     expect(await tester.runAsync(active), 0);
     expect(find.byKey(const Key('driver-labour-reactive')), findsOneWidget);
 

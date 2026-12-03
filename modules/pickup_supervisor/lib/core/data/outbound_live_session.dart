@@ -199,6 +199,21 @@ class OutboundLiveScope extends StatefulWidget {
   State<OutboundLiveScope> createState() => _OutboundLiveScopeState();
 }
 
+/// How many live screens are still opening: the session, or a screen's first
+/// read. The login "Syncing data..." cover stays up until this is zero, so
+/// the home appears filled instead of behind a second spinner.
+class OutboundLiveLoading {
+  OutboundLiveLoading._();
+
+  static int _pending = 0;
+
+  static bool get busy => _pending > 0;
+
+  /// The login cover is up: a screen still reading shows its layout instead
+  /// of a spinner, which would show through it.
+  static bool covered = false;
+}
+
 class _OutboundLiveScopeState extends State<OutboundLiveScope> {
   OutboundLiveSession? _session;
   BootstrapSyncService? _watched;
@@ -221,6 +236,7 @@ class _OutboundLiveScopeState extends State<OutboundLiveScope> {
   Future<void> _reopenIfUserChanged() async {
     if (_opening) return;
     _opening = true;
+    OutboundLiveLoading._pending++;
     try {
       final userId = await AppDatabase.instance.getSyncMeta('user_id');
       if (!mounted || userId == _session?.actor.id) return;
@@ -235,6 +251,7 @@ class _OutboundLiveScopeState extends State<OutboundLiveScope> {
       });
     } finally {
       _opening = false;
+      OutboundLiveLoading._pending--;
     }
   }
 
@@ -272,7 +289,13 @@ class OutboundLiveBuilder<T> extends StatefulWidget {
     required this.load,
     required this.builder,
     required this.fallback,
+    this.zero,
   });
+
+  /// The screen with every figure 0, for the signed-in app before its data
+  /// is there (no session yet, or behind the login cover): never [fallback]'s
+  /// sample data.
+  final WidgetBuilder? zero;
 
   final Future<T> Function(OutboundLiveSession session) load;
   final Widget Function(
@@ -292,15 +315,29 @@ class _OutboundLiveBuilderState<T> extends State<OutboundLiveBuilder<T>> {
   Future<T>? _future;
   T? _last;
 
+  /// Counted in [OutboundLiveLoading] until the first read answers.
+  bool _loading = false;
+
+  /// What was read may hold translated words and dates.
+  Locale? _locale;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final session = OutboundLiveSession.of(context);
+    final locale = Localizations.maybeLocaleOf(context);
+    final languageChanged = _locale != null && locale != _locale;
+    _locale = locale;
     if (session != _session) {
       _session?.changes.removeListener(_reload);
       _session = session;
       session?.changes.addListener(_reload);
       _reload();
+    } else if (languageChanged) {
+      // Read again in the new language, after the parent has rebuilt [load].
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _reload();
+      });
     }
   }
 
@@ -308,6 +345,13 @@ class _OutboundLiveBuilderState<T> extends State<OutboundLiveBuilder<T>> {
     final session = _session;
     if (session == null) return;
     final future = widget.load(session);
+    if (_last == null) {
+      _setLoading(true);
+      future.then(
+        (_) => _setLoading(false),
+        onError: (Object _) => _setLoading(false),
+      );
+    }
     if (mounted) {
       setState(() {
         _future = future;
@@ -317,8 +361,15 @@ class _OutboundLiveBuilderState<T> extends State<OutboundLiveBuilder<T>> {
     }
   }
 
+  void _setLoading(bool loading) {
+    if (loading == _loading) return;
+    _loading = loading;
+    OutboundLiveLoading._pending += loading ? 1 : -1;
+  }
+
   @override
   void dispose() {
+    _setLoading(false);
     _session?.changes.removeListener(_reload);
     super.dispose();
   }
@@ -326,7 +377,15 @@ class _OutboundLiveBuilderState<T> extends State<OutboundLiveBuilder<T>> {
   @override
   Widget build(BuildContext context) {
     final session = _session;
-    if (session == null) return widget.fallback;
+    if (session == null) {
+      final inApp =
+          context
+              .dependOnInheritedWidgetOfExactType<_OutboundLiveInherited>() !=
+          null;
+      return inApp
+          ? widget.zero?.call(context) ?? widget.fallback
+          : widget.fallback;
+    }
     return FutureBuilder<T>(
       future: _future,
       builder: (context, snapshot) {
@@ -335,6 +394,9 @@ class _OutboundLiveBuilderState<T> extends State<OutboundLiveBuilder<T>> {
         if (data == null) {
           if (snapshot.hasError) {
             return Center(child: Text('${snapshot.error}'));
+          }
+          if (OutboundLiveLoading.covered) {
+            return widget.zero?.call(context) ?? widget.fallback;
           }
           return const Center(child: CircularProgressIndicator());
         }

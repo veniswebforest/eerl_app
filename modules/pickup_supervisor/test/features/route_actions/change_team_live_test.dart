@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/route_actions/view/change_team_screen.dart';
+import 'package:pickup_supervisor/features/route_detail/view/route_detail_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 const _me = 'u-sup';
@@ -57,8 +58,10 @@ void main() {
     String driverName,
     String labour,
     String labourName,
-    String start,
-  ) => {
+    String start, {
+    String shift = 'sh-1',
+    String end = '14:00',
+  }) => {
     'id': id,
     'route_id': 'r-$id',
     'route_name': route,
@@ -66,10 +69,10 @@ void main() {
     'supervisor_id': _me,
     'warehouse_id': 'w-1',
     'warehouse_name': 'Sachin',
-    'shift_id': 'sh-1',
+    'shift_id': shift,
     'shift_name': 'Morning',
     'shift_start': start,
-    'shift_end': '14:00',
+    'shift_end': end,
     'vehicle_kind': 'OWN',
     'vehicle_id': 'v-${trip_(plate)}',
     'vehicle_plate': plate,
@@ -94,7 +97,7 @@ void main() {
     ],
   };
 
-  testWidgets('shows the trip team and greys out the busy people', (
+  testWidgets('live team: busy warns, free until, and the trip status', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 2400);
@@ -168,6 +171,25 @@ void main() {
                   },
               ],
             },
+            'pickup_routes': {
+              'upserts': [
+                {
+                  'id': 'r-t-1',
+                  'name': 'Route A',
+                  'supervisor_id': _me,
+                  'warehouse_id': 'w-1',
+                  'shift_id': 'sh-1',
+                  'vehicle_kind': 'OWN',
+                  'vehicle_id': 'v-1234',
+                  'driver_id': 'u-d1',
+                  'labour_id': 'l-1',
+                  'is_active': true,
+                  'pickup_route_stops': [
+                    {'id': 'rs-1', 'source_id': 's-t-1', 'stop_order': 1},
+                  ],
+                },
+              ],
+            },
             'due_pickups': {
               'upserts': [
                 for (final id in ['t-1', 't-2'])
@@ -188,11 +210,40 @@ void main() {
             },
             'pickup_trips': {
               'upserts': [
-                trip('t-1', 'Route A', 'GJ05AB1234', 'u-d1', 'Ravi Kumar',
-                    'l-1', 'Mohan', '06:00'),
+                trip(
+                  't-1',
+                  'Route A',
+                  'GJ05AB1234',
+                  'u-d1',
+                  'Ravi Kumar',
+                  'l-1',
+                  'Mohan',
+                  '06:00',
+                ),
+                // A later shift the same day: its driver is free until then.
+                trip(
+                  't-3',
+                  'Vesu Evening',
+                  'GJ05EF9999',
+                  'u-d3',
+                  'Mahesh Shah',
+                  'l-3',
+                  'Rohan',
+                  '15:00',
+                  shift: 'sh-2',
+                  end: '19:00',
+                ),
                 // Another trip, same day and shift: its team is busy.
-                trip('t-2', 'Route B', 'GJ05CD5678', 'u-d2', 'Suresh Patel',
-                    'l-2', 'Sohan', '06:00'),
+                trip(
+                  't-2',
+                  'Route B',
+                  'GJ05CD5678',
+                  'u-d2',
+                  'Suresh Patel',
+                  'l-2',
+                  'Sohan',
+                  '06:00',
+                ),
               ],
             },
           },
@@ -209,58 +260,81 @@ void main() {
       MaterialApp(
         builder: (context, child) =>
             OutboundLiveScope(session: session, child: child!),
-        home: const ChangeTeamScreen(
-          routeName: 'Route A',
-          tripDate: 'Fri 27 Nov',
-          tripId: 't-1',
-        ),
+        home: const RouteDetailScreen(tripId: 't-1'),
       ),
     );
     await settle(tester);
+    expect(find.byKey(const Key('route-detail-changed')), findsNothing);
+    await tester.tap(find.byKey(const Key('route-detail-more')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('route-action-change-team')));
+    await settle(tester);
 
-    // The trip's own allocation.
+    // The route's own team, and the trip's (not changed yet).
     expect(find.text('Ravi Kumar (••• 1111)'), findsWidgets);
     expect(find.text('Mohan (••• 2222)'), findsWidgets);
-    expect(find.text('GJ05AB1234'), findsWidgets);
+    expect(find.text('No change'), findsNWidgets(2));
+    expect(find.text('Absent'), findsOneWidget); // the reason chip only
 
-    // Drivers: the busy one is listed, greyed, and cannot be picked.
+    // Drivers: free ones (one until a later trip), then the busy one.
     await tester.tap(find.byKey(const Key('change-team-driver')));
     await settle(tester);
+    expect(find.text('Free on Fri 27 Nov, 6 am – 2 pm'), findsOneWidget);
+    expect(find.text('Vesu Evening, 3–7 pm: free until then'), findsOneWidget);
     expect(find.text('Busy at this time'), findsOneWidget);
-    expect(find.text('Busy: Route B, 6:00 am'), findsOneWidget);
-    expect(find.byKey(const Key('team-person-1111')), findsWidgets);
+    expect(find.text('Busy: Route B, 6 am – 2 pm'), findsOneWidget);
+    expect(
+      find.text(
+        'You can still choose a busy driver. The app warns you about the clash.',
+      ),
+      findsOneWidget,
+    );
+
+    // A busy driver can be chosen: the screen warns about the clash.
     await tester.tap(find.text('Suresh Patel (••• 1111)'));
     await settle(tester);
-    expect(find.byKey(const Key('driver-sheet')), findsOneWidget);
+    expect(find.byKey(const Key('driver-sheet')), findsNothing);
+    expect(find.byKey(const Key('change-team-clash')), findsOneWidget);
+    expect(find.text('Replaces Ravi Kumar (absent)'), findsOneWidget);
+    expect(find.text('Absent'), findsNWidgets(2)); // tag and chip
+
+    // Back to a free one: no warning.
+    await tester.tap(find.byKey(const Key('change-team-driver')));
+    await settle(tester);
     await tester.tap(find.text('Mahesh Shah (••• 1111)'));
     await settle(tester);
-    expect(find.byKey(const Key('driver-sheet')), findsNothing);
-    expect(find.textContaining('Mahesh Shah'), findsOneWidget);
+    expect(find.byKey(const Key('change-team-clash')), findsNothing);
 
-    // Vans: the busy one is greyed; a free one can replace the trip's van.
-    await tester.tap(find.byKey(const Key('change-team-van')));
-    await settle(tester);
-    expect(find.text('Busy: Route B, 6:00 am'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('team-person-GJ05CD5678')));
-    await settle(tester);
-    expect(find.byKey(const Key('van-sheet')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('team-person-GJ05EF9999')));
-    await settle(tester);
-    expect(find.byKey(const Key('van-sheet')), findsNothing);
+    // No vehicle field on this screen.
+    expect(find.text('Vehicle for this trip'), findsNothing);
 
-    // A van change asks a reason; Breakdown is one of them.
     await tester.tap(find.byKey(const Key('change-team-reason-breakdown')));
     await tester.pump();
     await tester.ensureVisible(find.byKey(const Key('change-team-save')));
     await tester.tap(find.byKey(const Key('change-team-save')));
     await settle(tester);
-    expect(find.text('Give the reason for the change.'), findsNothing);
     expect(find.byType(ChangeTeamScreen), findsNothing);
     final saved = await tester.runAsync(
       () => db.query('pickup_trips', where: "id = 't-1'"),
     );
-    expect(saved!.single['vehicle_plate'], 'GJ05EF9999');
+    expect(saved!.single['vehicle_plate'], 'GJ05AB1234');
     expect(saved.single['driver_id'], 'u-d3');
     expect(saved.single['change_reason'], 'BREAKDOWN');
+
+    expect(find.text('Saved for this trip!'), findsOneWidget);
+    // The trip details show the new status, with the reason.
+    for (var i = 0; i < 6; i++) {
+      await settle(tester);
+    }
+    expect(find.byKey(const Key('route-detail-changed')), findsOneWidget);
+    expect(
+      find.text(
+        'Driver: Mahesh Shah for Ravi Kumar\n'
+        'Reason: Breakdown',
+      ),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
   });
 }

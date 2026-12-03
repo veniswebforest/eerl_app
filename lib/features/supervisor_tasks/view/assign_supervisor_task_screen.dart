@@ -108,7 +108,7 @@ class _AssignSupervisorTaskScreenState
         context,
         picker: _imagePicker,
         recoveryId: _cameraRecoveryId,
-        title: 'Capture Task Photo',
+        title: context.l10n.uiCaptureTaskPhoto,
       );
       if (photo != null && mounted) {
         setState(() {

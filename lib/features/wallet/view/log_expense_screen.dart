@@ -30,6 +30,7 @@ import 'package:go_router/go_router.dart';
 typedef ExpenseSaver =
     Future<String> Function({
       required String categoryId,
+      String? subcategoryId,
       required double amount,
       required List<String> receiptPaths,
       String? note,
@@ -43,12 +44,17 @@ class LogExpenseScreen extends StatefulWidget {
     super.key,
     this.receiptPhotoPicker,
     this.initialCategories,
+    this.subcategoryLoader,
     this.expenseSaver,
     this.walletBalanceLoader,
   });
 
   final Future<XFile?> Function()? receiptPhotoPicker;
   final List<ExpenseCategoryModel>? initialCategories;
+
+  /// A category's active subcategories (tests); default: SQLite.
+  final Future<List<ExpenseSubcategoryModel>> Function(String categoryId)?
+  subcategoryLoader;
   final ExpenseSaver? expenseSaver;
   final WalletBalanceLoader? walletBalanceLoader;
 
@@ -65,6 +71,11 @@ class _LogExpenseScreenState extends State<LogExpenseScreen> {
   List<ExpenseCategoryModel> _categories = const [];
   int? _selectedCategory;
   bool _categoryOpen = false;
+
+  /// The chosen category's subcategories; empty hides the second picker.
+  List<ExpenseSubcategoryModel> _subcategories = const [];
+  String? _subcategoryId;
+  bool _subcategoryOpen = false;
   bool _isSubmitting = false;
   double? _walletBalance;
 
@@ -139,13 +150,46 @@ class _LogExpenseScreenState extends State<LogExpenseScreen> {
         }
         _categoryOpen = false;
       });
+      await _loadSubcategories();
     } catch (error) {
       AppLogger.error('EXPENSE_CATEGORY_LOAD', error.toString());
     }
   }
 
+  String? get _categoryId =>
+      _selectedCategory != null && _selectedCategory! < _categories.length
+      ? _categories[_selectedCategory!].id
+      : null;
+
+  Future<void> _loadSubcategories() async {
+    final categoryId = _categoryId;
+    var rows = const <ExpenseSubcategoryModel>[];
+    if (categoryId != null) {
+      try {
+        final load =
+            widget.subcategoryLoader ??
+            EerlLocalRepository.instance.getExpenseSubcategories;
+        rows = await load(categoryId);
+      } catch (error) {
+        AppLogger.error('EXPENSE_SUBCATEGORY_LOAD', error.toString());
+      }
+    }
+    // The category may have changed while reading.
+    if (!mounted || categoryId != _categoryId) return;
+    setState(() {
+      _subcategories = rows;
+      if (!rows.any((row) => row.id == _subcategoryId)) _subcategoryId = null;
+      _subcategoryOpen = false;
+    });
+  }
+
   Future<void> _refreshExpenseData() async {
     await Future.wait([_loadCategories(), _loadWalletBalance()]);
+  }
+
+  int? get _subcategoryIndex {
+    final index = _subcategories.indexWhere((s) => s.id == _subcategoryId);
+    return index < 0 ? null : index;
   }
 
   Future<void> _loadWalletBalance() async {
@@ -186,6 +230,7 @@ class _LogExpenseScreenState extends State<LogExpenseScreen> {
           widget.expenseSaver ?? EerlLocalRepository.instance.saveExpense;
       await saver(
         categoryId: selectedCategory.id,
+        subcategoryId: _subcategoryId,
         amount: amount,
         receiptPaths: _receiptPhotos
             .map((photo) => photo.path)
@@ -276,13 +321,22 @@ class _LogExpenseScreenState extends State<LogExpenseScreen> {
                           isOpen: _categoryOpen,
                           selectedIndex: _selectedCategory,
                           onToggle: () {
-                            setState(() => _categoryOpen = !_categoryOpen);
+                            setState(() {
+                              _categoryOpen = !_categoryOpen;
+                              _subcategoryOpen = false;
+                            });
                           },
                           onSelected: (index) {
                             setState(() {
+                              // Another category: its own subcategories.
+                              if (index != _selectedCategory) {
+                                _subcategoryId = null;
+                                _subcategories = const [];
+                              }
                               _selectedCategory = index;
                               _categoryOpen = false;
                             });
+                            unawaited(_loadSubcategories());
                           },
                           requestNewCategoryLabel:
                               l10n.requestNewExpenseCategory,
@@ -304,6 +358,36 @@ class _LogExpenseScreenState extends State<LogExpenseScreen> {
                           },
                         ),
                       ),
+                      if (_subcategories.isNotEmpty) ...[
+                        const SizedBox(height: 24),
+                        LogExpenseField(
+                          key: const Key('expense-subcategory-field'),
+                          label: l10n.expenseSubcategoryLabel,
+                          child: ExpenseCategorySelector(
+                            keyPrefix: 'expense-subcategory',
+                            placeholder: l10n.selectExpenseSubcategory,
+                            items: [for (final s in _subcategories) s.name],
+                            isOpen: _subcategoryOpen,
+                            selectedIndex: _subcategoryIndex,
+                            onToggle: () {
+                              setState(() {
+                                _subcategoryOpen = !_subcategoryOpen;
+                                _categoryOpen = false;
+                              });
+                            },
+                            // Optional: choosing the chosen one clears it.
+                            onSelected: (index) {
+                              setState(() {
+                                final id = _subcategories[index].id;
+                                _subcategoryId = id == _subcategoryId
+                                    ? null
+                                    : id;
+                                _subcategoryOpen = false;
+                              });
+                            },
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 24),
                       LogExpenseField(
                         label: l10n.expenseAmountLabel,

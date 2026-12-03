@@ -235,6 +235,6 @@ class _LoadError extends StatelessWidget {
   final VoidCallback onRetry;
   @override
   Widget build(BuildContext context) => Center(
-    child: TextButton(onPressed: onRetry, child: const Text('Retry')),
+    child: TextButton(onPressed: onRetry, child: Text(context.l10n.uiRetry)),
   );
 }

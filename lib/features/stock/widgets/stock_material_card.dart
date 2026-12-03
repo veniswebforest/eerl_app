@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -112,7 +113,7 @@ class StockMaterialCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        'Bin: ${item.binLabel!.trim()}',
+                        context.l10n.uiBin(item.binLabel!.trim()),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.mediumSH8_14.copyWith(

@@ -206,9 +206,14 @@ class RouteDetailHeaderCard extends StatelessWidget {
               key: const Key('route-detail-changed'),
               icon: RouteDetailAssets.changed,
               title: l10n.tpChangedForToday,
-              message: state == TripState.onRoute
-                  ? l10n.rdChangedTomorrow(change!.driver, change!.replaces)
-                  : l10n.rdChangedOnlyTrip(change!.driver, change!.replaces),
+              message:
+                  change!.message ??
+                  (state == TripState.onRoute
+                      ? l10n.rdChangedTomorrow(change!.driver, change!.replaces)
+                      : l10n.rdChangedOnlyTrip(
+                          change!.driver,
+                          change!.replaces,
+                        )),
             ),
           ],
           const SizedBox(height: 12),
@@ -236,7 +241,7 @@ class RouteDetailHeaderCard extends StatelessWidget {
           const SizedBox(height: 6),
           _InfoRow(
             RouteDetailAssets.driver,
-            change == null
+            change == null || !change!.driverChanged
                 ? l10n.rdDriverLine(summary.driverName, summary.driverPhone)
                 : l10n.rdDriverLine(
                     change!.driver,

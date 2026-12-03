@@ -115,7 +115,7 @@ class _AddNewRagpickerBottomSheetState
         context,
         picker: _imagePicker,
         recoveryId: _cameraRecoveryId,
-        title: 'Capture Ragpicker Photo',
+        title: context.l10n.uiCaptureRagpickerPhoto,
       );
       if (image != null && mounted) {
         setState(() => _photos.add(image));

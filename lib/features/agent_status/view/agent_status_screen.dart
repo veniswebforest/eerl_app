@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
@@ -11,6 +10,7 @@ import 'package:eerl_app/shared/widgets/app_square_back_button.dart';
 
 class AgentStatusScreen extends StatefulWidget {
   const AgentStatusScreen({super.key});
+
   @override
   State<AgentStatusScreen> createState() => _AgentStatusScreenState();
 }

@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:flutter/material.dart';
 
 import 'package:eerl_app/core/bluetooth/bluetooth_scale_service.dart';
@@ -74,7 +75,7 @@ class BluetoothWeightPanel extends StatelessWidget {
                         children: [
                           Flexible(
                             child: Text(
-                              'Bluetooth scale',
+                              context.l10n.uiBluetoothScale,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppTextStyles.semiboldH9_14,
@@ -197,7 +198,7 @@ class BluetoothWeightPanel extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            'Nearby Bluetooth Classic devices',
+                            context.l10n.uiNearbyBluetooth,
                             style: AppTextStyles.semiboldH7_18,
                           ),
                         ),
@@ -279,7 +280,7 @@ class BluetoothWeightPanel extends StatelessWidget {
                           Expanded(
                             child: OutlinedButton(
                               onPressed: provider.openSettings,
-                              child: const Text('Open app settings'),
+                              child: Text(context.l10n.uiOpenAppSettings),
                             ),
                           )
                         else

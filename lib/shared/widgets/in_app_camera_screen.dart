@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'dart:io';
 
 import 'package:camera/camera.dart';
@@ -214,9 +215,9 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
     } catch (e) {
       if (mounted) {
         setState(() => _isCapturing = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Failed to capture photo: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.uiCaptureFailed('$e'))),
+        );
       }
     }
   }
@@ -266,15 +267,20 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
             if (_capturedPhoto != null)
               _buildCapturedPreview()
             else if (_isInitializing)
-              const Center(
+              Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    CircularProgressIndicator(color: AppColors.primary400),
-                    SizedBox(height: 16),
+                    const CircularProgressIndicator(
+                      color: AppColors.primary400,
+                    ),
+                    const SizedBox(height: 16),
                     Text(
-                      'Opening camera...',
-                      style: TextStyle(color: Colors.white70, fontSize: 14),
+                      context.l10n.uiOpeningCamera,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 14,
+                      ),
                     ),
                   ],
                 ),
@@ -446,8 +452,8 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
             child: OutlinedButton.icon(
               onPressed: _isCapturing ? null : _retakePhoto,
               icon: const Icon(Icons.refresh_rounded, color: Colors.black),
-              label: const Text(
-                'Retake',
+              label: Text(
+                context.l10n.uiRetake,
                 style: TextStyle(
                   color: Colors.black,
                   fontWeight: FontWeight.w600,
@@ -521,7 +527,7 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
             ElevatedButton.icon(
               onPressed: _fallbackToSystemCamera,
               icon: const Icon(Icons.camera_alt_outlined),
-              label: const Text('Use System Camera'),
+              label: Text(context.l10n.uiUseSystemCamera),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary500,
                 foregroundColor: Colors.white,

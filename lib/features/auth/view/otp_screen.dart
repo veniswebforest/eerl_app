@@ -118,14 +118,12 @@ class _OtpScreenState extends State<OtpScreen>
       if (onAuthenticated != null) {
         onAuthenticated(role);
         _startInitialSyncAfterNavigation();
-      } else if (role == DashboardUserRole.driver ||
-          role == DashboardUserRole.pickupSupervisor) {
-        await AppDatabase.instance.setSyncMeta('active_role', role.syncMetaKey);
-        if (!mounted) return;
-        goToRoleHome(context, role);
-        _startInitialSyncAfterNavigation();
       } else {
-        if (responseRoles.isNotEmpty) {
+        // Driver and Pickup Supervisor always store their role; every home
+        // then covers itself with the first-login "Syncing data..." loader.
+        if (responseRoles.isNotEmpty ||
+            role == DashboardUserRole.driver ||
+            role == DashboardUserRole.pickupSupervisor) {
           await AppDatabase.instance.setSyncMeta(
             'active_role',
             role.syncMetaKey,

@@ -44,6 +44,10 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
   int _appliedBootstrapRevision = 0;
   bool _roleRefreshScheduled = false;
 
+  /// The first-login cover, over the whole dashboard and its bottom bar.
+  late bool _initialSync =
+      widget.showInitialLoginLoader && widget.initialPageKey == 'home';
+
   @override
   void initState() {
     super.initState();
@@ -76,7 +80,14 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
   Widget build(BuildContext context) => ChangeNotifierProvider.value(
     value: _navigation,
     child: Consumer<DashboardNavigationProvider>(
-      builder: (context, navigation, _) => _buildDashboard(context, navigation),
+      builder: (context, navigation, _) => Stack(
+        fit: StackFit.expand,
+        children: [
+          _buildDashboard(context, navigation),
+          if (_initialSync)
+            const Positioned.fill(child: HomeInitialSyncCover()),
+        ],
+      ),
     ),
   );
 
@@ -112,7 +123,8 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
     final safeSelectedIndex = selectedIndex < 0 ? 0 : selectedIndex;
 
     return PopScope(
-      canPop: navigation.selectedPageKey == 'home',
+      // Back does not leave the app half way through the first download.
+      canPop: navigation.selectedPageKey == 'home' && !_initialSync,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && navigation.selectedPageKey != 'home') {
           navigation.selectPage('home');
@@ -194,7 +206,12 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
         unselectedIcon: navigation.activeRole == DashboardUserRole.supervisor
             ? HomeAssets.supervisorNavHome
             : '$_navIconPath/nav_home.svg',
-        page: HomeScreen(showInitialLoginLoader: widget.showInitialLoginLoader),
+        page: HomeScreen(
+          showInitialLoginLoader: widget.showInitialLoginLoader,
+          onInitialSyncFinished: () {
+            if (mounted) setState(() => _initialSync = false);
+          },
+        ),
         pageKey: 'home',
         roles: allRoles,
         permission: 'dashboard.view',

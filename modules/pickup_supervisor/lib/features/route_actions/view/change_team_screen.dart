@@ -2,7 +2,7 @@ import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/features/driver/data/driver_live_data.dart'
-    show formatClock;
+    show formatShiftRange;
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -49,6 +49,12 @@ class ChangeTeamScreen extends StatelessWidget {
   }
 }
 
+/// A joined trip's shift (`<prefix>_start`, `<prefix>_end`) as "12–5 pm".
+String _range(Map<String, Object?>? row, String prefix) => formatShiftRange(
+  row?['${prefix}_start'] as String? ?? '',
+  row?['${prefix}_end'] as String? ?? '',
+);
+
 String _tail(String? phone) {
   final digits = (phone ?? '').replaceAll(RegExp(r'\D'), '');
   return digits.length <= 4 ? digits : digits.substring(digits.length - 4);
@@ -64,7 +70,9 @@ class _LiveTeam {
     required this.labour,
     required this.drivers,
     required this.labourers,
-    required this.vans,
+    required this.routeDriver,
+    required this.routeLabour,
+    required this.routeVehicle,
     required this.stopIds,
   });
 
@@ -74,8 +82,10 @@ class _LiveTeam {
   final List<TeamPerson> drivers;
   final List<TeamPerson> labourers;
 
-  /// The warehouse's vans (busy ones greyed); empty on a hired truck.
-  final List<TeamPerson> vans;
+  /// The route's own team ("On the route"); the trip may already differ.
+  final TeamPerson routeDriver;
+  final TeamPerson? routeLabour;
+  final String? routeVehicle;
 
   /// The trip's stops in order: a team change keeps them.
   final List<String> stopIds;
@@ -91,20 +101,43 @@ class _LiveTeam {
       Map<String, Object?>? row,
     ]) {
       final busyRoute = row?['busy_route'] as String?;
+      final laterRoute = row?['later_route'] as String?;
       return TeamPerson(
         id: id,
         phone: phone,
         name: name ?? '',
         phoneTail: _tail(phone),
         // On another trip that day and shift: listed, but not selectable.
-        busyWith: busyRoute == null
+        busyWith: busyRoute == null ? null : (busyRoute, _range(row, 'busy')),
+        freeUntil: busyRoute != null || laterRoute == null
             ? null
-            : (busyRoute, formatClock(row?['busy_start'] as String? ?? '')),
+            : (laterRoute, _range(row, 'later')),
       );
     }
 
+    final route = await q.tripRouteTeam(id);
+    final routeLabourId = route?['labour_id'] as String?;
     return _LiveTeam(
       trip: trip,
+      routeDriver: route == null
+          ? person(
+              trip['driver_id'] as String?,
+              (trip['driver_name'] ?? trip['rented_driver_name']) as String?,
+              (trip['driver_phone'] ?? trip['rented_driver_phone']) as String?,
+            )
+          : person(
+              route['driver_id'] as String?,
+              route['driver_name'] as String?,
+              route['driver_phone'] as String?,
+            ),
+      routeLabour: routeLabourId == null
+          ? null
+          : person(
+              routeLabourId,
+              route?['labour_name'] as String?,
+              route?['labour_phone'] as String?,
+            ),
+      routeVehicle: route?['vehicle'] as String?,
       driver: person(
         trip['driver_id'] as String?,
         trip['driver_name'] as String?,
@@ -135,22 +168,6 @@ class _LiveTeam {
             l,
           ),
       ],
-      vans: trip['vehicle_kind'] == 'CONTRACT'
-          ? const []
-          : [
-              for (final v in await q.teamVans(id))
-                TeamPerson(
-                  id: v['id'] as String?,
-                  name: v['plate_number'] as String? ?? '',
-                  phoneTail: '',
-                  busyWith: v['busy_route'] == null
-                      ? null
-                      : (
-                          v['busy_route']! as String,
-                          formatClock(v['busy_start'] as String? ?? ''),
-                        ),
-                ),
-            ],
       stopIds: [
         for (final s in await q.tripStopsWithState(id)) s['id']! as String,
       ],
@@ -184,7 +201,6 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
       ? null
       : RouteActionsMockData.people.first;
   TeamPerson? _newLabour;
-  TeamPerson? _newVan;
   TeamChangeReason? _reason = TeamChangeReason.absent;
   final _note = TextEditingController();
   bool _saving = false;
@@ -204,7 +220,7 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
   bool get _canSave =>
       !_saving &&
       _reason != null &&
-      (_newDriver != null || _newLabour != null || _newVan != null) &&
+      (_newDriver != null || _newLabour != null) &&
       (_live == null ||
           _reason != TeamChangeReason.other ||
           _note.text.trim().isNotEmpty);
@@ -213,9 +229,12 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
   /// (`POST /pickup-trips/{id}/change-for-today`), keeping the stops.
   Future<void> _save() async {
     final navigator = Navigator.of(context);
+    final l10n = DriverLocalizations.of(context);
     final change = TripTeamChange(
       driver: (_newDriver ?? _driver).name,
       replaces: _driver.name,
+      driverChanged: _newDriver != null,
+      clash: _clashes(l10n).join(' ').isEmpty ? null : _clashes(l10n).join(' '),
     );
     final live = _live;
     final session = OutboundLiveSession.of(context);
@@ -224,17 +243,14 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
       final driver = _newDriver ?? _driver;
       final labour = _newLabour ?? live.labour;
       final rented = trip['vehicle_kind'] == 'CONTRACT';
-      final plate = _newVan?.name ?? trip['vehicle_plate'] as String?;
       setState(() => _saving = true);
       try {
         await session.change(
           () => session.writes.changeTripForToday(
             tripId: trip['id']! as String,
             team: TripTeam(
-              vehicleId: rented
-                  ? null
-                  : (_newVan?.id ?? trip['vehicle_id'] as String?),
-              vehiclePlate: plate,
+              vehicleId: rented ? null : trip['vehicle_id'] as String?,
+              vehiclePlate: trip['vehicle_plate'] as String?,
               rented: rented
                   ? RentedVehicle(
                       vehicleNumber:
@@ -276,32 +292,6 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
     navigator.pop(change);
   }
 
-  Future<void> _pickVan() async {
-    final l10n = DriverLocalizations.of(context);
-    final live = _live;
-    if (live == null) return;
-    final chosen = await showModuleSheet<TeamPerson>(
-      context,
-      builder: (_) => DriverLocalizationScope(
-        child: TeamPersonSheet(
-          key: const Key('van-sheet'),
-          title: l10n.ctVehicleForTrip,
-          freeOn: l10n.ctFreeOn(
-            widget.screen.tripDate,
-            '${formatClock(live.trip['shift_start'] as String? ?? '')} – '
-            '${formatClock(live.trip['shift_end'] as String? ?? '')}',
-          ),
-          busyNote: l10n.ctBusyVehicleNote,
-          people: live.vans,
-          selected: _newVan,
-          plain: true,
-        ),
-      ),
-    );
-    if (chosen == null || !mounted) return;
-    setState(() => _newVan = chosen);
-  }
-
   Future<void> _pick({required bool driver}) async {
     final l10n = DriverLocalizations.of(context);
     final chosen = await showModuleSheet<TeamPerson>(
@@ -314,20 +304,35 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
             widget.screen.tripDate,
             _live == null
                 ? RouteActionsMockData.shiftWindow
-                : '${formatClock(_live!.trip['shift_start'] as String? ?? '')} – '
-                      '${formatClock(_live!.trip['shift_end'] as String? ?? '')}',
+                : _range(_live!.trip, 'shift'),
           ),
           busyNote: driver ? l10n.ctBusyDriverNote : l10n.ctBusyLabourNote,
           people: _live == null
               ? RouteActionsMockData.people
               : (driver ? _live!.drivers : _live!.labourers),
-          selected: driver ? _newDriver : _newLabour,
+          selected: driver
+              ? _newDriver ?? _live?.driver
+              : _newLabour ?? _live?.labour,
         ),
       ),
     );
     if (chosen == null || !mounted) return;
-    setState(() => driver ? _newDriver = chosen : _newLabour = chosen);
+    // Choosing the trip's own person again is no change.
+    final current = driver ? _live?.driver.id : _live?.labour?.id;
+    final change = _live != null && chosen.id == current ? null : chosen;
+    setState(() => driver ? _newDriver = change : _newLabour = change);
   }
+
+  /// The chosen busy people: a clash warns, it never refuses.
+  List<String> _clashes(DriverLocalizations l10n) => [
+    for (final p in [_newDriver, _newLabour])
+      if (p != null && p.busy)
+        l10n.ctClash(p.name, p.busyWith!.$1, p.busyWith!.$2),
+  ];
+
+  /// The trip's own person as the lists know them (free, busy or later trip).
+  TeamPerson _known(List<TeamPerson>? list, TeamPerson p) =>
+      list?.where((o) => o.id != null && o.id == p.id).firstOrNull ?? p;
 
   String _personLine(DriverLocalizations l10n, TeamPerson p) {
     final person = l10n.ctPerson(p.name, p.phoneTail);
@@ -337,8 +342,32 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
         l10n.ctBusy(p.busyWith!.$1, p.busyWith!.$2),
       );
     }
-    if (p.freeUntil != null) return person;
+    if (p.freeUntil != null) {
+      return l10n.ctPersonNote(
+        person,
+        l10n.ctFreeUntil(p.freeUntil!.$1, p.freeUntil!.$2),
+      );
+    }
     return l10n.ctPersonNote(person, l10n.ctFreeToday);
+  }
+
+  /// "Replaces Vikram Singh (absent)" when someone other than the route's
+  /// own person is on the trip (or is being put on it), else "No change".
+  String _replaces(
+    DriverLocalizations l10n, {
+    required TeamPerson now,
+    required TeamPerson? route,
+    required bool changed,
+    required TeamPerson trip,
+  }) {
+    final differs = _live == null
+        ? changed
+        : route != null && route.id != now.id;
+    if (!differs && !changed) return l10n.ctNoChange;
+    final before = differs && route != null ? route.name : trip.name;
+    return _reason == TeamChangeReason.absent
+        ? l10n.ctReplaces(before)
+        : l10n.ctReplacesPlain(before);
   }
 
   @override
@@ -365,46 +394,36 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
                 ModuleInfoNote(message: l10n.ctInfo),
                 const SizedBox(height: 20),
                 _OnRouteCard(
-                  driver: _driver,
-                  labour: _labour,
-                  vehicle: _live == null
-                      ? null
-                      : (_live!.trip['vehicle_plate'] as String? ??
-                            _live!.trip['rented_vehicle_number'] as String?),
+                  driver: _live?.routeDriver ?? _driver,
+                  labour: _live == null
+                      ? _labour
+                      : _live!.routeLabour ??
+                            const TeamPerson(name: '—', phoneTail: ''),
+                  vehicle: _live?.routeVehicle,
                   // Absent only when the driver is replaced for that reason.
                   absent:
-                      _newDriver != null && _reason == TeamChangeReason.absent,
+                      _reason == TeamChangeReason.absent &&
+                      (_live == null
+                          ? _newDriver != null
+                          : (_newDriver ?? _driver).id !=
+                                _live!.routeDriver.id),
                 ),
                 const SizedBox(height: 20),
-                if (_live != null && _live!.vans.isNotEmpty) ...[
-                  ModuleFieldLabel(l10n.ctVehicleForTrip),
-                  const SizedBox(height: 8),
-                  ModuleSelectBox(
-                    key: const Key('change-team-van'),
-                    caption: _newVan == null
-                        ? l10n.ctNoChange
-                        : l10n.ctReplacesPlain(
-                            _live!.trip['vehicle_plate'] as String? ?? '',
-                          ),
-                    value:
-                        _newVan?.name ??
-                        _live!.trip['vehicle_plate'] as String? ??
-                        '—',
-                    trailing: chevron,
-                    onTap: _pickVan,
-                  ),
-                  const SizedBox(height: 20),
-                ],
                 ModuleFieldLabel(l10n.ctDriverForTrip, required: true),
                 const SizedBox(height: 8),
                 ModuleSelectBox(
                   key: const Key('change-team-driver'),
-                  caption: _newDriver == null
-                      ? l10n.ctNoChange
-                      : _reason == TeamChangeReason.absent
-                      ? l10n.ctReplaces(_driver.name)
-                      : l10n.ctReplacesPlain(_driver.name),
-                  value: _personLine(l10n, _newDriver ?? _driver),
+                  caption: _replaces(
+                    l10n,
+                    now: _newDriver ?? _driver,
+                    route: _live?.routeDriver,
+                    changed: _newDriver != null,
+                    trip: _driver,
+                  ),
+                  value: _personLine(
+                    l10n,
+                    _newDriver ?? _known(_live?.drivers, _driver),
+                  ),
                   trailing: chevron,
                   onTap: () => _pick(driver: true),
                 ),
@@ -413,11 +432,13 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
                 const SizedBox(height: 8),
                 ModuleSelectBox(
                   key: const Key('change-team-labour'),
-                  caption: _newLabour == null
-                      ? l10n.ctNoChange
-                      : _reason == TeamChangeReason.absent
-                      ? l10n.ctReplaces(_labour.name)
-                      : l10n.ctReplacesPlain(_labour.name),
+                  caption: _replaces(
+                    l10n,
+                    now: _newLabour ?? _labour,
+                    route: _live?.routeLabour,
+                    changed: _newLabour != null,
+                    trip: _labour,
+                  ),
                   value: _newLabour == null
                       ? l10n.ctPerson(_labour.name, _labour.phoneTail)
                       : _personLine(l10n, _newLabour!),
@@ -448,6 +469,13 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
                   ModuleRemarksField(
                     fieldKey: const Key('change-team-note'),
                     controller: _note,
+                  ),
+                ],
+                if (_clashes(l10n).isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  ModuleInfoNote(
+                    key: const Key('change-team-clash'),
+                    message: _clashes(l10n).join('\n'),
                   ),
                 ],
                 const SizedBox(height: 20),

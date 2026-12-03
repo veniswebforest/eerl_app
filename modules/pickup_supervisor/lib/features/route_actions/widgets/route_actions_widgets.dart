@@ -127,11 +127,7 @@ class TeamPersonSheet extends StatelessWidget {
     required this.busyNote,
     required this.people,
     required this.selected,
-    this.plain = false,
   });
-
-  /// A vehicle: its plate alone, with no phone tail.
-  final bool plain;
 
   final String title;
   final String freeOn;
@@ -147,20 +143,21 @@ class TeamPersonSheet extends StatelessWidget {
     Widget option(TeamPerson p) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: ModuleRadioCard(
-        key: Key('team-person-${plain ? p.name : p.phoneTail}'),
-        large: true,
-        selected: plain
-            ? selected?.name == p.name
-            : selected?.phoneTail == p.phoneTail,
+        key: Key('team-person-${p.phoneTail}'),
+        selected: selected == null
+            ? false
+            : selected!.id != null
+            ? selected!.id == p.id
+            : selected!.phoneTail == p.phoneTail,
         dimmed: p.busy,
-        title: plain ? p.name : l10n.ctPerson(p.name, p.phoneTail),
+        title: l10n.ctPerson(p.name, p.phoneTail),
         subtitle: p.busyWith != null
             ? l10n.ctBusy(p.busyWith!.$1, p.busyWith!.$2)
             : p.freeUntil != null
             ? l10n.ctFreeUntil(p.freeUntil!.$1, p.freeUntil!.$2)
             : l10n.ctFreeToday,
-        // A busy person is listed but cannot be chosen.
-        onTap: p.busy ? null : () => Navigator.of(context).pop(p),
+        // A busy one is greyed but can be chosen: the screen warns.
+        onTap: () => Navigator.of(context).pop(p),
       ),
     );
     return Column(

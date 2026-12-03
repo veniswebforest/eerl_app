@@ -152,7 +152,7 @@ class _State extends State<VerificationDetailScreen> {
       if (!mounted) return;
       AppSnackbar.error(
         context,
-        message: 'Collection review was not saved: $error',
+        message: context.l10n.uiReviewNotSaved('$error'),
       );
     } finally {
       if (mounted) setState(() => reviewing = false);

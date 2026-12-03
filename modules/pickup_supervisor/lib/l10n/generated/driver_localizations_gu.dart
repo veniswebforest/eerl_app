@@ -3688,9 +3688,6 @@ class DriverLocalizationsGu extends DriverLocalizations {
   }
 
   @override
-  String get ctVehicleForTrip => 'આ ટ્રિપ માટે વાહન';
-
-  @override
   String get ctVehicleUnavailable => 'વાહન ઉપલબ્ધ નથી';
 
   @override
@@ -3699,8 +3696,51 @@ class DriverLocalizationsGu extends DriverLocalizations {
   }
 
   @override
-  String get ctBusyVehicleNote =>
-      'વ્યસ્ત વાહન આ સમયે બીજી ટ્રિપ પર છે, તેથી તેને પસંદ કરી શકાતું નથી.';
+  String ctClash(String name, String route, String time) {
+    return 'ટકરાવ: $name $route, $time પર પણ છે.';
+  }
+
+  @override
+  String ctSavedTeamBody(String date) {
+    return '$date માટે ફેરફાર સાચવ્યો.';
+  }
+
+  @override
+  String ctChangeLine(String what, String now, String before) {
+    return '$what: $before ની જગ્યાએ $now';
+  }
+
+  @override
+  String ctReasonLine(String reason) {
+    return 'કારણ: $reason';
+  }
+
+  @override
+  String get ctChangedStops => 'ફક્ત આ ટ્રિપ માટે બદલાયું.';
+
+  @override
+  String dlAddDriverTo(String warehouse) {
+    return '$warehouse માં ડ્રાઇવર ઉમેરો';
+  }
+
+  @override
+  String dlAddLabourTo(String warehouse) {
+    return '$warehouse માં મજૂર ઉમેરો';
+  }
+
+  @override
+  String get liveNoTripMessage =>
+      'આજે તમારા માટે કોઈ ટ્રિપ મૂકી નથી. ટ્રિપ ઉમેરાશે ત્યારે તમને સંદેશ મળશે.';
+
+  @override
+  String liveNoTripMessageFrom(String name) {
+    return '$name એ આજે તમને કોઈ ટ્રિપ પર મૂક્યા નથી. ટ્રિપ ઉમેરાશે ત્યારે તમને સંદેશ મળશે.';
+  }
+
+  @override
+  String livePickupPointsNoArea(int count) {
+    return '$count પિકઅપ પોઇન્ટ · કેટેગરી મુજબ';
+  }
 
   @override
   String get ctDriverForTrip => 'આ ટ્રિપ માટે ડ્રાઇવર';
@@ -3748,11 +3788,11 @@ class DriverLocalizationsGu extends DriverLocalizations {
 
   @override
   String get ctBusyDriverNote =>
-      'વ્યસ્ત ડ્રાઇવર આ સમયે બીજી ટ્રિપ પર છે, તેથી તેને પસંદ કરી શકાતો નથી.';
+      'તમે હજી પણ વ્યસ્ત ડ્રાઇવર પસંદ કરી શકો છો. ઍપ તમને ટકરાવ વિશે ચેતવે છે.';
 
   @override
   String get ctBusyLabourNote =>
-      'વ્યસ્ત મજૂર આ સમયે બીજી ટ્રિપ પર છે, તેથી તેને પસંદ કરી શકાતો નથી.';
+      'તમે હજી પણ વ્યસ્ત મજૂર પસંદ કરી શકો છો. ઍપ તમને ટકરાવ વિશે ચેતવે છે.';
 
   @override
   String get ctSavedTitle => 'આ ટ્રિપ માટે સેવ થયું!';

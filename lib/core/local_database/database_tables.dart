@@ -11,6 +11,7 @@ abstract final class DatabaseTables {
   static const mrfPeople = 'mrf_people';
   static const ragpickers = 'ragpickers';
   static const expenseCategories = 'expense_categories';
+  static const expenseSubcategories = 'expense_subcategories';
   static const centerPeople = 'center_people';
   static const destinations = 'destinations';
   static const transferVehicles = 'transfer_vehicles';
@@ -48,6 +49,7 @@ abstract final class DatabaseTables {
     mrfPeople,
     ragpickers,
     expenseCategories,
+    expenseSubcategories,
     centerPeople,
     destinations,
     transferVehicles,

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:eerl_app/core/providers/network_provider.dart';
 import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
 import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
 import 'package:eerl_app/features/home/view/home_screen.dart';
@@ -28,6 +29,11 @@ void main() {
               ),
             ),
             ChangeNotifierProvider.value(value: BootstrapSyncService.instance),
+            ChangeNotifierProvider(
+              create: (_) => NetworkProvider(
+                internetAccessChecker: () async => true,
+              ),
+            ),
           ],
           child: HomeScreen(
             showInitialLoginLoader: true,
@@ -43,13 +49,13 @@ void main() {
     expect(find.byKey(const Key('loading-widget-message')), findsOneWidget);
     expect(find.byKey(const Key('loading-widget-subtitle')), findsOneWidget);
     expect(
-      find.textContaining('your changes will sync automatically'),
+      find.textContaining('Setting up the app for offline use'),
       findsOneWidget,
     );
     final overlay = tester.widget<ColoredBox>(
       find.byKey(const Key('home-initial-login-loader-overlay')),
     );
-    expect(overlay.color.a, closeTo(0.86, 0.01));
+    expect(overlay.color.a, closeTo(0.95, 0.01));
     expect(find.byKey(const Key('home-dashboard-scroll')), findsOneWidget);
 
     await tester.pumpWidget(const MaterialApp(home: SizedBox()));

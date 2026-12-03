@@ -245,6 +245,19 @@ class DriverHomeLive {
     required this.today,
   });
 
+  /// Nothing yet: no trips and every figure 0 (before the first sync).
+  static const empty = DriverHomeLive(
+    trips: [],
+    current: null,
+    nextStop: null,
+    afterStop: null,
+    supervisorName: '—',
+    supervisorPhone: null,
+    unsent: 0,
+    warehouseName: null,
+    today: '',
+  );
+
   final List<DriverTripLive> trips;
 
   /// The trip the driver is on (or about to start): the first not handed
@@ -336,6 +349,17 @@ String formatClock(String hhmm) {
   final minute = parts[1].padLeft(2, '0');
   final h12 = hour % 12 == 0 ? 12 : hour % 12;
   return '$h12:$minute ${hour < 12 ? 'am' : 'pm'}';
+}
+
+/// "8 am – 2 pm", "3–7 pm", "12:30–5 pm": a shift as the pickers write it.
+String formatShiftRange(String start, String end) {
+  final from = formatClock(start).replaceFirst(':00', '');
+  final to = formatClock(end).replaceFirst(':00', '');
+  if (from.isEmpty || to.isEmpty) return from.isEmpty ? to : from;
+  final suffix = to.substring(to.length - 2);
+  return from.endsWith(suffix)
+      ? '${from.substring(0, from.length - 3)}–$to'
+      : '$from – $to';
 }
 
 /// Weights as the screens show them: no trailing ".0", up to 2 decimals.

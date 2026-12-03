@@ -666,7 +666,7 @@ class _RagpickerDirectoryScreenState extends State<RagpickerDirectoryScreen> {
       context,
       picker: _imagePicker,
       recoveryId: _cameraRecoveryId,
-      title: 'Capture Ragpicker Photo',
+      title: context.l10n.uiCaptureRagpickerPhoto,
     );
     if (photo == null || !mounted) return;
     setState(() => _photoSources = [..._photoSources, photo.path]);
@@ -702,7 +702,7 @@ class _RagpickerDirectoryScreenState extends State<RagpickerDirectoryScreen> {
     }
     if (!mounted) return;
     if (centerIndex < 0 || centerIndex >= _centers.length) {
-      AppSnackbar.error(context, message: 'Select a center.');
+      AppSnackbar.error(context, message: context.l10n.uiSelectCenter);
       return;
     }
     final localPhotoPaths = _photoSources

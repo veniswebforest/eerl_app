@@ -405,10 +405,17 @@ class _ProfileHeader extends StatelessWidget {
                                 ),
                         ),
                         const SizedBox(height: 8),
-                        Text(
-                          profile?.userName ?? '',
-                          style: AppTextStyles.semiboldH6_20.copyWith(
-                            color: AppColors.neutral950,
+                        Padding(
+                          // A long name wraps in the middle, under the photo.
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Text(
+                            profile?.userName ?? '',
+                            style: AppTextStyles.semiboldH6_20.copyWith(
+                              color: AppColors.neutral950,
+                            ),
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -527,7 +534,7 @@ class _AppLockToggleCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'App Lock',
+                    context.l10n.uiAppLock,
                     style: AppTextStyles.semiboldH8_16.copyWith(
                       color: AppColors.neutral950,
                     ),

@@ -243,7 +243,7 @@ class _CategoryRequestListScreenState
                 Center(
                   child: TextButton(
                     onPressed: _loadData,
-                    child: const Text('Try again'),
+                    child: Text(context.l10n.uiTryAgain),
                   ),
                 )
               else if (entries.isEmpty)

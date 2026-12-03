@@ -147,7 +147,7 @@ class _TransferRequestDetailScreenState
                   body: Center(
                     child: TextButton(
                       onPressed: _controller.load,
-                      child: const Text('Retry'),
+                      child: Text(context.l10n.uiRetry),
                     ),
                   ),
                 );
@@ -200,8 +200,10 @@ class _TransferRequestDetailScreenState
         context,
         key: const Key('supervisor-transfer-rejected-banner'),
         closeButtonKey: const Key('supervisor-transfer-rejected-banner-close'),
-        title: 'Request Rejected!',
-        subtitle: '${transfer.number ?? transfer.id} rejected.',
+        title: context.l10n.uiRequestRejected,
+        subtitle: context.l10n.uiNumberRejected(
+          transfer.number ?? transfer.id,
+        ),
         tone: AppTopNotificationTone.error,
       );
       await _controller.load();
@@ -399,7 +401,7 @@ class _TransferRequestDetailContent extends StatelessWidget {
                     if (supervisorCompleted) ...[
                       _ItemsCard(
                         items: items,
-                        title: 'Stock in hand at the centre',
+                        title: context.l10n.uiStockInHand,
                       ),
                       const SizedBox(height: 16),
                       if (transfer != null &&
@@ -834,7 +836,7 @@ class _CollectionManagerCard extends StatelessWidget {
               const Divider(height: 1, color: AppColors.cool300),
               const SizedBox(height: 12),
               TransferDetailRow(
-                label: 'Arranged truck',
+                label: context.l10n.uiArrangedTruck,
                 values: [
                   transfer?.plannedVehicleNumber == null
                       ? '-'
@@ -843,7 +845,7 @@ class _CollectionManagerCard extends StatelessWidget {
                 ],
               ),
               TransferDetailRow(
-                label: 'Truck arrives',
+                label: context.l10n.uiTruckArrives,
                 values: [
                   transfer?.truckExpectedAt == null
                       ? (transfer == null
@@ -855,7 +857,7 @@ class _CollectionManagerCard extends StatelessWidget {
               ),
               if (showApprovedBy)
                 TransferDetailRow(
-                  label: 'Approved by',
+                  label: context.l10n.uiApprovedBy,
                   values: [transfer!.decidedByName!.trim()],
                   showDivider: true,
                 ),
@@ -983,7 +985,7 @@ class _AgentDispatchCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Agent dispatch', style: AppTextStyles.semiboldH7_18),
+        Text(context.l10n.uiAgentDispatch, style: AppTextStyles.semiboldH7_18),
         const SizedBox(height: 8),
         const Divider(height: 1, color: AppColors.cool300),
         const SizedBox(height: 12),
@@ -992,11 +994,11 @@ class _AgentDispatchCard extends StatelessWidget {
           values: [transfer.vehiclePlate ?? '-'],
         ),
         TransferDetailRow(
-          label: 'Driver',
+          label: context.l10n.uiDriver,
           values: [transfer.driverName ?? '-'],
         ),
         TransferDetailRow(
-          label: 'Loaded weight',
+          label: context.l10n.uiLoadedWeight,
           values: [
             transfer.dispatchedWeight == null
                 ? '-'
@@ -1005,11 +1007,11 @@ class _AgentDispatchCard extends StatelessWidget {
         ),
         if (transfer.baleCount != null)
           TransferDetailRow(
-            label: 'Bales / boris',
+            label: context.l10n.uiBales,
             values: ['${transfer.baleCount}'],
           ),
         TransferDetailRow(
-          label: 'Dispatched at',
+          label: context.l10n.uiDispatchedAt,
           values: [
             transfer.handedOverAt == null
                 ? '-'
@@ -1037,29 +1039,29 @@ class _SupervisorDispatchEvidence extends StatelessWidget {
     key: const Key('supervisor-transfer-dispatch-evidence'),
     children: [
       _SupervisorEvidenceCard(
-        label: 'Vehicle number',
+        label: context.l10n.uiVehicleNumber,
         value: transfer.vehiclePlate ?? '-',
       ),
       const SizedBox(height: 16),
       _SupervisorEvidenceCard(
-        label: 'Driver Detail',
+        label: context.l10n.uiDriverDetail,
         value: transfer.driverName ?? '-',
       ),
       const SizedBox(height: 16),
       _SupervisorEvidenceCard(
-        label: 'Loaded Weight',
+        label: context.l10n.uiLoadedWeight,
         value: transfer.dispatchedWeight == null
             ? '-'
             : 'KG   ${transfer.dispatchedWeight!.toStringAsFixed(2)}',
       ),
       const SizedBox(height: 16),
       _SupervisorEvidenceCard(
-        label: 'Bales / boris',
+        label: context.l10n.uiBales,
         value: transfer.baleCount?.toString() ?? '-',
       ),
       const SizedBox(height: 16),
       _SupervisorEvidenceCard(
-        label: 'Loaded at',
+        label: context.l10n.uiLoadedAt,
         value: transfer.handedOverAt == null
             ? '-'
             : _formatTransferDateTime(transfer.handedOverAt!),
@@ -1136,7 +1138,7 @@ class _SupervisorVehiclePhotoCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Vehicle Photo',
+              context.l10n.uiVehiclePhoto,
               style: AppTextStyles.semiboldH8_16.copyWith(
                 color: AppColors.neutral600,
               ),

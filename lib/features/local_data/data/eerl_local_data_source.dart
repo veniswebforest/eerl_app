@@ -1503,6 +1503,19 @@ class EerlLocalDataSource {
     return rows.map(ExpenseCategoryModel.fromMap).toList(growable: false);
   }
 
+  /// The chosen category's active subcategories; empty: no second picker.
+  Future<List<ExpenseSubcategoryModel>> getExpenseSubcategories(
+    String categoryId,
+  ) async {
+    final rows = await _database.query(
+      DatabaseTables.expenseSubcategories,
+      where: 'category_id = ? AND is_active = 1',
+      whereArgs: [categoryId],
+      orderBy: 'name COLLATE NOCASE',
+    );
+    return rows.map(ExpenseSubcategoryModel.fromMap).toList(growable: false);
+  }
+
   Future<List<CenterPersonModel>> getCenterPeople({
     String? centerId,
     bool agentsOnly = false,
@@ -2821,9 +2834,11 @@ class EerlLocalDataSource {
       args.add(status);
     }
     final rows = await _database.rawQuery('''
-      SELECT e.*, ec.name AS category_name
+      SELECT e.*, ec.name AS category_name, es.name AS subcategory_name
       FROM ${DatabaseTables.expenses} e
       LEFT JOIN ${DatabaseTables.expenseCategories} ec ON ec.id = e.category_id
+      LEFT JOIN ${DatabaseTables.expenseSubcategories} es
+        ON es.id = e.subcategory_id
       WHERE ${conditions.join(' AND ')}
       ORDER BY CASE
         WHEN UPPER(e.status) IN ('PENDING', 'WAITING_SUPERVISOR', 'PENDING_REVIEW')
@@ -2839,9 +2854,11 @@ class EerlLocalDataSource {
     if (centerId == null) return null;
     final rows = await _database.rawQuery(
       '''
-      SELECT e.*, ec.name AS category_name
+      SELECT e.*, ec.name AS category_name, es.name AS subcategory_name
       FROM ${DatabaseTables.expenses} e
       LEFT JOIN ${DatabaseTables.expenseCategories} ec ON ec.id = e.category_id
+      LEFT JOIN ${DatabaseTables.expenseSubcategories} es
+        ON es.id = e.subcategory_id
       WHERE e.id = ? AND e.center_id = ?
       LIMIT 1
     ''',
@@ -3012,6 +3029,7 @@ class EerlLocalDataSource {
 
   Future<String> saveExpense({
     required String categoryId,
+    String? subcategoryId,
     required double amount,
     required List<String> receiptPaths,
     String? note,
@@ -3049,6 +3067,21 @@ class EerlLocalDataSource {
     );
     if (categoryRows.isEmpty) {
       throw StateError('The selected expense category is unavailable.');
+    }
+    if (subcategoryId != null) {
+      final rows = await _database.query(
+        DatabaseTables.expenseSubcategories,
+        columns: const ['id'],
+        where: 'id = ? AND category_id = ? AND is_active = 1',
+        whereArgs: [subcategoryId, categoryId],
+        limit: 1,
+      );
+      if (rows.isEmpty) {
+        throw const LocalWriteValidationException(
+          'The selected subcategory is not part of this category.',
+          field: 'subcategoryId',
+        );
+      }
     }
     final wallet = await getWalletSummary(centerId: centerId);
     if (amount > wallet.balanceNow) {
@@ -3125,6 +3158,7 @@ class EerlLocalDataSource {
         'user_id': userId,
         'user_name': profile.userName,
         'category_id': categoryId,
+        'subcategory_id': subcategoryId,
         'amount': amount,
         'note': normalizedNote?.isEmpty == true ? null : normalizedNote,
         'status': 'PENDING',
@@ -3144,6 +3178,7 @@ class EerlLocalDataSource {
         body: <String, Object?>{
           'centerId': centerId,
           'categoryId': categoryId,
+          'subcategoryId': ?subcategoryId,
           'amount': amount,
           'spentAt': now,
           if (normalizedNote?.isNotEmpty == true) 'note': normalizedNote,

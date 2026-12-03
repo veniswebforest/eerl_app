@@ -315,11 +315,18 @@ class _ProfileHero extends StatelessWidget {
                     ),
                   ),
                 const SizedBox(height: 8),
-                Text(
-                  live?.name ?? l10n.profileUserName,
-                  key: const Key('supervisor-profile-name'),
-                  style: DriverTextStyles.semibold20.copyWith(
-                    color: DriverColors.neutral950,
+                Padding(
+                  // A long name wraps in the middle, under the photo.
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Text(
+                    live?.name ?? l10n.profileUserName,
+                    key: const Key('supervisor-profile-name'),
+                    style: DriverTextStyles.semibold20.copyWith(
+                      color: DriverColors.neutral950,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 const SizedBox(height: 8),

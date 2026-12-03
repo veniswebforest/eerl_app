@@ -152,7 +152,10 @@ class _CollectionDraftsState extends State<CollectionDrafts> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          '${draft.formattedQuantity} • ${draft.itemCount} items',
+                          context.l10n.uiDraftSummary(
+                            draft.formattedQuantity,
+                            '${draft.itemCount}',
+                          ),
                           style: AppTextStyles.mediumSH8_14.copyWith(
                             color: AppColors.neutral700,
                           ),

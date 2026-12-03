@@ -159,7 +159,7 @@ class _RecordsTabScreenState extends State<RecordsTabScreen> {
                               return Center(
                                 child: TextButton(
                                   onPressed: _controller.load,
-                                  child: const Text('Retry'),
+                                  child: Text(context.l10n.uiRetry),
                                 ),
                               );
                             }

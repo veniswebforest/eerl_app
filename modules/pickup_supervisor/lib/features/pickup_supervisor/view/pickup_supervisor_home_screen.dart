@@ -155,6 +155,7 @@ class _PickupSupervisorHomePageState extends State<_PickupSupervisorHomePage> {
     return OutboundLiveBuilder<SupervisorHomeLive>(
       load: SupervisorHomeLive.load,
       fallback: _page(context, null, null),
+      zero: (context) => _page(context, SupervisorHomeLive.empty(), null),
       builder: (context, live, session) => _page(context, live, session),
     );
   }
@@ -343,7 +344,7 @@ class _HeaderArea extends StatelessWidget {
         20,
         MediaQuery.paddingOf(context).top + 24,
         20,
-        20,
+        0,
       ),
       // decoration: const BoxDecoration(
       //   borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
@@ -1405,7 +1406,14 @@ class _PickupPointsCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        live != null
+                        live != null && live!.areas.isEmpty
+                            ? l10n.livePickupPointsNoArea(
+                                live!.categories.values.fold(
+                                  0,
+                                  (a, b) => a + b,
+                                ),
+                              )
+                            : live != null
                             ? l10n.livePickupPointsByCategory(
                                 live!.categories.values.fold(
                                   0,

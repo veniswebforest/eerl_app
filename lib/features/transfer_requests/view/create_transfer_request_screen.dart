@@ -142,10 +142,7 @@ class _CreateTransferRequestScreenState
     } catch (error) {
       if (!mounted) return;
       AppLogger.error('TRANSFER_SAVE', error.toString());
-      AppSnackbar.error(
-        context,
-        message: 'Transfer request could not be saved. Please try again.',
-      );
+      AppSnackbar.error(context, message: context.l10n.uiTransferNotSaved);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -176,7 +173,7 @@ class _CreateTransferRequestScreenState
                       return Center(
                         child: TextButton(
                           onPressed: _controller.load,
-                          child: const Text('Retry'),
+                          child: Text(context.l10n.uiRetry),
                         ),
                       );
                     }

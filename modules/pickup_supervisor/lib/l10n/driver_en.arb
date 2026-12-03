@@ -2208,7 +2208,6 @@
       }
     }
   },
-  "ctVehicleForTrip": "Vehicle for this trip",
   "ctVehicleUnavailable": "Vehicle unavailable",
   "ctReplacesPlain": "Replaces {name}",
   "@ctReplacesPlain": {
@@ -2218,7 +2217,24 @@
       }
     }
   },
-  "ctBusyVehicleNote": "A busy vehicle is on another trip at this time and cannot be chosen.",
+  "ctClash": "Clash: {name} is also on {route}, {time}.",
+  "@ctClash": {"placeholders": {"name": {"type": "String"}, "route": {"type": "String"}, "time": {"type": "String"}}},
+  "ctSavedTeamBody": "The change is saved for {date}.",
+  "@ctSavedTeamBody": {"placeholders": {"date": {"type": "String"}}},
+  "ctChangeLine": "{what}: {now} for {before}",
+  "@ctChangeLine": {"placeholders": {"what": {"type": "String"}, "now": {"type": "String"}, "before": {"type": "String"}}},
+  "ctReasonLine": "Reason: {reason}",
+  "@ctReasonLine": {"placeholders": {"reason": {"type": "String"}}},
+  "ctChangedStops": "Changed for this trip only.",
+  "dlAddDriverTo": "Add driver to {warehouse}",
+  "@dlAddDriverTo": {"placeholders": {"warehouse": {"type": "String"}}},
+  "dlAddLabourTo": "Add labour to {warehouse}",
+  "@dlAddLabourTo": {"placeholders": {"warehouse": {"type": "String"}}},
+  "liveNoTripMessage": "No trip has been put for you today. You’ll get a message when one is added.",
+  "liveNoTripMessageFrom": "{name} hasn’t put you on a trip today. You’ll get a message when one is added.",
+  "@liveNoTripMessageFrom": {"placeholders": {"name": {"type": "String"}}},
+  "livePickupPointsNoArea": "{count} pickup points · by category",
+  "@livePickupPointsNoArea": {"placeholders": {"count": {"type": "int"}}},
   "ctDriverForTrip": "Driver for this trip",
   "ctLabourForTrip": "Labour for this trip",
   "ctReplaces": "Replaces {name} (absent)",
@@ -2268,8 +2284,8 @@
       }
     }
   },
-  "ctBusyDriverNote": "A busy driver is on another trip at this time and cannot be chosen.",
-  "ctBusyLabourNote": "A busy labour is on another trip at this time and cannot be chosen.",
+  "ctBusyDriverNote": "You can still choose a busy driver. The app warns you about the clash.",
+  "ctBusyLabourNote": "You can still choose a busy labour. The app warns you about the clash.",
   "ctSavedTitle": "Saved for this trip!",
   "ctSavedBody": "{name} drives on {date}. Both drivers are told.",
   "@ctSavedBody": {

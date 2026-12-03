@@ -452,10 +452,15 @@ class _TransferDispatchFlowScreenState
                 fit: BoxFit.contain,
               ),
               const SizedBox(height: 24),
-              Text('Dispatched', style: AppTextStyles.semiboldH7_18),
+              Text(
+                context.l10n.uiDispatched,
+                style: AppTextStyles.semiboldH7_18,
+              ),
               const SizedBox(height: 6),
               Text(
-                '${widget.transfer.number ?? widget.transfer.id} has been dispatched.',
+                context.l10n.uiNumberDispatched(
+                  widget.transfer.number ?? widget.transfer.id,
+                ),
                 textAlign: TextAlign.center,
                 style: AppTextStyles.regularB8_12.copyWith(
                   color: AppColors.neutral600,

@@ -193,7 +193,7 @@ class _WalletTabScreenState extends State<WalletTabScreen> {
     return [
       for (final item in filtered) ...[
         ExpenseClaimCard(
-          title: item.categoryName ?? item.categoryId,
+          title: item.categoryLabel,
           date: _date(item.createdAt),
           amount: '₹${item.amount.toStringAsFixed(2)}',
           statusLabel: item.status,

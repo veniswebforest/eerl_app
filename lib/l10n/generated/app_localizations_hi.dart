@@ -1160,6 +1160,172 @@ class AppLocalizationsHi extends AppLocalizations {
   String get expenseReasonDescription => 'कारण/विवरण';
 
   @override
+  String get uiRetry => 'फिर कोशिश करें';
+
+  @override
+  String get uiTryAgain => 'फिर से कोशिश करें';
+
+  @override
+  String get uiAppLocked => 'ऐप लॉक है';
+
+  @override
+  String get uiAppLockedHint =>
+      'आगे बढ़ने के लिए अपने फ़ोन के लॉक या बायोमेट्रिक्स से पुष्टि करें';
+
+  @override
+  String get uiUnlockApp => 'ऐप अनलॉक करें';
+
+  @override
+  String get uiExit => 'बाहर निकलें';
+
+  @override
+  String get uiAppLock => 'ऐप लॉक';
+
+  @override
+  String get uiCaptureTaskPhoto => 'कार्य की फ़ोटो लें';
+
+  @override
+  String get uiCaptureTaskProof => 'कार्य का प्रमाण लें';
+
+  @override
+  String get uiCaptureRagpickerPhoto => 'रैगपिकर की फ़ोटो लें';
+
+  @override
+  String get uiCaptureRequestPhoto => 'अनुरोध की फ़ोटो लें';
+
+  @override
+  String get uiCaptureAnswerProof => 'उत्तर का प्रमाण लें';
+
+  @override
+  String get uiBluetoothScale => 'ब्लूटूथ तराज़ू';
+
+  @override
+  String get uiNearbyBluetooth => 'आस-पास के ब्लूटूथ क्लासिक डिवाइस';
+
+  @override
+  String get uiOpenAppSettings => 'ऐप सेटिंग्स खोलें';
+
+  @override
+  String uiExampleHint(String value) {
+    return 'जैसे $value';
+  }
+
+  @override
+  String uiDraftSummary(String quantity, String count) {
+    return '$quantity • $count आइटम';
+  }
+
+  @override
+  String get uiRequestRejected => 'अनुरोध अस्वीकृत!';
+
+  @override
+  String uiNumberRejected(String number) {
+    return '$number अस्वीकृत।';
+  }
+
+  @override
+  String get uiStockInHand => 'केंद्र पर मौजूद स्टॉक';
+
+  @override
+  String get uiArrangedTruck => 'तय किया गया ट्रक';
+
+  @override
+  String get uiTruckArrives => 'ट्रक आएगा';
+
+  @override
+  String get uiApprovedBy => 'स्वीकृत करने वाले';
+
+  @override
+  String get uiAgentDispatch => 'एजेंट डिस्पैच';
+
+  @override
+  String get uiDriver => 'ड्राइवर';
+
+  @override
+  String get uiDriverDetail => 'ड्राइवर का विवरण';
+
+  @override
+  String get uiLoadedWeight => 'लदा हुआ वज़न';
+
+  @override
+  String get uiBales => 'गांठें / बोरियाँ';
+
+  @override
+  String get uiDispatchedAt => 'डिस्पैच समय';
+
+  @override
+  String get uiVehicleNumber => 'वाहन नंबर';
+
+  @override
+  String get uiLoadedAt => 'लदान समय';
+
+  @override
+  String get uiVehiclePhoto => 'वाहन की फ़ोटो';
+
+  @override
+  String get uiTransferNotSaved =>
+      'ट्रांसफ़र अनुरोध सेव नहीं हो सका। फिर कोशिश करें।';
+
+  @override
+  String get uiRejectTransfer => 'ट्रांसफ़र अस्वीकार करें';
+
+  @override
+  String get uiConfirmRejection => 'अस्वीकृति की पुष्टि करें';
+
+  @override
+  String get uiRemarks => 'टिप्पणी';
+
+  @override
+  String get uiDispatched => 'डिस्पैच हो गया';
+
+  @override
+  String uiNumberDispatched(String number) {
+    return '$number डिस्पैच हो गया है।';
+  }
+
+  @override
+  String get uiSelectCenter => 'केंद्र चुनें।';
+
+  @override
+  String get uiExpenseLoadFailed => 'खर्च की जानकारी लोड नहीं हो सकी।';
+
+  @override
+  String get uiNoExpenses => 'कोई खर्च नहीं मिला।';
+
+  @override
+  String uiReviewNotSaved(String error) {
+    return 'कलेक्शन रिव्यू सेव नहीं हुआ: $error';
+  }
+
+  @override
+  String uiBin(String bin) {
+    return 'बिन: $bin';
+  }
+
+  @override
+  String get uiVerifyCollection => 'कलेक्शन विवरण जाँचें';
+
+  @override
+  String uiCaptureFailed(String error) {
+    return 'फ़ोटो नहीं ली जा सकी: $error';
+  }
+
+  @override
+  String get uiOpeningCamera => 'कैमरा खुल रहा है...';
+
+  @override
+  String get uiRetake => 'दोबारा लें';
+
+  @override
+  String get uiUseSystemCamera => 'फ़ोन का कैमरा इस्तेमाल करें';
+
+  @override
+  String get expenseSubcategoryLabel => 'उप-श्रेणी (वैकल्पिक)';
+
+  @override
+  String get selectExpenseSubcategory => 'उप-श्रेणी चुनें';
+
+  @override
   String get selectExpenseCategory => 'व्यय श्रेणी चुनें';
 
   @override

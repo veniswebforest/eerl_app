@@ -130,6 +130,14 @@ abstract final class DatabaseSchema {
       )
     ''',
     '''
+      CREATE TABLE ${DatabaseTables.expenseSubcategories} (
+        id TEXT PRIMARY KEY,
+        category_id TEXT NOT NULL REFERENCES ${DatabaseTables.expenseCategories} (id),
+        name TEXT NOT NULL,
+        is_active INTEGER NOT NULL
+      )
+    ''',
+    '''
       CREATE TABLE ${DatabaseTables.centerPeople} (
         user_id TEXT NOT NULL,
         center_id TEXT NOT NULL REFERENCES ${DatabaseTables.centers} (id),
@@ -229,6 +237,7 @@ abstract final class DatabaseSchema {
         user_id TEXT NOT NULL,
         user_name TEXT,
         category_id TEXT NOT NULL REFERENCES ${DatabaseTables.expenseCategories} (id),
+        subcategory_id TEXT REFERENCES ${DatabaseTables.expenseSubcategories} (id),
         amount REAL NOT NULL,
         note TEXT,
         status TEXT NOT NULL,

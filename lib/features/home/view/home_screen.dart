@@ -45,13 +45,43 @@ class HomeScreen extends StatefulWidget {
     super.key,
     this.showInitialLoginLoader = false,
     this.initialLoginSync,
+    this.onInitialSyncFinished,
   });
 
   final bool showInitialLoginLoader;
   final Future<void> Function()? initialLoginSync;
 
+  /// Given by a host that draws [HomeInitialSyncCover] itself, over its
+  /// bottom bar too; called when the login sync ends.
+  final VoidCallback? onInitialSyncFinished;
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
+}
+
+/// The first-login "Syncing data..." cover.
+class HomeInitialSyncCover extends StatelessWidget {
+  const HomeInitialSyncCover({super.key});
+
+  @override
+  Widget build(BuildContext context) => KeyedSubtree(
+    key: const Key('home-initial-login-loader'),
+    child: ColoredBox(
+      key: const Key('home-initial-login-loader-overlay'),
+      // The same cover as the Driver and Supervisor homes.
+      color: Colors.white.withValues(alpha: 0.95),
+      child: SafeArea(
+        child: Material(
+          type: MaterialType.transparency,
+          child: LoadingWidget(
+            isLoading: true,
+            message: context.l10n.homeInitialDataSyncing,
+            subtitle: context.l10n.homeInitialDataSyncingSubtitle,
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
@@ -326,21 +356,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
               ),
             ),
-            if (_showInitialLoginLoader)
-              Positioned.fill(
-                key: const Key('home-initial-login-loader'),
-                child: ColoredBox(
-                  key: const Key('home-initial-login-loader-overlay'),
-                  color: Colors.white.withValues(alpha: 0.86),
-                  child: SafeArea(
-                    child: LoadingWidget(
-                      isLoading: true,
-                      message: context.l10n.homeInitialDataSyncing,
-                      subtitle: context.l10n.homeInitialDataSyncingSubtitle,
-                    ),
-                  ),
-                ),
-              ),
+            if (_showInitialLoginLoader && widget.onInitialSyncFinished == null)
+              const Positioned.fill(child: HomeInitialSyncCover()),
           ],
         );
       },
@@ -361,6 +378,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } finally {
       if (mounted) {
         setState(() => _showInitialLoginLoader = false);
+        widget.onInitialSyncFinished?.call();
         unawaited(_ensureLocation());
       }
     }

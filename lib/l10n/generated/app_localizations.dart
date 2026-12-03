@@ -2254,6 +2254,306 @@ abstract class AppLocalizations {
   /// **'Reason/Description'**
   String get expenseReasonDescription;
 
+  /// No description provided for @uiRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get uiRetry;
+
+  /// No description provided for @uiTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get uiTryAgain;
+
+  /// No description provided for @uiAppLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'App is Locked'**
+  String get uiAppLocked;
+
+  /// No description provided for @uiAppLockedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticate with your device lock or biometrics to continue'**
+  String get uiAppLockedHint;
+
+  /// No description provided for @uiUnlockApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock App'**
+  String get uiUnlockApp;
+
+  /// No description provided for @uiExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get uiExit;
+
+  /// No description provided for @uiAppLock.
+  ///
+  /// In en, this message translates to:
+  /// **'App Lock'**
+  String get uiAppLock;
+
+  /// No description provided for @uiCaptureTaskPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture Task Photo'**
+  String get uiCaptureTaskPhoto;
+
+  /// No description provided for @uiCaptureTaskProof.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture Task Proof'**
+  String get uiCaptureTaskProof;
+
+  /// No description provided for @uiCaptureRagpickerPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture Ragpicker Photo'**
+  String get uiCaptureRagpickerPhoto;
+
+  /// No description provided for @uiCaptureRequestPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture Request Photo'**
+  String get uiCaptureRequestPhoto;
+
+  /// No description provided for @uiCaptureAnswerProof.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture Answer Proof'**
+  String get uiCaptureAnswerProof;
+
+  /// No description provided for @uiBluetoothScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth scale'**
+  String get uiBluetoothScale;
+
+  /// No description provided for @uiNearbyBluetooth.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby Bluetooth Classic devices'**
+  String get uiNearbyBluetooth;
+
+  /// No description provided for @uiOpenAppSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open app settings'**
+  String get uiOpenAppSettings;
+
+  /// No description provided for @uiExampleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'ex {value}'**
+  String uiExampleHint(String value);
+
+  /// No description provided for @uiDraftSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} • {count} items'**
+  String uiDraftSummary(String quantity, String count);
+
+  /// No description provided for @uiRequestRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Request Rejected!'**
+  String get uiRequestRejected;
+
+  /// No description provided for @uiNumberRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} rejected.'**
+  String uiNumberRejected(String number);
+
+  /// No description provided for @uiStockInHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock in hand at the centre'**
+  String get uiStockInHand;
+
+  /// No description provided for @uiArrangedTruck.
+  ///
+  /// In en, this message translates to:
+  /// **'Arranged truck'**
+  String get uiArrangedTruck;
+
+  /// No description provided for @uiTruckArrives.
+  ///
+  /// In en, this message translates to:
+  /// **'Truck arrives'**
+  String get uiTruckArrives;
+
+  /// No description provided for @uiApprovedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved by'**
+  String get uiApprovedBy;
+
+  /// No description provided for @uiAgentDispatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent dispatch'**
+  String get uiAgentDispatch;
+
+  /// No description provided for @uiDriver.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver'**
+  String get uiDriver;
+
+  /// No description provided for @uiDriverDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver Detail'**
+  String get uiDriverDetail;
+
+  /// No description provided for @uiLoadedWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded weight'**
+  String get uiLoadedWeight;
+
+  /// No description provided for @uiBales.
+  ///
+  /// In en, this message translates to:
+  /// **'Bales / boris'**
+  String get uiBales;
+
+  /// No description provided for @uiDispatchedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispatched at'**
+  String get uiDispatchedAt;
+
+  /// No description provided for @uiVehicleNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle number'**
+  String get uiVehicleNumber;
+
+  /// No description provided for @uiLoadedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded at'**
+  String get uiLoadedAt;
+
+  /// No description provided for @uiVehiclePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle Photo'**
+  String get uiVehiclePhoto;
+
+  /// No description provided for @uiTransferNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer request could not be saved. Please try again.'**
+  String get uiTransferNotSaved;
+
+  /// No description provided for @uiRejectTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject transfer'**
+  String get uiRejectTransfer;
+
+  /// No description provided for @uiConfirmRejection.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Rejection'**
+  String get uiConfirmRejection;
+
+  /// No description provided for @uiRemarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Remarks'**
+  String get uiRemarks;
+
+  /// No description provided for @uiDispatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispatched'**
+  String get uiDispatched;
+
+  /// No description provided for @uiNumberDispatched.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} has been dispatched.'**
+  String uiNumberDispatched(String number);
+
+  /// No description provided for @uiSelectCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a center.'**
+  String get uiSelectCenter;
+
+  /// No description provided for @uiExpenseLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load expense data.'**
+  String get uiExpenseLoadFailed;
+
+  /// No description provided for @uiNoExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'No expenses found.'**
+  String get uiNoExpenses;
+
+  /// No description provided for @uiReviewNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection review was not saved: {error}'**
+  String uiReviewNotSaved(String error);
+
+  /// No description provided for @uiBin.
+  ///
+  /// In en, this message translates to:
+  /// **'Bin: {bin}'**
+  String uiBin(String bin);
+
+  /// No description provided for @uiVerifyCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify Collection Details'**
+  String get uiVerifyCollection;
+
+  /// No description provided for @uiCaptureFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to capture photo: {error}'**
+  String uiCaptureFailed(String error);
+
+  /// No description provided for @uiOpeningCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening camera...'**
+  String get uiOpeningCamera;
+
+  /// No description provided for @uiRetake.
+  ///
+  /// In en, this message translates to:
+  /// **'Retake'**
+  String get uiRetake;
+
+  /// No description provided for @uiUseSystemCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Use System Camera'**
+  String get uiUseSystemCamera;
+
+  /// No description provided for @expenseSubcategoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Subcategory (optional)'**
+  String get expenseSubcategoryLabel;
+
+  /// No description provided for @selectExpenseSubcategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Select subcategory'**
+  String get selectExpenseSubcategory;
+
   /// No description provided for @selectExpenseCategory.
   ///
   /// In en, this message translates to:

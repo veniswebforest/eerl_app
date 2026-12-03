@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/features/route_detail/model/route_detail_models.dart';
@@ -21,7 +22,8 @@ String routeStopTitle(DriverLocalizations l10n, RouteStop stop) =>
 String _weekday(DriverLocalizations l10n, int day) => switch (day) {
   1 => l10n.rdWeekdayMon,
   4 => l10n.rdWeekdayThu,
-  _ => const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][day - 1],
+  // 1 Jan 2024 was a Monday.
+  _ => DateFormat('E', l10n.localeName).format(DateTime(2024, 1, day)),
 };
 
 String routeStopScheduleText(DriverLocalizations l10n, StopSchedule s) =>
