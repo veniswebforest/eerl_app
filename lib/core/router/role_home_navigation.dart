@@ -13,6 +13,7 @@ void goToRoleHome(
   switch (role) {
     case DashboardUserRole.driver:
     case DashboardUserRole.pickupSupervisor:
+    case DashboardUserRole.iecAgent:
       context.go(
         homeLocationForRole(role),
         extra: HomeRouteData(
@@ -23,7 +24,6 @@ void goToRoleHome(
       return;
     case DashboardUserRole.collectionAgent:
     case DashboardUserRole.collectionManager:
-    case DashboardUserRole.iecAgent:
     case DashboardUserRole.supervisor:
     case DashboardUserRole.admin:
       context.go(
@@ -40,5 +40,6 @@ void goToRoleHome(
 String homeLocationForRole(DashboardUserRole role) => switch (role) {
   DashboardUserRole.driver => AppRoutes.driverHome,
   DashboardUserRole.pickupSupervisor => AppRoutes.pickupSupervisorHome,
+  DashboardUserRole.iecAgent => AppRoutes.iecExecutiveHome,
   _ => AppRoutes.home,
 };

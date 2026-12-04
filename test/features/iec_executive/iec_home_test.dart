@@ -1,0 +1,112 @@
+import 'package:eerl_app/core/router/app_routes.dart';
+import 'package:eerl_app/core/router/role_home_navigation.dart';
+import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
+import 'package:eerl_app/l10n/generated/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:iec_executive/features/dashboard/view/iec_dashboard_shell.dart';
+import 'package:iec_executive/features/home/data/iec_home_mock_data.dart';
+import 'package:iec_executive/features/home/model/iec_home_data.dart';
+
+Future<void> _pump(
+  WidgetTester tester, {
+  IecHomeData? data,
+  Locale locale = const Locale('en'),
+  Size size = const Size(375, 812),
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: IecDashboardShell(homeData: data),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tap(WidgetTester tester, String key) async {
+  await tester.ensureVisible(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+}
+
+int _tab(WidgetTester tester) =>
+    tester.widget<IndexedStack>(find.byType(IndexedStack)).index!;
+
+void main() {
+  test('sign-in as IEC opens the IEC Executive home', () {
+    final role = DashboardUserRoleX.fromKey('IEC');
+    expect(role, DashboardUserRole.iecAgent);
+    expect(homeLocationForRole(role), AppRoutes.iecExecutiveHome);
+  });
+
+  testWidgets('shows the working day', (tester) async {
+    await _pump(tester, data: IecHomeMockData.workingDay);
+
+    expect(find.text('Thu 22 Oct 2026 · Adajan, Vesu, Pal'), findsOneWidget);
+    expect(find.text('Last synced 2 min ago'), findsOneWidget);
+    expect(
+      find.text('3 to approve · 1 complaint · 1 escalation'),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        '42 pickup points · 18 registered by you · 2 need your attention',
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows the first day', (tester) async {
+    await _pump(tester, data: IecHomeMockData.firstDay);
+
+    expect(find.text('Last synced just now'), findsOneWidget);
+    expect(find.text('Nothing waiting yet'), findsOneWidget);
+    expect(
+      find.text('None yet · they show up once your registrations are approved'),
+      findsOneWidget,
+    );
+    expect(find.text('0'), findsNWidgets(4));
+  });
+
+  testWidgets('tiles and the bottom bar switch tabs', (tester) async {
+    await _pump(tester);
+
+    for (final (key, index) in [
+      ('iec-tile-new-leads', 1),
+      ('iec-tile-follow-ups', 1),
+      ('iec-tile-waiting-approval', 2),
+      ('iec-tile-rejected', 2),
+    ]) {
+      await _tap(tester, key);
+      expect(_tab(tester), index, reason: key);
+      await tester.tap(find.byKey(const ValueKey('bottom-nav-home')));
+      await tester.pumpAndSettle();
+      expect(_tab(tester), 0);
+    }
+
+    await tester.tap(find.byKey(const ValueKey('bottom-nav-profile')));
+    await tester.pumpAndSettle();
+    expect(_tab(tester), 3);
+  });
+
+  for (final language in ['en', 'gu', 'hi']) {
+    testWidgets('fits narrow and wide screens in $language', (tester) async {
+      for (final size in const [Size(320, 640), Size(900, 700)]) {
+        for (final data in [
+          IecHomeMockData.workingDay,
+          IecHomeMockData.firstDay,
+        ]) {
+          await _pump(tester, data: data, locale: Locale(language), size: size);
+          expect(tester.takeException(), isNull);
+        }
+      }
+    });
+  }
+}

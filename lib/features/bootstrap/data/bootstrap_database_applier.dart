@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:eerl_app/core/local_database/app_database.dart';
 import 'package:eerl_app/core/local_database/database_tables.dart';
 import 'package:eerl_app/core/local_database/outbound/outbound_tables.dart';
+import 'package:eerl_app/core/local_database/outbound/route_sync_trail.dart';
 import 'package:eerl_app/features/bootstrap/model/bootstrap_response.dart';
 import 'package:eerl_app/features/bootstrap/service/bootstrap_log.dart';
 import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
@@ -265,6 +266,29 @@ class BootstrapDatabaseApplier {
     },
   };
 
+  /// Diagnostic only: what this page did to `pickup_routes`.
+  Future<void> _recordRouteTrail(
+    Transaction txn,
+    BootstrapData data,
+    int before,
+  ) async {
+    final change = data.tables[OutboundTables.pickupRoutes];
+    final after = await RouteSyncTrail.count(txn);
+    if (change == null && before == after) return;
+    await RouteSyncTrail.add(txn, {
+      'event': 'bootstrap',
+      'full': data.full,
+      'inResponse': change != null,
+      'replace': change?.replace.length,
+      'upserts': change?.upserts.length,
+      'deletes': change?.deletes.length,
+      if (change?.deletes.isNotEmpty ?? false)
+        'deletedIds': change!.deletes.take(20).toList(),
+      'before': before,
+      'after': after,
+    });
+  }
+
   Future<void> apply(BootstrapData data) async {
     _log('BEGIN page transaction for cursor=${data.cursor}');
     try {
@@ -272,6 +296,7 @@ class BootstrapDatabaseApplier {
         // Validate the row shape before changing any local table. Foreign-key
         // enforcement is intentionally disabled at the connection level.
         await _validateIncomingRows(txn, data.tables);
+        final routesBefore = await RouteSyncTrail.count(txn);
         await _applyMe(txn, data.me);
         final me = data.me;
         if (me != null) await OutboundSyncApplier.applyMe(txn, me);
@@ -282,6 +307,7 @@ class BootstrapDatabaseApplier {
         await _applyParentDeletes(txn, data.tables);
         // Outbound lines go into the same steps, in the same transaction.
         await OutboundSyncApplier.applyTables(txn, data.tables);
+        await _recordRouteTrail(txn, data, routesBefore);
         await _savePageMeta(txn, data);
         // Missing relations are diagnostic only: report exact details without
         // blocking a server-owned Bootstrap page from being committed.

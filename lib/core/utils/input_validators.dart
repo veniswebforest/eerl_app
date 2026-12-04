@@ -11,6 +11,7 @@ import 'package:eerl_app/l10n/generated/app_localizations.dart';
 abstract final class InputValidators {
   static final RegExp _indianMobile = RegExp(r'^[6-9]\d{9}$');
   static final RegExp _otp = RegExp(r'^\d{6}$');
+  static final RegExp _email = RegExp(r'^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$');
 
   /// Whether [value] is empty or whitespace only.
   static bool isBlank(String? value) => value == null || value.trim().isEmpty;
@@ -62,6 +63,12 @@ abstract final class InputValidators {
   }) {
     if (isBlank(value)) return isRequired ? l10n.validationRequired : null;
     return isValidMobile(value) ? null : l10n.invalidMobileNumber;
+  }
+
+  /// Whether [value] is an email address of at most 255 characters.
+  static bool isValidEmail(String? value) {
+    final trimmed = value?.trim() ?? '';
+    return trimmed.length <= AppInputLimits.email && _email.hasMatch(trimmed);
   }
 
   /// Whether [value] is a 6-digit login code.

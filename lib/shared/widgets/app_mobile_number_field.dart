@@ -19,6 +19,14 @@ class AppMobileNumberField extends StatefulWidget {
     this.phoneFieldKey,
     this.textInputAction = TextInputAction.done,
     this.onSubmitted,
+    this.height = 56,
+    this.countryCodeWidth = 72,
+    this.spacing = 12,
+    this.countryCodeStyle,
+    this.contentPadding = const EdgeInsets.symmetric(
+      horizontal: 16,
+      vertical: 16,
+    ),
   });
 
   final TextEditingController controller;
@@ -34,6 +42,17 @@ class AppMobileNumberField extends StatefulWidget {
   /// Keyboard action; use [TextInputAction.next] when another field follows.
   final TextInputAction textInputAction;
   final ValueChanged<String>? onSubmitted;
+  final double height;
+  final double countryCodeWidth;
+
+  /// Gap between the country-code box and the number box.
+  final double spacing;
+
+  /// Replaces the default country-code text style.
+  final TextStyle? countryCodeStyle;
+
+  /// Padding inside the number box.
+  final EdgeInsetsGeometry contentPadding;
 
   @override
   State<AppMobileNumberField> createState() => _AppMobileNumberFieldState();
@@ -94,8 +113,8 @@ class _AppMobileNumberFieldState extends State<AppMobileNumberField> {
           child: AnimatedContainer(
             key: widget.countryCodeKey,
             duration: const Duration(milliseconds: 180),
-            width: 72,
-            height: 56,
+            width: widget.countryCodeWidth,
+            height: widget.height,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: palette.neutral50,
@@ -104,16 +123,18 @@ class _AppMobileNumberFieldState extends State<AppMobileNumberField> {
             ),
             child: Text(
               widget.countryCode,
-              style: AppTextStyles.mediumSH7_16.copyWith(
-                color: palette.neutral950,
-              ),
+              style:
+                  widget.countryCodeStyle ??
+                  AppTextStyles.mediumSH7_16.copyWith(
+                    color: palette.neutral950,
+                  ),
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        SizedBox(width: widget.spacing),
         Expanded(
           child: SizedBox(
-            height: 56,
+            height: widget.height,
             child: TextField(
               key: widget.phoneFieldKey,
               controller: widget.controller,
@@ -136,10 +157,7 @@ class _AppMobileNumberFieldState extends State<AppMobileNumberField> {
                 counterText: '',
                 filled: true,
                 fillColor: palette.neutral50,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 16,
-                ),
+                contentPadding: widget.contentPadding,
                 border: _border(idleColor),
                 enabledBorder: _border(idleColor),
                 focusedBorder: _border(activeColor),

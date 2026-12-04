@@ -14,12 +14,14 @@ class PrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.isEnabled = true,
     this.isLoading = false,
+    this.showShadow = true,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool isEnabled;
   final bool isLoading;
+  final bool showShadow;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +34,9 @@ class PrimaryButton extends StatelessWidget {
         color: isEnabled && !isLoading
             ? AppColors.primaryLight
             : AppColors.neutral400,
-        boxShadow: isEnabled && !isLoading ? [HomeStyles.cardShadow] : null,
+        boxShadow: showShadow && isEnabled && !isLoading
+            ? [HomeStyles.cardShadow]
+            : null,
       ),
       child: Material(
         color: Colors.transparent,

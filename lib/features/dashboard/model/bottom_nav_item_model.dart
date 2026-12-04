@@ -34,7 +34,8 @@ extension DashboardUserRoleX on DashboardUserRole {
       'PICKUP_SUPERVISOR' => DashboardUserRole.pickupSupervisor,
       'ADMIN' => DashboardUserRole.admin,
       'COLLECTION_MANAGER' => DashboardUserRole.collectionManager,
-      'IEC_AGENT' => DashboardUserRole.iecAgent,
+      // The server's role key is IEC.
+      'IEC' || 'IEC_AGENT' => DashboardUserRole.iecAgent,
       'DRIVER' => DashboardUserRole.driver,
       'AGENT' || 'COLLECTION_AGENT' => DashboardUserRole.collectionAgent,
       _ => DashboardUserRole.collectionAgent,

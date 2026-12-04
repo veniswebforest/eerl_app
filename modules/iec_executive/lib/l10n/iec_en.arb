@@ -1,0 +1,93 @@
+{
+  "@@locale": "en",
+  "welcomeBack": "Welcome back",
+  "openMenu": "Open menu",
+  "notifications": "Notifications",
+  "onlineStatus": "You’re Online",
+  "lastSyncedJustNow": "Last synced just now",
+  "lastSyncedMinutes": "Last synced {count} min ago",
+  "@lastSyncedMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncNow": "Sync Now",
+  "todaysSummary": "Today’s summary",
+  "newLeadsThisWeek": "New leads this week",
+  "followUpsDueToday": "Follow-ups due today",
+  "waitingForApproval": "Waiting for approval",
+  "rejected": "Rejected",
+  "collectionHead": "Collection Head",
+  "call": "Call",
+  "quickActions": "Quick actions",
+  "inbox": "Inbox",
+  "inboxToApprove": "{count} to approve",
+  "@inboxToApprove": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxComplaints": "{count, plural, =1{{count} complaint} other{{count} complaints}}",
+  "@inboxComplaints": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxEscalations": "{count, plural, =1{{count} escalation} other{{count} escalations}}",
+  "@inboxEscalations": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxEmpty": "Nothing waiting yet",
+  "openInbox": "Open Inbox",
+  "myPickupPoints": "My pickup points",
+  "pickupPointsCount": "{count, plural, =1{{count} pickup point} other{{count} pickup points}}",
+  "@pickupPointsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pickupPointsRegistered": "{count} registered by you",
+  "@pickupPointsRegistered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pickupPointsNeedAttention": "{count, plural, =1{{count} needs your attention} other{{count} need your attention}}",
+  "@pickupPointsNeedAttention": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pickupPointsEmpty": "None yet · they show up once your registrations are approved",
+  "seeMyPickupPoints": "See my pickup points",
+  "askForApproval": "Ask for approval",
+  "askForApprovalDescription": "Ask the supervisor or the Collection Head",
+  "myRequests": "My requests",
+  "newRequest": "New request",
+  "logVisit": "Log a visit",
+  "logVisitDescription": "A new lead or a follow-up visit",
+  "registerSource": "Register a source",
+  "registerSourceDescription": "For a business that agreed today",
+  "navHome": "Home",
+  "navMyVisits": "My visits",
+  "navMyRegistrations": "My registrations",
+  "navProfile": "Profile",
+  "comingSoon": "This screen is coming soon.",
+  "logout": "Log out"
+}

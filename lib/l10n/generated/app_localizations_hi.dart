@@ -234,6 +234,28 @@ class AppLocalizationsHi extends AppLocalizations {
   String get loginSubtitle => 'अपने फोन नंबर से लॉगिन करें';
 
   @override
+  String get loginEmailSubtitle => 'अपने ईमेल से लॉगिन करें';
+
+  @override
+  String get emailLabel => 'अपना ईमेल दर्ज करें';
+
+  @override
+  String get emailHint => 'अपना ईमेल पता दर्ज करें';
+
+  @override
+  String get invalidEmail => 'कृपया मान्य ईमेल पता दर्ज करें';
+
+  @override
+  String get useEmailInstead => 'इसके बजाय ईमेल का उपयोग करें';
+
+  @override
+  String get usePhoneInstead => 'इसके बजाय फोन नंबर का उपयोग करें';
+
+  @override
+  String get emailLoginUnavailable =>
+      'ईमेल लॉगिन अभी उपलब्ध नहीं है। कृपया अपने फोन नंबर का उपयोग करें।';
+
+  @override
   String get mobileNumberLabel => 'अपना मोबाइल नंबर दर्ज करें';
 
   @override

@@ -233,6 +233,28 @@ class AppLocalizationsGu extends AppLocalizations {
   String get loginSubtitle => 'તમારા ફોન નંબરથી લૉગિન કરો';
 
   @override
+  String get loginEmailSubtitle => 'તમારા ઈમેલથી લૉગિન કરો';
+
+  @override
+  String get emailLabel => 'તમારો ઈમેલ દાખલ કરો';
+
+  @override
+  String get emailHint => 'તમારું ઈમેલ સરનામું દાખલ કરો';
+
+  @override
+  String get invalidEmail => 'કૃપા કરીને માન્ય ઈમેલ સરનામું દાખલ કરો';
+
+  @override
+  String get useEmailInstead => 'તેના બદલે ઈમેલ વાપરો';
+
+  @override
+  String get usePhoneInstead => 'તેના બદલે ફોન નંબર વાપરો';
+
+  @override
+  String get emailLoginUnavailable =>
+      'ઈમેલ લૉગિન હજી ઉપલબ્ધ નથી. કૃપા કરીને તમારો ફોન નંબર વાપરો.';
+
+  @override
   String get mobileNumberLabel => 'તમારો મોબાઇલ નંબર દાખલ કરો';
 
   @override

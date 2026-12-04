@@ -235,6 +235,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginSubtitle => 'Login with your phone number';
 
   @override
+  String get loginEmailSubtitle => 'Log in with your email';
+
+  @override
+  String get emailLabel => 'Enter your email';
+
+  @override
+  String get emailHint => 'Enter your email address';
+
+  @override
+  String get invalidEmail => 'Please enter a valid email address';
+
+  @override
+  String get useEmailInstead => 'Use email instead';
+
+  @override
+  String get usePhoneInstead => 'Use phone number instead';
+
+  @override
+  String get emailLoginUnavailable =>
+      'Email login is not available yet. Please use your phone number.';
+
+  @override
   String get mobileNumberLabel => 'Enter Your Mobile Number';
 
   @override

@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/local_database/outbound/route_sync_trail.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -793,6 +794,12 @@ class AppDatabase {
   Future<void> scopeReset() {
     _log('Scope reset started; outgoing work must already be drained');
     return runInTransaction((txn) async {
+      // Diagnostic only: a reset empties the routes until the next download.
+      await RouteSyncTrail.add(txn, {
+        'event': 'scope_reset',
+        'before': await RouteSyncTrail.count(txn),
+        'after': 0,
+      });
       const tablesToClear = <String>[
         DatabaseTables.myRoles,
         DatabaseTables.myAssignments,

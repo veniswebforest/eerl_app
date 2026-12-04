@@ -1,0 +1,6 @@
+arb-dir: lib/l10n
+template-arb-file: iec_en.arb
+output-dir: lib/l10n/generated
+output-localization-file: iec_localizations.dart
+output-class: IecLocalizations
+nullable-getter: false

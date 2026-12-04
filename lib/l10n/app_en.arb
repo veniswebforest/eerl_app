@@ -291,6 +291,34 @@
   "@loginSubtitle": {
     "description": "Subtitle on login screen"
   },
+  "loginEmailSubtitle": "Log in with your email",
+  "@loginEmailSubtitle": {
+    "description": "Subtitle on the email login screen"
+  },
+  "emailLabel": "Enter your email",
+  "@emailLabel": {
+    "description": "Label of the login email field"
+  },
+  "emailHint": "Enter your email address",
+  "@emailHint": {
+    "description": "Hint of the login email field"
+  },
+  "invalidEmail": "Please enter a valid email address",
+  "@invalidEmail": {
+    "description": "Login email validation message"
+  },
+  "useEmailInstead": "Use email instead",
+  "@useEmailInstead": {
+    "description": "Link that switches login to email"
+  },
+  "usePhoneInstead": "Use phone number instead",
+  "@usePhoneInstead": {
+    "description": "Link that switches login to phone"
+  },
+  "emailLoginUnavailable": "Email login is not available yet. Please use your phone number.",
+  "@emailLoginUnavailable": {
+    "description": "Shown when email login is attempted"
+  },
   "mobileNumberLabel": "Enter Your Mobile Number",
   "@mobileNumberLabel": {
     "description": "Label for mobile input"

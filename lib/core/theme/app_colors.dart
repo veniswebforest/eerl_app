@@ -90,6 +90,19 @@ class AppColors {
   static const Color green200 = Color(0xFFB0FFD0);
   static const Color green100 = Color(0xFFD6FFE6);
 
+  // ── Dashboard header gradient (IEC Executive Home) ────────────────
+  static const Color headerGradientTop = Color(0xFFB3E5BD);
+  static const Color headerGradientMiddle = Color(0xFFCDEED3);
+
+  // ── Summary tile status colors ────────────────────────────────────
+  static const Color pendingDeep = Color(0xFFB54708);
+  static const Color pendingLight = Color(0xFFFEF0C7);
+  static const Color rejectedDeep = Color(0xFFD92D20);
+  static const Color rejectedLight = Color(0xFFFEE4E2);
+
+  /// Small caption above a name on contact cards.
+  static const Color captionGrey = Color(0xFF828282);
+
   // ── Icons Color ───────────────────────────────────────────────────
   static const Color orchid = Color(0xFFCB5ED5);
   static const Color orchidLight = Color(0xFFFFE4FF);

@@ -170,7 +170,8 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
       _appliedBootstrapRevision = revision;
       final role = DashboardUserRoleX.fromKey(storedRole);
       if (role == DashboardUserRole.driver ||
-          role == DashboardUserRole.pickupSupervisor) {
+          role == DashboardUserRole.pickupSupervisor ||
+          role == DashboardUserRole.iecAgent) {
         goToRoleHome(context, role);
         return;
       }

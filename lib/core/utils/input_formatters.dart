@@ -14,6 +14,9 @@ abstract final class AppKeyboards {
   /// Indian mobile numbers.
   static const phone = TextInputType.phone;
 
+  /// Email addresses.
+  static const email = TextInputType.emailAddress;
+
   /// Remarks, notes and descriptions.
   static const multiline = TextInputType.multiline;
 }
@@ -22,6 +25,9 @@ abstract final class AppKeyboards {
 abstract final class AppInputLimits {
   /// Indian mobile number, without `+91`.
   static const mobileDigits = 10;
+
+  /// Email address length.
+  static const email = 255;
 
   /// Login code length.
   static const otpDigits = 6;
@@ -101,6 +107,12 @@ abstract final class AppInputFormatters {
   static final List<TextInputFormatter> mobile = [
     FilteringTextInputFormatter.digitsOnly,
     LengthLimitingTextInputFormatter(AppInputLimits.mobileDigits),
+  ];
+
+  /// Email address: no spaces, limited to the server length.
+  static final List<TextInputFormatter> email = [
+    FilteringTextInputFormatter.deny(RegExp(r'\s')),
+    LengthLimitingTextInputFormatter(AppInputLimits.email),
   ];
 
   /// Rupees: digits with up to 2 decimals.

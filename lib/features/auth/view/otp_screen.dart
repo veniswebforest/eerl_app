@@ -123,7 +123,8 @@ class _OtpScreenState extends State<OtpScreen>
         // then covers itself with the first-login "Syncing data..." loader.
         if (responseRoles.isNotEmpty ||
             role == DashboardUserRole.driver ||
-            role == DashboardUserRole.pickupSupervisor) {
+            role == DashboardUserRole.pickupSupervisor ||
+            role == DashboardUserRole.iecAgent) {
           await AppDatabase.instance.setSyncMeta(
             'active_role',
             role.syncMetaKey,

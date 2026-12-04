@@ -538,6 +538,48 @@ abstract class AppLocalizations {
   /// **'Login with your phone number'**
   String get loginSubtitle;
 
+  /// Subtitle on the email login screen
+  ///
+  /// In en, this message translates to:
+  /// **'Log in with your email'**
+  String get loginEmailSubtitle;
+
+  /// Label of the login email field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email'**
+  String get emailLabel;
+
+  /// Hint of the login email field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email address'**
+  String get emailHint;
+
+  /// Login email validation message
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid email address'**
+  String get invalidEmail;
+
+  /// Link that switches login to email
+  ///
+  /// In en, this message translates to:
+  /// **'Use email instead'**
+  String get useEmailInstead;
+
+  /// Link that switches login to phone
+  ///
+  /// In en, this message translates to:
+  /// **'Use phone number instead'**
+  String get usePhoneInstead;
+
+  /// Shown when email login is attempted
+  ///
+  /// In en, this message translates to:
+  /// **'Email login is not available yet. Please use your phone number.'**
+  String get emailLoginUnavailable;
+
   /// Label for mobile input
   ///
   /// In en, this message translates to:

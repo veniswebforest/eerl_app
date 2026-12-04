@@ -9,6 +9,8 @@ import 'package:provider/provider.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/router/app_routes.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/utils/input_validators.dart';
+import '../widgets/email_input.dart';
 import '../widgets/mobile_input.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/validation_message.dart';
@@ -25,6 +27,10 @@ class _LoginScreenState extends State<LoginScreen>
     with SingleTickerProviderStateMixin {
   final _phoneController = TextEditingController();
   final _phoneFocusNode = FocusNode();
+  final _emailController = TextEditingController();
+
+  bool _useEmail = false;
+  bool _hasEmailError = false;
 
   late AnimationController _animController;
   late Animation<double> _fadeIn;
@@ -67,8 +73,34 @@ class _LoginScreenState extends State<LoginScreen>
   void dispose() {
     _phoneController.dispose();
     _phoneFocusNode.dispose();
+    _emailController.dispose();
     _animController.dispose();
     super.dispose();
+  }
+
+  void _toggleLoginMethod() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final authProvider = context.read<AuthProvider>();
+    // Re-setting the same number drops a stale phone validation message.
+    authProvider.setPhoneNumber(authProvider.phoneNumber);
+    setState(() {
+      _useEmail = !_useEmail;
+      _hasEmailError = false;
+    });
+  }
+
+  void _onEmailChanged(String _) {
+    if (_hasEmailError) setState(() => _hasEmailError = false);
+  }
+
+  /// The mobile API accepts only a phone number for login codes, so a valid
+  /// email stops here until the server offers email login.
+  void _onEmailContinue() {
+    final isValid = InputValidators.isValidEmail(_emailController.text);
+    setState(() => _hasEmailError = !isValid);
+    if (!isValid) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    AppSnackbar.error(context, message: context.l10n.emailLoginUnavailable);
   }
 
   void _onContinue() async {
@@ -93,9 +125,11 @@ class _LoginScreenState extends State<LoginScreen>
     final isDark = context.isDarkMode;
     final authProvider = context.watch<AuthProvider>();
 
-    final isValid = authProvider.isPhoneValid;
-    final hasError = authProvider.hasLoginError;
+    final hasError = _useEmail ? _hasEmailError : authProvider.hasLoginError;
     final isLoading = authProvider.isLoading;
+    final labelStyle = AppTextStyles.mediumSH8_14.copyWith(
+      color: context.palette.neutral950,
+    );
 
     return Scaffold(
       backgroundColor: isDark
@@ -108,79 +142,93 @@ class _LoginScreenState extends State<LoginScreen>
               opacity: _fadeIn,
               child: SlideTransition(
                 position: _slideUp,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // ── Scrollable Content ──────────────────────────
-                      SingleChildScrollView(
-                        child: Column(
-                          children: [
-                            const SizedBox(height: 48),
-                            Image.asset(
-                              'assets/images/ic_logo.png',
-                              width: 200,
-                              height: 80,
-                            ),
-                            const SizedBox(height: 40),
-                            Text(
-                              l10n.loginWelcome,
-                              style: AppTextStyles.boldH3_32.copyWith(
-                                color: context.palette.primary900,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              l10n.loginSubtitle,
-                              style: AppTextStyles.regularB7_14.copyWith(
-                                color: context.palette.neutral950,
-                              ),
-                            ),
-
-                            const SizedBox(height: 32),
-
-                            // Label
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                l10n.mobileNumberLabel,
-                                style: AppTextStyles.mediumSH8_14.copyWith(
-                                  color: context.palette.primary900,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-
-                            // Mobile Input
-                            MobileNumberInput(
-                              controller: _phoneController,
-                              focusNode: _phoneFocusNode,
-                              hasError: hasError,
-                              hintText: l10n.mobileNumberHint,
-                              onChanged: (_) {},
-                            ),
-
-                            // Validation
-                            if (hasError)
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: ValidationMessage(
-                                  message: l10n.invalidMobileNumber,
-                                  showIcon: false,
-                                ),
-                              ),
-                          ],
+                      Center(
+                        child: Image.asset(
+                          'assets/images/ic_logo.png',
+                          width: 141,
+                          height: 50,
                         ),
                       ),
-
-                      // ── Bottom Button ───────────────────────────────
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 24, top: 12),
-                        child: PrimaryButton(
-                          label: l10n.continueBtn,
-                          isEnabled: isValid && !isLoading,
-                          isLoading: isLoading,
-                          onPressed: _onContinue,
+                      const SizedBox(height: 32),
+                      Text(
+                        l10n.loginWelcome,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.boldH3_32.copyWith(
+                          color: context.palette.primary900,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        _useEmail
+                            ? l10n.loginEmailSubtitle
+                            : l10n.loginSubtitle,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.regularB7_14.copyWith(
+                          color: context.palette.neutral950,
+                        ),
+                      ),
+                      const SizedBox(height: 32),
+                      Text(
+                        _useEmail ? l10n.emailLabel : l10n.mobileNumberLabel,
+                        style: labelStyle,
+                      ),
+                      const SizedBox(height: 8),
+                      if (_useEmail)
+                        EmailInput(
+                          key: const Key('login-email-field'),
+                          controller: _emailController,
+                          hasError: hasError,
+                          hintText: l10n.emailHint,
+                          onChanged: _onEmailChanged,
+                          onSubmitted: (_) => _onEmailContinue(),
+                        )
+                      else
+                        MobileNumberInput(
+                          controller: _phoneController,
+                          focusNode: _phoneFocusNode,
+                          hasError: hasError,
+                          hintText: l10n.mobileNumberHint,
+                        ),
+                      if (hasError)
+                        ValidationMessage(
+                          message: _useEmail
+                              ? l10n.invalidEmail
+                              : l10n.invalidMobileNumber,
+                          showIcon: false,
+                        ),
+                      const SizedBox(height: 32),
+                      PrimaryButton(
+                        label: l10n.continueBtn,
+                        isEnabled: !isLoading,
+                        isLoading: isLoading,
+                        showShadow: false,
+                        onPressed: _useEmail ? _onEmailContinue : _onContinue,
+                      ),
+                      const SizedBox(height: 20),
+                      Center(
+                        child: InkWell(
+                          key: const Key('login-method-toggle'),
+                          onTap: isLoading ? null : _toggleLoginMethod,
+                          borderRadius: BorderRadius.circular(6),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Text(
+                              _useEmail
+                                  ? l10n.usePhoneInstead
+                                  : l10n.useEmailInstead,
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.semiboldH9_14.copyWith(
+                                color: context.palette.primary500,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ],

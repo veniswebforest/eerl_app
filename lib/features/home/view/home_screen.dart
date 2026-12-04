@@ -445,7 +445,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await AppDatabase.instance.setSyncMeta('active_role', role.syncMetaKey);
       if (!context.mounted) return;
       if (role == DashboardUserRole.driver ||
-          role == DashboardUserRole.pickupSupervisor) {
+          role == DashboardUserRole.pickupSupervisor ||
+          role == DashboardUserRole.iecAgent) {
         goToRoleHome(context, role);
         return;
       }
