@@ -4,9 +4,9 @@ abstract final class RouteDetailAssets {
 
   static const _i = 'assets/icons/route_detail';
 
-  static const back = '$_i/back.svg';
+  static const back = 'assets/icons/driver/stops_v2/back.svg';
   static const more = '$_i/more.svg';
-  static const ownVehicle = '$_i/own_vehicle.svg';
+  static const ownVehicle = 'assets/icons/trips_plan/own_vehicle.svg';
   static const contractVehicle = 'assets/icons/trips_plan/contract_vehicle.svg';
   static const plate = '$_i/plate.svg';
   static const clock = '$_i/clock.svg';

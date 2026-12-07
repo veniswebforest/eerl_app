@@ -7,7 +7,7 @@ import 'package:pickup_supervisor/core/widgets/module_button.dart';
 const _package = 'pickup_supervisor';
 const _iconRoot = 'assets/icons/supervisor/approvals';
 const approvalSuccessImage =
-    'assets/images/supervisor/approvals/approved_success.gif';
+    'assets/images/driver/pickup_success_v2/success.gif';
 
 enum ApprovalStatus { approved, declined }
 

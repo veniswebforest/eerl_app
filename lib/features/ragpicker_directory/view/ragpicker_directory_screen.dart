@@ -951,7 +951,7 @@ class _DetailActions extends StatelessWidget {
               icon: SvgPicture.asset(
                 active
                     ? 'assets/icons/ragpicker_deactivate.svg'
-                    : 'assets/icons/profile/sync_refresh.svg',
+                    : 'packages/pickup_supervisor/assets/icons/supervisor/profile/sync_refresh.svg',
                 width: 20,
                 height: 20,
                 colorFilter: const ColorFilter.mode(

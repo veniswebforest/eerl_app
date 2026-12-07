@@ -13,7 +13,7 @@ class DriverStopsPageHeader extends StatelessWidget {
     required this.title,
     required this.onBack,
     this.gap = 12,
-    this.backAsset = '$driverStopsAssetRoot/back.svg',
+    this.backAsset = 'assets/icons/driver/stops_v2/back.svg',
   });
 
   final String title;
@@ -190,7 +190,7 @@ class DriverStopCard extends StatelessWidget {
                     top: 0,
                     right: 0,
                     child: SvgPicture.asset(
-                      '$driverStopsAssetRoot/open_detail.svg',
+                      'assets/icons/supervisor/flags/arrow_muted.svg',
                       package: _assetPackage,
                       width: 12,
                       height: 12,

@@ -7,15 +7,15 @@ class CollectionDetailAssets {
   static const preview = 'assets/icons/records/preview.svg';
 
   static const petThumbnail =
-      'assets/images/collection_detail/pet_thumbnail.png';
+      'packages/pickup_supervisor/assets/images/driver/pickup/pet_empty.png';
   static const petCollection =
-      'assets/images/collection_detail/pet_collection.png';
+      'packages/pickup_supervisor/assets/images/driver/pickup/pet_photo.png';
   static const petVerified =
-      'assets/images/collection_detail/pet_collection.png';
+      'packages/pickup_supervisor/assets/images/driver/pickup/pet_photo.png';
   static const hdpeCollection =
-      'assets/images/collection_detail/pet_verified.png';
+      'packages/pickup_supervisor/assets/images/driver/pickup/hdpe_empty.png';
   static const hdpeVerified =
-      'assets/images/collection_detail/hdpe_collection.png';
+      'packages/pickup_supervisor/assets/images/driver/pickup/hdpe_photo.png';
   static const ppCollection =
       'assets/images/collection_detail/hdpe_verified.png';
   static const ppVerified = 'assets/images/collection_detail/pp_collection.png';

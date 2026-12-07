@@ -22,7 +22,7 @@ void main() {
           return XFile(
             captureCount.isOdd
                 ? 'assets/images/driver/pickup/pet_photo.png'
-                : 'assets/images/driver/pickup/scale_photo.png',
+                : 'assets/images/driver/stops_v2/scale.png',
           );
         },
         child: const MaterialApp(
@@ -92,7 +92,7 @@ void main() {
           return XFile(
             captureCount.isOdd
                 ? 'assets/images/driver/pickup/mixed_photo_base.png'
-                : 'assets/images/driver/pickup/mixed_scale_photo.png',
+                : 'assets/images/driver/stops_v2/scale.png',
           );
         },
         child: const MaterialApp(

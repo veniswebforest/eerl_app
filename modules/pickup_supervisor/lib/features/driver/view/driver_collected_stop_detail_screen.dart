@@ -243,7 +243,7 @@ class _CollectionStatusCard extends StatelessWidget {
           Row(
             children: [
               SvgPicture.asset(
-                '$_stopAssets/saved_truck.svg',
+                'assets/icons/driver/trip_summary/truck.svg',
                 package: _package,
                 width: 18,
                 height: 18,
@@ -387,7 +387,7 @@ class _PhotosCard extends StatelessWidget {
           if (photos == null)
             Row(
               children: const [
-                _Photo('$_stopImages/material.png'),
+                _Photo('assets/images/driver/pickup/pet_photo.png'),
                 SizedBox(width: 12),
                 _Photo('$_stopImages/scale.png'),
               ],

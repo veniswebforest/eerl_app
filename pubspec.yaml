@@ -63,9 +63,7 @@ flutter:
     - assets/images/collection_detail/
     - assets/images/collection_detail/figma/
     - assets/images/verification/
-    - assets/images/verification/figma/
     - assets/images/stock/
-    - assets/images/agent_status/
     - assets/images/profile/
     - assets/images/end_my_day/
     - assets/images/d2d_vehicle/
@@ -74,10 +72,8 @@ flutter:
     - assets/icons/home/supervisor/drawer/
     - assets/icons/prices/
     - assets/icons/wallet/
-    - assets/icons/profile/
     - assets/icons/end_my_day/
     - assets/icons/records/
-    - assets/icons/help_support/
     - assets/icons/collection/
     - assets/icons/role_switcher/
     - assets/icons/tasks/
@@ -87,7 +83,6 @@ flutter:
     - assets/icons/
     - assets/images/ragpicker_directory/
     - assets/images/tasks/
-    - assets/images/supervisor_requests/
     - assets/images/mrf_people/
     - assets/lottie/
 

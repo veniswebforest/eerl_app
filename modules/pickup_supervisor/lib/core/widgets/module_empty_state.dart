@@ -148,12 +148,36 @@ class ApprovalsEmptyIllustration extends StatelessWidget {
     child: Stack(
       clipBehavior: Clip.none,
       children: [
-        _piece('$_root/empty_folder.svg', 0, 46.17, 114.254, 75.289),
-        _piece('$_root/empty_folder_bar.svg', 0, 46.17, 114.254, 9.246),
+        _piece(
+          'assets/images/route_actions/no_trips/window.svg',
+          0,
+          46.17,
+          114.254,
+          75.289,
+        ),
+        _piece(
+          'assets/images/route_actions/no_trips/window_bar.svg',
+          0,
+          46.17,
+          114.254,
+          9.246,
+        ),
         // Box 15.651 × 3.302 at (93.65, 3.12) in the folder, with Figma's
         // negative insets (−6.2% / −1.31%) included.
-        _piece('$_root/empty_folder_dots.svg', 93.445, 49.085, 16.06, 3.712),
-        _piece('$_root/empty_folder_icon.svg', 27.41, 65.56, 57.006, 42.25),
+        _piece(
+          'assets/images/route_actions/no_trips/dots.svg',
+          93.445,
+          49.085,
+          16.06,
+          3.712,
+        ),
+        _piece(
+          'assets/images/route_actions/no_trips/folder.svg',
+          27.41,
+          65.56,
+          57.006,
+          42.25,
+        ),
         // Box 46.479 × 70.226; its insets (−0.29% top, −0.37% right).
         _piece('$_root/empty_plant.svg', 121.84, 119.136, 46.65, 70.431),
         _piece('$_root/empty_bubble.svg', 114.17, 0, 38.814, 35.575),

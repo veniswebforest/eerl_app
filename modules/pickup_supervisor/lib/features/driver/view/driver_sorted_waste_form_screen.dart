@@ -197,14 +197,15 @@ class _SortedWasteFormViewState extends State<_SortedWasteFormView>
                       name: item['name'] as String? ?? '',
                       unit: l10n.kgUnit,
                       emptyImage: '$driverPickupImageRoot/pet_empty.png',
-                      filledImage: '$driverPickupImageRoot/pet_filled.png',
+                      filledImage: 'assets/images/driver/pickup/pet_empty.png',
                       allowDecimal: true,
                     )
                   : _SortedMaterialData(
                       name: item['name'] as String? ?? '',
                       unit: l10n.pcsUnit,
                       emptyImage: '$driverPickupImageRoot/ewaste_empty.png',
-                      filledImage: '$driverPickupImageRoot/ewaste_filled.png',
+                      filledImage:
+                          'assets/images/driver/pickup/ewaste_empty.png',
                       allowDecimal: false,
                     ),
           ]
@@ -213,21 +214,21 @@ class _SortedWasteFormViewState extends State<_SortedWasteFormView>
               name: l10n.petBottles,
               unit: l10n.kgUnit,
               emptyImage: '$driverPickupImageRoot/pet_empty.png',
-              filledImage: '$driverPickupImageRoot/pet_filled.png',
+              filledImage: 'assets/images/driver/pickup/pet_empty.png',
               allowDecimal: true,
             ),
             _SortedMaterialData(
               name: l10n.hdpeRigid,
               unit: l10n.kgUnit,
               emptyImage: '$driverPickupImageRoot/hdpe_empty.png',
-              filledImage: '$driverPickupImageRoot/hdpe_filled.png',
+              filledImage: 'assets/images/driver/pickup/hdpe_empty.png',
               allowDecimal: true,
             ),
             _SortedMaterialData(
               name: l10n.eWaste,
               unit: l10n.pcsUnit,
               emptyImage: '$driverPickupImageRoot/ewaste_empty.png',
-              filledImage: '$driverPickupImageRoot/ewaste_filled.png',
+              filledImage: 'assets/images/driver/pickup/ewaste_empty.png',
               allowDecimal: false,
             ),
           ];
@@ -259,7 +260,7 @@ class _SortedWasteFormViewState extends State<_SortedWasteFormView>
                           DriverStopsPageHeader(
                             title: l10n.sortedWasteForm,
                             gap: 16,
-                            backAsset: '$driverPickupIconRoot/sorted_back.svg',
+                            backAsset: 'assets/icons/driver_labour/back.svg',
                             onBack: () => Navigator.of(context).pop(),
                           ),
                           const SizedBox(height: 24),
@@ -479,7 +480,7 @@ class _SortedMaterialCard extends StatelessWidget {
                   label: captureLabel,
                   icon: canCapture
                       ? '$driverPickupIconRoot/camera.svg'
-                      : '$driverPickupIconRoot/camera_disabled.svg',
+                      : 'assets/icons/driver/pickup/mixed_camera.svg',
                   active: canCapture,
                   onTap: onCapture,
                 ),

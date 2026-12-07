@@ -27,7 +27,7 @@ class CachedAppImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final path = source?.trim() ?? '';
     if (path.isEmpty) return _placeholder();
-    if (path.startsWith('assets/')) {
+    if (path.startsWith('assets/') || path.startsWith('packages/')) {
       return Image.asset(
         path,
         width: width,

@@ -189,7 +189,7 @@ class _MixedWasteFormViewState extends State<_MixedWasteFormView>
                           DriverStopsPageHeader(
                             title: l10n.mixedWasteForm,
                             gap: 16,
-                            backAsset: '$driverPickupIconRoot/mixed_back.svg',
+                            backAsset: 'assets/icons/driver_labour/back.svg',
                             onBack: () => Navigator.of(context).pop(),
                           ),
                           const SizedBox(height: 24),
@@ -248,7 +248,7 @@ class _MixedWasteFormViewState extends State<_MixedWasteFormView>
                                       key: ValueKey(_photos[index].path),
                                       filePath: _photos[index].path,
                                       removeIcon:
-                                          '$driverPickupIconRoot/mixed_photo_remove.svg',
+                                          'assets/icons/driver/pickup/photo_remove.svg',
                                       width: double.infinity,
                                       height: 92,
                                       onPreview: () =>

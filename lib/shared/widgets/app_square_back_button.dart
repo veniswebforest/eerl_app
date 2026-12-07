@@ -22,7 +22,7 @@ class AppSquareBackButton extends StatelessWidget {
           child: Transform.rotate(
             angle: 3.141592653589793,
             child: SvgPicture.asset(
-              'assets/icons/profile/arrow_right.svg',
+              'packages/pickup_supervisor/assets/icons/supervisor/profile/arrow_right.svg',
               width: 20,
               height: 20,
               colorFilter: const ColorFilter.mode(

@@ -514,7 +514,7 @@ class _OnlineCard extends StatelessWidget {
       child: Row(
         children: [
           const _IconTile(
-            asset: '$_assetRoot/online.svg',
+            asset: 'assets/icons/driver/home_v2/online.svg',
             background: DriverColors.primary50,
             rounded: true,
           ),

@@ -629,7 +629,7 @@ class _SourcesHeader extends StatelessWidget {
             ),
           ),
           SvgPicture.asset(
-            '$_iconRoot/notification.svg',
+            'assets/icons/supervisor/flags/notification.svg',
             package: _assetPackage,
             width: 45,
             height: 45,
@@ -663,7 +663,7 @@ class _SourceSearch extends StatelessWidget {
           prefixIcon: Padding(
             padding: const EdgeInsets.all(15),
             child: SvgPicture.asset(
-              '$_iconRoot/search.svg',
+              'assets/icons/driver_labour/search.svg',
               package: _assetPackage,
             ),
           ),
@@ -841,8 +841,8 @@ class _SourceCard extends StatelessWidget {
                   ),
                   SvgPicture.asset(
                     highlighted
-                        ? '$_iconRoot/arrow_green.svg'
-                        : '$_iconRoot/arrow_muted.svg',
+                        ? 'assets/icons/supervisor/flags/arrow_green.svg'
+                        : 'assets/icons/supervisor/flags/arrow_muted.svg',
                     package: _assetPackage,
                     width: 13,
                     height: 13,
@@ -860,7 +860,7 @@ class _SourceCard extends StatelessWidget {
                 child: Column(
                   children: [
                     _SourceInfoRow(
-                      asset: '$_iconRoot/location.svg',
+                      asset: 'assets/icons/supervisor/home/trip.svg',
                       value: item.address,
                     ),
                     const SizedBox(height: 8),
@@ -1306,7 +1306,7 @@ class _RouteChoiceCard extends StatelessWidget {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(6),
                       child: Image.asset(
-                        '$_imageRoot/route_thumbnail.png',
+                        'assets/images/driver/pickup/pet_empty.png',
                         package: _assetPackage,
                         width: 40,
                         height: 40,
@@ -1350,7 +1350,7 @@ class _RouteChoiceCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   _RouteInfoRow(
-                    icon: '$_iconRoot/route_clock.svg',
+                    icon: 'assets/icons/route_detail/clock.svg',
                     text: data.time,
                   ),
                   const SizedBox(height: 12),

@@ -1084,7 +1084,7 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
                 Text(context.l10n.recordsContinue),
                 const SizedBox(width: 8),
                 SvgPicture.asset(
-                  'assets/icons/profile/arrow_right.svg',
+                  'packages/pickup_supervisor/assets/icons/supervisor/profile/arrow_right.svg',
                   width: 20,
                   height: 20,
                   colorFilter: const ColorFilter.mode(
@@ -1164,7 +1164,7 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
             Text(context.l10n.recordsContinue),
             const SizedBox(width: 8),
             SvgPicture.asset(
-              'assets/icons/profile/arrow_right.svg',
+              'packages/pickup_supervisor/assets/icons/supervisor/profile/arrow_right.svg',
               width: 20,
               height: 20,
               colorFilter: const ColorFilter.mode(

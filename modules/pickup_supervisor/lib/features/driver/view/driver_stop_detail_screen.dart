@@ -111,7 +111,7 @@ class _DriverStopDetailView extends StatelessWidget {
                           DriverStopsPageHeader(
                             title: l10n.stopDetail,
                             gap: 16,
-                            backAsset: '$_assets/back.svg',
+                            backAsset: 'assets/icons/driver/stops_v2/back.svg',
                             onBack: () => Navigator.of(context).pop(),
                           ),
                           const SizedBox(height: 24),

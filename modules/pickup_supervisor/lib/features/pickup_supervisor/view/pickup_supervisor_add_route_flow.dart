@@ -964,7 +964,7 @@ class _FlowBackButton extends StatelessWidget {
           height: 40,
           child: Center(
             child: SvgPicture.asset(
-              '$_iconRoot/back.svg',
+              'assets/icons/driver_labour/back.svg',
               package: _assetPackage,
               width: 20,
               height: 20,
@@ -1214,7 +1214,7 @@ class _SearchSelectionField extends StatelessWidget {
         suffixIcon: Padding(
           padding: const EdgeInsets.all(15),
           child: SvgPicture.asset(
-            '$_iconRoot/search.svg',
+            'assets/icons/driver_labour/search.svg',
             package: _assetPackage,
             width: 24,
             height: 24,
@@ -1964,7 +1964,7 @@ class _DriverPhotoField extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     SvgPicture.asset(
-                      '$_iconRoot/camera.svg',
+                      'assets/icons/driver_labour/camera_add.svg',
                       package: _assetPackage,
                       width: 24,
                       height: 24,
@@ -1988,7 +1988,7 @@ class _DriverPhotoField extends StatelessWidget {
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => Center(
                           child: SvgPicture.asset(
-                            '$_iconRoot/camera.svg',
+                            'assets/icons/driver_labour/camera_add.svg',
                             package: _assetPackage,
                             width: 28,
                             height: 28,

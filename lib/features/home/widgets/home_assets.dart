@@ -14,10 +14,11 @@ abstract final class HomeAssets {
   static const transfer = '$_root/transfer.svg';
   static const wallet = '$_root/wallet.svg';
   static const summaryView = '$_root/summary_view.svg';
-  static const summaryHide = '$_root/summary_hide.svg';
+  static const summaryHide =
+      'packages/pickup_supervisor/assets/icons/driver/summary_hidden.svg';
   static const startCollection = '$_root/start_collection.svg';
   static const pendingTaskHourglass = '$_root/pending_task_hourglass.svg';
-  static const walletExpense = '$_root/wallet_expense.svg';
+  static const walletExpense = 'assets/icons/home/wallet.svg';
   static const chevronRight = '$_root/chevron_right.svg';
   static const collectionD2d = '$_root/collection_d2d.svg';
   static const collectionMrf = '$_root/collection_mrf.svg';
@@ -42,8 +43,8 @@ abstract final class HomeAssets {
   static const supervisorCheckStock = '$_root/supervisor/check_stock.svg';
   static const supervisorApprovalsClaims =
       '$_root/supervisor/approvals_claims.svg';
-  static const supervisorNavHome = '$_root/supervisor/nav_home.svg';
+  static const supervisorNavHome = 'assets/icons/home/nav_home.svg';
   static const supervisorNavTasks = '$_root/supervisor/nav_tasks.svg';
   static const supervisorNavStock = '$_root/supervisor/nav_agents.svg';
-  static const supervisorNavProfile = '$_root/supervisor/nav_profile.svg';
+  static const supervisorNavProfile = 'assets/icons/home/nav_profile.svg';
 }

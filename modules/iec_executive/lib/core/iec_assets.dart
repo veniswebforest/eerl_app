@@ -5,8 +5,10 @@ abstract final class IecAssets {
   static const _nav = 'packages/iec_executive/assets/icons/nav';
 
   static const notification = '$_home/notification.svg';
-  static const notificationUnread = '$_home/notification_unread.svg';
-  static const online = '$_home/online.svg';
+  static const notificationUnread =
+      'packages/pickup_supervisor/assets/icons/supervisor/home/notification.svg';
+  static const online =
+      'packages/pickup_supervisor/assets/icons/driver/home_v2/online.svg';
   static const newLeads = '$_home/new_leads.svg';
   static const followUps = '$_home/follow_ups.svg';
   static const waitingApproval = '$_home/waiting_approval.svg';
@@ -18,8 +20,10 @@ abstract final class IecAssets {
   static const logVisit = '$_home/log_visit.svg';
   static const registerSource = '$_home/register_source.svg';
 
-  static const navHome = '$_nav/nav_home.svg';
+  static const navHome =
+      'packages/pickup_supervisor/assets/icons/supervisor/home/nav_home.svg';
   static const navVisits = '$_nav/nav_visits.svg';
   static const navRegistrations = '$_nav/nav_registrations.svg';
-  static const navProfile = '$_nav/nav_profile.svg';
+  static const navProfile =
+      'packages/pickup_supervisor/assets/icons/supervisor/home/nav_profile.svg';
 }

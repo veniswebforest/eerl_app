@@ -72,7 +72,9 @@ class PricesHeader extends StatelessWidget {
               color: AppColors.primary500,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: SvgPicture.asset('$pricesAssetPath/back.svg'),
+            child: SvgPicture.asset(
+              'packages/pickup_supervisor/assets/icons/driver/stops_v2/back.svg',
+            ),
           ),
         ),
         const SizedBox(width: 16),
@@ -148,7 +150,9 @@ class PriceCentreSelector extends StatelessWidget {
                 color: AppColors.primary50,
                 shape: BoxShape.circle,
               ),
-              child: SvgPicture.asset('$pricesAssetPath/centre.svg'),
+              child: SvgPicture.asset(
+                'packages/pickup_supervisor/assets/icons/driver_labour/warehouse.svg',
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -163,7 +167,7 @@ class PriceCentreSelector extends StatelessWidget {
             RotatedBox(
               quarterTurns: 1,
               child: SvgPicture.asset(
-                '$pricesAssetPath/chevron.svg',
+                'packages/pickup_supervisor/assets/icons/supervisor/add_route/dropdown.svg',
                 width: 24,
                 height: 24,
               ),

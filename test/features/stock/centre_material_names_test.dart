@@ -23,7 +23,8 @@ void main() {
         home: Scaffold(
           body: StockMaterialCard(
             item: stock(localName: 'પીઈટી બોટલ'),
-            fallbackImage: 'assets/images/collection_detail/pet_thumbnail.png',
+            fallbackImage:
+                'packages/pickup_supervisor/assets/images/driver/pickup/pet_empty.png',
           ),
         ),
       ),
@@ -42,7 +43,8 @@ void main() {
         home: Scaffold(
           body: StockMaterialCard(
             item: stock(),
-            fallbackImage: 'assets/images/collection_detail/pet_thumbnail.png',
+            fallbackImage:
+                'packages/pickup_supervisor/assets/images/driver/pickup/pet_empty.png',
           ),
         ),
       ),

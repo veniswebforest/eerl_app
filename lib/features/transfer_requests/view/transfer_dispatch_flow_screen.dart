@@ -445,7 +445,7 @@ class _TransferDispatchFlowScreenState
             mainAxisSize: MainAxisSize.min,
             children: [
               Image.asset(
-                'assets/images/collection_detail/collection_success.png',
+                'packages/pickup_supervisor/assets/images/driver/pickup_success_v2/success.gif',
                 key: const Key('transfer-dispatch-success-visual'),
                 width: 135,
                 height: 135,

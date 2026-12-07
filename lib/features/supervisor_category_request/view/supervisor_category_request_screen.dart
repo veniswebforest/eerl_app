@@ -694,7 +694,7 @@ class _CategoryRequestDetailScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Image.asset(
-                'assets/images/category_request_approved.gif',
+                'packages/pickup_supervisor/assets/images/driver/pickup_success_v2/success.gif',
                 width: 130,
                 height: 130,
               ),

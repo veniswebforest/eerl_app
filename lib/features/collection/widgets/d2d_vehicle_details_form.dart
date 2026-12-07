@@ -548,7 +548,7 @@ class _ContactSupervisorButton extends StatelessWidget {
         textStyle: AppTextStyles.boldH7_16,
       ),
       icon: SvgPicture.asset(
-        'assets/icons/help_support/call.svg',
+        'packages/pickup_supervisor/assets/icons/supervisor/help_support/call.svg',
         width: 24,
         height: 24,
         colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),

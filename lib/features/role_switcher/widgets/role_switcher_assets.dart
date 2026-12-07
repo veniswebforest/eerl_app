@@ -1,7 +1,7 @@
 abstract final class RoleSwitcherAssets {
   static const _root = 'assets/icons/role_switcher';
 
-  static const back = '$_root/back.svg';
+  static const back = 'assets/icons/wallet/back.svg';
   static const agent = '$_root/agent.svg';
   static const supervisor = '$_root/supervisor.svg';
   static const location = '$_root/location.svg';

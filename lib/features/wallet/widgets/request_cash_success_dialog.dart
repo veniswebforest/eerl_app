@@ -20,7 +20,7 @@ class RequestCashSuccessDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Image.asset(
-            'assets/images/expense_submitted_success.png',
+            'packages/pickup_supervisor/assets/images/driver/pickup_success_v2/success.gif',
             key: const Key('cash-request-success-image'),
             width: 135,
             height: 135,

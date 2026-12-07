@@ -23,7 +23,7 @@ class CollectionSuccessDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Image.asset(
-            'assets/images/collection_detail/collection_success.png',
+            'packages/pickup_supervisor/assets/images/driver/pickup_success_v2/success.gif',
             width: 135,
             height: 135,
             fit: BoxFit.contain,
@@ -54,7 +54,7 @@ class CollectionSuccessDialog extends StatelessWidget {
             label: context.l10n.collectionPreviewSlip,
             filled: true,
             onTap: onPreview,
-            icon: 'assets/icons/collection/preview_slip.svg',
+            icon: 'assets/icons/records/preview.svg',
           ),
           const SizedBox(height: 12),
           _DialogButton(

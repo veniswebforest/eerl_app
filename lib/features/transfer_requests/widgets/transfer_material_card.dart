@@ -46,7 +46,7 @@ class TransferMaterialCard extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(7),
                   child: Image.asset(
-                    'assets/images/collection_detail/pet_thumbnail.png',
+                    'packages/pickup_supervisor/assets/images/driver/pickup/pet_empty.png',
                     width: 40,
                     height: 40,
                     fit: BoxFit.cover,

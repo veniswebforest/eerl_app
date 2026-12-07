@@ -171,7 +171,7 @@ class _NothingToCollectViewState extends State<_NothingToCollectView> {
                           DriverStopsPageHeader(
                             title: l10n.nothingToCollect,
                             gap: 16,
-                            backAsset: '$_assets/nothing_back.svg',
+                            backAsset: 'assets/icons/driver_labour/back.svg',
                             onBack: () => Navigator.of(context).pop(),
                           ),
                           const SizedBox(height: 24),
@@ -218,7 +218,8 @@ class _NothingToCollectViewState extends State<_NothingToCollectView> {
                           const SizedBox(height: 8),
                           DriverCaptureArea(
                             label: l10n.capturePhoto,
-                            icon: '$_assets/camera.svg',
+                            icon:
+                                'assets/icons/driver/location_flow/camera.svg',
                             active: _photos.length < _maximumPhotos,
                             captureKey: const Key('driver-zero-capture-photo'),
                             onTap: _capturePhoto,

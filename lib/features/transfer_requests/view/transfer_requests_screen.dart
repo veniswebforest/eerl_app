@@ -322,7 +322,7 @@ class _TransferAddButton extends StatelessWidget {
           customBorder: const CircleBorder(),
           child: Center(
             child: SvgPicture.asset(
-              'assets/icons/help_support/add.svg',
+              'packages/pickup_supervisor/assets/icons/supervisor/help_support/add.svg',
               width: 34,
               height: 34,
               colorFilter: const ColorFilter.mode(

@@ -12,7 +12,6 @@ import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 
 const _assetPackage = 'pickup_supervisor';
-const _issueAssetRoot = 'assets/icons/driver/issues';
 
 enum _DriverIssueType { vehicleBreakdown, accident, sourceProblem, other }
 
@@ -145,7 +144,7 @@ class _DriverRaiseIssueViewState extends State<_DriverRaiseIssueView> {
                           DriverStopsPageHeader(
                             title: l10n.raiseAnIssue,
                             gap: 16,
-                            backAsset: '$_issueAssetRoot/back.svg',
+                            backAsset: 'assets/icons/driver_labour/back.svg',
                             onBack: () => Navigator.of(context).pop(),
                           ),
                           const SizedBox(height: 24),
@@ -298,7 +297,7 @@ class _IssueOption extends StatelessWidget {
                   ),
                   child: selected
                       ? SvgPicture.asset(
-                          '$_issueAssetRoot/checked.svg',
+                          'assets/icons/stop_detail/check.svg',
                           package: _assetPackage,
                         )
                       : null,

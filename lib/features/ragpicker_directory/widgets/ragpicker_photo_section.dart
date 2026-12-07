@@ -62,7 +62,7 @@ class RagpickerPhotoSection extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 SvgPicture.asset(
-                  'assets/icons/ragpicker_camera.svg',
+                  'assets/icons/collection/capture_camera.svg',
                   width: 24,
                   height: 24,
                   colorFilter: ColorFilter.mode(

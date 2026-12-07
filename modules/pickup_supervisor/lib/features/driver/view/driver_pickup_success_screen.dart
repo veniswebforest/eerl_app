@@ -558,7 +558,7 @@ class DriverSuccessFormBackground extends StatelessWidget {
           DriverStopsPageHeader(
             title: l10n.sortedPickupForm,
             gap: 16,
-            backAsset: '$driverPickupIconRoot/success_back.svg',
+            backAsset: 'assets/icons/driver_labour/back.svg',
             onBack: () {},
           ),
           const SizedBox(height: 32),
@@ -574,7 +574,7 @@ class DriverSuccessFormBackground extends StatelessWidget {
           const SizedBox(height: 8),
           DriverCaptureArea(
             label: l10n.capturePhoto,
-            icon: '$driverPickupIconRoot/success_camera.svg',
+            icon: 'assets/icons/driver/pickup/mixed_camera.svg',
             active: false,
           ),
           const SizedBox(height: 8),
@@ -582,10 +582,10 @@ class DriverSuccessFormBackground extends StatelessWidget {
             children: [
               Expanded(
                 child: DriverPhotoThumbnail(
-                  image: '$driverPickupImageRoot/success_photo_base.png',
+                  image: 'assets/images/driver/pickup/mixed_photo_base.png',
                   overlayImage:
                       '$driverPickupImageRoot/success_photo_overlay.png',
-                  removeIcon: '$driverPickupIconRoot/success_photo_remove.svg',
+                  removeIcon: 'assets/icons/driver/pickup/photo_remove.svg',
                   width: double.infinity,
                   height: 92,
                 ),
@@ -593,8 +593,8 @@ class DriverSuccessFormBackground extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: DriverPhotoThumbnail(
-                  image: '$driverPickupImageRoot/success_scale_photo.png',
-                  removeIcon: '$driverPickupIconRoot/success_photo_remove.svg',
+                  image: 'assets/images/driver/stops_v2/scale.png',
+                  removeIcon: 'assets/icons/driver/pickup/photo_remove.svg',
                   width: double.infinity,
                   height: 92,
                 ),

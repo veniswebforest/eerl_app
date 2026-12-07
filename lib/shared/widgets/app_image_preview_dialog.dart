@@ -92,7 +92,7 @@ abstract final class AppImagePreviewDialog {
   static Future<void> showSource(BuildContext context, String source) {
     final value = source.trim();
     if (value.isEmpty) return Future<void>.value();
-    if (value.startsWith('assets/')) {
+    if (value.startsWith('assets/') || value.startsWith('packages/')) {
       return show(context, imageProvider: AssetImage(value));
     }
     final uri = Uri.tryParse(value);

@@ -140,7 +140,7 @@ class _AppTopNotificationEntryState extends State<_AppTopNotificationEntry>
         background: AppColors.red50,
         iconPadding: const EdgeInsets.all(5.25),
         defaultIcon: SvgPicture.asset(
-          'assets/icons/toast_rejected.svg',
+          'packages/pickup_supervisor/assets/icons/driver_labour/toast_error_mark.svg',
           key: const Key('app-top-notification-rejected-icon'),
         ),
       ),

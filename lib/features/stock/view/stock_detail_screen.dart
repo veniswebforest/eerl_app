@@ -189,7 +189,9 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
 
   String _fallbackImage(StockModel item, int index) {
     final name = (item.name ?? item.itemId).toLowerCase();
-    if (name.contains('pet')) return 'assets/images/stock/rm_2.png';
+    if (name.contains('pet')) {
+      return 'packages/pickup_supervisor/assets/images/driver/pickup/pet_empty.png';
+    }
     if (name.contains('hdpe') ||
         name.contains('rigid') ||
         name.contains('pipe')) {
@@ -200,7 +202,13 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
     if (name.contains('paper') || name.contains('cardboard')) {
       return 'assets/images/stock/rm_5.png';
     }
-    return 'assets/images/stock/rm_${(index % 5) + 1}.png';
+    return const [
+      'assets/images/stock/rm_1.png',
+      'packages/pickup_supervisor/assets/images/driver/pickup/pet_empty.png',
+      'assets/images/stock/rm_3.png',
+      'assets/images/stock/rm_4.png',
+      'assets/images/stock/rm_5.png',
+    ][index % 5];
   }
 }
 

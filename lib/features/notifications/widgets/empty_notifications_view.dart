@@ -62,9 +62,12 @@ class EmptyNotificationsView extends StatelessWidget {
 class _EmptyNotificationIllustration extends StatelessWidget {
   const _EmptyNotificationIllustration();
 
-  static const _background = 'assets/images/notification_empty_background.svg';
-  static const _device = 'assets/images/notification_empty_device.svg';
-  static const _bubble = 'assets/images/notification_empty_bubble.svg';
+  static const _background =
+      'packages/pickup_supervisor/assets/images/supervisor/profile/notifications_background.svg';
+  static const _device =
+      'packages/pickup_supervisor/assets/images/supervisor/profile/notifications_device.svg';
+  static const _bubble =
+      'packages/pickup_supervisor/assets/images/supervisor/profile/notifications_bell.svg';
 
   @override
   Widget build(BuildContext context) => SizedBox(

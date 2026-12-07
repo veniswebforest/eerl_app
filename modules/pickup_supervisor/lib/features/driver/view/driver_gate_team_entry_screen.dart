@@ -153,7 +153,7 @@ class _GateTeamEntryViewState extends State<_GateTeamEntryView> {
                           DriverStopsPageHeader(
                             title: l10n.gateTeamWillEnter,
                             gap: 16,
-                            backAsset: '$_assets/back.svg',
+                            backAsset: 'assets/icons/driver_labour/back.svg',
                             onBack: () => Navigator.of(context).pop(),
                           ),
                           const SizedBox(height: 24),

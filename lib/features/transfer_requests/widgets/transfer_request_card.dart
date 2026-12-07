@@ -159,7 +159,7 @@ class _TransferStatus extends StatelessWidget {
         context.l10n.transferStatusRejected,
         AppColors.red600,
         AppColors.red50,
-        'assets/icons/profile/logout_warning.svg',
+        'packages/pickup_supervisor/assets/icons/supervisor/profile/logout_warning.svg',
       ),
     };
 

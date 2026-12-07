@@ -331,15 +331,18 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
         : DateFormat('dd MMM yyyy, hh:mm a').format(parsed);
   }
 
-  String _fallbackThumbnail(int index) =>
-      'assets/images/collection_detail/figma/raw_${[11, 8, 14][index % 3].toString().padLeft(2, '0')}.png';
+  String _fallbackThumbnail(int index) => const [
+    'packages/pickup_supervisor/assets/images/driver/pickup/pet_empty.png',
+    'assets/images/collection_detail/figma/raw_08.png',
+    'assets/images/collection_detail/figma/raw_14.png',
+  ][index % 3];
 
   Future<void> _openImagePreview(String source) async {
     final path = source.trim();
     if (path.isEmpty) return;
 
     ImageProvider imageProvider;
-    if (path.startsWith('assets/')) {
+    if (path.startsWith('assets/') || path.startsWith('packages/')) {
       imageProvider = AssetImage(path);
     } else {
       final uri = Uri.tryParse(path);
@@ -413,13 +416,24 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
         rate: 45,
         amount: 12150,
         photoUrls: [
-          'assets/images/collection_detail/figma/raw_${[7, 5, 3][index].toString().padLeft(2, '0')}.png',
-          'assets/images/collection_detail/figma/raw_${[7, 5, 3][index].toString().padLeft(2, '0')}.png',
+          [
+            'packages/pickup_supervisor/assets/images/driver/pickup/pet_photo.png',
+            'packages/pickup_supervisor/assets/images/driver/pickup/hdpe_photo.png',
+            'assets/images/collection_detail/pp_collection.png',
+          ][index],
+          [
+            'packages/pickup_supervisor/assets/images/driver/pickup/pet_photo.png',
+            'packages/pickup_supervisor/assets/images/driver/pickup/hdpe_photo.png',
+            'assets/images/collection_detail/pp_collection.png',
+          ][index],
         ],
         sortOrder: index,
         unitCode: units[index],
-        itemImageUrl:
-            'assets/images/collection_detail/figma/raw_${[11, 8, 14][index].toString().padLeft(2, '0')}.png',
+        itemImageUrl: [
+          'packages/pickup_supervisor/assets/images/driver/pickup/pet_empty.png',
+          'assets/images/collection_detail/figma/raw_08.png',
+          'assets/images/collection_detail/figma/raw_14.png',
+        ][index],
       ),
     );
     return (collection, items);

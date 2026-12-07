@@ -1,11 +1,16 @@
 abstract final class HelpSupportAssets {
-  static const _root = 'assets/icons/help_support';
-
-  static const back = '$_root/back.svg';
-  static const call = '$_root/call.svg';
-  static const whatsapp = '$_root/whatsapp.svg';
-  static const externalBlue = '$_root/external_blue.svg';
-  static const externalGreen = '$_root/external_green.svg';
-  static const add = '$_root/add.svg';
-  static const remove = '$_root/remove.svg';
+  static const back =
+      'packages/pickup_supervisor/assets/icons/supervisor/help_support/back.svg';
+  static const call =
+      'packages/pickup_supervisor/assets/icons/supervisor/help_support/call.svg';
+  static const whatsapp =
+      'packages/pickup_supervisor/assets/icons/supervisor/help_support/whatsapp.svg';
+  static const externalBlue =
+      'packages/pickup_supervisor/assets/icons/supervisor/help_support/external_blue.svg';
+  static const externalGreen =
+      'packages/pickup_supervisor/assets/icons/supervisor/help_support/external_green.svg';
+  static const add =
+      'packages/pickup_supervisor/assets/icons/supervisor/help_support/add.svg';
+  static const remove =
+      'packages/pickup_supervisor/assets/icons/supervisor/help_support/remove.svg';
 }

@@ -201,9 +201,7 @@ class _TransferRequestDetailScreenState
         key: const Key('supervisor-transfer-rejected-banner'),
         closeButtonKey: const Key('supervisor-transfer-rejected-banner-close'),
         title: context.l10n.uiRequestRejected,
-        subtitle: context.l10n.uiNumberRejected(
-          transfer.number ?? transfer.id,
-        ),
+        subtitle: context.l10n.uiNumberRejected(transfer.number ?? transfer.id),
         tone: AppTopNotificationTone.error,
       );
       await _controller.load();
@@ -613,7 +611,7 @@ class _InformationCard extends StatelessWidget {
             context.l10n.transferDetailVehicleUnavailable,
             AppColors.red600,
             AppColors.red50,
-            'assets/icons/profile/logout_warning.svg',
+            'packages/pickup_supervisor/assets/icons/supervisor/profile/logout_warning.svg',
           )
         : isCompleted
         ? (
@@ -1339,7 +1337,7 @@ class _TimelineCard extends StatelessWidget {
                 ? AppColors.primary500
                 : AppColors.yellow600,
             iconAsset: rejected
-                ? 'assets/icons/profile/logout_warning.svg'
+                ? 'packages/pickup_supervisor/assets/icons/supervisor/profile/logout_warning.svg'
                 : verified
                 ? 'assets/icons/wallet/status_verified.svg'
                 : 'assets/icons/records/status_pending.svg',

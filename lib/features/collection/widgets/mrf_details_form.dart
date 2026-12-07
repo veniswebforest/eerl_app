@@ -264,7 +264,7 @@ class _MrfDetailsFormState extends State<MrfDetailsForm> {
                       shape: const RoundedRectangleBorder(),
                     ),
                     icon: SvgPicture.asset(
-                      'assets/icons/help_support/call.svg',
+                      'packages/pickup_supervisor/assets/icons/supervisor/help_support/call.svg',
                       width: 20,
                       height: 20,
                       colorFilter: const ColorFilter.mode(

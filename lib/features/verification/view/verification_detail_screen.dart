@@ -627,6 +627,8 @@ const _decoration = BoxDecoration(
   boxShadow: [HomeStyles.cardShadow],
 );
 
-String _fallbackItemThumbnail(int index) =>
-    'assets/images/collection_detail/figma/'
-    'raw_${[11, 8, 14][index % 3].toString().padLeft(2, '0')}.png';
+String _fallbackItemThumbnail(int index) => const [
+  'packages/pickup_supervisor/assets/images/driver/pickup/pet_empty.png',
+  'assets/images/collection_detail/figma/raw_08.png',
+  'assets/images/collection_detail/figma/raw_14.png',
+][index % 3];

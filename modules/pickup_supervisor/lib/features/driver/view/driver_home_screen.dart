@@ -738,7 +738,7 @@ class _SummarySection extends StatelessWidget {
               ),
               asset: expanded
                   ? '$_assetRoot/summary_eye.svg'
-                  : '$_assetRoot/summary_eye_closed.svg',
+                  : 'assets/icons/supervisor/home/summary_collapsed.svg',
               size: 28,
             ),
           ),

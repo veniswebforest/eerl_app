@@ -596,7 +596,7 @@ class _DriverWarehousePage extends StatelessWidget {
                           DriverStopsPageHeader(
                             title: title,
                             onBack: onBack,
-                            backAsset: '$_assets/back.svg',
+                            backAsset: 'assets/icons/driver/stops_v2/back.svg',
                           ),
                           const SizedBox(height: 24),
                           ...children,

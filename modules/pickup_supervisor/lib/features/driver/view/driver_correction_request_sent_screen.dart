@@ -89,7 +89,7 @@ class _CorrectionRequestSentView extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Image.asset(
-                              '$driverPickupImageRoot/success_illustration.png',
+                              'assets/images/driver/pickup_success_v2/success.gif',
                               package: driverAssetPackage,
                               width: 135,
                               height: 135,

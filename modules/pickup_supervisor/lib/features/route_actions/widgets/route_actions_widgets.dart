@@ -29,7 +29,8 @@ abstract final class RouteActionsAssets {
   static const noTripsFolder = '$_n/folder.svg';
   static const noTripsPlant = '$_n/plant.svg';
   static const noTripsBubble = '$_n/bubble.svg';
-  static const noTripsBubbleCheck = '$_n/bubble_check.svg';
+  static const noTripsBubbleCheck =
+      'assets/images/supervisor/approvals/empty_check.svg';
 }
 
 Widget routeActionsIcon(String asset, double size) => SvgPicture.asset(

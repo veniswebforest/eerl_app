@@ -117,12 +117,12 @@ TaskModel _task({
   dueAt: '2026-08-16T09:30:00.000Z',
   completedAt: completedAt,
   photoUrls: const [
-    'assets/images/collection_detail/pet_collection.png',
-    'assets/images/collection_detail/pet_collection.png',
+    'packages/pickup_supervisor/assets/images/driver/pickup/pet_photo.png',
+    'packages/pickup_supervisor/assets/images/driver/pickup/pet_photo.png',
   ],
   referencePhotoUrls: const [
-    'assets/images/collection_detail/pet_collection.png',
-    'assets/images/collection_detail/pet_collection.png',
+    'packages/pickup_supervisor/assets/images/driver/pickup/pet_photo.png',
+    'packages/pickup_supervisor/assets/images/driver/pickup/pet_photo.png',
   ],
   createdAt: '2026-08-15T06:00:00.000Z',
   syncState: 'synced',

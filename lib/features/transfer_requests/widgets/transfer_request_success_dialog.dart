@@ -18,7 +18,7 @@ class TransferRequestSuccessDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Image.asset(
-            'assets/images/expense_submitted_success.png',
+            'packages/pickup_supervisor/assets/images/driver/pickup_success_v2/success.gif',
             width: 122,
             height: 122,
             fit: BoxFit.contain,

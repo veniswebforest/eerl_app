@@ -609,7 +609,7 @@ class _AttentionHeader extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(10),
                 child: SvgPicture.asset(
-                  '$_assetRoot/back.svg',
+                  'assets/icons/driver_labour/back.svg',
                   package: _assetPackage,
                 ),
               ),

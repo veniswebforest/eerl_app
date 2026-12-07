@@ -442,7 +442,7 @@ class _FlagsBackButton extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: SvgPicture.asset(
-              '$_assetRoot/back.svg',
+              'assets/icons/driver/stops_v2/back.svg',
               package: _assetPackage,
             ),
           ),
@@ -716,7 +716,7 @@ class _FlagPointCard extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: SvgPicture.asset(
-                '$_assetRoot/location.svg',
+                'assets/icons/route_detail/seven_pin.svg',
                 package: _assetPackage,
               ),
             ),

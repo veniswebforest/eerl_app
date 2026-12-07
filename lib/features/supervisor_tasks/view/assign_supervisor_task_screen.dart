@@ -542,7 +542,7 @@ class _AssignSupervisorTaskScreenState
               child: Column(
                 children: [
                   Image.asset(
-                    'assets/images/category_request_approved.gif',
+                    'packages/pickup_supervisor/assets/images/driver/pickup_success_v2/success.gif',
                     key: const Key('supervisor-task-sent-animation'),
                     width: 130,
                     height: 130,

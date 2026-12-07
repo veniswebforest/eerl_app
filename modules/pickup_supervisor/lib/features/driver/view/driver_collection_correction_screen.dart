@@ -16,7 +16,6 @@ import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 
 const _package = 'pickup_supervisor';
-const _assets = 'assets/icons/driver/correction';
 
 enum _CorrectionType { weight, item, photo, other }
 
@@ -324,7 +323,7 @@ class _CollectionCorrectionViewState extends State<_CollectionCorrectionView> {
                           DriverStopsPageHeader(
                             title: l10n.askToCorrect,
                             gap: 16,
-                            backAsset: '$_assets/back.svg',
+                            backAsset: 'assets/icons/driver_labour/back.svg',
                             onBack: () => Navigator.of(context).pop(),
                           ),
                           const SizedBox(height: 24),
@@ -489,7 +488,7 @@ class _CorrectionOption extends StatelessWidget {
                 ),
                 child: selected
                     ? SvgPicture.asset(
-                        '$_assets/checked.svg',
+                        'assets/icons/stop_detail/check.svg',
                         package: _package,
                       )
                     : null,

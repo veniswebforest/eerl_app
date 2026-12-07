@@ -349,7 +349,7 @@ class _RoutesHeader extends StatelessWidget {
           ),
         ),
         SvgPicture.asset(
-          '$_iconRoot/notification.svg',
+          'assets/icons/supervisor/flags/notification.svg',
           package: _assetPackage,
           width: 45,
           height: 45,
@@ -382,7 +382,7 @@ class _RoutesSearch extends StatelessWidget {
           prefixIcon: Padding(
             padding: const EdgeInsets.all(15),
             child: SvgPicture.asset(
-              '$_iconRoot/search.svg',
+              'assets/icons/driver_labour/search.svg',
               package: _assetPackage,
             ),
           ),
@@ -566,8 +566,8 @@ class _RouteCard extends StatelessWidget {
                       ),
                       SvgPicture.asset(
                         highlighted
-                            ? '$_iconRoot/arrow_green.svg'
-                            : '$_iconRoot/arrow_muted.svg',
+                            ? 'assets/icons/supervisor/flags/arrow_muted.svg'
+                            : 'assets/icons/supervisor/flags/arrow_green.svg',
                         package: _assetPackage,
                         width: 14,
                         height: 14,
@@ -582,8 +582,8 @@ class _RouteCard extends StatelessWidget {
                       _RouteTag(
                         text: route.vehicleType,
                         icon: route.isContract
-                            ? '$_iconRoot/contract_vehicle.svg'
-                            : '$_iconRoot/own_vehicle.svg',
+                            ? 'assets/icons/trips_plan/contract_vehicle.svg'
+                            : 'assets/icons/trips_plan/own_vehicle.svg',
                         background: route.isContract
                             ? DriverColors.pink100
                             : DriverColors.secondary100,
@@ -619,7 +619,7 @@ class _RouteCard extends StatelessWidget {
                   _RouteInfoRow(
                     icon: disabled
                         ? '$_iconRoot/time_disabled.svg'
-                        : '$_iconRoot/time.svg',
+                        : 'assets/icons/route_detail/clock.svg',
                     text: route.time,
                   ),
                   const SizedBox(height: 9),
@@ -843,7 +843,7 @@ class _AddRouteButton extends StatelessWidget {
             customBorder: const CircleBorder(),
             child: Center(
               child: SvgPicture.asset(
-                'assets/icons/help_support/add.svg',
+                'assets/icons/supervisor/help_support/add.svg',
                 width: 34,
                 height: 34,
                 colorFilter: const ColorFilter.mode(
@@ -913,7 +913,7 @@ class _SavedRouteBanner extends StatelessWidget {
               onPressed: onClose,
               visualDensity: VisualDensity.compact,
               icon: SvgPicture.asset(
-                'assets/icons/supervisor/add_route/close.svg',
+                'assets/icons/driver_labour/toast_close.svg',
                 package: _assetPackage,
                 width: 20,
                 height: 20,

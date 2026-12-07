@@ -191,7 +191,7 @@ class _ExpenseCategorySelectorState extends State<ExpenseCategorySelector> {
                         textStyle: AppTextStyles.semiboldH9_14,
                       ),
                       icon: SvgPicture.asset(
-                        'assets/icons/help_support/add.svg',
+                        'packages/pickup_supervisor/assets/icons/supervisor/help_support/add.svg',
                         width: 20,
                         height: 20,
                         colorFilter: const ColorFilter.mode(

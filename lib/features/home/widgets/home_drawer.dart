@@ -417,7 +417,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
       _DrawerItem(
         key: const Key('drawer-sync-status'),
         label: context.l10n.drawerSyncStatus,
-        icon: '$_supervisorDrawerIconPath/sync_status.svg',
+        icon: 'assets/icons/home/drawer_sync_status.svg',
         onTap: () {
           _close(context);
           context.read<DashboardNavigationProvider>().selectPage('profile');
@@ -426,7 +426,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
       _DrawerItem(
         key: const Key('drawer-notifications'),
         label: context.l10n.notifications,
-        icon: '$_supervisorDrawerIconPath/notifications.svg',
+        icon: 'assets/icons/home/drawer_notifications.svg',
         onTap: () {
           _close(context);
           context.push(AppRoutes.notifications);
@@ -435,7 +435,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
       _DrawerItem(
         key: const Key('drawer-help-support'),
         label: context.l10n.drawerHelpSupport,
-        icon: '$_supervisorDrawerIconPath/help_support.svg',
+        icon: 'assets/icons/home/drawer_help_support.svg',
         onTap: () {
           _close(context);
           context.push(AppRoutes.helpSupport);
@@ -444,7 +444,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
       _DrawerItem(
         key: const Key('drawer-logout'),
         label: context.l10n.drawerLogout,
-        icon: '$_supervisorDrawerIconPath/logout.svg',
+        icon: 'assets/icons/home/drawer_logout.svg',
         chevronColor: const Color(0xFFE22424),
         textColor: const Color(0xFFE22424),
         onTap: () {
