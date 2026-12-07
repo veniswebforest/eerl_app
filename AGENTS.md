@@ -31,3 +31,27 @@ For any request that touches the outbound side — the Driver, Pickup Supervisor
 - When the user asks to update the “outbound explanation document” or “outbound overall reference,” update `docs/project-context/outbound-overall-requirements.md`.
 - Preserve each file's source URL and snapshot date whenever it is updated.
 
+
+## Project tags
+
+The repo holds 3 Flutter projects. When a request starts with or contains one of these tags, do the work, the checks and the tests in that project.
+
+| Tag | Folder | Package | What it is |
+| --- | --- | --- | --- |
+| `@main` | repo root | `eerl_app` | The real app: login, bootstrap sync, SQLite, router, collection agent and supervisor screens |
+| `@driver-ps` | `modules/pickup_supervisor` | `pickup_supervisor` | Driver and Pickup Supervisor screens (outbound) |
+| `@iec` | `modules/iec_executive` | `iec_executive` | IEC Executive screens (outbound) |
+
+- **The database belongs to `@main`.** `@driver-ps` and `@iec` only read it through `@main`'s code. All database work (tables, schema, migrations, queries such as `lib/features/outbound/data/outbound_queries.dart`, writes, outbox, bootstrap and sync) is done in `@main`, even when the request is tagged `@driver-ps` or `@iec`. A module keeps its screens and the live-data classes that call `@main`'s queries; it gets no database or SQL of its own. Say which `@main` files changed.
+- Run `dart analyze` and `flutter test` from the tagged project's folder (`@main` tests are in the root `test/`).
+- `@driver-ps` and `@iec` are outbound: read the two outbound snapshots as well, as described above.
+- Do not edit another project's files unless the task needs it, and say when it does.
+
+## Project status file
+
+`docs/PROJECT_STATUS.md` tracks what is done, in progress and pending for each project tag.
+
+- Read it at the start of every request, together with the context snapshots above, so you know what already exists and what is still open.
+- Update it when a functionality is finished, found broken, or newly requested: change the row, the date and how it was verified. Never mark Done without a clean `dart analyze` and passing tests for it.
+- Put tests that were already failing under "Known problems", not under the feature.
+- Do not use it to record git state: the user does all git themselves.

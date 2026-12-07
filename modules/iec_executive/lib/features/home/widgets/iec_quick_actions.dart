@@ -3,70 +3,102 @@ import 'package:eerl_app/shared/widgets/dashboard/dashboard_action_card.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
 import 'package:flutter/material.dart';
 import 'package:iec_executive/core/iec_assets.dart';
-import 'package:iec_executive/core/iec_coming_soon.dart';
 import 'package:iec_executive/features/home/model/iec_home_data.dart';
 import 'package:iec_executive/features/home/widgets/iec_section_title.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 
 /// Inbox, pickup points, approvals, visits and registration, in Figma order.
 class IecQuickActions extends StatelessWidget {
-  const IecQuickActions({super.key, required this.data});
+  const IecQuickActions({
+    super.key,
+    required this.data,
+    required this.onOpenInbox,
+    required this.onOpenPickupPoints,
+    required this.onNewRequest,
+    required this.onOpenRequests,
+    required this.onLogVisit,
+    required this.onRegisterSource,
+  });
 
   final IecHomeData data;
+  final VoidCallback onOpenInbox;
+  final VoidCallback onOpenPickupPoints;
+  final VoidCallback onNewRequest;
+  final VoidCallback onOpenRequests;
+  final VoidCallback onLogVisit;
+  final VoidCallback onRegisterSource;
 
   @override
   Widget build(BuildContext context) {
     final l10n = IecLocalizations.of(context);
-    void comingSoon() => showIecComingSoon(context);
-    DashboardAction action(
-      String key,
-      String label, {
-      DashboardButtonVariant variant = DashboardButtonVariant.filled,
-    }) => DashboardAction(
-      key: Key(key),
-      label: label,
-      variant: variant,
-      onPressed: comingSoon,
-    );
 
     final cards = [
       DashboardActionCard(
         icon: IecAssets.inbox,
         title: l10n.inbox,
         description: _inboxSummary(l10n),
-        actions: [action('iec-open-inbox', l10n.openInbox)],
+        actions: [
+          DashboardAction(
+            key: const Key('iec-open-inbox'),
+            label: l10n.openInbox,
+            onPressed: onOpenInbox,
+          ),
+        ],
       ),
       DashboardActionCard(
         icon: IecAssets.pickupPoints,
         title: l10n.myPickupPoints,
         description: _pickupPointsSummary(l10n),
-        actions: [action('iec-pickup-points', l10n.seeMyPickupPoints)],
+        actions: [
+          DashboardAction(
+            key: const Key('iec-pickup-points'),
+            label: l10n.seeMyPickupPoints,
+            onPressed: onOpenPickupPoints,
+          ),
+        ],
       ),
       DashboardActionCard(
         icon: IecAssets.askApproval,
         title: l10n.askForApproval,
         description: l10n.askForApprovalDescription,
         actions: [
-          action(
-            'iec-my-requests',
-            l10n.myRequests,
+          DashboardAction(
+            key: const Key('iec-my-requests'),
+            label: l10n.myRequests,
             variant: DashboardButtonVariant.outlined,
+            onPressed: onOpenRequests,
           ),
-          action('iec-new-request', l10n.newRequest),
+          DashboardAction(
+            key: const Key('iec-new-request'),
+            label: l10n.newRequest,
+            onPressed: onNewRequest,
+          ),
         ],
       ),
       DashboardActionCard(
         icon: IecAssets.logVisit,
         title: l10n.logVisit,
         description: l10n.logVisitDescription,
-        actions: [action('iec-log-visit', l10n.logVisit)],
+        actions: [
+          DashboardAction(
+            key: const Key('iec-log-visit'),
+            label: l10n.logVisit,
+            onPressed: onLogVisit,
+          ),
+        ],
       ),
       DashboardActionCard(
         icon: IecAssets.registerSource,
         iconBackground: AppColors.purpleLight,
         title: l10n.registerSource,
         description: l10n.registerSourceDescription,
-        actions: [action('iec-register-source', l10n.registerSource)],
+        actions: [
+          DashboardAction(
+            key: const Key('iec-register-source'),
+            label: l10n.registerSource,
+            onPressed: onRegisterSource,
+          ),
+        ],
       ),
     ];
 

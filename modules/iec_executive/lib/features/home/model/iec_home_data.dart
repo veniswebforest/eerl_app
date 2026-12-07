@@ -1,10 +1,11 @@
 /// Everything the IEC Executive's Home shows.
 class IecHomeData {
   const IecHomeData({
+    required this.userName,
     required this.today,
     required this.areas,
     required this.minutesSinceSync,
-    required this.hasUnreadNotifications,
+    required this.unreadNotifications,
     required this.newLeadsThisWeek,
     required this.followUpsDueToday,
     required this.waitingForApproval,
@@ -14,16 +15,20 @@ class IecHomeData {
     required this.pickupPoints,
   });
 
+  /// Name shown in the drawer.
+  final String userName;
   final DateTime today;
   final List<String> areas;
 
   /// 0: synced just now.
   final int minutesSinceSync;
-  final bool hasUnreadNotifications;
+  final int unreadNotifications;
   final int newLeadsThisWeek;
   final int followUpsDueToday;
   final int waitingForApproval;
   final int rejected;
+
+  bool get hasUnreadNotifications => unreadNotifications > 0;
 
   /// Null hides the card (no Collection Head set).
   final IecContact? collectionHead;

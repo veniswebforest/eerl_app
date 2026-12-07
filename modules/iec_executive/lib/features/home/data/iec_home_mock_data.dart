@@ -14,10 +14,11 @@ abstract final class IecHomeMockData {
   static IecHomeData get current => _previewFirstDay ? firstDay : workingDay;
 
   static final workingDay = IecHomeData(
+    userName: 'Nisha Mehta',
     today: DateTime(2026, 10, 22),
     areas: _areas,
     minutesSinceSync: 2,
-    hasUnreadNotifications: true,
+    unreadNotifications: 2,
     newLeadsThisWeek: 5,
     followUpsDueToday: 3,
     waitingForApproval: 2,
@@ -33,10 +34,11 @@ abstract final class IecHomeMockData {
 
   /// A new IEC Executive: no visits, registrations or requests yet.
   static final firstDay = IecHomeData(
+    userName: 'Nisha Mehta',
     today: DateTime(2026, 10, 22),
     areas: _areas,
     minutesSinceSync: 0,
-    hasUnreadNotifications: false,
+    unreadNotifications: 0,
     newLeadsThisWeek: 0,
     followUpsDueToday: 0,
     waitingForApproval: 0,

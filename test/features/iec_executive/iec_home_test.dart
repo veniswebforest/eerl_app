@@ -96,6 +96,112 @@ void main() {
     expect(_tab(tester), 3);
   });
 
+  testWidgets('menu icon opens the drawer; badges show waiting counts', (
+    tester,
+  ) async {
+    await _pump(tester, data: IecHomeMockData.workingDay);
+    expect(find.byKey(const Key('iec-drawer')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('dashboard-menu-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nisha Mehta'), findsOneWidget);
+    expect(find.text('IEC Executive'), findsOneWidget);
+    expect(find.text('Powered by Eco Vision'), findsOneWidget);
+    for (final label in [
+      'My visits',
+      'My registrations',
+      'My pickup points',
+      'Inbox',
+      'My requests',
+      'Sync status',
+      'Notifications',
+      'Help & support',
+      'Logout',
+    ]) {
+      expect(find.text(label), findsWidgets, reason: label);
+    }
+    // Inbox: 3 requests wait; Notifications: 2 unread.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('iec-drawer-inbox')),
+        matching: find.text('3'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('iec-drawer-notifications')),
+        matching: find.text('2'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('first day: no badges in the drawer', (tester) async {
+    await _pump(tester, data: IecHomeMockData.firstDay);
+    await tester.tap(find.byKey(const Key('dashboard-menu-button')));
+    await tester.pumpAndSettle();
+    for (final key in ['iec-drawer-inbox', 'iec-drawer-notifications']) {
+      expect(
+        find.descendant(
+          of: find.byKey(Key(key)),
+          matching: find.byType(Container),
+        ),
+        findsNothing,
+        reason: key,
+      );
+    }
+  });
+
+  testWidgets('tapping outside closes the drawer; entries switch tabs', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await tester.tap(find.byKey(const Key('dashboard-menu-button')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(350, 400));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('iec-drawer')), findsNothing);
+
+    for (final (key, index) in [
+      ('iec-drawer-my-visits', 1),
+      ('iec-drawer-my-registrations', 2),
+    ]) {
+      await tester.tap(find.byKey(const Key('bottom-nav-home')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('dashboard-menu-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('iec-drawer')), findsNothing, reason: key);
+      expect(_tab(tester), index, reason: key);
+    }
+  });
+
+  testWidgets('logout entry asks the host to sign out', (tester) async {
+    var loggedOut = false;
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: IecDashboardShell(onLogout: (_) async => loggedOut = true),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('dashboard-menu-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('iec-drawer-logout')));
+    await tester.pumpAndSettle();
+    // "Log out?" asks first.
+    expect(loggedOut, isFalse);
+    await tester.tap(find.byKey(const Key('iec-popup-confirm')));
+    await tester.pumpAndSettle();
+    expect(loggedOut, isTrue);
+  });
+
   for (final language in ['en', 'gu', 'hi']) {
     testWidgets('fits narrow and wide screens in $language', (tester) async {
       for (final size in const [Size(320, 640), Size(900, 700)]) {
@@ -104,6 +210,8 @@ void main() {
           IecHomeMockData.firstDay,
         ]) {
           await _pump(tester, data: data, locale: Locale(language), size: size);
+          await tester.tap(find.byKey(const Key('dashboard-menu-button')));
+          await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
         }
       }

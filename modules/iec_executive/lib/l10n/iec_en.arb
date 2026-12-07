@@ -89,5 +89,964 @@
   "navMyRegistrations": "My registrations",
   "navProfile": "Profile",
   "comingSoon": "This screen is coming soon.",
-  "logout": "Log out"
+  "logout": "Log out",
+  "drawerSyncStatus": "Sync status",
+  "drawerHelpSupport": "Help & support",
+  "drawerLogout": "Logout",
+  "drawerPoweredBy": "Powered by Eco Vision",
+  "iecExecutiveRole": "IEC Executive",
+  "inboxSubtitle": "From your sources and their Pickup Supervisor",
+  "inboxTabToApprove": "To approve",
+  "inboxTabComplaints": "Complaints",
+  "inboxTabEscalations": "Escalations",
+  "inboxTabRecommendations": "Recommendations",
+  "inboxTabDone": "Done",
+  "statusWaiting": "Waiting",
+  "requestScheduleChange": "Schedule change",
+  "requestLocationChange": "Location change",
+  "requestPersonAtPickupPoint": "Person at the pickup point",
+  "requestSentOn": "Sent {date}",
+  "@requestSentOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxEmptyTitle": "Nothing to approve",
+  "inboxEmptyMessage": "When a source asks to change its pickups, address or contact person, it shows up here.",
+  "askedBy": "Asked by",
+  "sentLabel": "Sent",
+  "whatChanges": "What changes",
+  "changeNow": "Now",
+  "changeAskedFor": "Asked for",
+  "reasonLabel": "Reason",
+  "noteLabel": "Note",
+  "fromLabel": "From",
+  "categoryWeekly": "Weekly",
+  "categoryDaily": "Daily",
+  "scheduleApproveInfo": "If you approve, {name} (Pickup Supervisor) is told to check the {route} route.",
+  "@scheduleApproveInfo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "route": {
+        "type": "String"
+      }
+    }
+  },
+  "decline": "Decline",
+  "approve": "Approve",
+  "metersApart": "{meters} m apart",
+  "@metersApart": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "mapLegendNow": "Now · {place}",
+  "@mapLegendNow": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "mapLegendAsked": "Asked for · {place}, {meters} m away",
+  "@mapLegendAsked": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "viewOnMap": "View on map",
+  "newAddress": "New address",
+  "fromNewPin": "From the new pin",
+  "areaAndSupervisorUnchanged": "Area: {area} (no change) · Pickup Supervisor: {name} (no change)",
+  "@areaAndSupervisorUnchanged": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "checkNewPin": "Check the new pin on your next visit if you’re not sure. The driver’s phone will look for the stop at this pin.",
+  "approvedTitle": "Request approved",
+  "approvedMessage": "{source} sees it in My requests.",
+  "@approvedMessage": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "approvedScheduleExtra": "{name} (Pickup Supervisor) is told to check the {route} route.",
+  "@approvedScheduleExtra": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "route": {
+        "type": "String"
+      }
+    }
+  },
+  "approvedLocationExtra": "The driver’s phone looks for the stop at the new pin from tomorrow.",
+  "backToInbox": "Back to Inbox",
+  "declineSheetTitle": "Decline the request",
+  "declineSheetSubtitle": "{source} sees your reply in My requests.",
+  "@declineSheetSubtitle": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "declineReplyHint": "Write your reply",
+  "declineAndReply": "Decline and reply",
+  "cancel": "Cancel",
+  "declinedToastTitle": "Declined",
+  "declinedToastMessage": "{source} sees your reply.",
+  "@declinedToastMessage": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "pickupPointsSubtitle": "Registered by you or assigned to you",
+  "searchByNameOrArea": "Search by name or area",
+  "registeredByMeTab": "Registered by me · {count}",
+  "@registeredByMeTab": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assignedToMeTab": "Assigned to me · {count}",
+  "@assignedToMeTab": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusActive": "Active",
+  "categoryOnCall": "On call",
+  "materialSorted": "Sorted",
+  "materialMixed": "Mixed",
+  "lastPickup": "Last pickup {date} · {kg} kg",
+  "@lastPickup": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "requestsWaitingForYou": "{count, plural, =1{{count} request waiting for you} other{{count} requests waiting for you}}",
+  "@requestsWaitingForYou": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "missedPickupsThisWeek": "{count, plural, =1{{count} missed pickup this week} other{{count} missed pickups this week}}",
+  "@missedPickupsThisWeek": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noOpenIssues": "No open issues",
+  "personAtPickupPoint": "Person at the pickup point",
+  "pickupSupervisor": "Pickup Supervisor",
+  "registeredBy": "Registered by {name}",
+  "@registeredBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noPickupPointsTitle": "No pickup points yet",
+  "noPickupPointsMessage": "Sources you register show up here once approved, with any pickup points assigned to you.",
+  "noSearchResults": "No pickup point matches your search.",
+  "askApprovalSubtitle": "Nothing changes until they approve",
+  "pickupPointLabel": "Pickup point",
+  "sendToLabel": "Send to",
+  "whatForLabel": "What for",
+  "kindStartPickups": "Start pickups",
+  "kindPausePickups": "Pause pickups",
+  "kindRouteOrVehicle": "Route or vehicle",
+  "kindOther": "Other",
+  "toLabel": "To",
+  "selectDate": "Select date",
+  "detailsAndReasonLabel": "Details and reason",
+  "detailsHint": "Write the details",
+  "detailsRequired": "Write the details and reason.",
+  "supervisorGetsIt": "{name} gets it in the app. You’ll see the reply in My requests.",
+  "@supervisorGetsIt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "headGetsIt": "{name} gets it. You’ll see the reply in My requests.",
+  "@headGetsIt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sendRequest": "Send request",
+  "requestSentTitle": "Request sent",
+  "requestSentToSupervisor": "{name} (Pickup Supervisor) gets it in the app. You’ll see the reply in My requests.",
+  "@requestSentToSupervisor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "requestSentToHead": "{name} (Collection Head) gets it. You’ll see the reply in My requests.",
+  "@requestSentToHead": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "seeMyRequests": "See my requests",
+  "backToHome": "Back to home",
+  "myRequestsSubtitle": "To the Pickup Supervisor and the Collection Head",
+  "filterAll": "All",
+  "statusApproved": "Approved",
+  "statusDeclined": "Declined",
+  "withSupervisor": "With {name} (Pickup Supervisor) · Follow-ups: {count}",
+  "@withSupervisor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "withHead": "With {name} (Collection Head) · Follow-ups: {count}",
+  "@withHead": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "requestReply": "{name}: “{reply}”",
+  "@requestReply": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "reply": {
+        "type": "String"
+      }
+    }
+  },
+  "sentToday": "Sent today",
+  "sentOn": "Sent {date}",
+  "@sentOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "followUp": "Follow up",
+  "escalateAfter": "Escalate after {count}",
+  "@escalateAfter": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "escalate": "Escalate",
+  "followUpSentTitle": "Follow-up sent",
+  "followUpSentMessage": "{name} is reminded.",
+  "@followUpSentMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "escalatedTitle": "Escalated",
+  "escalatedMessage": "{name} gets it now.",
+  "@escalatedMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noRequestsTitle": "No requests yet",
+  "noRequestsMessage": "When you ask {name} or a Pickup Supervisor for approval, it shows up here with the answer.",
+  "@noRequestsMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noRequestsInFilter": "No requests here.",
+  "myVisitsSubtitle": "Leads you met and their follow-ups",
+  "followUpsDue": "Follow-ups due",
+  "filterClosed": "Closed",
+  "logVisitCardDescription": "A new lead or a follow-up visit",
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "leadNew": "New lead",
+  "outcomeInterested": "Interested",
+  "outcomeNeedsFollowUp": "Needs follow-up",
+  "outcomeNotInterested": "Not interested",
+  "closedNotInterested": "Closed · not interested",
+  "followUpToday": "Follow-up today",
+  "followUpOn": "Follow-up {date}",
+  "@followUpOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "followUpOverdue": "Follow-up overdue · {date}",
+  "@followUpOverdue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "noVisitsTitle": "No visits yet",
+  "noVisitsMessage": "Each business you visit shows up here once you log the visit, with its follow-ups.",
+  "noVisitsHere": "No visits here.",
+  "logVisitStepSubtitle": "A new lead or a visit to one you know",
+  "businessNameLabel": "Business name",
+  "businessNameHint": "Enter business name",
+  "typeLabel": "Type",
+  "select": "Select",
+  "contactPersonLabel": "Contact person",
+  "contactPersonHint": "Enter name",
+  "roleLabel": "Role (optional)",
+  "mobileLabel": "Mobile",
+  "mobileHint": "Enter mobile number",
+  "mobileInvalid": "Enter a 10-digit mobile number.",
+  "mobileAlreadyWith": "This number is already with {name}.",
+  "@mobileAlreadyWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addressLabel": "Address",
+  "addressHint": "Enter address",
+  "maxCharacters": "Max {count} Characters",
+  "@maxCharacters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "useCurrentLocation": "Use current location",
+  "pinSet": "Pin set · {lat}° N, {lng}° E",
+  "@pinSet": {
+    "placeholders": {
+      "lat": {
+        "type": "String"
+      },
+      "lng": {
+        "type": "String"
+      }
+    }
+  },
+  "pinRequired": "Set the location pin.",
+  "areaFromPin": "Area (from the pin)",
+  "areaFromPinValue": "{area} (from the pin)",
+  "@areaFromPinValue": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "change": "Change",
+  "fieldRequired": "This is required.",
+  "continueLabel": "Continue",
+  "typeHotel": "Hotel",
+  "typeDairy": "Dairy",
+  "typeHousingSociety": "Housing society",
+  "typeShop": "Shop",
+  "typeOffice": "Office",
+  "typeInstitution": "Institution",
+  "typeEvent": "Event",
+  "roleOwner": "Owner",
+  "roleManager": "Manager",
+  "roleStaff": "Staff",
+  "outcomeLabel": "Outcome",
+  "reasonHasBuyer": "Has a buyer or dealer",
+  "reasonBetterRate": "Wants a better rate",
+  "reasonTooLittleWaste": "Too little waste",
+  "notesLabel": "Notes",
+  "notesHint": "What was said",
+  "nextFollowUpDateLabel": "Next follow-up date",
+  "pastDaysNote": "Past days can’t be chosen.",
+  "done": "Done",
+  "photoOptionalLabel": "Photo (optional)",
+  "takePhoto": "Take a photo",
+  "photoHelp": "A photo of the place or its waste.",
+  "removePhoto": "Remove photo",
+  "checkAndSave": "Check and save",
+  "businessLabel": "Business",
+  "areaLabel": "Area",
+  "nextFollowUpLabel": "Next follow-up",
+  "photoLabel": "Photo",
+  "saveVisit": "Save visit",
+  "saveAndRegister": "Save and register",
+  "visitSavedTitle": "Visit saved",
+  "visitSavedFollowUp": "{name}: follow up on {date}. It’s in My visits.",
+  "@visitSavedFollowUp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "visitSavedClosed": "{name} is saved as not interested. It’s in My visits.",
+  "@visitSavedClosed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "seeMyVisits": "See my visits",
+  "roleSecretary": "Secretary",
+  "leadDetailsTitle": "Lead details",
+  "statusLabel": "Status",
+  "dueTodaySuffix": "{state} · due today",
+  "@dueTodaySuffix": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "overdueSuffix": "{state} · overdue",
+  "@overdueSuffix": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "recommendedByLabel": "Recommended by",
+  "todayDate": "Today, {date}",
+  "@todayDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "visitsTitle": "Visits",
+  "noteOptionalLabel": "Note (optional)",
+  "closedOnLabel": "Closed on",
+  "reopen": "Reopen",
+  "registerSourceButton": "Register a source",
+  "updateFollowUp": "Update follow-up",
+  "leadLabel": "Lead",
+  "whatWasOutcome": "What was the outcome?",
+  "answerAgreed": "Customer agreed",
+  "answerAgreedHelp": "Register them as a source now",
+  "answerMoreTime": "Need more time",
+  "answerMoreTimeHelp": "Set a new follow-up date",
+  "answerNoHelp": "Close the lead with a reason",
+  "save": "Save",
+  "back": "Back",
+  "closeTheLead": "Close the lead",
+  "followUpSetTitle": "Follow-up set for {date}",
+  "@followUpSetTitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "leadClosedTitle": "{name} closed",
+  "@leadClosedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "leadClosedMessage": "It’s under Closed. You can reopen it.",
+  "fromYourLead": "From your lead: {name}",
+  "@fromYourLead": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fromLeadHelp": "From your lead. You can change them here.",
+  "personSection": "Person at the pickup point",
+  "personSectionHelp": "They get the EERL app and log in with this mobile number or email.",
+  "nameLabel": "Name",
+  "roleOnlyLabel": "Role",
+  "mobileNumberLabel": "Mobile number",
+  "emailLabel": "Email",
+  "emailHint": "Enter email",
+  "locationSection": "Location",
+  "locationHelp": "Place the pin on the gate. The driver’s phone finds the stop from it.",
+  "pinAt": "Pin: {lat}° N, {lng}° E",
+  "@pinAt": {
+    "placeholders": {
+      "lat": {
+        "type": "String"
+      },
+      "lng": {
+        "type": "String"
+      }
+    }
+  },
+  "warehouseLabel": "Warehouse",
+  "scheduleSection": "Schedule",
+  "pickupPatternLabel": "Pickup pattern",
+  "patternWeekly": "Weekly (choose days)",
+  "patternOneTime": "One time",
+  "patternDaily": "Daily",
+  "patternOnCall": "On call",
+  "categoryFromSchedule": "Category: {name} (from the schedule)",
+  "@categoryFromSchedule": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "daysLabel": "Days",
+  "dateLabel": "Date",
+  "timeWindowLabel": "Time window",
+  "windowAnyTime": "Any time",
+  "windowMorning": "Morning 8 am–12 pm",
+  "windowAfternoon": "Afternoon 12–4 pm",
+  "windowEvening": "Evening 4–7 pm",
+  "windowChoose": "Choose times",
+  "timeToLabel": "To",
+  "startingFromLabel": "Starting from",
+  "endDateLabel": "End date",
+  "allowExtraTitle": "Allow extra pickups",
+  "allowExtraHelp": "The Pickup Supervisor can add one when they ask.",
+  "nextPickupsCaption": "Next pickups",
+  "pickupCaption": "Pickup",
+  "onePickup": "One pickup: {when}",
+  "@onePickup": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "materialSection": "Material",
+  "sortedOrMixedLabel": "Sorted or mixed",
+  "sorted": "Sorted",
+  "mixed": "Mixed",
+  "itemsLabel": "Items it gives",
+  "itemsInKg": "{items} (all in kg)",
+  "@itemsInKg": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentSection": "Payment terms",
+  "noPayment": "No payment",
+  "perKg": "Per kg",
+  "fixedAmount": "Fixed amount",
+  "ratePerKgLabel": "Rate per kg",
+  "rateHint": "₹ for every item",
+  "amountLabel": "Amount",
+  "amountHint": "₹ each payment day",
+  "howOftenLabel": "How often",
+  "howLabel": "How",
+  "payMonday": "Weekly, every Monday",
+  "paySaturday": "Weekly, every Saturday",
+  "payMonthStart": "Monthly, on the 1st",
+  "payMonthEnd": "Monthly, on the last day",
+  "methodCash": "Cash",
+  "methodUpi": "UPI",
+  "methodBank": "Bank transfer",
+  "upiIdLabel": "UPI ID",
+  "bankNameLabel": "Bank name",
+  "accountNameLabel": "Account holder",
+  "accountNumberLabel": "Account number",
+  "ifscLabel": "IFSC",
+  "noPaymentSummary": "No payment: we collect free of charge",
+  "perKgFigure": "₹{rate} per kg",
+  "@perKgFigure": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "paidSummary": "Paid {what} · {when} · {method}",
+  "@paidSummary": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsSection": "Documents",
+  "gstinLabel": "GSTIN (if they have one)",
+  "panLabel": "PAN (if they have one)",
+  "agreementSection": "Agreement (optional)",
+  "agreementHelp": "If there is one. The source sees “Agreement till” in the app.",
+  "uploadAgreement": "Upload the agreement",
+  "fileUploaded": "{file} · uploaded",
+  "@fileUploaded": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "agreementTillLabel": "Agreement till",
+  "submitForApproval": "Submit for approval",
+  "saveAsDraft": "Save as draft",
+  "draftSavedTitle": "Saved as draft",
+  "draftSavedMessage": "Finish it later from My registrations.",
+  "sentForApprovalTitle": "Sent for approval",
+  "sentForApprovalMessage": "{name} waits for the office’s approval. You’ll get a notification; it’s under Waiting for approval in My registrations.",
+  "@sentForApprovalMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "seeMyRegistrations": "See my registrations",
+  "statusDraft": "Draft",
+  "myRegistrationsSubtitle": "Where each registration stands",
+  "noRegistrationsTitle": "No registrations yet",
+  "noRegistrationsMessage": "Each source you register or save as a draft shows up here with where it stands.",
+  "noRegistrationsHere": "No registrations here.",
+  "sentOnDay": "sent {date}",
+  "@sentOnDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "approvedOnDay": "approved {date}",
+  "@approvedOnDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "rejectedOnDay": "rejected {date}",
+  "@rejectedOnDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "savedOnDay": "saved {date}",
+  "@savedOnDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "unnamedSource": "Unnamed source",
+  "draftNotSent": "Draft · not sent",
+  "numberPending": "Number comes after sync",
+  "whyRejected": "Why the office rejected it",
+  "whatWasRegistered": "What was registered",
+  "goesToSupervisor": "It goes to {name} (Pickup Supervisor), who adds it to a route.",
+  "@goesToSupervisor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "draftOnPhone": "Only on this phone until you send it.",
+  "areaAndWarehouse": "Area and warehouse",
+  "notChosenYet": "Not chosen yet",
+  "gstinAndPan": "GSTIN and PAN",
+  "notGiven": "Not given",
+  "agreementShort": "Agreement",
+  "none": "None",
+  "openTheSource": "Open the source",
+  "delete": "Delete",
+  "continueDraft": "Continue the draft",
+  "edit": "Edit",
+  "editAndResubmit": "Edit and resubmit",
+  "deleteDraftTitle": "Delete this draft?",
+  "deleteDraftMessage": "{name}’s draft is deleted from this phone. The lead stays in My visits.",
+  "@deleteDraftMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "keepIt": "Keep it",
+  "activeSince": "{number} · active since {date}",
+  "@activeSince": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "active": "Active",
+  "routeAndVehicle": "Route and vehicle",
+  "collectedIn": "Collected in {month}",
+  "@collectedIn": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "upcomingPickups": "Upcoming pickups",
+  "recentPickups": "Recent pickups",
+  "waitingForYou": "Waiting for you",
+  "noPickupsPlanned": "No pickups planned yet.",
+  "noPickupsYet": "No pickups yet.",
+  "nothingWaiting": "Nothing waiting.",
+  "changeSchedule": "Change schedule",
+  "cancelForSource": "Cancel a pickup for the source",
+  "stateScheduled": "Scheduled",
+  "extraTag": "Extra",
+  "extra": "extra",
+  "stateCollected": "Collected",
+  "stateSkipped": "Skipped",
+  "cancelledBySource": "Cancelled by source",
+  "cancelPickupTitle": "Cancel a pickup",
+  "theyCalledYou": "{name} · they called you",
+  "@theyCalledYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whichPickup": "Which pickup?",
+  "cancelClosed": "Closed or holiday",
+  "cancelNoWaste": "No waste this time",
+  "cancelRenovation": "Renovation",
+  "cancelInfo": "{name} and the driver see it as “Cancelled by source”. The next pickups stay as planned.",
+  "@cancelInfo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelThisPickup": "Cancel this pickup",
+  "pickupCancelledTitle": "Pickup cancelled",
+  "pickupCancelledMessage": "{date} is cancelled for {source}. {supervisor} and the driver are told; the next pickups stay as planned.",
+  "@pickupCancelledMessage": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      },
+      "supervisor": {
+        "type": "String"
+      }
+    }
+  },
+  "backToSource": "Back to the source",
+  "pickupsCount": "{count} pickups",
+  "@pickupsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pickupsOf": "{done} of {total} pickups",
+  "@pickupsOf": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "navRegister": "Register",
+  "navActivity": "Activity",
+  "myAreas": "My areas",
+  "signedInUntil": "Signed in until",
+  "yourAccount": "Your account",
+  "accountInformation": "Account information",
+  "actions": "Actions",
+  "account": "Account",
+  "syncNowHelp": "Send what’s saved on this phone",
+  "logoutHelp": "Sign out of the app",
+  "deleteAccount": "Delete account",
+  "deleteAccountHelp": "Permanently delete your account",
+  "everythingSent": "Everything is sent",
+  "sendSaved": "Send what’s saved",
+  "notSent": "{what} not sent",
+  "@notSent": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "logoutQuestion": "Log out?",
+  "logoutAllSent": "Everything is sent. You’ll need a code from {name} (Collection Head) to sign in again.",
+  "@logoutAllSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "logoutNotSent": "{what} not sent yet. It stays on this phone and is sent when you sign in again.",
+  "@logoutNotSent": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "staySignedIn": "Stay signed in",
+  "areYouSure": "Are you sure?",
+  "headGetsCode": "{name} (Collection Head) gets a code to approve it.",
+  "@headGetsCode": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteYourAccount": "Delete your account?",
+  "actionPermanent": "This action is permanent.",
+  "loseAccess": "You will lose access to the mobile application.",
+  "dataRemoved": "Your name and number are removed from the app.",
+  "cannotUndo": "This action cannot be undone.",
+  "enterTheCode": "Enter the code",
+  "codeSentTo": "We sent a code to {name} (Collection Head), who approves it ({phone}).",
+  "@codeSentTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "verify": "Verify",
+  "resendCode": "Didn’t get the code? Resend",
+  "accountDeleted": "Account deleted",
+  "accountDeletedMessage": "You are signed out of this phone. Your visits and registrations stay with the office.",
+  "backToSignIn": "Back to sign in",
+  "earlierThisWeek": "Earlier this week",
+  "noNotificationsTitle": "No notifications",
+  "noNotificationsMessage": "Approvals, answers to your requests and follow-up reminders show here.",
+  "callSupport": "Call Support",
+  "callSupportHelp": "Available 24/7 for field issues",
+  "instantHelp": "Instant Help",
+  "instantHelpHelp": "Chat with a support agent",
+  "commonQuestions": "Common questions",
+  "faqNotSentQ": "A visit or registration didn’t send. What do I do?",
+  "faqNotSentA": "Open Sync status in the side drawer and tap Sync now. Until then it stays safe on this phone; nothing is lost.",
+  "faqRejectedQ": "How do I fix a rejected registration?",
+  "faqRejectedA": "Open My registrations › Rejected, then Edit and resubmit.",
+  "faqNeedsQ": "What does a registration need?",
+  "faqNeedsA": "The business, the person at the pickup point, the pin, the warehouse, the schedule and the material. GSTIN and PAN only if they have one.",
+  "faqRequestsQ": "Where are my requests to the supervisor?",
+  "faqRequestsA": "Home › Ask for approval › My requests.",
+  "faqGpsQ": "Can I register a source without GPS?",
+  "faqGpsA": "Yes. Place the pin by hand on the gate on the map.",
+  "visitsCount": "{count, plural, =1{1 visit} other{{count} visits}}",
+  "@visitsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "registrationsCount": "{count, plural, =1{1 registration} other{{count} registrations}}",
+  "@registrationsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "changesCount": "{count, plural, =1{1 change} other{{count} changes}}",
+  "@changesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stateZeroKg": "0 kg",
+  "stateMissed": "Missed"
 }

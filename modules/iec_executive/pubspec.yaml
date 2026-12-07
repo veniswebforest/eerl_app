@@ -13,11 +13,15 @@ dependencies:
 
   eerl_app:
     path: ../../
+  # The drawer reuses the supervisor drawer's shared icons.
+  pickup_supervisor:
+    path: ../pickup_supervisor
 
   flutter_localizations:
     sdk: flutter
   flutter_svg: ^2.3.0
   intl: any
+  image_picker: ^1.2.1
 
 dev_dependencies:
   flutter_test:
@@ -33,3 +37,10 @@ flutter:
   assets:
     - assets/icons/home/
     - assets/icons/nav/
+    - assets/icons/drawer/
+    - assets/icons/inbox/
+    - assets/icons/request/
+    - assets/icons/visits/
+    - assets/icons/source/
+    - assets/icons/profile/
+    - assets/images/

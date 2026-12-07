@@ -169,4 +169,1413 @@ class IecLocalizationsHi extends IecLocalizations {
 
   @override
   String get logout => 'लॉग आउट';
+
+  @override
+  String get drawerSyncStatus => 'सिंक स्टेटस';
+
+  @override
+  String get drawerHelpSupport => 'सहायता और सपोर्ट';
+
+  @override
+  String get drawerLogout => 'लॉगआउट';
+
+  @override
+  String get drawerPoweredBy => 'इको विज़न द्वारा संचालित';
+
+  @override
+  String get iecExecutiveRole => 'IEC एक्ज़िक्यूटिव';
+
+  @override
+  String get inboxSubtitle => 'आपके सोर्स और उनके पिकअप सुपरवाइज़र की ओर से';
+
+  @override
+  String get inboxTabToApprove => 'मंज़ूरी के लिए';
+
+  @override
+  String get inboxTabComplaints => 'शिकायतें';
+
+  @override
+  String get inboxTabEscalations => 'एस्केलेशन';
+
+  @override
+  String get inboxTabRecommendations => 'सिफ़ारिशें';
+
+  @override
+  String get inboxTabDone => 'पूरा हुआ';
+
+  @override
+  String get statusWaiting => 'प्रतीक्षा में';
+
+  @override
+  String get requestScheduleChange => 'शेड्यूल बदलाव';
+
+  @override
+  String get requestLocationChange => 'लोकेशन बदलाव';
+
+  @override
+  String get requestPersonAtPickupPoint => 'पिकअप पॉइंट पर मौजूद व्यक्ति';
+
+  @override
+  String requestSentOn(String date) {
+    return 'भेजा गया $date';
+  }
+
+  @override
+  String get inboxEmptyTitle => 'मंज़ूरी के लिए कुछ नहीं';
+
+  @override
+  String get inboxEmptyMessage =>
+      'जब कोई सोर्स अपने पिकअप, पता या संपर्क व्यक्ति बदलना चाहता है, तो वह यहाँ दिखेगा।';
+
+  @override
+  String get askedBy => 'किसने माँगा';
+
+  @override
+  String get sentLabel => 'भेजा गया';
+
+  @override
+  String get whatChanges => 'क्या बदलेगा';
+
+  @override
+  String get changeNow => 'अभी';
+
+  @override
+  String get changeAskedFor => 'माँगा गया';
+
+  @override
+  String get reasonLabel => 'कारण';
+
+  @override
+  String get noteLabel => 'नोट';
+
+  @override
+  String get fromLabel => 'कब से';
+
+  @override
+  String get categoryWeekly => 'साप्ताहिक';
+
+  @override
+  String get categoryDaily => 'रोज़ाना';
+
+  @override
+  String scheduleApproveInfo(String name, String route) {
+    return 'आप मंज़ूर करेंगे तो $name (पिकअप सुपरवाइज़र) को $route रूट जाँचने को कहा जाएगा।';
+  }
+
+  @override
+  String get decline => 'अस्वीकार करें';
+
+  @override
+  String get approve => 'मंज़ूर करें';
+
+  @override
+  String metersApart(int meters) {
+    return '$meters मी. दूर';
+  }
+
+  @override
+  String mapLegendNow(String place) {
+    return 'अभी · $place';
+  }
+
+  @override
+  String mapLegendAsked(String place, int meters) {
+    return 'माँगा गया · $place, $meters मी. दूर';
+  }
+
+  @override
+  String get viewOnMap => 'मैप पर देखें';
+
+  @override
+  String get newAddress => 'नया पता';
+
+  @override
+  String get fromNewPin => 'नए पिन से';
+
+  @override
+  String areaAndSupervisorUnchanged(String area, String name) {
+    return 'क्षेत्र: $area (कोई बदलाव नहीं) · पिकअप सुपरवाइज़र: $name (कोई बदलाव नहीं)';
+  }
+
+  @override
+  String get checkNewPin =>
+      'पक्का न हो तो अगली विज़िट पर नया पिन जाँचें। ड्राइवर का फ़ोन इसी पिन पर स्टॉप खोजेगा।';
+
+  @override
+  String get approvedTitle => 'अनुरोध मंज़ूर हुआ';
+
+  @override
+  String approvedMessage(String source) {
+    return '$source को यह मेरे अनुरोध में दिखेगा।';
+  }
+
+  @override
+  String approvedScheduleExtra(String name, String route) {
+    return '$name (पिकअप सुपरवाइज़र) को $route रूट जाँचने को कहा गया है।';
+  }
+
+  @override
+  String get approvedLocationExtra =>
+      'ड्राइवर का फ़ोन कल से नए पिन पर स्टॉप खोजेगा।';
+
+  @override
+  String get backToInbox => 'इनबॉक्स पर वापस';
+
+  @override
+  String get declineSheetTitle => 'अनुरोध अस्वीकार करें';
+
+  @override
+  String declineSheetSubtitle(String source) {
+    return '$source को आपका जवाब मेरे अनुरोध में दिखेगा।';
+  }
+
+  @override
+  String get declineReplyHint => 'अपना जवाब लिखें';
+
+  @override
+  String get declineAndReply => 'अस्वीकार कर जवाब दें';
+
+  @override
+  String get cancel => 'रद्द करें';
+
+  @override
+  String get declinedToastTitle => 'अस्वीकार किया';
+
+  @override
+  String declinedToastMessage(String source) {
+    return '$source को आपका जवाब दिखेगा।';
+  }
+
+  @override
+  String get pickupPointsSubtitle => 'आपके पंजीकृत या आपको सौंपे गए';
+
+  @override
+  String get searchByNameOrArea => 'नाम या क्षेत्र से खोजें';
+
+  @override
+  String registeredByMeTab(int count) {
+    return 'मेरे पंजीकृत · $count';
+  }
+
+  @override
+  String assignedToMeTab(int count) {
+    return 'मुझे सौंपे गए · $count';
+  }
+
+  @override
+  String get statusActive => 'सक्रिय';
+
+  @override
+  String get categoryOnCall => 'बुलाने पर';
+
+  @override
+  String get materialSorted => 'छँटा हुआ';
+
+  @override
+  String get materialMixed => 'मिश्रित';
+
+  @override
+  String lastPickup(String date, String kg) {
+    return 'पिछला पिकअप $date · $kg किलो';
+  }
+
+  @override
+  String requestsWaitingForYou(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count अनुरोध आपके इंतज़ार में',
+      one: '$count अनुरोध आपके इंतज़ार में',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String missedPickupsThisWeek(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'इस हफ़्ते $count पिकअप छूटे',
+      one: 'इस हफ़्ते $count पिकअप छूटा',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noOpenIssues => 'कोई खुली समस्या नहीं';
+
+  @override
+  String get personAtPickupPoint => 'पिकअप पॉइंट पर मौजूद व्यक्ति';
+
+  @override
+  String get pickupSupervisor => 'पिकअप सुपरवाइज़र';
+
+  @override
+  String registeredBy(String name) {
+    return '$name द्वारा पंजीकृत';
+  }
+
+  @override
+  String get noPickupPointsTitle => 'अभी कोई पिकअप पॉइंट नहीं';
+
+  @override
+  String get noPickupPointsMessage =>
+      'आपके पंजीकृत सोर्स मंज़ूर होने पर यहाँ दिखेंगे, आपको सौंपे गए पिकअप पॉइंट के साथ।';
+
+  @override
+  String get noSearchResults => 'आपकी खोज से कोई पिकअप पॉइंट नहीं मिला।';
+
+  @override
+  String get askApprovalSubtitle => 'उनके मंज़ूर करने तक कुछ नहीं बदलेगा';
+
+  @override
+  String get pickupPointLabel => 'पिकअप पॉइंट';
+
+  @override
+  String get sendToLabel => 'किसे भेजें';
+
+  @override
+  String get whatForLabel => 'किस लिए';
+
+  @override
+  String get kindStartPickups => 'पिकअप शुरू करें';
+
+  @override
+  String get kindPausePickups => 'पिकअप रोकें';
+
+  @override
+  String get kindRouteOrVehicle => 'रूट या वाहन';
+
+  @override
+  String get kindOther => 'अन्य';
+
+  @override
+  String get toLabel => 'कब तक';
+
+  @override
+  String get selectDate => 'तारीख़ चुनें';
+
+  @override
+  String get detailsAndReasonLabel => 'विवरण और कारण';
+
+  @override
+  String get detailsHint => 'विवरण लिखें';
+
+  @override
+  String get detailsRequired => 'विवरण और कारण लिखें।';
+
+  @override
+  String supervisorGetsIt(String name) {
+    return '$name को यह ऐप में मिलेगा। जवाब मेरे अनुरोध में दिखेगा।';
+  }
+
+  @override
+  String headGetsIt(String name) {
+    return '$name को यह मिलेगा। जवाब मेरे अनुरोध में दिखेगा।';
+  }
+
+  @override
+  String get sendRequest => 'अनुरोध भेजें';
+
+  @override
+  String get requestSentTitle => 'अनुरोध भेजा गया';
+
+  @override
+  String requestSentToSupervisor(String name) {
+    return '$name (पिकअप सुपरवाइज़र) को यह ऐप में मिलेगा। जवाब मेरे अनुरोध में दिखेगा।';
+  }
+
+  @override
+  String requestSentToHead(String name) {
+    return '$name (कलेक्शन हेड) को यह मिलेगा। जवाब मेरे अनुरोध में दिखेगा।';
+  }
+
+  @override
+  String get seeMyRequests => 'मेरे अनुरोध देखें';
+
+  @override
+  String get backToHome => 'होम पर वापस';
+
+  @override
+  String get myRequestsSubtitle => 'पिकअप सुपरवाइज़र और कलेक्शन हेड को';
+
+  @override
+  String get filterAll => 'सभी';
+
+  @override
+  String get statusApproved => 'मंज़ूर';
+
+  @override
+  String get statusDeclined => 'अस्वीकृत';
+
+  @override
+  String withSupervisor(String name, int count) {
+    return '$name (पिकअप सुपरवाइज़र) के पास · फ़ॉलो-अप: $count';
+  }
+
+  @override
+  String withHead(String name, int count) {
+    return '$name (कलेक्शन हेड) के पास · फ़ॉलो-अप: $count';
+  }
+
+  @override
+  String requestReply(String name, String reply) {
+    return '$name: “$reply”';
+  }
+
+  @override
+  String get sentToday => 'आज भेजा';
+
+  @override
+  String sentOn(String date) {
+    return '$date को भेजा';
+  }
+
+  @override
+  String get followUp => 'फ़ॉलो-अप करें';
+
+  @override
+  String escalateAfter(int count) {
+    return '$count के बाद आगे भेजें';
+  }
+
+  @override
+  String get escalate => 'आगे भेजें';
+
+  @override
+  String get followUpSentTitle => 'फ़ॉलो-अप भेजा गया';
+
+  @override
+  String followUpSentMessage(String name) {
+    return '$name को याद दिलाया गया।';
+  }
+
+  @override
+  String get escalatedTitle => 'आगे भेजा गया';
+
+  @override
+  String escalatedMessage(String name) {
+    return 'अब यह $name के पास है।';
+  }
+
+  @override
+  String get noRequestsTitle => 'अभी कोई अनुरोध नहीं';
+
+  @override
+  String noRequestsMessage(String name) {
+    return 'जब आप $name या पिकअप सुपरवाइज़र से मंज़ूरी माँगेंगे, तो वह जवाब के साथ यहाँ दिखेगा।';
+  }
+
+  @override
+  String get noRequestsInFilter => 'यहाँ कोई अनुरोध नहीं।';
+
+  @override
+  String get myVisitsSubtitle => 'आपके मिले लीड और उनके फ़ॉलो-अप';
+
+  @override
+  String get followUpsDue => 'बाकी फ़ॉलो-अप';
+
+  @override
+  String get filterClosed => 'बंद';
+
+  @override
+  String get logVisitCardDescription => 'नया लीड या फ़ॉलो-अप विज़िट';
+
+  @override
+  String get today => 'आज';
+
+  @override
+  String get yesterday => 'कल';
+
+  @override
+  String get leadNew => 'नया लीड';
+
+  @override
+  String get outcomeInterested => 'रुचि है';
+
+  @override
+  String get outcomeNeedsFollowUp => 'फ़ॉलो-अप ज़रूरी';
+
+  @override
+  String get outcomeNotInterested => 'रुचि नहीं';
+
+  @override
+  String get closedNotInterested => 'बंद · रुचि नहीं';
+
+  @override
+  String get followUpToday => 'आज फ़ॉलो-अप';
+
+  @override
+  String followUpOn(String date) {
+    return 'फ़ॉलो-अप $date';
+  }
+
+  @override
+  String followUpOverdue(String date) {
+    return 'फ़ॉलो-अप बकाया · $date';
+  }
+
+  @override
+  String get noVisitsTitle => 'अभी कोई विज़िट नहीं';
+
+  @override
+  String get noVisitsMessage =>
+      'विज़िट दर्ज करते ही हर व्यवसाय अपने फ़ॉलो-अप के साथ यहाँ दिखेगा।';
+
+  @override
+  String get noVisitsHere => 'यहाँ कोई विज़िट नहीं।';
+
+  @override
+  String get logVisitStepSubtitle => 'नया लीड या किसी जाने-पहचाने की विज़िट';
+
+  @override
+  String get businessNameLabel => 'व्यवसाय का नाम';
+
+  @override
+  String get businessNameHint => 'व्यवसाय का नाम लिखें';
+
+  @override
+  String get typeLabel => 'प्रकार';
+
+  @override
+  String get select => 'चुनें';
+
+  @override
+  String get contactPersonLabel => 'संपर्क व्यक्ति';
+
+  @override
+  String get contactPersonHint => 'नाम लिखें';
+
+  @override
+  String get roleLabel => 'पद (वैकल्पिक)';
+
+  @override
+  String get mobileLabel => 'मोबाइल';
+
+  @override
+  String get mobileHint => 'मोबाइल नंबर लिखें';
+
+  @override
+  String get mobileInvalid => '10 अंकों का मोबाइल नंबर लिखें।';
+
+  @override
+  String mobileAlreadyWith(String name) {
+    return 'यह नंबर पहले से $name के पास है।';
+  }
+
+  @override
+  String get addressLabel => 'पता';
+
+  @override
+  String get addressHint => 'पता लिखें';
+
+  @override
+  String maxCharacters(int count) {
+    return 'अधिकतम $count अक्षर';
+  }
+
+  @override
+  String get useCurrentLocation => 'मौजूदा स्थान लें';
+
+  @override
+  String pinSet(String lat, String lng) {
+    return 'पिन सेट · $lat° N, $lng° E';
+  }
+
+  @override
+  String get pinRequired => 'स्थान का पिन लगाएँ।';
+
+  @override
+  String get areaFromPin => 'इलाका (पिन से)';
+
+  @override
+  String areaFromPinValue(String area) {
+    return '$area (पिन से)';
+  }
+
+  @override
+  String get change => 'बदलें';
+
+  @override
+  String get fieldRequired => 'यह ज़रूरी है।';
+
+  @override
+  String get continueLabel => 'आगे बढ़ें';
+
+  @override
+  String get typeHotel => 'होटल';
+
+  @override
+  String get typeDairy => 'डेयरी';
+
+  @override
+  String get typeHousingSociety => 'हाउसिंग सोसाइटी';
+
+  @override
+  String get typeShop => 'दुकान';
+
+  @override
+  String get typeOffice => 'ऑफ़िस';
+
+  @override
+  String get typeInstitution => 'संस्थान';
+
+  @override
+  String get typeEvent => 'इवेंट';
+
+  @override
+  String get roleOwner => 'मालिक';
+
+  @override
+  String get roleManager => 'मैनेजर';
+
+  @override
+  String get roleStaff => 'स्टाफ़';
+
+  @override
+  String get outcomeLabel => 'नतीजा';
+
+  @override
+  String get reasonHasBuyer => 'खरीदार या डीलर है';
+
+  @override
+  String get reasonBetterRate => 'बेहतर रेट चाहिए';
+
+  @override
+  String get reasonTooLittleWaste => 'कचरा बहुत कम';
+
+  @override
+  String get notesLabel => 'नोट';
+
+  @override
+  String get notesHint => 'क्या बात हुई';
+
+  @override
+  String get nextFollowUpDateLabel => 'अगले फ़ॉलो-अप की तारीख़';
+
+  @override
+  String get pastDaysNote => 'बीते दिन नहीं चुन सकते।';
+
+  @override
+  String get done => 'हो गया';
+
+  @override
+  String get photoOptionalLabel => 'फ़ोटो (वैकल्पिक)';
+
+  @override
+  String get takePhoto => 'फ़ोटो लें';
+
+  @override
+  String get photoHelp => 'जगह या उसके कचरे की फ़ोटो।';
+
+  @override
+  String get removePhoto => 'फ़ोटो हटाएँ';
+
+  @override
+  String get checkAndSave => 'जाँचें और सहेजें';
+
+  @override
+  String get businessLabel => 'व्यवसाय';
+
+  @override
+  String get areaLabel => 'इलाका';
+
+  @override
+  String get nextFollowUpLabel => 'अगला फ़ॉलो-अप';
+
+  @override
+  String get photoLabel => 'फ़ोटो';
+
+  @override
+  String get saveVisit => 'विज़िट सहेजें';
+
+  @override
+  String get saveAndRegister => 'सहेजें और रजिस्टर करें';
+
+  @override
+  String get visitSavedTitle => 'विज़िट सहेजी गई';
+
+  @override
+  String visitSavedFollowUp(String name, String date) {
+    return '$name: $date को फ़ॉलो-अप करें। यह मेरी विज़िट में है।';
+  }
+
+  @override
+  String visitSavedClosed(String name) {
+    return '$name “रुचि नहीं” के रूप में सहेजा गया। यह मेरी विज़िट में है।';
+  }
+
+  @override
+  String get seeMyVisits => 'मेरी विज़िट देखें';
+
+  @override
+  String get roleSecretary => 'सेक्रेटरी';
+
+  @override
+  String get leadDetailsTitle => 'लीड का विवरण';
+
+  @override
+  String get statusLabel => 'स्थिति';
+
+  @override
+  String dueTodaySuffix(String state) {
+    return '$state · आज बाकी';
+  }
+
+  @override
+  String overdueSuffix(String state) {
+    return '$state · बकाया';
+  }
+
+  @override
+  String get recommendedByLabel => 'सिफ़ारिश की';
+
+  @override
+  String todayDate(String date) {
+    return 'आज, $date';
+  }
+
+  @override
+  String get visitsTitle => 'विज़िट';
+
+  @override
+  String get noteOptionalLabel => 'नोट (वैकल्पिक)';
+
+  @override
+  String get closedOnLabel => 'बंद करने की तारीख़';
+
+  @override
+  String get reopen => 'फिर खोलें';
+
+  @override
+  String get registerSourceButton => 'स्रोत रजिस्टर करें';
+
+  @override
+  String get updateFollowUp => 'फ़ॉलो-अप अपडेट करें';
+
+  @override
+  String get leadLabel => 'लीड';
+
+  @override
+  String get whatWasOutcome => 'क्या नतीजा रहा?';
+
+  @override
+  String get answerAgreed => 'ग्राहक सहमत';
+
+  @override
+  String get answerAgreedHelp => 'अब उन्हें स्रोत के रूप में रजिस्टर करें';
+
+  @override
+  String get answerMoreTime => 'और समय चाहिए';
+
+  @override
+  String get answerMoreTimeHelp => 'नई फ़ॉलो-अप तारीख़ रखें';
+
+  @override
+  String get answerNoHelp => 'कारण के साथ लीड बंद करें';
+
+  @override
+  String get save => 'सहेजें';
+
+  @override
+  String get back => 'वापस';
+
+  @override
+  String get closeTheLead => 'लीड बंद करें';
+
+  @override
+  String followUpSetTitle(String date) {
+    return 'फ़ॉलो-अप $date के लिए तय';
+  }
+
+  @override
+  String leadClosedTitle(String name) {
+    return '$name बंद किया';
+  }
+
+  @override
+  String get leadClosedMessage => 'यह “बंद” में है। इसे फिर खोल सकते हैं।';
+
+  @override
+  String fromYourLead(String name) {
+    return 'आपके लीड से: $name';
+  }
+
+  @override
+  String get fromLeadHelp => 'आपके लीड से। आप यहाँ बदल सकते हैं।';
+
+  @override
+  String get personSection => 'पिकअप पॉइंट पर व्यक्ति';
+
+  @override
+  String get personSectionHelp =>
+      'उन्हें EERL ऐप मिलेगा और वे इस मोबाइल नंबर या ईमेल से लॉगिन करेंगे।';
+
+  @override
+  String get nameLabel => 'नाम';
+
+  @override
+  String get roleOnlyLabel => 'पद';
+
+  @override
+  String get mobileNumberLabel => 'मोबाइल नंबर';
+
+  @override
+  String get emailLabel => 'ईमेल';
+
+  @override
+  String get emailHint => 'ईमेल लिखें';
+
+  @override
+  String get locationSection => 'स्थान';
+
+  @override
+  String get locationHelp =>
+      'पिन गेट पर लगाएँ। ड्राइवर का फ़ोन इसी से स्टॉप ढूँढता है।';
+
+  @override
+  String pinAt(String lat, String lng) {
+    return 'पिन: $lat° N, $lng° E';
+  }
+
+  @override
+  String get warehouseLabel => 'वेयरहाउस';
+
+  @override
+  String get scheduleSection => 'समय-सारणी';
+
+  @override
+  String get pickupPatternLabel => 'पिकअप का तरीका';
+
+  @override
+  String get patternWeekly => 'साप्ताहिक (दिन चुनें)';
+
+  @override
+  String get patternOneTime => 'एक बार';
+
+  @override
+  String get patternDaily => 'रोज़';
+
+  @override
+  String get patternOnCall => 'बुलाने पर';
+
+  @override
+  String categoryFromSchedule(String name) {
+    return 'श्रेणी: $name (समय-सारणी से)';
+  }
+
+  @override
+  String get daysLabel => 'दिन';
+
+  @override
+  String get dateLabel => 'तारीख़';
+
+  @override
+  String get timeWindowLabel => 'समय';
+
+  @override
+  String get windowAnyTime => 'कभी भी';
+
+  @override
+  String get windowMorning => 'सुबह 8–12';
+
+  @override
+  String get windowAfternoon => 'दोपहर 12–4';
+
+  @override
+  String get windowEvening => 'शाम 4–7';
+
+  @override
+  String get windowChoose => 'समय चुनें';
+
+  @override
+  String get timeToLabel => 'तक';
+
+  @override
+  String get startingFromLabel => 'कब से';
+
+  @override
+  String get endDateLabel => 'अंतिम तारीख़';
+
+  @override
+  String get allowExtraTitle => 'अतिरिक्त पिकअप की अनुमति';
+
+  @override
+  String get allowExtraHelp => 'उनके माँगने पर पिकअप सुपरवाइज़र जोड़ सकता है।';
+
+  @override
+  String get nextPickupsCaption => 'अगले पिकअप';
+
+  @override
+  String get pickupCaption => 'पिकअप';
+
+  @override
+  String onePickup(String when) {
+    return 'एक पिकअप: $when';
+  }
+
+  @override
+  String get materialSection => 'सामग्री';
+
+  @override
+  String get sortedOrMixedLabel => 'छाँटा हुआ या मिश्रित';
+
+  @override
+  String get sorted => 'छाँटा हुआ';
+
+  @override
+  String get mixed => 'मिश्रित';
+
+  @override
+  String get itemsLabel => 'क्या सामान देते हैं';
+
+  @override
+  String itemsInKg(String items) {
+    return '$items (सब kg में)';
+  }
+
+  @override
+  String get paymentSection => 'भुगतान की शर्तें';
+
+  @override
+  String get noPayment => 'कोई भुगतान नहीं';
+
+  @override
+  String get perKg => 'प्रति kg';
+
+  @override
+  String get fixedAmount => 'तय रकम';
+
+  @override
+  String get ratePerKgLabel => 'प्रति kg रेट';
+
+  @override
+  String get rateHint => 'हर सामान के ₹';
+
+  @override
+  String get amountLabel => 'रकम';
+
+  @override
+  String get amountHint => 'हर भुगतान के दिन ₹';
+
+  @override
+  String get howOftenLabel => 'कितनी बार';
+
+  @override
+  String get howLabel => 'कैसे';
+
+  @override
+  String get payMonday => 'हर सोमवार';
+
+  @override
+  String get paySaturday => 'हर शनिवार';
+
+  @override
+  String get payMonthStart => 'हर महीने की 1 तारीख़';
+
+  @override
+  String get payMonthEnd => 'हर महीने के आख़िरी दिन';
+
+  @override
+  String get methodCash => 'नकद';
+
+  @override
+  String get methodUpi => 'UPI';
+
+  @override
+  String get methodBank => 'बैंक ट्रांसफ़र';
+
+  @override
+  String get upiIdLabel => 'UPI ID';
+
+  @override
+  String get bankNameLabel => 'बैंक का नाम';
+
+  @override
+  String get accountNameLabel => 'खाताधारक';
+
+  @override
+  String get accountNumberLabel => 'खाता संख्या';
+
+  @override
+  String get ifscLabel => 'IFSC';
+
+  @override
+  String get noPaymentSummary => 'कोई भुगतान नहीं: हम मुफ़्त ले जाते हैं';
+
+  @override
+  String perKgFigure(String rate) {
+    return '₹$rate प्रति kg';
+  }
+
+  @override
+  String paidSummary(String what, String when, String method) {
+    return 'भुगतान $what · $when · $method';
+  }
+
+  @override
+  String get documentsSection => 'दस्तावेज़';
+
+  @override
+  String get gstinLabel => 'GSTIN (हो तो)';
+
+  @override
+  String get panLabel => 'PAN (हो तो)';
+
+  @override
+  String get agreementSection => 'अनुबंध (वैकल्पिक)';
+
+  @override
+  String get agreementHelp => 'अगर हो। स्रोत को ऐप में “अनुबंध कब तक” दिखेगा।';
+
+  @override
+  String get uploadAgreement => 'अनुबंध अपलोड करें';
+
+  @override
+  String fileUploaded(String file) {
+    return '$file · अपलोड हो गया';
+  }
+
+  @override
+  String get agreementTillLabel => 'अनुबंध कब तक';
+
+  @override
+  String get submitForApproval => 'मंज़ूरी के लिए भेजें';
+
+  @override
+  String get saveAsDraft => 'ड्राफ़्ट सहेजें';
+
+  @override
+  String get draftSavedTitle => 'ड्राफ़्ट सहेजा गया';
+
+  @override
+  String get draftSavedMessage => 'बाद में मेरे रजिस्ट्रेशन से पूरा करें।';
+
+  @override
+  String get sentForApprovalTitle => 'मंज़ूरी के लिए भेजा गया';
+
+  @override
+  String sentForApprovalMessage(String name) {
+    return '$name ऑफ़िस की मंज़ूरी के इंतज़ार में है। आपको सूचना मिलेगी; यह मेरे रजिस्ट्रेशन में “मंज़ूरी के इंतज़ार में” है।';
+  }
+
+  @override
+  String get seeMyRegistrations => 'मेरे रजिस्ट्रेशन देखें';
+
+  @override
+  String get statusDraft => 'ड्राफ़्ट';
+
+  @override
+  String get myRegistrationsSubtitle => 'हर रजिस्ट्रेशन कहाँ तक पहुँचा';
+
+  @override
+  String get noRegistrationsTitle => 'अभी कोई रजिस्ट्रेशन नहीं';
+
+  @override
+  String get noRegistrationsMessage =>
+      'आप जो स्रोत रजिस्टर करें या ड्राफ़्ट सहेजें, वह अपनी स्थिति के साथ यहाँ दिखेगा।';
+
+  @override
+  String get noRegistrationsHere => 'यहाँ कोई रजिस्ट्रेशन नहीं।';
+
+  @override
+  String sentOnDay(String date) {
+    return 'भेजा $date';
+  }
+
+  @override
+  String approvedOnDay(String date) {
+    return 'मंज़ूर $date';
+  }
+
+  @override
+  String rejectedOnDay(String date) {
+    return 'अस्वीकृत $date';
+  }
+
+  @override
+  String savedOnDay(String date) {
+    return 'सहेजा $date';
+  }
+
+  @override
+  String get unnamedSource => 'बिना नाम का स्रोत';
+
+  @override
+  String get draftNotSent => 'ड्राफ़्ट · भेजा नहीं';
+
+  @override
+  String get numberPending => 'सिंक के बाद नंबर मिलेगा';
+
+  @override
+  String get whyRejected => 'ऑफ़िस ने क्यों अस्वीकार किया';
+
+  @override
+  String get whatWasRegistered => 'क्या रजिस्टर हुआ';
+
+  @override
+  String goesToSupervisor(String name) {
+    return 'यह $name (पिकअप सुपरवाइज़र) के पास जाता है, जो इसे रूट में जोड़ेंगे।';
+  }
+
+  @override
+  String get draftOnPhone => 'भेजने तक सिर्फ़ इस फ़ोन में।';
+
+  @override
+  String get areaAndWarehouse => 'इलाका और वेयरहाउस';
+
+  @override
+  String get notChosenYet => 'अभी नहीं चुना';
+
+  @override
+  String get gstinAndPan => 'GSTIN और PAN';
+
+  @override
+  String get notGiven => 'नहीं दिया';
+
+  @override
+  String get agreementShort => 'अनुबंध';
+
+  @override
+  String get none => 'कोई नहीं';
+
+  @override
+  String get openTheSource => 'स्रोत खोलें';
+
+  @override
+  String get delete => 'हटाएँ';
+
+  @override
+  String get continueDraft => 'ड्राफ़्ट जारी रखें';
+
+  @override
+  String get edit => 'बदलें';
+
+  @override
+  String get editAndResubmit => 'सुधारकर फिर भेजें';
+
+  @override
+  String get deleteDraftTitle => 'यह ड्राफ़्ट हटाएँ?';
+
+  @override
+  String deleteDraftMessage(String name) {
+    return '$name का ड्राफ़्ट इस फ़ोन से हटेगा। लीड मेरी विज़िट में रहेगा।';
+  }
+
+  @override
+  String get keepIt => 'रहने दें';
+
+  @override
+  String activeSince(String number, String date) {
+    return '$number · $date से चालू';
+  }
+
+  @override
+  String get active => 'चालू';
+
+  @override
+  String get routeAndVehicle => 'रूट और वाहन';
+
+  @override
+  String collectedIn(String month) {
+    return '$month में एकत्र';
+  }
+
+  @override
+  String get upcomingPickups => 'आने वाले पिकअप';
+
+  @override
+  String get recentPickups => 'हाल के पिकअप';
+
+  @override
+  String get waitingForYou => 'आपके इंतज़ार में';
+
+  @override
+  String get noPickupsPlanned => 'अभी कोई पिकअप तय नहीं।';
+
+  @override
+  String get noPickupsYet => 'अभी कोई पिकअप नहीं।';
+
+  @override
+  String get nothingWaiting => 'कुछ बाकी नहीं।';
+
+  @override
+  String get changeSchedule => 'समय बदलें';
+
+  @override
+  String get cancelForSource => 'स्रोत की ओर से पिकअप रद्द करें';
+
+  @override
+  String get stateScheduled => 'तय';
+
+  @override
+  String get extraTag => 'अतिरिक्त';
+
+  @override
+  String get extra => 'अतिरिक्त';
+
+  @override
+  String get stateCollected => 'लिया गया';
+
+  @override
+  String get stateSkipped => 'छोड़ा गया';
+
+  @override
+  String get cancelledBySource => 'स्रोत ने रद्द किया';
+
+  @override
+  String get cancelPickupTitle => 'पिकअप रद्द करें';
+
+  @override
+  String theyCalledYou(String name) {
+    return '$name · उन्होंने फ़ोन किया';
+  }
+
+  @override
+  String get whichPickup => 'कौन-सा पिकअप?';
+
+  @override
+  String get cancelClosed => 'बंद या छुट्टी';
+
+  @override
+  String get cancelNoWaste => 'इस बार कचरा नहीं';
+
+  @override
+  String get cancelRenovation => 'मरम्मत';
+
+  @override
+  String cancelInfo(String name) {
+    return '$name और ड्राइवर को यह “स्रोत ने रद्द किया” दिखेगा। अगले पिकअप तय के अनुसार रहेंगे।';
+  }
+
+  @override
+  String get cancelThisPickup => 'यह पिकअप रद्द करें';
+
+  @override
+  String get pickupCancelledTitle => 'पिकअप रद्द हुआ';
+
+  @override
+  String pickupCancelledMessage(String date, String source, String supervisor) {
+    return '$source का $date रद्द हुआ। $supervisor और ड्राइवर को बताया जाएगा; अगले पिकअप तय के अनुसार रहेंगे।';
+  }
+
+  @override
+  String get backToSource => 'स्रोत पर वापस';
+
+  @override
+  String pickupsCount(int count) {
+    return '$count पिकअप';
+  }
+
+  @override
+  String pickupsOf(int done, int total) {
+    return '$total में से $done पिकअप';
+  }
+
+  @override
+  String get navRegister => 'रजिस्टर';
+
+  @override
+  String get navActivity => 'विज़िट';
+
+  @override
+  String get myAreas => 'मेरे इलाके';
+
+  @override
+  String get signedInUntil => 'कब तक साइन इन';
+
+  @override
+  String get yourAccount => 'आपका खाता';
+
+  @override
+  String get accountInformation => 'खाते की जानकारी';
+
+  @override
+  String get actions => 'कार्रवाई';
+
+  @override
+  String get account => 'खाता';
+
+  @override
+  String get syncNowHelp => 'इस फ़ोन में सहेजा हुआ भेजें';
+
+  @override
+  String get logoutHelp => 'ऐप से साइन आउट करें';
+
+  @override
+  String get deleteAccount => 'खाता हटाएँ';
+
+  @override
+  String get deleteAccountHelp => 'अपना खाता हमेशा के लिए हटाएँ';
+
+  @override
+  String get everythingSent => 'सब भेज दिया गया';
+
+  @override
+  String get sendSaved => 'सहेजा हुआ भेजें';
+
+  @override
+  String notSent(String what) {
+    return '$what नहीं भेजा गया';
+  }
+
+  @override
+  String get logoutQuestion => 'लॉग आउट करें?';
+
+  @override
+  String logoutAllSent(String name) {
+    return 'सब भेज दिया गया है। फिर साइन इन करने के लिए $name (कलेक्शन हेड) से कोड चाहिए होगा।';
+  }
+
+  @override
+  String logoutNotSent(String what) {
+    return '$what अभी नहीं भेजा गया। यह इस फ़ोन में रहेगा और दोबारा साइन इन करने पर भेजा जाएगा।';
+  }
+
+  @override
+  String get staySignedIn => 'साइन इन रहें';
+
+  @override
+  String get areYouSure => 'क्या आप पक्के हैं?';
+
+  @override
+  String headGetsCode(String name) {
+    return 'मंज़ूरी के लिए $name (कलेक्शन हेड) को कोड मिलेगा।';
+  }
+
+  @override
+  String get deleteYourAccount => 'अपना खाता हटाएँ?';
+
+  @override
+  String get actionPermanent => 'यह कार्रवाई स्थायी है।';
+
+  @override
+  String get loseAccess => 'आप मोबाइल ऐप का उपयोग नहीं कर पाएँगे।';
+
+  @override
+  String get dataRemoved => 'आपका नाम और नंबर ऐप से हटा दिया जाएगा।';
+
+  @override
+  String get cannotUndo => 'इसे वापस नहीं किया जा सकता।';
+
+  @override
+  String get enterTheCode => 'कोड डालें';
+
+  @override
+  String codeSentTo(String name, String phone) {
+    return 'हमने $name (कलेक्शन हेड) को कोड भेजा है, जो इसे मंज़ूर करेंगे ($phone)।';
+  }
+
+  @override
+  String get verify => 'सत्यापित करें';
+
+  @override
+  String get resendCode => 'कोड नहीं मिला? दोबारा भेजें';
+
+  @override
+  String get accountDeleted => 'खाता हटा दिया गया';
+
+  @override
+  String get accountDeletedMessage =>
+      'आप इस फ़ोन से साइन आउट हो गए हैं। आपकी विज़िट और रजिस्ट्रेशन ऑफ़िस के पास रहेंगे।';
+
+  @override
+  String get backToSignIn => 'साइन इन पर वापस';
+
+  @override
+  String get earlierThisWeek => 'इस हफ़्ते पहले';
+
+  @override
+  String get noNotificationsTitle => 'कोई सूचना नहीं';
+
+  @override
+  String get noNotificationsMessage =>
+      'मंज़ूरी, आपके अनुरोधों के जवाब और फ़ॉलो-अप रिमाइंडर यहाँ दिखेंगे।';
+
+  @override
+  String get callSupport => 'सपोर्ट को कॉल करें';
+
+  @override
+  String get callSupportHelp => 'फ़ील्ड समस्याओं के लिए 24/7 उपलब्ध';
+
+  @override
+  String get instantHelp => 'तुरंत मदद';
+
+  @override
+  String get instantHelpHelp => 'सपोर्ट एजेंट से चैट करें';
+
+  @override
+  String get commonQuestions => 'आम सवाल';
+
+  @override
+  String get faqNotSentQ => 'विज़िट या रजिस्ट्रेशन नहीं भेजा गया। क्या करूँ?';
+
+  @override
+  String get faqNotSentA =>
+      'साइड मेनू में सिंक स्थिति खोलें और अभी सिंक करें दबाएँ। तब तक यह इस फ़ोन में सुरक्षित है; कुछ नहीं खोता।';
+
+  @override
+  String get faqRejectedQ => 'अस्वीकृत रजिस्ट्रेशन कैसे सुधारूँ?';
+
+  @override
+  String get faqRejectedA =>
+      'मेरे रजिस्ट्रेशन › अस्वीकृत खोलें, फिर सुधारकर फिर भेजें।';
+
+  @override
+  String get faqNeedsQ => 'रजिस्ट्रेशन के लिए क्या चाहिए?';
+
+  @override
+  String get faqNeedsA =>
+      'व्यवसाय, पिकअप पॉइंट पर व्यक्ति, पिन, वेयरहाउस, समय-सारणी और सामग्री। GSTIN और PAN हो तभी।';
+
+  @override
+  String get faqRequestsQ => 'सुपरवाइज़र को भेजे अनुरोध कहाँ हैं?';
+
+  @override
+  String get faqRequestsA => 'होम › मंज़ूरी माँगें › मेरे अनुरोध।';
+
+  @override
+  String get faqGpsQ => 'क्या GPS के बिना स्रोत रजिस्टर कर सकता हूँ?';
+
+  @override
+  String get faqGpsA => 'हाँ। नक्शे पर गेट पर हाथ से पिन लगाएँ।';
+
+  @override
+  String visitsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count विज़िट',
+      one: '1 विज़िट',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String registrationsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count रजिस्ट्रेशन',
+      one: '1 रजिस्ट्रेशन',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String changesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बदलाव',
+      one: '1 बदलाव',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stateZeroKg => '0 kg';
+
+  @override
+  String get stateMissed => 'छूट गया';
 }

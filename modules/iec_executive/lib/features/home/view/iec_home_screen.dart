@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/utils/phone_dialer.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/features/home/widgets/home_assets.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_contact_card.dart';
@@ -6,7 +7,7 @@ import 'package:eerl_app/shared/widgets/dashboard/dashboard_sync_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iec_executive/core/iec_assets.dart';
-import 'package:iec_executive/core/iec_coming_soon.dart';
+import 'package:iec_executive/core/iec_bell_scope.dart';
 import 'package:iec_executive/features/dashboard/model/iec_tab.dart';
 import 'package:iec_executive/features/home/model/iec_home_data.dart';
 import 'package:iec_executive/features/home/widgets/iec_quick_actions.dart';
@@ -17,10 +18,30 @@ import 'package:intl/intl.dart';
 /// IEC-M01 Home. The working day and the first day are the same screen with
 /// different [data].
 class IecHomeScreen extends StatelessWidget {
-  const IecHomeScreen({super.key, required this.data, required this.onOpenTab});
+  const IecHomeScreen({
+    super.key,
+    required this.data,
+    required this.onOpenTab,
+    required this.onOpenMenu,
+    required this.onOpenInbox,
+    required this.onOpenPickupPoints,
+    required this.onNewRequest,
+    required this.onOpenRequests,
+    required this.onLogVisit,
+    required this.onRegisterSource,
+    required this.onSync,
+  });
 
   final IecHomeData data;
   final ValueChanged<IecTab> onOpenTab;
+  final VoidCallback onOpenMenu;
+  final VoidCallback onOpenInbox;
+  final VoidCallback onOpenPickupPoints;
+  final VoidCallback onNewRequest;
+  final VoidCallback onOpenRequests;
+  final VoidCallback onLogVisit;
+  final VoidCallback onRegisterSource;
+  final VoidCallback onSync;
 
   /// Keeps the cards readable on tablets and in landscape.
   static const _maxContentWidth = 560.0;
@@ -31,8 +52,6 @@ class IecHomeScreen extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     final date = DateFormat('EEE d MMM yyyy', locale).format(data.today);
     final head = data.collectionHead;
-    void comingSoon() => showIecComingSoon(context);
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: ColoredBox(
@@ -53,14 +72,14 @@ class IecHomeScreen extends StatelessWidget {
                       DashboardAppBar(
                         menuIcon: HomeAssets.menu,
                         menuLabel: l10n.openMenu,
-                        onMenuTap: comingSoon,
+                        onMenuTap: onOpenMenu,
                         title: l10n.welcomeBack,
                         subtitle: '$date · ${data.areas.join(', ')}',
                         notificationIcon: data.hasUnreadNotifications
                             ? IecAssets.notificationUnread
                             : IecAssets.notification,
                         notificationLabel: l10n.notifications,
-                        onNotificationTap: comingSoon,
+                        onNotificationTap: () => IecBellScope.ring(context),
                       ),
                       const SizedBox(height: 24),
                       DashboardSyncCard(
@@ -70,7 +89,7 @@ class IecHomeScreen extends StatelessWidget {
                             ? l10n.lastSyncedJustNow
                             : l10n.lastSyncedMinutes(data.minutesSinceSync),
                         actionLabel: l10n.syncNow,
-                        onAction: comingSoon,
+                        onAction: onSync,
                       ),
                       const SizedBox(height: 24),
                       IecTodaysSummary(data: data, onOpenTab: onOpenTab),
@@ -82,7 +101,7 @@ class IecHomeScreen extends StatelessWidget {
                           phone: head.phone,
                           callIcon: IecAssets.call,
                           callLabel: l10n.call,
-                          onCall: comingSoon,
+                          onCall: () => PhoneDialer.call(context, head.phone),
                         ),
                       ],
                     ],
@@ -91,7 +110,17 @@ class IecHomeScreen extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                child: _centered(IecQuickActions(data: data)),
+                child: _centered(
+                  IecQuickActions(
+                    data: data,
+                    onOpenInbox: onOpenInbox,
+                    onOpenPickupPoints: onOpenPickupPoints,
+                    onNewRequest: onNewRequest,
+                    onOpenRequests: onOpenRequests,
+                    onLogVisit: onLogVisit,
+                    onRegisterSource: onRegisterSource,
+                  ),
+                ),
               ),
             ],
           ),

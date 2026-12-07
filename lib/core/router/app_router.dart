@@ -165,6 +165,7 @@ class AppRouter {
       builder: (_, state) => InitialLoginSyncOverlay(
         show: _fromLogin(state.extra),
         child: IecDashboardShell(
+          live: true,
           onLogout: (context) async {
             final router = GoRouter.of(context);
             await context.read<AuthProvider>().logout();

@@ -16,12 +16,14 @@ class DashboardCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.radius = 16,
     this.onTap,
+    this.color = AppColors.neutral50,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
   final VoidCallback? onTap;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +34,7 @@ class DashboardCard extends StatelessWidget {
         boxShadow: dashboardCardShadow,
       ),
       child: Material(
-        color: AppColors.neutral50,
+        color: color,
         borderRadius: borderRadius,
         clipBehavior: Clip.antiAlias,
         child: InkWell(

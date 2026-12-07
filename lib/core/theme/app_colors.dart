@@ -103,6 +103,55 @@ class AppColors {
   /// Small caption above a name on contact cards.
   static const Color captionGrey = Color(0xFF828282);
 
+  // ── Accent Color ──────────────────────────────────────────────────
+  /// Avatar backdrop (Color/Accent/05).
+  static const Color accentSand = Color(0xFFFFD88D);
+
+  /// Count badge of drawer entries (Color/Accent/01).
+  static const Color accentPeach = Color(0xFFFFBC99);
+
+  // ── Status / border helpers ───────────────────────────────────────
+  /// "Waiting" tag background and text.
+  static const Color amberLight = Color(0xFFFFF4E0);
+  static const Color amberDeep = Color(0xFFB26A00);
+
+  // A button that is not available yet, e.g. "Escalate after 3".
+  static const Color mutedFill = Color(0xFFEEF0F2);
+  static const Color mutedText = Color(0xFF5B6470);
+
+  // Days of a calendar that cannot be chosen.
+  static const Color calendarMuted = Color(0xFFC9D2D8);
+
+  /// Border of unselected filter chips.
+  static const Color chipBorder = Color(0xFFD5DDE2);
+
+  // ── Request review (IEC Inbox) ────────────────────────────────────
+  static const Color panelGrey = Color(0xFFF6F7F9);
+  static const Color tagGreyLight = Color(0xFFEBEDF1);
+  static const Color tagGreyDeep = Color(0xFF3C4250);
+  static const Color askedBorder = Color(0xFFCFEED6);
+  static const Color askedTag = Color(0xFFDBF2E0);
+  static const Color askedTagDeep = Color(0xFF177338);
+  static const Color infoNavy = Color(0xFF1D3F78);
+  static const Color warnBackground = Color(0xFFFFF8E6);
+  static const Color warnBorder = Color(0xFFF5D48A);
+  static const Color warnText = Color(0xFF5D4300);
+  static const Color linkGreen = Color(0xFF2E9E4F);
+
+  // Source detail: the "Extra" tag and an unselected pickup option.
+  static const Color extraTagText = Color(0xFF2E5FA8);
+  static const Color optionBorder = Color(0xFFDDE2E6);
+  static const Color inkSoft = Color(0xFF343A40);
+  static const Color mapLand = Color(0xFFE8EFE6);
+  static const Color mapBuilding = Color(0xFFD4E2CF);
+  static const Color mapBuildingText = Color(0xFF5C6B57);
+  static const Color mapRoadText = Color(0xFF8A968A);
+
+  // ── Pickup point card ─────────────────────────────────────────────
+  static const Color tagNeutral = Color(0xFFEEF1F4);
+  static const Color areaBlue = Color(0xFF2F6FDB);
+  static const Color attentionAmber = Color(0xFFB07800);
+
   // ── Icons Color ───────────────────────────────────────────────────
   static const Color orchid = Color(0xFFCB5ED5);
   static const Color orchidLight = Color(0xFFFFE4FF);

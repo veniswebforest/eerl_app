@@ -1146,6 +1146,60 @@ class OutboundQueries {
     {'lead_id': leadId},
   );
 
+  /// Every lead with what the IEC app's cards and detail show.
+  Future<List<OutboundRow>> iecLeadCards() => _all('''
+    SELECT l.id, l.name, l.status, l.category_id, l.contact_name, l.contact_phone, l.address, l.area_id,
+      l.lat, l.lng, l.notes, l.next_follow_up_on, l.created_at, l.updated_at, l.sync_state,
+      c.name AS category_name, a.name AS area_name
+    FROM source_leads l
+    LEFT JOIN source_categories c ON c.id = l.category_id
+    LEFT JOIN areas a ON a.id = l.area_id
+    ORDER BY l.updated_at DESC''');
+
+  /// Every lead's visits, newest first.
+  Future<List<OutboundRow>> iecAllLeadVisits() => _all('''
+    SELECT id, lead_id, visited_at, outcome, note, next_follow_up_on
+    FROM lead_visits
+    ORDER BY visited_at DESC, rowid DESC''');
+
+  /// The areas of the pickup points I look after.
+  Future<List<OutboundRow>> iecMyAreaNames() => _all('''
+    SELECT DISTINCT area_name AS name FROM outbound_sources
+    WHERE iec_owner_id = :me AND area_name IS NOT NULL
+    ORDER BY area_name''');
+
+  /// Every pickup point I registered, with what its registration screen and
+  /// an edit of it need.
+  Future<List<OutboundRow>> iecRegistrationRows() => _all('''
+    SELECT s.*, w.name AS warehouse_name, l.name AS lead_name
+    FROM outbound_sources s
+    LEFT JOIN warehouses w ON w.id = s.warehouse_id
+    LEFT JOIN source_leads l ON l.id = s.lead_id
+    WHERE s.registered_by_id = :me
+    ORDER BY s.updated_at DESC''');
+
+  /// The items of the pickup points I registered, in form order.
+  Future<List<OutboundRow>> iecRegisteredItems() => _all('''
+    SELECT x.source_id, x.item_id, i.name AS item_name
+    FROM outbound_source_items x
+    JOIN outbound_sources s ON s.id = x.source_id
+    LEFT JOIN items i ON i.id = x.item_id
+    WHERE s.registered_by_id = :me
+    ORDER BY x.source_id, x.sort_order''');
+
+  /// Their schedules and payment terms, latest version first.
+  Future<List<OutboundRow>> iecRegisteredSchedules() => _all('''
+    SELECT p.* FROM pickup_schedules p
+    JOIN outbound_sources s ON s.id = p.source_id
+    WHERE s.registered_by_id = :me
+    ORDER BY p.effective_from DESC''');
+
+  Future<List<OutboundRow>> iecRegisteredTerms() => _all('''
+    SELECT t.* FROM source_payment_terms t
+    JOIN outbound_sources s ON s.id = t.source_id
+    WHERE s.registered_by_id = :me
+    ORDER BY t.effective_from DESC''');
+
   /// The area from the pin's PIN code: exactly one row fills it in.
   Future<List<OutboundRow>> areasForPinCode(String pinCode) => _all(
     '''
