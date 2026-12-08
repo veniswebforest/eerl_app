@@ -2,7 +2,7 @@
 
 Tracks what is finished, what is in progress and what is pending, per project tag (see "Project tags" in `AGENTS.md`). Claude reads this at the start of each request and updates it when a functionality is finished, found broken or newly requested.
 
-**Last updated:** 7 Dec 2026
+**Last updated:** 8 Dec 2026
 
 ## How to read the status
 
@@ -48,6 +48,7 @@ The real app: login, bootstrap sync, SQLite, router, collection agent and superv
 | --- | --- | --- |
 | Routes disappear from the phone on a normal app open; logout and login brings them back | Open, cause not proven | Nothing in the app deletes routes by date. Likely the server sends `pickup_routes.deletes` on a later sync. Wait for the sync trail, then check it before logging out |
 | Access token is printed to the console on app open and resume (`main.dart`) | Open | Remove before release |
+| Vehicle picker failed on vivo Android 11 because its SQLite has no JSON1 `json_each` table | Fixed on phone; full-suite verification blocked by existing failures | 8 Dec: assignment zone JSON is decoded in Dart for vehicles, zone names, MRF labour and ragpickers. Vehicle plates shown on vivo; focused tests pass and `dart analyze` is clean. Full `flutter test` still has the known migration/widget failures below. `lib/features/local_data/data/eerl_local_data_source.dart` |
 
 ### Pending
 

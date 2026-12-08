@@ -394,16 +394,18 @@ class EerlLocalDataSource {
   }) async {
     final resolvedCenter = centerId ?? await activeCenterId;
     if (resolvedCenter == null) return const [];
-    final rows = await _database.rawQuery(
-      '''
-      SELECT z.name
-      FROM ${DatabaseTables.myAssignments} a,
-        json_each(a.zone_ids) j
-      JOIN ${DatabaseTables.zones} z ON z.id = j.value
-      WHERE a.center_id = ? AND a.channel = ?
-      ORDER BY z.name COLLATE NOCASE
-      ''',
-      [resolvedCenter, channel.trim().toUpperCase()],
+    final zoneIds = await _assignedZoneIds(
+      centerId: resolvedCenter,
+      channel: channel,
+    );
+    if (zoneIds == null) return const [];
+    final placeholders = List.filled(zoneIds.length, '?').join(', ');
+    final rows = await _database.query(
+      DatabaseTables.zones,
+      columns: const ['name'],
+      where: 'id IN ($placeholders)',
+      whereArgs: zoneIds.toList(growable: false),
+      orderBy: 'name COLLATE NOCASE',
     );
     return rows
         .map((row) => row['name'])
@@ -705,24 +707,23 @@ class EerlLocalDataSource {
   }) async {
     final resolvedCenter = centerId ?? await activeCenterId;
     if (resolvedCenter == null) return const [];
+    final zoneIds = await _assignedZoneIds(
+      centerId: resolvedCenter,
+      channel: 'D2D',
+    );
+    final zoneFilter = zoneIds == null
+        ? ''
+        : 'AND (v.zone_id IS NULL OR v.zone_id IN '
+              '(${List.filled(zoneIds.length, '?').join(', ')}))';
     final rows = await _database.rawQuery(
       '''
       SELECT v.* FROM ${DatabaseTables.vehicles} v
       WHERE (v.center_id = ? OR v.center_id IS NULL)
         ${activeOnly ? 'AND v.is_active = 1' : ''}
-        AND (v.zone_id IS NULL
-          OR NOT EXISTS (
-            SELECT 1 FROM ${DatabaseTables.myAssignments} a
-            WHERE a.center_id = ? AND a.channel = 'D2D' AND a.zone_ids <> '[]'
-          )
-          OR v.zone_id IN (
-            SELECT j.value FROM ${DatabaseTables.myAssignments} a,
-              json_each(a.zone_ids) j
-            WHERE a.center_id = ? AND a.channel = 'D2D'
-          ))
+        $zoneFilter
       ORDER BY v.center_id IS NULL, v.plate_number COLLATE NOCASE
     ''',
-      [resolvedCenter, resolvedCenter, resolvedCenter],
+      [resolvedCenter, ...?zoneIds],
     );
     return rows.map(VehicleModel.fromMap).toList(growable: false);
   }
@@ -954,8 +955,9 @@ class EerlLocalDataSource {
   }) async {
     final conditions = <String>[];
     final args = <Object?>[];
+    String? resolvedCenter;
     if (!allCenters) {
-      final resolvedCenter = centerId ?? await activeCenterId;
+      resolvedCenter = centerId ?? await activeCenterId;
       if (resolvedCenter == null) return const [];
       conditions.add('center_id = ?');
       args.add(resolvedCenter);
@@ -971,18 +973,17 @@ class EerlLocalDataSource {
       args.add(role);
     }
     if (!allCenters && role?.toUpperCase() == 'LABOUR') {
-      conditions.add('''
-        (zone_id IS NULL OR NOT EXISTS (
-          SELECT 1 FROM ${DatabaseTables.myAssignments} a
-          WHERE a.center_id = ${DatabaseTables.mrfPeople}.center_id
-            AND a.channel = 'MRF' AND a.zone_ids <> '[]'
-        ) OR zone_id IN (
-          SELECT j.value FROM ${DatabaseTables.myAssignments} a,
-            json_each(a.zone_ids) j
-          WHERE a.center_id = ${DatabaseTables.mrfPeople}.center_id
-            AND a.channel = 'MRF'
-        ))
-      ''');
+      final zoneIds = await _assignedZoneIds(
+        centerId: resolvedCenter!,
+        channel: 'MRF',
+      );
+      if (zoneIds != null) {
+        conditions.add(
+          '(zone_id IS NULL OR zone_id IN '
+          '(${List.filled(zoneIds.length, '?').join(', ')}))',
+        );
+        args.addAll(zoneIds);
+      }
     }
     final rows = await _database.query(
       DatabaseTables.mrfPeople,
@@ -1221,17 +1222,17 @@ class EerlLocalDataSource {
     final conditions = <String>['center_id = ?'];
     final args = <Object?>[resolvedCenter];
     if (activeOnly) conditions.add('is_active = 1');
-    conditions.add('''
-      (zone_id IS NULL OR NOT EXISTS (
-        SELECT 1 FROM ${DatabaseTables.myAssignments} a
-        WHERE a.center_id = ? AND a.channel = 'RAMP' AND a.zone_ids <> '[]'
-      ) OR zone_id IN (
-        SELECT j.value FROM ${DatabaseTables.myAssignments} a,
-          json_each(a.zone_ids) j
-        WHERE a.center_id = ? AND a.channel = 'RAMP'
-      ))
-    ''');
-    args.addAll([resolvedCenter, resolvedCenter]);
+    final zoneIds = await _assignedZoneIds(
+      centerId: resolvedCenter,
+      channel: 'RAMP',
+    );
+    if (zoneIds != null) {
+      conditions.add(
+        '(zone_id IS NULL OR zone_id IN '
+        '(${List.filled(zoneIds.length, '?').join(', ')}))',
+      );
+      args.addAll(zoneIds);
+    }
     if (search.trim().isNotEmpty) {
       conditions.add('(name LIKE ? OR phone LIKE ?)');
       final like = '%${search.trim()}%';
@@ -1244,6 +1245,41 @@ class EerlLocalDataSource {
       orderBy: 'is_active DESC, name COLLATE NOCASE',
     );
     return rows.map(RagpickerModel.fromMap).toList(growable: false);
+  }
+
+  /// Android's system SQLite is not guaranteed to include the JSON1 extension,
+  /// so assignment JSON is decoded in Dart instead of queried with json_each().
+  /// A null result means there is no non-empty zone restriction for the channel.
+  Future<Set<String>?> _assignedZoneIds({
+    required String centerId,
+    required String channel,
+  }) async {
+    final rows = await _database.query(
+      DatabaseTables.myAssignments,
+      columns: const ['zone_ids'],
+      where: 'center_id = ? AND channel = ?',
+      whereArgs: [centerId, channel.trim().toUpperCase()],
+    );
+    final zoneIds = <String>{};
+    for (final row in rows) {
+      final encoded = row['zone_ids'] as String?;
+      if (encoded == null || encoded.trim().isEmpty) continue;
+      try {
+        final decoded = jsonDecode(encoded);
+        if (decoded is! List) continue;
+        for (final value in decoded) {
+          if (value is String && value.trim().isNotEmpty) {
+            zoneIds.add(value);
+          }
+        }
+      } on FormatException {
+        AppLogger.sqliteError(
+          'ASSIGNMENTS',
+          'Ignoring malformed zone_ids for center=$centerId channel=$channel',
+        );
+      }
+    }
+    return zoneIds.isEmpty ? null : zoneIds;
   }
 
   Future<void> saveRagpicker(
