@@ -106,15 +106,20 @@ class _IecDashboardShellState extends State<IecDashboardShell> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final session = _sample ? null : OutboundLiveSession.of(context);
+    // On a first login the session appears only after the first /bootstrap:
+    // read the database then, not at the next sync or write.
+    var read = false;
     if (session != _session) {
       _session?.changes.removeListener(_reload);
       _session = session;
       session?.changes.addListener(_reload);
+      read = session != null;
     }
     if (_isLive && _live == null) {
       _apply(IecLiveData.empty(DateUtils.dateOnly(DateTime.now())));
-      _reload();
+      read = true;
     }
+    if (read) _reload();
   }
 
   @override

@@ -2,7 +2,7 @@
 
 Tracks what is finished, what is in progress and what is pending, per project tag (see "Project tags" in `AGENTS.md`). Claude reads this at the start of each request and updates it when a functionality is finished, found broken or newly requested.
 
-**Last updated:** 8 Dec 2026
+**Last updated:** 9 Dec 2026
 
 ## How to read the status
 
@@ -123,6 +123,7 @@ IEC Executive screens. Not yet on live data.
 | Language selector on the IEC Profile header (the app's `AppLanguageSelector`) | 7 Dec | tests | Server text (schedule and payment summaries, area names) shows as stored |
 | My visits and My registrations show the Figma no-data view (same title and message) whenever the list is empty: no data, or an empty filter or search | 7 Dec | tests | |
 | Call buttons (Home, lead detail, source detail, My pickup points) open the dialer; Help calls and WhatsApps the office numbers from the server | 7 Dec | tests | Uses `@main`'s `PhoneDialer`. Not tried on phone |
+| Language, empty states and sync cover as in `@driver-ps`: checked 9 Dec, already in place (same "Syncing data..." cover on the IEC route, zeros behind it, en/gu/hi texts, dates in the chosen language, empty states on the lists). Fixed: on a first login Home and the lists stayed empty after the cover until the next sync or write; the shell now reads the database when the session appears | 9 Dec | tests | `iec_dashboard_shell.dart`; test `test/features/iec_executive/iec_first_login_test.dart`. No `@main` file changed. Not seen on phone |
 
 ### Pending
 
@@ -132,4 +133,4 @@ IEC Executive screens. Not yet on live data.
 | Open questions on registration | No table for drafts; agreement upload and schedule preview are online calls not built; event + One time has no end date although the doc asks one for events |
 | Open questions on leads | `source_leads` has no contact role or recommended-by column; no PIN-code geocoder, so the area is picked by hand; lead photos are uploaded but not shown back |
 | Inbox on live data | Same |
-| Language, empty states and sync cover as in `@driver-ps` | |
+| Empty states of the Inbox tabs other than To approve | Not checked on 9 Dec |
