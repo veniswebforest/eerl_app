@@ -7,18 +7,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   Widget buildTestWidget(Widget child) => MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: child),
-      );
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: Scaffold(body: child),
+  );
 
   testWidgets(
     'SupervisorRequestStatusCard shows awaiting response when not completed',
     (tester) async {
       await tester.pumpWidget(
-        buildTestWidget(
-          const SupervisorRequestStatusCard(completed: false),
-        ),
+        buildTestWidget(const SupervisorRequestStatusCard(completed: false)),
       );
       await tester.pumpAndSettle();
 
@@ -34,9 +32,7 @@ void main() {
     'SupervisorRequestStatusCard shows default completed label when time is null or empty',
     (tester) async {
       await tester.pumpWidget(
-        buildTestWidget(
-          const SupervisorRequestStatusCard(completed: true),
-        ),
+        buildTestWidget(const SupervisorRequestStatusCard(completed: true)),
       );
       await tester.pumpAndSettle();
 

@@ -1342,6 +1342,125 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiUseSystemCamera => 'Use System Camera';
 
   @override
+  String get printerSettingsTitle => 'Printer settings';
+
+  @override
+  String get printerSettingsHint =>
+      'Set once for your printer. It is saved on this phone.';
+
+  @override
+  String get printerPaperSize => 'Paper size';
+
+  @override
+  String get printerPaper58 => '58 mm';
+
+  @override
+  String get printerPaper80 => '80 mm';
+
+  @override
+  String get printerCutMode => 'Auto cut';
+
+  @override
+  String get printerCutNone => 'No cutter';
+
+  @override
+  String get printerCutPartial => 'Partial cut';
+
+  @override
+  String get printerCutFull => 'Full cut';
+
+  @override
+  String get printerSpeed => 'Bluetooth speed';
+
+  @override
+  String get printerSpeedSafe => 'Safe';
+
+  @override
+  String get printerSpeedNormal => 'Normal';
+
+  @override
+  String get printerSpeedFast => 'Fast';
+
+  @override
+  String get printerSpeedHint =>
+      'If the print is garbled, choose Safe. If it is slow, choose Fast.';
+
+  @override
+  String get printerFeedBeforeCut => 'Blank lines before the cut';
+
+  @override
+  String get printerStyle => 'Slip style';
+
+  @override
+  String get printerStyleText => 'Text';
+
+  @override
+  String get printerStylePicture => 'Picture';
+
+  @override
+  String get printerStyleTable => 'Table';
+
+  @override
+  String get printerStyleHint =>
+      'Text is clear and quick. Table prints boxes in an Arial-like font, like a printed bill, and is a little slower. A slip with Gujarati or Hindi names always prints as a picture.';
+
+  @override
+  String get printerShowTitle => 'Print the name at the top';
+
+  @override
+  String get printerTitleName => 'Name at the top';
+
+  @override
+  String get printerCompact => 'Compact print';
+
+  @override
+  String get printerCompactHint =>
+      'Smaller letters and tighter lines, so the slip is shorter.';
+
+  @override
+  String get printerSideMargin => 'Side margin';
+
+  @override
+  String get printerMarginNone => 'None';
+
+  @override
+  String get printerMarginSmall => 'Small';
+
+  @override
+  String get printerMarginMedium => 'Medium';
+
+  @override
+  String get printerMarginLarge => 'Large';
+
+  @override
+  String get printerSideMarginHint =>
+      'If the print is cut off at the side, choose a bigger margin.';
+
+  @override
+  String get printerTopGapHint =>
+      'The blank strip at the top of a slip is the paper between the print head and the cutter. Most printers leave it.';
+
+  @override
+  String get printerBoldText => 'Bold text';
+
+  @override
+  String get printerBoldTextHint =>
+      'Thermal print is thin and fades; bold stays easy to read.';
+
+  @override
+  String get printerTestSwitch => 'Print 5 test strips';
+
+  @override
+  String get printerTestSwitchHint =>
+      'Instead of the slip. Shows what leaves the blank space above the first line.';
+
+  @override
+  String get printerCenterPrint => 'Center the print on the slip';
+
+  @override
+  String get printerSettingsSave => 'Save';
+
+  @override
   String get expenseSubcategoryLabel => 'Subcategory (optional)';
 
   @override

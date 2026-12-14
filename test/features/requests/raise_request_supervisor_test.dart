@@ -7,19 +7,19 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   Widget buildScreen({ProfileModel? profile}) => MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: RaiseRequestScreen(
-          profileLoader: () async =>
-              profile ??
-              const ProfileModel(
-                userName: 'Agent Name',
-                supervisorName: 'Kiran Rathod',
-                supervisorPhone: '9876543210',
-                supervisorPhotoUrl: 'https://example.com/kiran.jpg',
-              ),
-        ),
-      );
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: RaiseRequestScreen(
+      profileLoader: () async =>
+          profile ??
+          const ProfileModel(
+            userName: 'Agent Name',
+            supervisorName: 'Kiran Rathod',
+            supervisorPhone: '9876543210',
+            supervisorPhotoUrl: 'https://example.com/kiran.jpg',
+          ),
+    ),
+  );
 
   testWidgets(
     'displays supervisor photo and TO : {name} without adding (Supervisor)',
@@ -49,25 +49,24 @@ void main() {
     },
   );
 
-  testWidgets(
-    'displays initials circle when supervisor has no photo',
-    (tester) async {
-      await tester.pumpWidget(
-        buildScreen(
-          profile: const ProfileModel(
-            userName: 'Agent Name',
-            supervisorName: 'Kiran Rathod',
-            supervisorPhone: '9876543210',
-            supervisorPhotoUrl: null,
-          ),
+  testWidgets('displays initials circle when supervisor has no photo', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      buildScreen(
+        profile: const ProfileModel(
+          userName: 'Agent Name',
+          supervisorName: 'Kiran Rathod',
+          supervisorPhone: '9876543210',
+          supervisorPhotoUrl: null,
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.text('TO : Kiran Rathod'), findsOneWidget);
-      expect(find.text('KR'), findsOneWidget);
-    },
-  );
+    expect(find.text('TO : Kiran Rathod'), findsOneWidget);
+    expect(find.text('KR'), findsOneWidget);
+  });
 
   testWidgets(
     'displays "No supervisor set: ask your admin to set one." when supervisor_name is null',

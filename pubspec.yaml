@@ -85,6 +85,7 @@ flutter:
     - assets/images/tasks/
     - assets/images/mrf_people/
     - assets/lottie/
+    - assets/font/Arimo-OFL.txt
 
   fonts:
     - family: Manrope
@@ -102,3 +103,8 @@ flutter:
           weight: 700
         - asset: assets/font/Manrope-ExtraBold.ttf
           weight: 800
+    # The boxed table slip (thermal printer): an Arial-like font. Variable font,
+    # weight chosen in code. Licence: assets/font/Arimo-OFL.txt.
+    - family: Arimo
+      fonts:
+        - asset: assets/font/Arimo.ttf

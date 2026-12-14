@@ -237,7 +237,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> logout() async {
     await BootstrapSyncService.instance.clearForLogout();
-    await _repository.clearSession();
+    await _repository.clearAllOnLogout();
     reset();
   }
 

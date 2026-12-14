@@ -64,41 +64,44 @@ void main() {
       expect(captureCalled, true);
     });
 
-    testWidgets('renders 2 photo tiles and disables capture box when 2 photos present', (
-      tester,
-    ) async {
-      var captureCalled = false;
-      int? removedIndex;
+    testWidgets(
+      'renders 2 photo tiles and disables capture box when 2 photos present',
+      (tester) async {
+        var captureCalled = false;
+        int? removedIndex;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: RagpickerPhotoSection(
-              label: 'ID Proof Photo',
-              captureLabel: 'Capture Photo',
-              helperText: 'Capture up to 2 photos (Front & Back)',
-              photoSources: const [
-                'https://example.com/photo1.jpg',
-                'https://example.com/photo2.jpg',
-              ],
-              onCapture: () => captureCalled = true,
-              onRemove: (index) => removedIndex = index,
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: RagpickerPhotoSection(
+                label: 'ID Proof Photo',
+                captureLabel: 'Capture Photo',
+                helperText: 'Capture up to 2 photos (Front & Back)',
+                photoSources: const [
+                  'https://example.com/photo1.jpg',
+                  'https://example.com/photo2.jpg',
+                ],
+                onCapture: () => captureCalled = true,
+                onRemove: (index) => removedIndex = index,
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pump();
+        );
+        await tester.pump();
 
-      expect(find.byKey(const ValueKey('ragpicker-photo-0')), findsOneWidget);
-      expect(find.byKey(const ValueKey('ragpicker-photo-1')), findsOneWidget);
+        expect(find.byKey(const ValueKey('ragpicker-photo-0')), findsOneWidget);
+        expect(find.byKey(const ValueKey('ragpicker-photo-1')), findsOneWidget);
 
-      // Tapping capture when 2 photos are present should be disabled
-      await tester.tap(find.byKey(const Key('ragpicker-photo-capture')));
-      expect(captureCalled, false);
+        // Tapping capture when 2 photos are present should be disabled
+        await tester.tap(find.byKey(const Key('ragpicker-photo-capture')));
+        expect(captureCalled, false);
 
-      await tester.tap(find.byKey(const ValueKey('ragpicker-photo-remove-1')));
-      expect(removedIndex, 1);
-    });
+        await tester.tap(
+          find.byKey(const ValueKey('ragpicker-photo-remove-1')),
+        );
+        expect(removedIndex, 1);
+      },
+    );
   });
 
   group('RagpickerProofCard', () {
@@ -119,7 +122,9 @@ void main() {
       expect(find.text('—'), findsOneWidget);
     });
 
-    testWidgets('displays multiple photos from JSON string photoUrl', (tester) async {
+    testWidgets('displays multiple photos from JSON string photoUrl', (
+      tester,
+    ) async {
       final jsonPhotos = jsonEncode([
         'https://example.com/front.jpg',
         'https://example.com/back.jpg',

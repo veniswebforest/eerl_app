@@ -226,8 +226,8 @@ void main() {
     });
 
     test('getAgentCollections aggregates both KG and PCS accurately', () async {
-      final collections =
-          await EerlLocalRepository.instance.getAgentCollections();
+      final collections = await EerlLocalRepository.instance
+          .getAgentCollections();
       expect(collections, hasLength(1));
       final col = collections.first;
       expect(col.slipNumber, 'RC-000246');
@@ -251,8 +251,8 @@ void main() {
         whereArgs: ['ci-2'],
       );
 
-      final collections =
-          await EerlLocalRepository.instance.getAgentCollections();
+      final collections = await EerlLocalRepository.instance
+          .getAgentCollections();
       expect(collections, hasLength(1));
       final col = collections.first;
       expect(col.totalKg, 310.00);
@@ -283,10 +283,7 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: CollectionHistoryCard(
-              item: model,
-              statusLabel: 'Approved',
-            ),
+            body: CollectionHistoryCard(item: model, statusLabel: 'Approved'),
           ),
         ),
       );
@@ -334,38 +331,37 @@ void main() {
       expect(find.text('2 items'), findsOneWidget);
     });
 
-    testWidgets('VerificationEntryCard renders "320.20kg / 15pcs • ₹35,550.00"', (
-      tester,
-    ) async {
-      const model = CollectionModel(
-        id: 'col-ver',
-        slipNumber: 'RC-000246',
-        centerId: 'center-1',
-        centerName: 'Center One',
-        agentId: 'agent-1',
-        agentName: 'Agent One',
-        channel: 'RAMP',
-        status: 'SUBMITTED',
-        handoverPhotoUrls: [],
-        updatedAt: '2026-10-29T10:00:00Z',
-        syncState: 'synced',
-        totalKg: 320.20,
-        totalPcs: 15.0,
-        totalAmount: 35550.0,
-        showPrice: true,
-      );
+    testWidgets(
+      'VerificationEntryCard renders "320.20kg / 15pcs • ₹35,550.00"',
+      (tester) async {
+        const model = CollectionModel(
+          id: 'col-ver',
+          slipNumber: 'RC-000246',
+          centerId: 'center-1',
+          centerName: 'Center One',
+          agentId: 'agent-1',
+          agentName: 'Agent One',
+          channel: 'RAMP',
+          status: 'SUBMITTED',
+          handoverPhotoUrls: [],
+          updatedAt: '2026-10-29T10:00:00Z',
+          syncState: 'synced',
+          totalKg: 320.20,
+          totalPcs: 15.0,
+          totalAmount: 35550.0,
+          showPrice: true,
+        );
 
-      await tester.pumpWidget(
-        const MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: VerificationEntryCard(entry: model),
+        await tester.pumpWidget(
+          const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(body: VerificationEntryCard(entry: model)),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('320.20kg / 15pcs • ₹35550.00'), findsOneWidget);
-    });
+        expect(find.text('320.20kg / 15pcs • ₹35550.00'), findsOneWidget);
+      },
+    );
   });
 }

@@ -1342,6 +1342,124 @@ class AppLocalizationsHi extends AppLocalizations {
   String get uiUseSystemCamera => 'फ़ोन का कैमरा इस्तेमाल करें';
 
   @override
+  String get printerSettingsTitle => 'प्रिंटर सेटिंग्स';
+
+  @override
+  String get printerSettingsHint =>
+      'अपने प्रिंटर के लिए एक बार सेट करें। यह इस फ़ोन में सेव रहता है।';
+
+  @override
+  String get printerPaperSize => 'कागज़ का आकार';
+
+  @override
+  String get printerPaper58 => '58 mm';
+
+  @override
+  String get printerPaper80 => '80 mm';
+
+  @override
+  String get printerCutMode => 'ऑटो कट';
+
+  @override
+  String get printerCutNone => 'कटर नहीं';
+
+  @override
+  String get printerCutPartial => 'आंशिक कट';
+
+  @override
+  String get printerCutFull => 'पूरा कट';
+
+  @override
+  String get printerSpeed => 'ब्लूटूथ गति';
+
+  @override
+  String get printerSpeedSafe => 'सुरक्षित';
+
+  @override
+  String get printerSpeedNormal => 'सामान्य';
+
+  @override
+  String get printerSpeedFast => 'तेज़';
+
+  @override
+  String get printerSpeedHint =>
+      'प्रिंट बिगड़े तो सुरक्षित चुनें। धीमा हो तो तेज़ चुनें।';
+
+  @override
+  String get printerFeedBeforeCut => 'कट से पहले खाली लाइनें';
+
+  @override
+  String get printerStyle => 'स्लिप का तरीका';
+
+  @override
+  String get printerStyleText => 'टेक्स्ट';
+
+  @override
+  String get printerStylePicture => 'चित्र';
+
+  @override
+  String get printerStyleTable => 'तालिका';
+
+  @override
+  String get printerStyleHint =>
+      'टेक्स्ट साफ़ और तेज़ है। तालिका छपे बिल की तरह खानों के साथ Arial जैसे अक्षरों में छपती है और थोड़ी धीमी है। गुजराती या हिंदी नाम वाली स्लिप हमेशा चित्र के रूप में छपती है।';
+
+  @override
+  String get printerShowTitle => 'ऊपर नाम छापें';
+
+  @override
+  String get printerTitleName => 'ऊपर का नाम';
+
+  @override
+  String get printerCompact => 'कॉम्पैक्ट प्रिंट';
+
+  @override
+  String get printerCompactHint => 'छोटे अक्षर और कम जगह, ताकि स्लिप छोटी रहे।';
+
+  @override
+  String get printerSideMargin => 'किनारे का मार्जिन';
+
+  @override
+  String get printerMarginNone => 'नहीं';
+
+  @override
+  String get printerMarginSmall => 'छोटा';
+
+  @override
+  String get printerMarginMedium => 'मध्यम';
+
+  @override
+  String get printerMarginLarge => 'बड़ा';
+
+  @override
+  String get printerSideMarginHint =>
+      'किनारे से प्रिंट कटे तो बड़ा मार्जिन चुनें।';
+
+  @override
+  String get printerTopGapHint =>
+      'स्लिप के ऊपर की खाली पट्टी प्रिंट हेड और कटर के बीच का कागज़ है। ज़्यादातर प्रिंटर इसे छोड़ते हैं।';
+
+  @override
+  String get printerBoldText => 'बोल्ड अक्षर';
+
+  @override
+  String get printerBoldTextHint =>
+      'थर्मल प्रिंट पतली होती है और फीकी पड़ती है; बोल्ड साफ़ रहता है।';
+
+  @override
+  String get printerTestSwitch => '5 टेस्ट पट्टियाँ छापें';
+
+  @override
+  String get printerTestSwitchHint =>
+      'स्लिप की जगह। पहली लाइन के ऊपर की खाली जगह किससे आती है, यह दिखाता है।';
+
+  @override
+  String get printerCenterPrint => 'स्लिप पर प्रिंट बीच में रखें';
+
+  @override
+  String get printerSettingsSave => 'सेव करें';
+
+  @override
   String get expenseSubcategoryLabel => 'उप-श्रेणी (वैकल्पिक)';
 
   @override

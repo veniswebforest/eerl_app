@@ -60,96 +60,93 @@ void main() {
     await deleteDatabase(databasePath);
   });
 
-  test(
-    'agent and supervisor summaries use their matching SQLite data',
-    () async {
-      final today = DateTime.now().toUtc().toIso8601String();
-      final old = DateTime.now()
-          .toUtc()
-          .subtract(const Duration(days: 2))
-          .toIso8601String();
+  test('agent and supervisor summaries use their matching SQLite data', () async {
+    final today = DateTime.now().toUtc().toIso8601String();
+    final old = DateTime.now()
+        .toUtc()
+        .subtract(const Duration(days: 2))
+        .toIso8601String();
 
-      await _insertPerson(database, 'agent-1');
-      await _insertPerson(database, 'agent-2');
-      await _insertPerson(database, 'supervisor', isAgent: false);
-      await _insertCollection(database, 'verified', 'VERIFIED', today);
-      await _insertCollection(database, 'submitted', 'SUBMITTED', today);
-      await _insertCollection(database, 'old-verified', 'VERIFIED', old);
-      await _insertCollectionItem(database, 'line-1', 'verified', 10, 12);
-      await _insertCollectionItem(database, 'line-2', 'submitted', 8, null);
-      await _insertCollectionItem(database, 'line-old', 'old-verified', 50, 50);
+    await _insertPerson(database, 'agent-1');
+    await _insertPerson(database, 'agent-2');
+    await _insertPerson(database, 'supervisor', isAgent: false);
+    await _insertCollection(database, 'verified', 'VERIFIED', today);
+    await _insertCollection(database, 'submitted', 'SUBMITTED', today);
+    await _insertCollection(database, 'old-verified', 'VERIFIED', old);
+    await _insertCollectionItem(database, 'line-1', 'verified', 10, 12);
+    await _insertCollectionItem(database, 'line-2', 'submitted', 8, null);
+    await _insertCollectionItem(database, 'line-old', 'old-verified', 50, 50);
 
-      await _insertTransfer(
-        database,
-        'requested',
-        'REQUESTED',
-        today,
-        'agent-1',
-      );
-      await _insertTransfer(
-        database,
-        'dispatched',
-        'DISPATCHED',
-        today,
-        'agent-1',
-      );
-      await _insertTransfer(
-        database,
-        'other-agent',
-        'APPROVED',
-        today,
-        'agent-2',
-      );
-      await _insertTransfer(
-        database,
-        'old-transfer',
-        'DISPATCHED',
-        old,
-        'agent-1',
-      );
+    await _insertTransfer(database, 'requested', 'REQUESTED', today, 'agent-1');
+    await _insertTransfer(
+      database,
+      'dispatched',
+      'DISPATCHED',
+      today,
+      'agent-1',
+    );
+    await _insertTransfer(
+      database,
+      'other-agent',
+      'APPROVED',
+      today,
+      'agent-2',
+    );
+    await _insertTransfer(
+      database,
+      'old-transfer',
+      'DISPATCHED',
+      old,
+      'agent-1',
+    );
 
-      await database.insert(DatabaseTables.stock, {
-        'id': 'stock-kg',
-        'center_id': 'center-1',
-        'item_id': 'item-kg',
-        'stage': 'RM',
-        'qty': 40,
-      });
-      await database.insert(DatabaseTables.stock, {
-        'id': 'stock-pieces',
-        'center_id': 'center-1',
-        'item_id': 'item-piece',
-        'stage': 'RM',
-        'qty': 99,
-      });
-      for (final entry in const {
-        'pending': 'PENDING',
-        'waiting': 'WAITING_SUPERVISOR',
-        'review': 'PENDING_REVIEW',
-        'approved': 'APPROVED',
-      }.entries) {
-        await _insertExpense(database, entry.key, entry.value, today);
-      }
+    await database.insert(DatabaseTables.stock, {
+      'id': 'stock-kg',
+      'center_id': 'center-1',
+      'item_id': 'item-kg',
+      'stage': 'RM',
+      'qty': 40,
+    });
+    await database.insert(DatabaseTables.stock, {
+      'id': 'stock-pieces',
+      'center_id': 'center-1',
+      'item_id': 'item-piece',
+      'stage': 'RM',
+      'qty': 99,
+    });
+    for (final entry in const {
+      'pending': 'PENDING',
+      'waiting': 'WAITING_SUPERVISOR',
+      'review': 'PENDING_REVIEW',
+      'approved': 'APPROVED',
+    }.entries) {
+      await _insertExpense(database, entry.key, entry.value, today);
+    }
 
-      final agent = await local.getAgentHomeSummary();
-      expect(agent.collectedKg, 20);
-      expect(agent.verifiedEntries, 1);
-      expect(agent.transferRequests, 2);
+    final agent = await local.getAgentHomeSummary();
+    expect(agent.collectedKg, 20);
+    expect(agent.verifiedEntries, 1);
+    expect(agent.transferRequests, 2);
 
-      final supervisor = await local.getSupervisorHomeSummary();
-      // agent-1 has collections today (active); agent-2 has none (offline).
-      expect(supervisor.activeAgents, 1);
-      expect(supervisor.transfersDone, 1);
-      expect(supervisor.totalTransfers, 3);
-      expect(supervisor.stockKg, 40);
-      expect(supervisor.pendingExpenses, 3);
+    final supervisor = await local.getSupervisorHomeSummary();
+    // agent-1 has collections today (active); agent-2 has none (offline).
+    expect(supervisor.activeAgents, 1);
+    expect(supervisor.transfersDone, 1);
+    expect(supervisor.totalTransfers, 3);
+    expect(supervisor.stockKg, 40);
+    expect(supervisor.pendingExpenses, 3);
 
-      // When agent-2 also submits a collection today, active agents count increases to 2.
-      await _insertCollection(database, 'agent-2-col', 'SUBMITTED', today, agentId: 'agent-2');
-      final updatedSupervisor = await local.getSupervisorHomeSummary();
-      expect(updatedSupervisor.activeAgents, 2);
-    },
-  );
+    // When agent-2 also submits a collection today, active agents count increases to 2.
+    await _insertCollection(
+      database,
+      'agent-2-col',
+      'SUBMITTED',
+      today,
+      agentId: 'agent-2',
+    );
+    final updatedSupervisor = await local.getSupervisorHomeSummary();
+    expect(updatedSupervisor.activeAgents, 2);
+  });
 }
 
 Future<void> _insertPerson(

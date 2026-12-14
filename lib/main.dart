@@ -29,6 +29,12 @@ import 'shared/widgets/network_status_overlay.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The Arimo font (boxed table slip) is under the SIL Open Font License.
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const [
+      'Arimo',
+    ], await rootBundle.loadString('assets/font/Arimo-OFL.txt'));
+  });
   // Android can terminate this process while its external camera activity is open. Recover that camera result before rebuilding the restored route.
   // Do not hold the native splash screen while a vendor camera/plugin is finishing its Android activity-result recovery. Individual photo forms await the same initialization future before claiming their result.
   unawaited(ImageCompressor.initializeLostDataRecovery());

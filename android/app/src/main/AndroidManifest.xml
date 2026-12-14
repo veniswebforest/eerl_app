@@ -23,6 +23,9 @@
         android:label="EERL App"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true">
         <!-- Google Maps (trip map): MAPS_API_KEY in android/local.properties. -->
         <meta-data
@@ -31,8 +34,6 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:allowBackup="false"
-            android:fullBackupContent="false"
             android:launchMode="singleTop"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"

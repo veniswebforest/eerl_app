@@ -98,7 +98,9 @@ void main() {
 
       // Check center-1 summary: should only count 1 active agent (agent-1a)
       await EerlLocalRepository.instance.selectCenter('center-1');
-      final summary1 = await local.getSupervisorHomeSummary(centerId: 'center-1');
+      final summary1 = await local.getSupervisorHomeSummary(
+        centerId: 'center-1',
+      );
       expect(summary1.activeAgents, 1);
 
       // Default with active center selected as center-1
@@ -107,7 +109,9 @@ void main() {
 
       // Check center-2 summary: should only count 2 active agents (agent-2a, agent-2b)
       await EerlLocalRepository.instance.selectCenter('center-2');
-      final summary2 = await local.getSupervisorHomeSummary(centerId: 'center-2');
+      final summary2 = await local.getSupervisorHomeSummary(
+        centerId: 'center-2',
+      );
       expect(summary2.activeAgents, 2);
 
       // Default with active center selected as center-2
@@ -123,7 +127,9 @@ void main() {
         collectedAt: today,
         status: 'DRAFT',
       );
-      final summary1AfterDraft = await local.getSupervisorHomeSummary(centerId: 'center-1');
+      final summary1AfterDraft = await local.getSupervisorHomeSummary(
+        centerId: 'center-1',
+      );
       expect(summary1AfterDraft.activeAgents, 1);
 
       // When agent-1b submits, count for center-1 becomes 2
@@ -135,52 +141,63 @@ void main() {
         collectedAt: today,
         status: 'SUBMITTED',
       );
-      final summary1AfterSubmit = await local.getSupervisorHomeSummary(centerId: 'center-1');
+      final summary1AfterSubmit = await local.getSupervisorHomeSummary(
+        centerId: 'center-1',
+      );
       expect(summary1AfterSubmit.activeAgents, 2);
     },
   );
 
-  test('activeCenterNotifier notifies listeners when selectCenter is called', () async {
-    String? notifiedCenter;
-    void listener() {
-      notifiedCenter = EerlLocalRepository.instance.activeCenterNotifier.value;
-    }
+  test(
+    'activeCenterNotifier notifies listeners when selectCenter is called',
+    () async {
+      String? notifiedCenter;
+      void listener() {
+        notifiedCenter =
+            EerlLocalRepository.instance.activeCenterNotifier.value;
+      }
 
-    EerlLocalRepository.instance.activeCenterNotifier.addListener(listener);
-    addTearDown(() {
-      EerlLocalRepository.instance.activeCenterNotifier.removeListener(listener);
-    });
+      EerlLocalRepository.instance.activeCenterNotifier.addListener(listener);
+      addTearDown(() {
+        EerlLocalRepository.instance.activeCenterNotifier.removeListener(
+          listener,
+        );
+      });
 
-    await EerlLocalRepository.instance.selectCenter('center-2');
-    expect(notifiedCenter, 'center-2');
+      await EerlLocalRepository.instance.selectCenter('center-2');
+      expect(notifiedCenter, 'center-2');
 
-    await EerlLocalRepository.instance.selectCenter('center-1');
-    expect(notifiedCenter, 'center-1');
-  });
+      await EerlLocalRepository.instance.selectCenter('center-1');
+      expect(notifiedCenter, 'center-1');
+    },
+  );
 
-  test('getAgentStatus with centerId returns only current center agents', () async {
-    final today = DateTime.now().toUtc().toIso8601String();
-    await _insertPerson(database, userId: 'ag-1', centerId: 'center-1');
-    await _insertPerson(database, userId: 'ag-2', centerId: 'center-2');
-    await _insertCollection(
-      database,
-      id: 'c-ag-1',
-      centerId: 'center-1',
-      agentId: 'ag-1',
-      collectedAt: today,
-      status: 'SUBMITTED',
-    );
+  test(
+    'getAgentStatus with centerId returns only current center agents',
+    () async {
+      final today = DateTime.now().toUtc().toIso8601String();
+      await _insertPerson(database, userId: 'ag-1', centerId: 'center-1');
+      await _insertPerson(database, userId: 'ag-2', centerId: 'center-2');
+      await _insertCollection(
+        database,
+        id: 'c-ag-1',
+        centerId: 'center-1',
+        agentId: 'ag-1',
+        collectedAt: today,
+        status: 'SUBMITTED',
+      );
 
-    final agentsC1 = await local.getAgentStatus(centerId: 'center-1');
-    expect(agentsC1.length, 1);
-    expect(agentsC1.single.userId, 'ag-1');
-    expect(agentsC1.single.lastCollectionAt, isNotNull); // active
+      final agentsC1 = await local.getAgentStatus(centerId: 'center-1');
+      expect(agentsC1.length, 1);
+      expect(agentsC1.single.userId, 'ag-1');
+      expect(agentsC1.single.lastCollectionAt, isNotNull); // active
 
-    final agentsC2 = await local.getAgentStatus(centerId: 'center-2');
-    expect(agentsC2.length, 1);
-    expect(agentsC2.single.userId, 'ag-2');
-    expect(agentsC2.single.lastCollectionAt, isNull); // offline
-  });
+      final agentsC2 = await local.getAgentStatus(centerId: 'center-2');
+      expect(agentsC2.length, 1);
+      expect(agentsC2.single.userId, 'ag-2');
+      expect(agentsC2.single.lastCollectionAt, isNull); // offline
+    },
+  );
 }
 
 Future<void> _insertPerson(

@@ -2584,6 +2584,228 @@ abstract class AppLocalizations {
   /// **'Use System Camera'**
   String get uiUseSystemCamera;
 
+  /// No description provided for @printerSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Printer settings'**
+  String get printerSettingsTitle;
+
+  /// No description provided for @printerSettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Set once for your printer. It is saved on this phone.'**
+  String get printerSettingsHint;
+
+  /// No description provided for @printerPaperSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper size'**
+  String get printerPaperSize;
+
+  /// No description provided for @printerPaper58.
+  ///
+  /// In en, this message translates to:
+  /// **'58 mm'**
+  String get printerPaper58;
+
+  /// No description provided for @printerPaper80.
+  ///
+  /// In en, this message translates to:
+  /// **'80 mm'**
+  String get printerPaper80;
+
+  /// No description provided for @printerCutMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto cut'**
+  String get printerCutMode;
+
+  /// No description provided for @printerCutNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No cutter'**
+  String get printerCutNone;
+
+  /// No description provided for @printerCutPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial cut'**
+  String get printerCutPartial;
+
+  /// No description provided for @printerCutFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full cut'**
+  String get printerCutFull;
+
+  /// No description provided for @printerSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth speed'**
+  String get printerSpeed;
+
+  /// No description provided for @printerSpeedSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe'**
+  String get printerSpeedSafe;
+
+  /// No description provided for @printerSpeedNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get printerSpeedNormal;
+
+  /// No description provided for @printerSpeedFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast'**
+  String get printerSpeedFast;
+
+  /// No description provided for @printerSpeedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If the print is garbled, choose Safe. If it is slow, choose Fast.'**
+  String get printerSpeedHint;
+
+  /// No description provided for @printerFeedBeforeCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank lines before the cut'**
+  String get printerFeedBeforeCut;
+
+  /// No description provided for @printerStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Slip style'**
+  String get printerStyle;
+
+  /// No description provided for @printerStyleText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get printerStyleText;
+
+  /// No description provided for @printerStylePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get printerStylePicture;
+
+  /// No description provided for @printerStyleTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get printerStyleTable;
+
+  /// No description provided for @printerStyleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Text is clear and quick. Table prints boxes in an Arial-like font, like a printed bill, and is a little slower. A slip with Gujarati or Hindi names always prints as a picture.'**
+  String get printerStyleHint;
+
+  /// No description provided for @printerShowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Print the name at the top'**
+  String get printerShowTitle;
+
+  /// No description provided for @printerTitleName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name at the top'**
+  String get printerTitleName;
+
+  /// No description provided for @printerCompact.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact print'**
+  String get printerCompact;
+
+  /// No description provided for @printerCompactHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller letters and tighter lines, so the slip is shorter.'**
+  String get printerCompactHint;
+
+  /// No description provided for @printerSideMargin.
+  ///
+  /// In en, this message translates to:
+  /// **'Side margin'**
+  String get printerSideMargin;
+
+  /// No description provided for @printerMarginNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get printerMarginNone;
+
+  /// No description provided for @printerMarginSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get printerMarginSmall;
+
+  /// No description provided for @printerMarginMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get printerMarginMedium;
+
+  /// No description provided for @printerMarginLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get printerMarginLarge;
+
+  /// No description provided for @printerSideMarginHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If the print is cut off at the side, choose a bigger margin.'**
+  String get printerSideMarginHint;
+
+  /// No description provided for @printerTopGapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The blank strip at the top of a slip is the paper between the print head and the cutter. Most printers leave it.'**
+  String get printerTopGapHint;
+
+  /// No description provided for @printerBoldText.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold text'**
+  String get printerBoldText;
+
+  /// No description provided for @printerBoldTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Thermal print is thin and fades; bold stays easy to read.'**
+  String get printerBoldTextHint;
+
+  /// No description provided for @printerTestSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Print 5 test strips'**
+  String get printerTestSwitch;
+
+  /// No description provided for @printerTestSwitchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Instead of the slip. Shows what leaves the blank space above the first line.'**
+  String get printerTestSwitchHint;
+
+  /// No description provided for @printerCenterPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Center the print on the slip'**
+  String get printerCenterPrint;
+
+  /// No description provided for @printerSettingsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get printerSettingsSave;
+
   /// No description provided for @expenseSubcategoryLabel.
   ///
   /// In en, this message translates to:

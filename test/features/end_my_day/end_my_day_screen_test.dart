@@ -229,64 +229,65 @@ void main() {
     expect(find.byKey(const Key('confirm-end-my-day-button')), findsOneWidget);
   });
 
-  testWidgets('renders cleanly without overflow on narrow screens with multi-unit values', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    'renders cleanly without overflow on narrow screens with multi-unit values',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: EndMyDayScreen(
-          hasInternetAccess: () async => true,
-          now: () => DateTime(2026, 10, 19, 19),
-          loadData: () async => const DayCloseScreenData(
-            pendingSyncCount: 15,
-            dayClose: DayCloseData(
-              centerId: 'selected-center',
-              date: '2026-10-19',
-              lockTime: '18:30:00',
-              canClose: true,
-              openDrafts: 12,
-              summary: DayCloseSummary(
-                wallet: DayCloseWalletSummary(
-                  opening: 1234567.50,
-                  topUps: 0,
-                  collectionPayments: 987654.25,
-                  expenses: 54321.00,
-                  closing: 193234.25,
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: EndMyDayScreen(
+            hasInternetAccess: () async => true,
+            now: () => DateTime(2026, 10, 19, 19),
+            loadData: () async => const DayCloseScreenData(
+              pendingSyncCount: 15,
+              dayClose: DayCloseData(
+                centerId: 'selected-center',
+                date: '2026-10-19',
+                lockTime: '18:30:00',
+                canClose: true,
+                openDrafts: 12,
+                summary: DayCloseSummary(
+                  wallet: DayCloseWalletSummary(
+                    opening: 1234567.50,
+                    topUps: 0,
+                    collectionPayments: 987654.25,
+                    expenses: 54321.00,
+                    closing: 193234.25,
+                  ),
+                  collections: DayCloseCollectionsSummary(
+                    total: 45,
+                    pendingReview: 18,
+                    rejected: 2,
+                    byUnit: [
+                      DayCloseCollectionUnit(unit: 'KG', quantity: 1250.75),
+                      DayCloseCollectionUnit(unit: 'PCS', quantity: 340),
+                    ],
+                  ),
+                  expenses: DayCloseExpensesSummary(count: 8, amount: 54321),
                 ),
-                collections: DayCloseCollectionsSummary(
-                  total: 45,
-                  pendingReview: 18,
-                  rejected: 2,
-                  byUnit: [
-                    DayCloseCollectionUnit(unit: 'KG', quantity: 1250.75),
-                    DayCloseCollectionUnit(unit: 'PCS', quantity: 340),
-                  ],
-                ),
-                expenses: DayCloseExpensesSummary(count: 8, amount: 54321),
               ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(tester.takeException(), isNull);
-    expect(find.text('₹ 12,34,567.50'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('1250.75 KG / 340 PCS'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('1250.75 KG / 340 PCS'), findsOneWidget);
-  });
+      expect(tester.takeException(), isNull);
+      expect(find.text('₹ 12,34,567.50'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('1250.75 KG / 340 PCS'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('1250.75 KG / 340 PCS'), findsOneWidget);
+    },
+  );
 
   testWidgets('supervisor end-my-day view renders cleanly without overflow', (
     tester,
@@ -306,7 +307,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.byKey(const Key('supervisor-end-my-day-screen')), findsOneWidget);
+    expect(
+      find.byKey(const Key('supervisor-end-my-day-screen')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('displays values accurately from user real API response', (

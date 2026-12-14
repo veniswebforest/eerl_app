@@ -1340,6 +1340,125 @@ class AppLocalizationsGu extends AppLocalizations {
   String get uiUseSystemCamera => 'ફોનનો કૅમેરા વાપરો';
 
   @override
+  String get printerSettingsTitle => 'પ્રિન્ટર સેટિંગ્સ';
+
+  @override
+  String get printerSettingsHint =>
+      'તમારા પ્રિન્ટર માટે એક વાર સેટ કરો. આ ફોનમાં સચવાય છે.';
+
+  @override
+  String get printerPaperSize => 'કાગળનું માપ';
+
+  @override
+  String get printerPaper58 => '58 mm';
+
+  @override
+  String get printerPaper80 => '80 mm';
+
+  @override
+  String get printerCutMode => 'ઑટો કટ';
+
+  @override
+  String get printerCutNone => 'કટર નથી';
+
+  @override
+  String get printerCutPartial => 'અડધો કટ';
+
+  @override
+  String get printerCutFull => 'પૂરો કટ';
+
+  @override
+  String get printerSpeed => 'બ્લૂટૂથ ઝડપ';
+
+  @override
+  String get printerSpeedSafe => 'સલામત';
+
+  @override
+  String get printerSpeedNormal => 'સામાન્ય';
+
+  @override
+  String get printerSpeedFast => 'ઝડપી';
+
+  @override
+  String get printerSpeedHint =>
+      'પ્રિન્ટ બગડે તો સલામત પસંદ કરો. ધીમું હોય તો ઝડપી પસંદ કરો.';
+
+  @override
+  String get printerFeedBeforeCut => 'કટ પહેલાં ખાલી લાઇન';
+
+  @override
+  String get printerStyle => 'સ્લિપની શૈલી';
+
+  @override
+  String get printerStyleText => 'ટેક્સ્ટ';
+
+  @override
+  String get printerStylePicture => 'ચિત્ર';
+
+  @override
+  String get printerStyleTable => 'કોષ્ટક';
+
+  @override
+  String get printerStyleHint =>
+      'ટેક્સ્ટ સ્પષ્ટ અને ઝડપી છે. કોષ્ટક છાપેલા બિલની જેમ ખાનાં સાથે Arial જેવા અક્ષરોમાં છપાય છે અને થોડું ધીમું છે. ગુજરાતી કે હિન્દી નામવાળી સ્લિપ હંમેશા ચિત્ર તરીકે છપાય છે.';
+
+  @override
+  String get printerShowTitle => 'ઉપર નામ છાપો';
+
+  @override
+  String get printerTitleName => 'ઉપરનું નામ';
+
+  @override
+  String get printerCompact => 'કોમ્પેક્ટ પ્રિન્ટ';
+
+  @override
+  String get printerCompactHint =>
+      'નાના અક્ષર અને ઓછી જગ્યા, જેથી સ્લિપ ટૂંકી રહે.';
+
+  @override
+  String get printerSideMargin => 'બાજુનો માર્જિન';
+
+  @override
+  String get printerMarginNone => 'નથી';
+
+  @override
+  String get printerMarginSmall => 'નાનો';
+
+  @override
+  String get printerMarginMedium => 'મધ્યમ';
+
+  @override
+  String get printerMarginLarge => 'મોટો';
+
+  @override
+  String get printerSideMarginHint =>
+      'બાજુથી પ્રિન્ટ કપાય તો મોટો માર્જિન પસંદ કરો.';
+
+  @override
+  String get printerTopGapHint =>
+      'સ્લિપની ઉપરની ખાલી પટ્ટી પ્રિન્ટ હેડ અને કટર વચ્ચેનો કાગળ છે. મોટાભાગના પ્રિન્ટર તે છોડે છે.';
+
+  @override
+  String get printerBoldText => 'બોલ્ડ અક્ષર';
+
+  @override
+  String get printerBoldTextHint =>
+      'થર્મલ પ્રિન્ટ પાતળી હોય છે અને ઝાંખી પડે છે; બોલ્ડ સ્પષ્ટ રહે છે.';
+
+  @override
+  String get printerTestSwitch => '5 ટેસ્ટ પટ્ટી છાપો';
+
+  @override
+  String get printerTestSwitchHint =>
+      'સ્લિપને બદલે. પહેલી લાઇનની ઉપરની ખાલી જગ્યા શાથી આવે છે તે બતાવે છે.';
+
+  @override
+  String get printerCenterPrint => 'સ્લિપ પર પ્રિન્ટ વચ્ચે રાખો';
+
+  @override
+  String get printerSettingsSave => 'સાચવો';
+
+  @override
   String get expenseSubcategoryLabel => 'પેટા કેટેગરી (વૈકલ્પિક)';
 
   @override

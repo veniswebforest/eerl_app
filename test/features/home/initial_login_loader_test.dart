@@ -30,9 +30,8 @@ void main() {
             ),
             ChangeNotifierProvider.value(value: BootstrapSyncService.instance),
             ChangeNotifierProvider(
-              create: (_) => NetworkProvider(
-                internetAccessChecker: () async => true,
-              ),
+              create: (_) =>
+                  NetworkProvider(internetAccessChecker: () async => true),
             ),
           ],
           child: HomeScreen(

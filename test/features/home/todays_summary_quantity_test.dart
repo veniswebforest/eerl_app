@@ -102,158 +102,168 @@ void main() {
       });
     });
 
-    test('getAgentHomeSummary aggregates both KG and PCS collections using verified_qty', () async {
-      final nowIso = DateTime.now().toUtc().toIso8601String();
+    test(
+      'getAgentHomeSummary aggregates both KG and PCS collections using verified_qty',
+      () async {
+        final nowIso = DateTime.now().toUtc().toIso8601String();
 
-      // Collection 1: KG item (qty 50, verified 45)
-      await database.insert(DatabaseTables.collections, {
-        'id': 'col-1',
-        'center_id': 'center-1',
-        'agent_id': 'agent-1',
-        'agent_name': 'Agent One',
-        'channel': 'RAMP',
-        'status': 'APPROVED',
-        'collected_at': nowIso,
-        'updated_at': nowIso,
-        'sync_state': 'synced',
-      });
-      await database.insert(DatabaseTables.collectionItems, {
-        'id': 'ci-1',
-        'collection_id': 'col-1',
-        'item_id': 'item-kg',
-        'qty': 50.0,
-        'verified_qty': 45.0,
-        'sort_order': 0,
-      });
+        // Collection 1: KG item (qty 50, verified 45)
+        await database.insert(DatabaseTables.collections, {
+          'id': 'col-1',
+          'center_id': 'center-1',
+          'agent_id': 'agent-1',
+          'agent_name': 'Agent One',
+          'channel': 'RAMP',
+          'status': 'APPROVED',
+          'collected_at': nowIso,
+          'updated_at': nowIso,
+          'sync_state': 'synced',
+        });
+        await database.insert(DatabaseTables.collectionItems, {
+          'id': 'ci-1',
+          'collection_id': 'col-1',
+          'item_id': 'item-kg',
+          'qty': 50.0,
+          'verified_qty': 45.0,
+          'sort_order': 0,
+        });
 
-      // Collection 2: PCS item (qty 20, verified 18)
-      await database.insert(DatabaseTables.collections, {
-        'id': 'col-2',
-        'center_id': 'center-1',
-        'agent_id': 'agent-1',
-        'agent_name': 'Agent One',
-        'channel': 'RAMP',
-        'status': 'SUBMITTED',
-        'collected_at': nowIso,
-        'updated_at': nowIso,
-        'sync_state': 'synced',
-      });
-      await database.insert(DatabaseTables.collectionItems, {
-        'id': 'ci-2',
-        'collection_id': 'col-2',
-        'item_id': 'item-pcs',
-        'qty': 20.0,
-        'verified_qty': 18.0,
-        'sort_order': 0,
-      });
+        // Collection 2: PCS item (qty 20, verified 18)
+        await database.insert(DatabaseTables.collections, {
+          'id': 'col-2',
+          'center_id': 'center-1',
+          'agent_id': 'agent-1',
+          'agent_name': 'Agent One',
+          'channel': 'RAMP',
+          'status': 'SUBMITTED',
+          'collected_at': nowIso,
+          'updated_at': nowIso,
+          'sync_state': 'synced',
+        });
+        await database.insert(DatabaseTables.collectionItems, {
+          'id': 'ci-2',
+          'collection_id': 'col-2',
+          'item_id': 'item-pcs',
+          'qty': 20.0,
+          'verified_qty': 18.0,
+          'sort_order': 0,
+        });
 
-      // Collection 3: DRAFT collection (should be ignored for collected counts)
-      await database.insert(DatabaseTables.collections, {
-        'id': 'col-draft',
-        'center_id': 'center-1',
-        'agent_id': 'agent-1',
-        'agent_name': 'Agent One',
-        'channel': 'RAMP',
-        'status': 'DRAFT',
-        'collected_at': nowIso,
-        'updated_at': nowIso,
-        'sync_state': 'synced',
-      });
-      await database.insert(DatabaseTables.collectionItems, {
-        'id': 'ci-draft',
-        'collection_id': 'col-draft',
-        'item_id': 'item-kg',
-        'qty': 999.0,
-        'sort_order': 0,
-      });
+        // Collection 3: DRAFT collection (should be ignored for collected counts)
+        await database.insert(DatabaseTables.collections, {
+          'id': 'col-draft',
+          'center_id': 'center-1',
+          'agent_id': 'agent-1',
+          'agent_name': 'Agent One',
+          'channel': 'RAMP',
+          'status': 'DRAFT',
+          'collected_at': nowIso,
+          'updated_at': nowIso,
+          'sync_state': 'synced',
+        });
+        await database.insert(DatabaseTables.collectionItems, {
+          'id': 'ci-draft',
+          'collection_id': 'col-draft',
+          'item_id': 'item-kg',
+          'qty': 999.0,
+          'sort_order': 0,
+        });
 
-      final summary = await EerlLocalRepository.instance.getAgentHomeSummary();
-      expect(summary.collectedKg, 45.0);
-      expect(summary.collectedPcs, 18.0);
-    });
+        final summary = await EerlLocalRepository.instance
+            .getAgentHomeSummary();
+        expect(summary.collectedKg, 45.0);
+        expect(summary.collectedPcs, 18.0);
+      },
+    );
 
-    testWidgets('SummaryCard renders "45 KG / 18 PCS" in collected today card (EN)', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          locale: const Locale('en'),
-          home: Scaffold(
-            body: Builder(
-              builder: (context) {
-                const summary = AgentHomeSummaryModel(
-                  verifiedEntries: 2,
-                  collectedKg: 45,
-                  collectedPcs: 18,
-                  transferRequests: 0,
-                  drafts: 0,
-                  toFix: 0,
-                );
-                final kgCount = summary.collectedKg.round();
-                final pcsVal = summary.collectedPcs;
-                final pcsCount = pcsVal % 1 == 0
-                    ? pcsVal.toInt().toString()
-                    : pcsVal.toStringAsFixed(1);
-                final collectedValue =
-                    '${context.l10n.weightKg(kgCount)} / $pcsCount ${context.l10n.collectionUnitPcs}';
+    testWidgets(
+      'SummaryCard renders "45 KG / 18 PCS" in collected today card (EN)',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('en'),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) {
+                  const summary = AgentHomeSummaryModel(
+                    verifiedEntries: 2,
+                    collectedKg: 45,
+                    collectedPcs: 18,
+                    transferRequests: 0,
+                    drafts: 0,
+                    toFix: 0,
+                  );
+                  final kgCount = summary.collectedKg.round();
+                  final pcsVal = summary.collectedPcs;
+                  final pcsCount = pcsVal % 1 == 0
+                      ? pcsVal.toInt().toString()
+                      : pcsVal.toStringAsFixed(1);
+                  final collectedValue =
+                      '${context.l10n.weightKg(kgCount)} / $pcsCount ${context.l10n.collectionUnitPcs}';
 
-                return SummaryCard(
-                  iconAsset: HomeAssets.collected,
-                  iconColor: AppColors.orchid,
-                  iconBg: AppColors.orchidLight,
-                  label: context.l10n.collectedToday,
-                  value: collectedValue,
-                  valueColor: AppColors.orchid,
-                );
-              },
+                  return SummaryCard(
+                    iconAsset: HomeAssets.collected,
+                    iconColor: AppColors.orchid,
+                    iconBg: AppColors.orchidLight,
+                    label: context.l10n.collectedToday,
+                    value: collectedValue,
+                    valueColor: AppColors.orchid,
+                  );
+                },
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('45 KG / 18 PCS'), findsOneWidget);
-    });
+        expect(find.text('45 KG / 18 PCS'), findsOneWidget);
+      },
+    );
 
-    testWidgets('SummaryCard renders "45 કિગ્રા / 18 નંગ" in collected today card (GU)', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          locale: const Locale('gu'),
-          home: Scaffold(
-            body: Builder(
-              builder: (context) {
-                const summary = AgentHomeSummaryModel(
-                  verifiedEntries: 2,
-                  collectedKg: 45,
-                  collectedPcs: 18,
-                  transferRequests: 0,
-                  drafts: 0,
-                  toFix: 0,
-                );
-                final kgCount = summary.collectedKg.round();
-                final pcsVal = summary.collectedPcs;
-                final pcsCount = pcsVal % 1 == 0
-                    ? pcsVal.toInt().toString()
-                    : pcsVal.toStringAsFixed(1);
-                final collectedValue =
-                    '${context.l10n.weightKg(kgCount)} / $pcsCount ${context.l10n.collectionUnitPcs}';
+    testWidgets(
+      'SummaryCard renders "45 કિગ્રા / 18 નંગ" in collected today card (GU)',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('gu'),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) {
+                  const summary = AgentHomeSummaryModel(
+                    verifiedEntries: 2,
+                    collectedKg: 45,
+                    collectedPcs: 18,
+                    transferRequests: 0,
+                    drafts: 0,
+                    toFix: 0,
+                  );
+                  final kgCount = summary.collectedKg.round();
+                  final pcsVal = summary.collectedPcs;
+                  final pcsCount = pcsVal % 1 == 0
+                      ? pcsVal.toInt().toString()
+                      : pcsVal.toStringAsFixed(1);
+                  final collectedValue =
+                      '${context.l10n.weightKg(kgCount)} / $pcsCount ${context.l10n.collectionUnitPcs}';
 
-                return SummaryCard(
-                  iconAsset: HomeAssets.collected,
-                  iconColor: AppColors.orchid,
-                  iconBg: AppColors.orchidLight,
-                  label: context.l10n.collectedToday,
-                  value: collectedValue,
-                  valueColor: AppColors.orchid,
-                );
-              },
+                  return SummaryCard(
+                    iconAsset: HomeAssets.collected,
+                    iconColor: AppColors.orchid,
+                    iconBg: AppColors.orchidLight,
+                    label: context.l10n.collectedToday,
+                    value: collectedValue,
+                    valueColor: AppColors.orchid,
+                  );
+                },
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('45 કિગ્રા / 18 નંગ'), findsOneWidget);
-    });
+        expect(find.text('45 કિગ્રા / 18 નંગ'), findsOneWidget);
+      },
+    );
   });
 }

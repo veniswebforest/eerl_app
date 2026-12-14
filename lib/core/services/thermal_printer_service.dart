@@ -3,6 +3,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:eerl_app/core/logging/app_logger.dart';
+import 'package:eerl_app/core/services/thermal_printer_settings.dart';
+import 'package:eerl_app/core/services/thermal_slip_raster.dart';
+import 'package:eerl_app/core/services/thermal_slip_text.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter_thermal_printer/flutter_thermal_printer.dart';
 import 'package:flutter_thermal_printer/network/network_print_result.dart';
 import 'package:flutter_thermal_printer/utils/printer.dart';
@@ -42,23 +46,155 @@ class ThermalPrinterPreferences {
   }
 }
 
+/// The slip as ESC/POS bytes: reset, the picture as raster bands, a feed and
+/// the cut the printer was set up for. Plain bytes with no printer profile, so
+/// it works the same for printers of any company and runs off the main thread.
 class ThermalPrinterBytes {
   ThermalPrinterBytes._();
 
   static const printWidthPixels = 384;
 
-  static Future<Uint8List?> fromPng(Uint8List pngBytes) async {
-    final decoded = img.decodeImage(pngBytes);
-    if (decoded == null) return null;
-    final receipt = img.copyResize(decoded, width: printWidthPixels);
-    final profile = await CapabilityProfile.load();
-    final generator = Generator(PaperSize.mm58, profile);
-    return Uint8List.fromList([
-      ...generator.reset(),
-      ...generator.imageRaster(receipt, align: PosAlign.center),
-      ...generator.feed(3),
-    ]);
+  /// Rows sent in one raster command. Small bands keep a printer with a small
+  /// buffer from dropping data and let it start printing sooner.
+  static const bandRows = 128;
+
+  /// A dot is black when its brightness is below this (0-255).
+  static const blackBelow = 160;
+
+  static Future<Uint8List?> fromPng(
+    Uint8List pngBytes, {
+    ThermalPrinterSettings settings = ThermalPrinterSettings.defaults,
+  }) async {
+    try {
+      return await compute(_buildJob, _Job(pngBytes, settings));
+    } on Object catch (error) {
+      AppLogger.diagnostic('THERMAL_PRINTER_BYTES', error.toString());
+      return null;
+    }
   }
+
+  /// Synchronous form, for tests and callers already off the main thread.
+  static Uint8List? build(
+    Uint8List pngBytes, {
+    ThermalPrinterSettings settings = ThermalPrinterSettings.defaults,
+  }) => _buildJob(_Job(pngBytes, settings));
+
+  static const _esc = 0x1B;
+  static const _gs = 0x1D;
+
+  static Uint8List? _buildJob(_Job job) {
+    final decoded = img.decodeImage(job.png);
+    if (decoded == null) return null;
+    final width = job.settings.widthDots;
+    final resized = img.copyResize(
+      decoded,
+      width: width,
+      interpolation: img.Interpolation.average,
+    );
+    final bytesPerRow = (width + 7) ~/ 8;
+    final rows = <Uint8List>[];
+    for (var y = 0; y < resized.height; y++) {
+      final row = Uint8List(bytesPerRow);
+      var any = false;
+      for (var x = 0; x < width; x++) {
+        final pixel = resized.getPixel(x, y);
+        // Transparent areas are paper (white).
+        final alpha = pixel.a / pixel.maxChannelValue;
+        final luminance =
+            (0.299 * pixel.r + 0.587 * pixel.g + 0.114 * pixel.b) /
+            pixel.maxChannelValue *
+            255;
+        final brightness = luminance * alpha + 255 * (1 - alpha);
+        if (brightness < blackBelow) {
+          row[x >> 3] |= 0x80 >> (x & 7);
+          any = true;
+        }
+      }
+      rows.add(any ? row : Uint8List(0));
+    }
+    return fromRows(rows, bytesPerRow, job.settings);
+  }
+
+  /// The slip's rows of dots (an empty row is blank paper) as ESC/POS: reset,
+  /// `GS v 0` bands for the printed rows, and a plain paper feed (`ESC J`)
+  /// for each run of blank rows, so blank paper is not sent dot by dot. Then
+  /// the feed and the cut the printer was set up for.
+  static Uint8List fromRows(
+    List<Uint8List> rows,
+    int bytesPerRow,
+    ThermalPrinterSettings settings,
+  ) {
+    // Blank paper after the last printed line is not sent: it only costs time.
+    var printedRows = rows.length;
+    while (printedRows > 0 && rows[printedRows - 1].isEmpty) {
+      printedRows--;
+    }
+
+    final out = BytesBuilder(copy: false)..add(const [_esc, 0x40]);
+    var y = 0;
+    while (y < printedRows) {
+      if (rows[y].isEmpty) {
+        var blank = 0;
+        while (y < printedRows && rows[y].isEmpty) {
+          blank++;
+          y++;
+        }
+        // ESC J feeds up to 255 dots at a time.
+        for (; blank > 0; blank -= 255) {
+          out.add([_esc, 0x4A, blank > 255 ? 255 : blank]);
+        }
+        continue;
+      }
+      final start = y;
+      while (y < printedRows && rows[y].isNotEmpty && y - start < bandRows) {
+        y++;
+      }
+      final height = y - start;
+      out
+        ..add([
+          _gs,
+          0x76,
+          0x30,
+          0x00,
+          bytesPerRow & 0xFF,
+          bytesPerRow >> 8,
+          height & 0xFF,
+          height >> 8,
+        ])
+        ..add(_bandData(rows, start, y, bytesPerRow));
+    }
+    final feed = settings.feedBeforeCut;
+    if (feed > 0) out.add([_esc, 0x64, feed]);
+    out.add(settings.cutMode.command);
+    return out.takeBytes();
+  }
+
+  static Uint8List _bandData(
+    List<Uint8List> rows,
+    int start,
+    int end,
+    int bytesPerRow,
+  ) {
+    final data = Uint8List((end - start) * bytesPerRow);
+    for (var y = start; y < end; y++) {
+      final row = rows[y];
+      if (row.isNotEmpty) {
+        data.setRange(
+          (y - start) * bytesPerRow,
+          (y - start + 1) * bytesPerRow,
+          row,
+        );
+      }
+    }
+    return data;
+  }
+}
+
+class _Job {
+  const _Job(this.png, this.settings);
+
+  final Uint8List png;
+  final ThermalPrinterSettings settings;
 }
 
 /// Bluetooth and USB discovery/printing backed entirely by
@@ -103,8 +239,35 @@ class ThermalPrinterService {
   }
 
   Future<bool> printPng(Printer printer, Uint8List pngBytes) async {
-    final bytes = await ThermalPrinterBytes.fromPng(pngBytes);
+    final settings = await ThermalPrinterSettings.load();
+    final bytes = await ThermalPrinterBytes.fromPng(
+      pngBytes,
+      settings: settings,
+    );
     if (bytes == null) return false;
+    return printBytes(printer, bytes, settings);
+  }
+
+  /// Prints the slip as text in the printer's own font: little data, so it is
+  /// quick and sharp. [ThermalSlipText.canPrintAsText] says if it can.
+  Future<bool> printSlip(Printer printer, ThermalSlipData data) async {
+    final settings = await ThermalPrinterSettings.load();
+    return printBytes(
+      printer,
+      await ThermalSlipText.buildWithPictures(
+        data,
+        settings: settings,
+        drawLine: ThermalSlipRaster.line,
+      ),
+      settings,
+    );
+  }
+
+  Future<bool> printBytes(
+    Printer printer,
+    Uint8List bytes,
+    ThermalPrinterSettings settings,
+  ) async {
     try {
       final connectedPrinter = printer.connectionType == ConnectionType.BLE
           ? await _connectBlePrinter(printer)
@@ -112,7 +275,11 @@ class ThermalPrinterService {
           ? printer
           : null;
       if (connectedPrinter == null) return false;
-      await _plugin.printData(connectedPrinter, bytes, longData: true);
+      if (connectedPrinter.connectionType == ConnectionType.BLE) {
+        await _sendBle(connectedPrinter, bytes, settings);
+      } else {
+        await _plugin.printData(connectedPrinter, bytes, longData: true);
+      }
       final transport = connectedPrinter.connectionType == ConnectionType.USB
           ? ThermalPrinterTransport.usb
           : ThermalPrinterTransport.bluetooth;
@@ -126,6 +293,98 @@ class ThermalPrinterService {
     } on Object catch (error) {
       AppLogger.diagnostic('THERMAL_PRINTER_PRINT', error.toString());
       return false;
+    }
+  }
+
+  /// Where on a Bluetooth printer the slip is written: the characteristic that
+  /// takes writes, preferring the known printer services and, unless Safe is
+  /// chosen, one that needs no answer to every piece.
+  static ({BleCharacteristic characteristic, bool withResponse})?
+  pickWriteCharacteristic(
+    List<BleService> services,
+    ThermalPrinterSettings settings,
+  ) {
+    const printerServices = <String>[
+      '49535343', // ISSC / many 58 mm printers
+      '000018f0', // common ESC/POS printers
+      'e7810a71', // Zjiang, Goojprt and similar
+      '0000ff00',
+      '0000ffe0',
+    ];
+    ({BleCharacteristic characteristic, bool withResponse})? best;
+    var bestScore = -1;
+    for (final service in services) {
+      final known = printerServices.any(
+        (prefix) => service.uuid.toLowerCase().startsWith(prefix),
+      );
+      for (final characteristic in service.characteristics) {
+        final canWrite = characteristic.properties.contains(
+          CharacteristicProperty.write,
+        );
+        final canWriteFast = characteristic.properties.contains(
+          CharacteristicProperty.writeWithoutResponse,
+        );
+        if (!canWrite && !canWriteFast) continue;
+        final withResponse =
+            canWrite && !(settings.preferWithoutResponse && canWriteFast);
+        final score =
+            (known ? 10 : 0) +
+            (withResponse == !settings.preferWithoutResponse ? 5 : 0);
+        if (score > bestScore) {
+          bestScore = score;
+          best = (characteristic: characteristic, withResponse: withResponse);
+        }
+      }
+    }
+    return best;
+  }
+
+  /// The slip in pieces the connection and the printer can take.
+  static List<Uint8List> chunks(Uint8List bytes, int size) => [
+    for (var offset = 0; offset < bytes.length; offset += size)
+      Uint8List.sublistView(
+        bytes,
+        offset,
+        (offset + size).clamp(0, bytes.length),
+      ),
+  ];
+
+  /// Writes the slip to a Bluetooth printer. The plugin's own writer answers
+  /// every 20 to 240 byte piece before sending the next and looks the services
+  /// up each time, which is why a slip took so long.
+  Future<void> _sendBle(
+    Printer printer,
+    Uint8List bytes,
+    ThermalPrinterSettings settings,
+  ) async {
+    final target = pickWriteCharacteristic(
+      await printer.discoverServices(),
+      settings,
+    );
+    if (target == null) {
+      throw StateError('The printer has no writable characteristic');
+    }
+    var mtu = 23;
+    try {
+      // Ask for the most Android allows; the printer answers what it takes.
+      mtu = await printer.requestMtu(512);
+    } on Object {
+      // Keep the default size.
+    }
+    final size = (mtu - 3).clamp(20, settings.bleMaxChunk);
+    AppLogger.diagnostic(
+      'THERMAL_PRINTER_BLE',
+      'Sending ${bytes.length} bytes mtu=$mtu chunk=$size '
+          'withResponse=${target.withResponse} speed=${settings.speed.name}',
+    );
+    for (final chunk in chunks(bytes, size)) {
+      await target.characteristic.write(
+        chunk,
+        withResponse: target.withResponse,
+      );
+      // A printer that does not answer needs time to print; one that does is
+      // already paced by its answers.
+      if (!target.withResponse) await Future<void>.delayed(settings.bleDelay);
     }
   }
 
@@ -384,10 +643,25 @@ class WifiThermalPrinterService {
   }
 
   Future<bool> printPng(WifiThermalPrinter printer, Uint8List pngBytes) async {
-    final bytes = await ThermalPrinterBytes.fromPng(pngBytes);
+    final bytes = await ThermalPrinterBytes.fromPng(
+      pngBytes,
+      settings: await ThermalPrinterSettings.load(),
+    );
     if (bytes == null) return false;
     return printBytes(printer, bytes);
   }
+
+  Future<bool> printSlip(
+    WifiThermalPrinter printer,
+    ThermalSlipData data,
+  ) async => printBytes(
+    printer,
+    await ThermalSlipText.buildWithPictures(
+      data,
+      settings: await ThermalPrinterSettings.load(),
+      drawLine: ThermalSlipRaster.line,
+    ),
+  );
 
   Future<bool> printBytes(WifiThermalPrinter printer, List<int> bytes) async {
     final networkPrinter = FlutterThermalPrinterNetwork(

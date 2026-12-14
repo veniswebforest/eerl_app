@@ -48,6 +48,10 @@ class AuthRepository {
     return _sessionStorage.clearSession();
   }
 
+  Future<void> clearAllOnLogout() {
+    return _sessionStorage.clearAllOnLogout();
+  }
+
   void close() {
     if (_ownsRemoteService) _remoteService.close();
   }

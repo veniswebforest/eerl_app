@@ -48,6 +48,25 @@ class AuthSessionStorage {
     return isValid;
   }
 
+  /// Preferences that belong to the phone, not to the person: they stay on
+  /// logout so the login screen keeps its language and theme, and the phone
+  /// keeps how its printer prints (paper size, cut, speed).
+  static const keptOnLogout = <String>{
+    AppConstants.localeKey,
+    AppConstants.themeKey,
+    'thermal_printer_settings',
+  };
+
+  /// Logout: removes every saved preference except [keptOnLogout]. That is
+  /// the session, app lock, last printer and any camera result waiting to be
+  /// recovered, so nothing of this person is left for the next one.
+  Future<void> clearAllOnLogout() async {
+    final preferences = await SharedPreferences.getInstance();
+    final keys = preferences.getKeys().difference(keptOnLogout);
+    await Future.wait(keys.map(preferences.remove));
+    AppLogger.diagnostic('AUTH_SESSION', 'Logout cleared ${keys.length} keys');
+  }
+
   Future<void> clearSession() async {
     final preferences = await SharedPreferences.getInstance();
     await Future.wait([
