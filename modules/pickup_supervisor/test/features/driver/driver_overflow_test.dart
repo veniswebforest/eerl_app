@@ -57,13 +57,16 @@ final screens = <String, Widget Function()>{
 
 /// Every driver screen, in each of its states and the profile dialogs,
 /// lays out without overflowing in English, Gujarati and Hindi on small
-/// (320 / 360 wide) phones, and on a tall one that builds every list row.
+/// (320 / 360 wide) phones, on a tall one that builds every list row, and
+/// on an iPad standing (820 x 1180) and lying down (1180 x 820).
 void main() {
   for (final locale in const ['en', 'gu', 'hi']) {
     for (final size in const [
       Size(320, 640),
       Size(360, 740),
       Size(320, 2400),
+      Size(820, 1180),
+      Size(1180, 820),
     ]) {
       for (final e in screens.entries) {
         final label =

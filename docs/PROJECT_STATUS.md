@@ -2,7 +2,7 @@
 
 Tracks what is finished, what is in progress and what is pending, per project tag (see "Project tags" in `AGENTS.md`). Claude reads this at the start of each request and updates it when a functionality is finished, found broken or newly requested.
 
-**Last updated:** 14 Dec 2026
+**Last updated:** 15 Dec 2026
 
 ## How to read the status
 
@@ -30,6 +30,12 @@ Tracks what is finished, what is in progress and what is pending, per project ta
 
 The real app: login, bootstrap sync, SQLite, router, collection agent and supervisor screens.
 
+### Design prototypes
+
+| Prototype | Date | Verified | Notes |
+| --- | --- | --- | --- |
+| [Collection Supervisor HTML](collection-supervisor.html) · SUP-M01 through SUP-M11 | 15 Dec 2026 | Firefox rendered 124 scenarios at 375 and 320 px with no detected horizontal overflow. All 163 workflow checks passed. | Standalone sample data based on the written brief. Original Figma frames unavailable for comparison. No Flutter or database changes. |
+
 ### Done
 
 | Functionality | Date | Verified | Notes |
@@ -50,6 +56,7 @@ The real app: login, bootstrap sync, SQLite, router, collection agent and superv
 | Printer choice sheet overflowed by 50 px on a short screen after the test-strip switch was added: moved to its own scrolling widget `PrinterTransportSheet` | 14 Dec | `dart analyze` clean, widget test on a 360x420 screen, collection tests pass | `lib/features/collection/widgets/printer_transport_sheet.dart` |
 | Slip layout (14 Dec), the format the user pasted: title, "Collection slip" (bold), slip no, "Collection details" (Date, Centre, Agent, Type, Supervisor, Given by, Labour), "Items (n)" table with a long name wrapped and its numbers on the last line, "Quantity summary" with weight and pieces side by side (stacked on 58 mm), payment, TOTAL, footer; bold only on headings, Difference and TOTAL. Names in other scripts and the cut still work. Bold text switch defaults off; "Center the print" button in Printer settings | 14 Dec | `dart analyze` clean, slip text / bytes / raster / preview / collection tests pass | Not yet seen on the printer. `thermal_slip_text.dart` |
 | Printer settings: third slip style "Table": the slip drawn as boxed tables in an Arial-like font (Arimo, bundled with its OFL licence), like the client's printed bill: MRF / Ramp / D2D tick boxes, boxed details, items grouped by unit (Weight (KG), then Pieces (PCS)) with bold totals when a slip has both, Total Collection; sent as an ESC/POS raster (`GS v 0`) over Bluetooth, USB or Wi-Fi. With Table chosen, the receipt screen shows the same boxed slip picture right above Share slip and Print slip (and Share sends it); the printer hint is under the buttons. Table is the default style for a phone that has not chosen one; a saved choice is kept. 14 Dec: it now shows everything the Text slip shows: Type, item count, quantity with its unit, a Quantity summary with Collected, Verified and Difference on a separate row for KG and for PCS, Payment by, a large TOTAL, Collected by and System generated slip. The slip date (Text and Table) reads `14-12-26 12:55PM`. Faster printing (14 Dec): the Table slip goes straight from the drawing to printer bytes (no PNG step), runs of blank paper are sent as `ESC J` feeds (also for the Picture style), and Bluetooth asks for a 512 connection and sends pieces of up to 244 (Normal) or 509 (Fast) bytes instead of 180 / 240: an 80 mm slip went from 50 KB to 43 KB and about 280 to 175 Bluetooth writes. 14 Dec: printed on the real printer, user confirmed the format is final and the print is fast | 14 Dec | tests | `thermal_slip_table.dart` (new), `thermal_printer_settings.dart`, `thermal_slip_text.dart`, `collection_receipt_screen.dart`, `printer_settings_sheet.dart`, `main.dart` (licence), `pubspec.yaml`, `assets/font/Arimo.ttf`, `table_slip_preview.dart` (new), l10n en/gu/hi; tests `test/core/thermal_slip_table_test.dart`, `test/features/collection/table_slip_preview_test.dart`. Not printed on a real printer yet. Gujarati and Hindi labels need a human read |
+| iOS minimum raised to 15.6 (all Xcode targets and the Podfile), so the Swift package Flutter generates asks for 15.6 and `flutter_thermal_printer` and `universal_ble` (need 13.1) build | 15 Dec | iPad simulator | `ios/Runner.xcodeproj/project.pbxproj`, `ios/Podfile`. Debug build for the simulator passes; the app opens to the login screen on an iPad Air 11-inch (iOS 26.5). Not run on a real iPad; login and printing not tried on iOS |
 
 ### Problems
 
@@ -89,12 +96,17 @@ Driver and Pickup Supervisor screens. The database is `@main`'s; this module has
 | Route opened with no trip: real next 7 days, only Ask the Collection Head and Switch off | 3 Dec | tests | |
 | Add New Driver and Add New Labour: Warehouse dropdown (plain text when one or on Edit), list shows code and warehouse, labourer deactivate sends no body, the route popup saves online to the Step 1 warehouse | 3 Dec | tests | Not run against the real server |
 | Language change reloads live screens; weekdays translated | 4 Dec | tests | |
+| Driver role on phone and iPad: one shared page width (`lib/core/layout/driver_layout.dart`) for every Driver screen and the Driver profile: phones unchanged (up to 480), iPad up to 720 standing and 840 lying down, centred; the Driver home header's green reaches both screen edges | 15 Dec | tests | The Driver overflow test now also runs at 820 x 1180 and 1180 x 820 in en, gu and hi (465 pass); `test/core/driver_layout_test.dart`. Popups keep their phone size. No `@main` file changed. Not yet seen with a Driver login on a real iPad |
 | Profile: name centered | 4 Dec | tests | |
 | Homes show zeros behind the sync cover | 4 Dec | tests | |
 
 ### In progress
 
 None.
+
+### Known problems (already failing before our changes)
+
+- 15 Dec: 4 Pickup Supervisor tests fail and use no Driver code: `test/widget_test.dart` (no "Welcome back" on the dashboard), `route_detail/trip_live_flow_test.dart` (trip details, and its tearDownAll), `route_actions/change_team_live_test.dart` (busy warns, free until)
 
 ### Pending
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -161,7 +162,7 @@ class _MixedWasteFormViewState extends State<_MixedWasteFormView>
         ),
         body: LayoutBuilder(
           builder: (context, constraints) {
-            final pageWidth = math.min(constraints.maxWidth, 480.0);
+            final pageWidth = DriverLayout.pageWidth(constraints.maxWidth);
             final topPadding = mediaPadding.top + 18;
             final bottomPadding = math.max(mediaPadding.bottom, 10.0);
             return Align(

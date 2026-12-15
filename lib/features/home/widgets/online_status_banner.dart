@@ -25,7 +25,7 @@ class OnlineStatusBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 76),
+      constraints: const BoxConstraints(minHeight: 56),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -53,7 +53,6 @@ class OnlineStatusBanner extends StatelessWidget {
                   : SvgPicture.asset(HomeAssets.online, width: 24, height: 24),
             ),
             const SizedBox(width: 12),
-
             // Status text
             Expanded(
               child: Column(

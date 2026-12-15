@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -140,11 +141,15 @@ class _DriverHomePageState extends State<_DriverHomePage> {
             const Positioned.fill(child: _PageBackground()),
             LayoutBuilder(
               builder: (context, constraints) {
-                final pageWidth = math.min(constraints.maxWidth, 480.0);
+                final pageWidth = DriverLayout.pageWidth(constraints.maxWidth);
+                // The page scrolls at the screen's full width, so the header's
+                // green reaches both edges on an iPad; the content sits in
+                // the centred page width.
+                final side = (constraints.maxWidth - pageWidth) / 2;
                 return Align(
                   alignment: Alignment.topCenter,
                   child: SizedBox(
-                    width: pageWidth,
+                    width: constraints.maxWidth,
                     height: constraints.maxHeight,
                     child: CustomScrollView(
                       key: const Key('driver-home-scroll'),
@@ -152,6 +157,7 @@ class _DriverHomePageState extends State<_DriverHomePage> {
                         SliverToBoxAdapter(
                           child: _DashboardHeader(
                             topInset: topInset,
+                            side: side,
                             viewMode: _mode,
                             live: live,
                             session: session,
@@ -164,9 +170,9 @@ class _DriverHomePageState extends State<_DriverHomePage> {
                         const SliverToBoxAdapter(child: SizedBox(height: 16)),
                         SliverPadding(
                           padding: EdgeInsets.fromLTRB(
-                            20,
+                            20 + side,
                             0,
-                            20,
+                            20 + side,
                             math.max(MediaQuery.paddingOf(context).bottom, 20),
                           ),
                           sliver: SliverList.list(
@@ -229,6 +235,7 @@ class _PageBackground extends StatelessWidget {
 class _DashboardHeader extends StatelessWidget {
   const _DashboardHeader({
     required this.topInset,
+    this.side = 0,
     required this.viewMode,
     required this.showSummary,
     required this.onToggleSummary,
@@ -238,6 +245,9 @@ class _DashboardHeader extends StatelessWidget {
   });
 
   final double topInset;
+
+  /// Space left of and right of the page on a wide screen.
+  final double side;
   final DriverHomeViewMode viewMode;
   final DriverHomeLive? live;
   final OutboundLiveSession? session;
@@ -249,7 +259,7 @@ class _DashboardHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
     return Container(
-      padding: EdgeInsets.fromLTRB(20, topInset + 18, 20, 20),
+      padding: EdgeInsets.fromLTRB(20 + side, topInset + 18, 20 + side, 20),
       decoration: const BoxDecoration(
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
         gradient: LinearGradient(

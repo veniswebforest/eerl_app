@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EERL Collection Supervisor — Prototype &amp; State Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F6F3EC;--card:#fff;--line:#E7E2D6;--ink:#1C2321;--ink2:#4F5A55;--ink3:#7B847F;--pri:#1E7A45;--pri2:#E6F2EA;--nav:#0E3B2A;--amb:#8A5300;--ambBg:#FFF1D6;--red:#B42318;--redBg:#FDECEA;--blue:#1D4FA3;--blueBg:#E7EFFB;--grey:#4F5A55;--greyBg:#ECEEEC;--teal:#0B6B6A;--tealBg:#DDF3F2}
+*{box-sizing:border-box}
+body{margin:0;background:#E3DFD5;font-family:Manrope,system-ui,-apple-system,sans-serif;color:var(--ink)}
+button{font-family:inherit}
+/* ---------- app shell ---------- */
+.topbar{position:sticky;top:0;z-index:50;background:var(--nav);color:#fff;display:flex;align-items:center;gap:18px;padding:10px 20px;flex-wrap:wrap}
+.topbar .brand{font-weight:800;font-size:16px}
+.topbar .brand small{font-weight:500;opacity:.7;margin-left:6px}
+.vt{display:flex;gap:4px;background:rgba(255,255,255,.1);border-radius:10px;padding:4px}
+.vt button{border:0;background:transparent;color:#cfe3d8;font-weight:700;font-size:13px;padding:8px 14px;border-radius:8px;cursor:pointer}
+.vt button.on{background:#fff;color:var(--nav)}
+.topbar .sp{flex:1}
+.tb-btn{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer}
+.view{display:none}.view.on{display:block}
+.proto{display:grid;grid-template-columns:290px 395px minmax(260px,1fr);gap:24px;padding:20px;align-items:start}
+.panel{background:#fff;border-radius:16px;padding:14px;max-height:calc(100vh - 96px);overflow:auto;position:sticky;top:72px;font-size:13px}
+.panel h3{margin:4px 0 8px;font-size:14px}
+.panel .mh{font-weight:800;font-size:12px;color:var(--pri);margin:14px 0 4px;letter-spacing:.02em}
+.panel .fl{display:block;width:100%;text-align:left;border:0;background:transparent;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:12.5px;color:var(--ink2)}
+.panel .fl:hover{background:var(--pri2)}
+.panel .fl.cur{background:var(--pri);color:#fff}
+.phwrap{background:#151a17;border-radius:46px;padding:10px;box-shadow:0 20px 50px rgba(0,0,0,.25);position:sticky;top:72px}
+.phwrap .phone{border-radius:36px}
+.notes dl{margin:0}
+.notes dt{font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);margin-top:10px}
+.notes dd{margin:2px 0 0;font-size:13.5px;line-height:1.45}
+.notes .crumb{font-size:12px;color:var(--ink3);margin-top:12px}
+.pill{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--ambBg);color:var(--amb)}
+.canvas{padding:12px 0 40px}
+.mod{margin:20px;background:#F4F1EA;border-radius:22px;padding:20px 22px;border:1px solid #DCD6C8}
+.mod h2{margin:0 0 4px;font-size:20px}
+.mod .mc{font-size:13px;color:var(--ink2);margin-bottom:14px}
+.frow{margin-top:14px}
+.frow .rl{font-size:12px;font-weight:800;color:var(--pri);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em}
+.frow .rl.br{color:var(--red)}
+.frs{display:flex;gap:18px;overflow-x:auto;padding-bottom:10px;align-items:flex-start}
+.fr{width:198px;flex:none}
+.arrow{align-self:center;color:#9aa39e;font-size:22px;flex:none;margin-top:-140px}
+.thumb{width:198px;height:429px;overflow:hidden;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.14);cursor:pointer;background:var(--bg);border:3px solid #151a17;position:relative}
+.thumb:hover{outline:3px solid var(--pri)}
+.thumb .phone{transform:scale(.512);transform-origin:0 0;pointer-events:none}
+.fid{font-size:11px;font-weight:800;color:var(--pri);margin-top:8px}
+.fname{font-size:12.5px;font-weight:700;margin:2px 0 4px;line-height:1.3}
+.fdoc{font-size:11px;color:var(--ink2);line-height:1.4}
+.fdoc b{color:var(--ink)}
+.docwrap{max-width:900px;margin:20px auto;background:#fff;border-radius:18px;padding:24px 28px;font-size:14.5px;line-height:1.6}
+.docwrap h2{margin-top:0}
+.docwrap li{margin-bottom:8px}
+.docwrap table{border-collapse:collapse;width:100%;font-size:13px}
+.docwrap td,.docwrap th{border:1px solid var(--line);padding:6px 8px;text-align:left}
+@media (max-width:1100px){.proto{grid-template-columns:1fr;justify-items:center}.panel{position:static;max-height:none;width:100%}.phwrap{position:static;order:-1}.notes{order:0}}
+
+/* ---------- phone ---------- */
+.phone{width:375px;height:812px;background:var(--bg);position:relative;display:flex;flex-direction:column;overflow:hidden;font-family:Manrope,system-ui,sans-serif;color:var(--ink);font-size:14px;line-height:1.45}
+.sbar{height:40px;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-weight:700;font-size:13px;flex:none}
+.hdr{display:flex;align-items:center;gap:4px;padding:2px 8px 8px;flex:none;min-height:52px}
+.hdr h1{font-size:20px;font-weight:600;margin:0 0 0 4px;flex:1;line-height:1.25}
+.hdr .sub{display:block;font-size:12px;font-weight:500;color:var(--ink3)}
+.ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;border:0;background:transparent;color:var(--ink);cursor:pointer;position:relative;flex:none}
+.ib .nb{position:absolute;top:6px;right:5px;background:var(--red);color:#fff;font-size:10px;font-weight:800;min-width:17px;height:17px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
+.scroll{flex:1;overflow-y:auto;padding:4px 16px 24px}
+.foot{flex:none;padding:12px 16px 14px;background:#fff;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap}
+.foot.safe{padding-bottom:30px}
+.safe{height:24px;flex:none}
+.bn{flex:none;background:var(--nav);display:flex;padding:6px 6px 24px;border-radius:18px 18px 0 0}
+.bn button{flex:1;border:0;background:transparent;color:#9EC2B0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;min-height:52px;justify-content:center;cursor:pointer;border-radius:12px}
+.bn button.on{color:#fff;background:rgba(255,255,255,.1)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(20,30,25,.05)}
+.tap{cursor:pointer}
+.ct{font-size:16px;font-weight:600;line-height:1.3}
+.meta{color:var(--ink2);font-size:14px}
+.small{font-size:12px;color:var(--ink3)}
+.row{display:flex;align-items:center;gap:8px}
+.between{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.mt4{margin-top:4px}.mt8{margin-top:8px}.mt12{margin-top:12px}
+.hr{height:1px;background:var(--line);margin:10px 0}
+.sh{font-size:16px;font-weight:700;margin:18px 0 10px}
+.bdg{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;line-height:1.5}
+.bdg i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.b-amb{background:var(--ambBg);color:var(--amb)}.b-grn{background:var(--pri2);color:var(--pri)}.b-red{background:var(--redBg);color:var(--red)}.b-blue{background:var(--blueBg);color:var(--blue)}.b-grey{background:var(--greyBg);color:var(--grey)}.b-teal{background:var(--tealBg);color:var(--teal)}
+.seg{display:flex;background:#EAE5D9;border-radius:12px;padding:4px;margin:4px 0 12px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:transparent;font-weight:600;font-size:14px;color:var(--ink2);cursor:pointer}
+.seg button.on{background:var(--pri);color:#fff}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:13px;color:var(--ink2);cursor:pointer;white-space:nowrap;flex:none}
+.chip.on{background:var(--pri2);border-color:var(--pri);color:var(--pri)}
+.srch{display:flex;gap:8px;margin-bottom:12px}
+.sbox{flex:1;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #D9D3C5;border-radius:12px;padding:0 12px;min-height:48px;color:var(--ink3)}
+.sbox input{border:0;outline:0;flex:1;font:500 14px Manrope,sans-serif;background:transparent;color:var(--ink);min-width:0}
+.fbtn{width:48px;height:48px;border-radius:12px;border:1px solid #D9D3C5;background:#fff;display:grid;place-items:center;cursor:pointer;position:relative;color:var(--ink)}
+.fbtn.on{background:var(--pri2);border-color:var(--pri);color:var(--pri)}
+.fpills{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}
+.fpill{display:inline-flex;align-items:center;gap:6px;background:var(--pri2);color:var(--pri);font-weight:600;font-size:12px;border-radius:999px;padding:4px 6px 4px 12px}
+.fpill button{border:0;background:transparent;color:var(--pri);cursor:pointer;min-width:28px;min-height:28px;display:grid;place-items:center}
+.fld{margin-bottom:16px}
+.fld>label,.lbl{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.req{color:var(--red)}
+.inp{width:100%;min-height:48px;border:1px solid #D9D3C5;border-radius:12px;padding:12px 14px;font:500 14px Manrope,sans-serif;background:#fff;color:var(--ink)}
+.inp:focus{outline:2px solid var(--pri);outline-offset:-1px}
+.inp.err{border-color:var(--red)}
+textarea.inp{min-height:96px;resize:none;line-height:1.45}
+.sel{display:flex;align-items:center;justify-content:space-between;cursor:pointer;gap:8px}
+.sel .ph{color:var(--ink3)}
+.emsg{color:var(--red);font-size:12px;font-weight:600;margin-top:5px;display:flex;gap:4px;align-items:flex-start}
+.hint{font-size:12px;color:var(--ink3);margin-top:5px}
+.cnt{font-size:12px;color:var(--ink3);text-align:right;margin-top:4px}
+.btn{min-height:48px;border-radius:12px;border:0;font-weight:700;font-size:15px;padding:0 16px;cursor:pointer;flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.sm{min-height:44px;font-size:14px;flex:none}
+.btn.full{width:100%;flex:1 1 100%}
+.b-pri{background:var(--pri);color:#fff}.b-sec{background:#fff;border:1.5px solid var(--pri);color:var(--pri)}.b-dng{background:var(--red);color:#fff}.b-dngo{background:#fff;border:1.5px solid var(--red);color:var(--red)}.b-ghost{background:transparent;color:var(--ink2)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.opt{display:flex;align-items:center;gap:12px;min-height:52px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff;cursor:pointer}
+.opt.on{border-color:var(--pri);background:var(--pri2)}
+.rb{width:22px;height:22px;border-radius:50%;border:2px solid #B9B2A2;flex:none;display:grid;place-items:center}
+.opt.on .rb{border-color:var(--pri)}
+.opt.on .rb::after{content:"";width:11px;height:11px;border-radius:50%;background:var(--pri)}
+.cb{width:22px;height:22px;border-radius:6px;border:2px solid #B9B2A2;flex:none;display:grid;place-items:center;color:#fff}
+.opt.on .cb{background:var(--pri);border-color:var(--pri)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #F0ECE3}
+.kv:last-child{border-bottom:0}
+.kv .k{color:var(--ink2);flex:none;max-width:45%}
+.kv .v{font-weight:600;text-align:right;word-break:break-word}
+.stitle{font-size:12px;font-weight:800;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em;margin:16px 0 8px}
+.ph-img{border-radius:12px;background:repeating-linear-gradient(135deg,#DDE7DF,#DDE7DF 10px,#E8EFE9 10px,#E8EFE9 20px);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#4F6B5B;font-size:11px;font-weight:600;gap:4px;text-align:center;padding:6px;word-break:break-all}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.thumbs .ph-img{aspect-ratio:1}
+.attach{border:1.5px dashed #B9B2A2;border-radius:12px;min-height:56px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--ink2);font-weight:600;cursor:pointer;background:#fff}
+.afile{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px;background:#fff}
+.afile .ph-img{width:52px;height:52px;flex:none}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--greyBg);color:var(--grey)}
+.tag.agent{background:var(--blueBg);color:var(--blue)}
+.tag.sup{background:var(--pri2);color:var(--pri)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;cursor:pointer;min-height:44px}
+.tile .n{font-size:22px;font-weight:800;line-height:1.2}
+.tile .l{font-size:12px;color:var(--ink2);font-weight:600}
+.qa{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:12px;font-weight:600;cursor:pointer;min-height:88px;justify-content:center}
+.qa .ic{width:38px;height:38px;border-radius:12px;background:var(--pri2);color:var(--pri);display:grid;place-items:center}
+.hero{background:linear-gradient(135deg,#14553A,#1E7A45);color:#fff;border:0}
+.hero .meta,.hero .small{color:#CFE6D9}
+.dot{width:8px;height:8px;border-radius:50%;background:#5BE38E;display:inline-block}
+.av{width:42px;height:42px;border-radius:50%;background:var(--pri2);color:var(--pri);display:grid;place-items:center;font-weight:800;flex:none;font-size:14px}
+.av.lg{width:72px;height:72px;font-size:24px}
+.mdot{width:10px;height:10px;border-radius:3px;flex:none;display:inline-block}
+.banner{border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:600;margin-bottom:12px}
+.banner.warn{background:var(--ambBg);color:var(--amb)}
+.banner.err{background:var(--redBg);color:var(--red)}
+.banner.ok{background:var(--pri2);color:var(--pri)}
+.banner.info{background:var(--blueBg);color:var(--blue)}
+.empty{text-align:center;padding:48px 20px;color:var(--ink2)}
+.empty .eic{width:76px;height:76px;border-radius:24px;background:#EDE8DC;display:grid;place-items:center;margin:0 auto 14px;color:var(--ink3)}
+.empty h4{margin:0 0 6px;font-size:16px;color:var(--ink)}
+.mrow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid #F0ECE3}
+.mrow:last-child{border-bottom:0}
+.dr{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px;cursor:pointer;font-weight:600;color:var(--ink)}
+.dr:hover{background:#F4F1EA}
+.dr.subi{padding-left:52px;font-weight:500;color:var(--ink2);min-height:44px}
+.dr .chv{margin-left:auto;color:var(--ink3)}
+.dr .cnt2{margin-left:auto;background:var(--ambBg);color:var(--amb);font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px}
+/* overlays */
+.scrim{position:absolute;inset:0;background:rgba(10,20,15,.45);z-index:20}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:8px 16px 30px;z-index:21;max-height:82%;overflow:auto}
+.grab{width:40px;height:4px;border-radius:2px;background:#D5D0C4;margin:4px auto 10px}
+.sheet h3{margin:0 0 12px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.dlg{position:absolute;left:20px;right:20px;top:50%;transform:translateY(-50%);background:#fff;border-radius:22px;padding:22px 20px 16px;z-index:21;text-align:center}
+.dlg h3{margin:10px 0 6px;font-size:18px}
+.dlg p{margin:0 0 16px;color:var(--ink2);font-size:14px}
+.dlg .bic{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;margin:0 auto}
+.dlg .btns{display:flex;gap:10px;flex-direction:column}
+.drawer{position:absolute;left:0;top:0;bottom:0;width:304px;background:#fff;z-index:21;overflow:auto;padding-bottom:30px}
+.drawer .dh{background:var(--nav);color:#fff;padding:52px 16px 16px;display:flex;gap:12px;align-items:center}
+.toast{position:absolute;left:14px;right:14px;top:96px;z-index:30;border-radius:14px;padding:12px 14px;display:flex;gap:10px;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25);align-items:flex-start}
+.toast b{display:block;font-size:14px}
+.toast span{font-size:13px;opacity:.92}
+.t-ok{background:#14532D}.t-err{background:#7F1D1D}.t-info{background:#1E3A5F}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-bottom:12px}
+.cal .dh2{font-size:11px;font-weight:700;color:var(--ink3);padding:4px 0}
+.cal button{min-height:40px;border:0;border-radius:10px;background:transparent;font-weight:600;font-size:13px;cursor:pointer;color:var(--ink)}
+.cal button.on{background:var(--pri);color:#fff}
+.cal button.today{outline:1.5px solid var(--pri)}
+.cal button[disabled]{color:#C8C2B5;cursor:default}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.slots button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600;font-size:13px;cursor:pointer}
+.slots button.on{background:var(--pri2);border-color:var(--pri);color:var(--pri)}
+.otp{display:flex;gap:8px;justify-content:center;margin:16px 0 6px}
+.otp div{width:44px;height:52px;border:1.5px solid #D9D3C5;border-radius:12px;display:grid;place-items:center;font-size:20px;font-weight:800;background:#fff}
+.otp div.f{border-color:var(--pri)}
+.faq{border-bottom:1px solid var(--line)}
+.faq .q{display:flex;justify-content:space-between;align-items:center;min-height:52px;cursor:pointer;font-weight:600;gap:8px}
+.faq .a{padding:0 0 12px;color:var(--ink2)}
+.lr{display:grid;grid-template-columns:1fr 1fr 44px;gap:8px;align-items:start;margin-bottom:8px}
+.fab{flex:1 1 100%}
+.trtbl{width:100%;border-collapse:collapse;font-size:13px}
+.trtbl th{font-size:11px;color:var(--ink3);text-align:right;font-weight:700;padding:4px 0}
+.trtbl th:first-child,.trtbl td:first-child{text-align:left}
+.trtbl td{padding:8px 0;border-top:1px solid #F0ECE3;text-align:right;font-weight:600}
+.sumbar{display:flex;justify-content:space-between;flex:1 1 100%;font-weight:700;font-size:14px;padding:0 2px 4px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">EERL · Collection Supervisor <small>Prototype &amp; state map (SUP-M01 – SUP-M11)</small></div>
+  <div class="vt" id="vt">
+    <button data-v="proto" class="on">Prototype</button>
+    <button data-v="canvas">All states (canvas)</button>
+    <button data-v="decisions">Decisions &amp; notes</button>
+  </div>
+  <div class="sp"></div>
+  <button class="tb-btn" onclick="resetAll()">Reset prototype</button>
+</div>
+
+<div class="view on" id="v-proto">
+  <div class="proto">
+    <div class="panel" id="flowpanel"></div>
+    <div class="phwrap"><div class="phone" id="phone"></div></div>
+    <div class="panel notes" id="notes"></div>
+  </div>
+</div>
+<div class="view" id="v-canvas"><div class="canvas" id="canvas"></div></div>
+<div class="view" id="v-decisions"><div class="docwrap" id="decisions"></div></div>
+
+<script>
+/* =====================================================================
+   ICONS
+   ===================================================================== */
+const P={menu:"M4 6h16M4 12h16M4 18h16",back:"M15 18l-6-6 6-6",bell:"M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0",sync:"M21 12a9 9 0 01-15.5 6.2M3 12A9 9 0 0118.5 5.8M21 4v5h-5M3 20v-5h5",search:"M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3",home:"M3 11l9-8 9 8v10a1 1 0 01-1 1h-5v-7H9v7H4a1 1 0 01-1-1z",verify:"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5",box:"M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",user:"M20 21a8 8 0 00-16 0M12 11a4 4 0 100-8 4 4 0 000 8z",chev:"M9 18l6-6-6-6",chevd:"M6 9l6 6 6-6",chevu:"M18 15l-6-6-6 6",plus:"M12 5v14M5 12h14",x:"M18 6L6 18M6 6l12 12",cam:"M3 8a2 2 0 012-2h2l2-3h6l2 3h2a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2zM12 17a4 4 0 100-8 4 4 0 000 8z",cal:"M3 6a2 2 0 012-2h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2zM16 2v4M8 2v4M3 10h18",filter:"M3 5h18l-7 8v6l-4 2v-8z",phone:"M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L8 9.9a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.8.7a2 2 0 011.7 2z",chat:"M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z",help:"M12 22a10 10 0 100-20 10 10 0 000 20zM9.1 9a3 3 0 015.8 1c0 2-3 3-3 3M12 17h.01",truck:"M1 3h15v13H1zM16 8h4l3 3v5h-7M5.5 21a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM18.5 21a2.5 2.5 0 100-5 2.5 2.5 0 000 5z",warn:"M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0zM12 9v4M12 17h.01",lock:"M5 11h14v10H5zM8 11V7a4 4 0 018 0v4",logout:"M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9",trash:"M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6",task:"M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11",inbox:"M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.5-6.9A2 2 0 0016.8 4H7.2a2 2 0 00-1.7 1.1z",wallet:"M20 7H5a2 2 0 010-4h13v4M3 5v14a2 2 0 002 2h16v-5M18 12a2 2 0 000 4h4v-4z",swap:"M17 1l4 4-4 4M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 01-4 4H3",users:"M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8",pin:"M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0zM12 13a3 3 0 100-6 3 3 0 000 6z",moon:"M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z",image:"M3 5h18v14H3zM8.5 10a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM21 15l-5-5L5 19",check:"M20 6L9 17l-5-5",clock:"M12 22a10 10 0 100-20 10 10 0 000 20zM12 6v6l4 2",id:"M3 5h18v14H3zM7 15h4M7 11h2M15 10a2 2 0 100 4 2 2 0 000-4z",layers:"M12 2l10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5",msg:"M4 4h16v12H5.2L4 17.2z",doc:"M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M8 13h8M8 17h8",edit:"M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z",plug:"M12 22v-5M9 8V2M15 8V2M18 8v4a6 6 0 01-12 0V8z"};
+const ic=(n,s=20,sw=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+
+/* =====================================================================
+   HELPERS
+   ===================================================================== */
+const h=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const ea=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+function on(fn,...a){return `onclick="${ea(fn+'('+a.map(x=>JSON.stringify(x)).join(',')+')')}"`}
+const inr=n=>'₹'+Number(n).toLocaleString('en-IN',{minimumFractionDigits:Number(n)%1?2:0,maximumFractionDigits:2});
+const kg=(n,d=1)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d})+' kg';
+const byId=(l,id)=>l.find(x=>x.id===id);
+const ini=n=>n.split(' ').map(w=>w[0]).slice(0,2).join('');
+const clone=o=>JSON.parse(JSON.stringify(o));
+const COL={'PET Bottles':'#2E86C1','Cardboard':'#A0522D','HDPE':'#8E44AD','Mixed Paper':'#6B7B83','Glass':'#16A085','Aluminium Cans':'#7F8C8D','Mixed Plastic':'#D35400','PET Bales':'#2E86C1','Cardboard Bales':'#A0522D','HDPE Granules':'#8E44AD','PET Flakes – Washing':'#2E86C1','Cardboard – Baling':'#A0522D','HDPE – Shredding':'#8E44AD'};
+const mc=m=>COL[m]||'#6B7B83';
+
+/* =====================================================================
+   SEED DATA (fictional people, masked numbers)
+   ===================================================================== */
+function seed(){return{
+ sup:{name:'Ravi Deshmukh',role:'Collection Supervisor',code:'SUP-0042',phone:'+91 98XXX XX310',email:'ravi.d@example.org',session:'22 Dec 2026, 11:59 PM',zone:'Surat East Zone',manager:'A. Mehta',managerPhone:'+91 98XXX XX741'},
+ online:true,lastSync:'Today, 9:12 AM',unsynced:3,dayClosed:false,min:5,stockCenter:'C1',
+ centers:[{id:'C1',name:'Surat East MRF',zone:'Surat East Zone',type:'MRF'},{id:'C2',name:'Adajan D2D Centre',zone:'Adajan Zone',type:'D2D'},{id:'C3',name:'Varachha Ramp Point',zone:'Varachha Zone',type:'Ramp'},{id:'C4',name:'Katargam MRF',zone:'Katargam Zone',type:'MRF'}],
+ agents:[{id:'A1',name:'Kiran Patel',center:'C2',status:'Active',seen:'Active now'},{id:'A2',name:'Suresh Rathod',center:'C1',status:'Active',seen:'Active now'},{id:'A3',name:'Meena Solanki',center:'C1',status:'Active',seen:'Active 5 min ago'},{id:'A4',name:'Arjun Vaghela',center:'C3',status:'Offline',seen:'Last seen 2 h ago'},{id:'A5',name:'Pooja Desai',center:'C4',status:'Active',seen:'Active now'},{id:'A6',name:'Imran Shaikh',center:'C2',status:'Offline',seen:'Last seen yesterday, 6:40 PM'},{id:'A7',name:'Nisha Parmar',center:'C3',status:'Active',seen:'Active 12 min ago'}],
+ cols:[
+  {id:'COL-261215-014',agent:'Kiran Patel',type:'D2D',center:'C2',day:'Today',time:'Today, 09:40 AM',vehicle:'GJ-05-AB-4521',pay:'Cash',photos:['vehicle_front.jpg','load_top.jpg'],status:'Pending',items:[{m:'PET Bottles',c:42.5,v:41.8,r:18},{m:'Cardboard',c:30,v:29.5,r:8},{m:'HDPE',c:12,v:12,r:22}]},
+  {id:'COL-261215-011',agent:'Meena Solanki',type:'MRF',center:'C1',day:'Today',time:'Today, 08:55 AM',vehicle:'GJ-05-CD-1102',pay:'UPI',photos:['vehicle_side.jpg'],status:'Pending',items:[{m:'Mixed Paper',c:85,v:84.2,r:6},{m:'Glass',c:40,v:40,r:2}]},
+  {id:'COL-261215-009',agent:'Arjun Vaghela',type:'Ramp',center:'C3',day:'Today',time:'Today, 08:10 AM',vehicle:'GJ-05-AX-7730',pay:'Cash',photos:['ramp_load.jpg','scale.jpg'],status:'Pending',items:[{m:'Aluminium Cans',c:9.5,v:9.1,r:95},{m:'PET Bottles',c:22,v:22,r:18}]},
+  {id:'COL-261214-031',agent:'Imran Shaikh',type:'D2D',center:'C2',day:'Yesterday',time:'14 Dec, 05:20 PM',vehicle:'GJ-05-AB-9087',pay:'Credit',photos:['vehicle_rear.jpg'],status:'Pending',items:[{m:'Cardboard',c:55,v:53.5,r:8}]},
+  {id:'COL-261214-027',agent:'Nisha Parmar',type:'Ramp',center:'C3',day:'Yesterday',time:'14 Dec, 03:05 PM',vehicle:'GJ-05-AX-7730',pay:'Cash',photos:['ramp_bags.jpg'],status:'Approved',decidedBy:'Ravi Deshmukh',decidedAt:'14 Dec, 4:10 PM',items:[{m:'PET Bottles',c:18,v:18,r:18},{m:'HDPE',c:6.5,v:6.4,r:22}]},
+  {id:'COL-261214-022',agent:'Suresh Rathod',type:'MRF',center:'C1',day:'Yesterday',time:'14 Dec, 11:30 AM',vehicle:'GJ-05-CD-1102',pay:'UPI',photos:['bay2_load.jpg'],status:'Rejected',decidedBy:'Ravi Deshmukh',decidedAt:'14 Dec, 12:15 PM',reason:'Weight mismatch',remarks:'Verified cardboard was 8 kg below the slip. Please re-weigh at the centre.',items:[{m:'Cardboard',c:64,v:56,r:8}]},
+  {id:'COL-261213-018',agent:'Pooja Desai',type:'MRF',center:'C4',day:'13 Dec',time:'13 Dec, 10:15 AM',vehicle:'GJ-05-KT-2201',pay:'Cash',photos:['katargam_load.jpg'],status:'Approved',decidedBy:'Ravi Deshmukh',decidedAt:'13 Dec, 11:02 AM',items:[{m:'Mixed Plastic',c:70,v:69.5,r:12}]}],
+ exps:[
+  {id:'EXP-1042',cat:'Fuel',amt:1250,by:'Kiran Patel',date:'14 Dec 2026',status:'Pending',desc:'Diesel for D2D vehicle GJ-05-AB-4521 on the Adajan route, 2 trips.',ev:['fuel_receipt_1412.jpg']},
+  {id:'EXP-1039',cat:'Vehicle Repair',amt:3400,by:'Suresh Rathod',date:'13 Dec 2026',status:'Pending',desc:'Clutch plate replaced on GJ-05-CD-1102 after it slipped on the ramp.',ev:['garage_invoice.jpg','old_clutch.jpg']},
+  {id:'EXP-1035',cat:'Refreshments',amt:180,by:'Meena Solanki',date:'12 Dec 2026',status:'Pending',desc:'Water and tea for sorting labour during the overtime shift.',ev:[]},
+  {id:'EXP-1030',cat:'Stationery',amt:420,by:'Pooja Desai',date:'10 Dec 2026',status:'Approved',desc:'Slip books and markers for Katargam MRF.',ev:['stationery_bill.jpg'],decidedBy:'Ravi Deshmukh',decidedAt:'11 Dec, 9:30 AM'},
+  {id:'EXP-1028',cat:'Fuel',amt:2100,by:'Imran Shaikh',date:'9 Dec 2026',status:'Rejected',desc:'Diesel top-up for GJ-05-AB-9087.',ev:['fuel_receipt_0912.jpg'],decidedBy:'Ravi Deshmukh',decidedAt:'9 Dec, 6:05 PM',reason:'Duplicate claim',remarks:'The same receipt was claimed in EXP-1019.'}],
+ cash:[
+  {id:'CR-0218',amt:5000,by:'Kiran Patel',date:'15 Dec 2026, 08:30 AM',purpose:'Fuel advance',desc:'Advance for diesel for the coming week. Current wallet balance is ₹350.',status:'Pending'},
+  {id:'CR-0215',amt:2000,by:'Arjun Vaghela',date:'14 Dec 2026, 06:10 PM',purpose:'Labour wages',desc:'Daily wages for two loaders at Varachha Ramp Point on 16–17 Dec.',status:'Pending'},
+  {id:'CR-0210',amt:3000,by:'Pooja Desai',date:'11 Dec 2026, 09:00 AM',purpose:'Fuel advance',desc:'Advance for Katargam route fuel.',status:'Credited',decidedBy:'Ravi Deshmukh',decidedAt:'11 Dec, 10:00 AM',creditedAt:'11 Dec, 2:15 PM'},
+  {id:'CR-0207',amt:10000,by:'Imran Shaikh',date:'9 Dec 2026, 11:20 AM',purpose:'Vehicle repair advance',desc:'Advance for gearbox work on GJ-05-AB-9087.',status:'Rejected',decidedBy:'Ravi Deshmukh',decidedAt:'9 Dec, 1:00 PM',reason:'Exceeds advance limit',remarks:'The limit is ₹5,000 per request. Raise the repair as an expense claim with the invoice.'}],
+ cats:[
+  {id:'CAT-031',name:'Toll Charges',by:'Kiran Patel',date:'14 Dec 2026',desc:'Tolls on the Hazira road when taking loads to the recycler.',status:'Pending'},
+  {id:'CAT-029',name:'Mobile Recharge',by:'Arjun Vaghela',date:'12 Dec 2026',desc:'Data recharge for the field phone so the app can sync.',status:'Pending'},
+  {id:'CAT-025',name:'Gloves & PPE',by:'Meena Solanki',date:'5 Dec 2026',desc:'Gloves, masks and boots for sorting labour.',status:'Approved',decidedBy:'Ravi Deshmukh',decidedAt:'6 Dec, 11:00 AM'},
+  {id:'CAT-022',name:'Personal Travel',by:'Imran Shaikh',date:'2 Dec 2026',desc:'Auto fare from home to the centre.',status:'Rejected',decidedBy:'Ravi Deshmukh',decidedAt:'3 Dec, 10:20 AM'}],
+ tasks:[
+  {id:'TSK-0412',title:'Clear backlog at Adajan bins',desc:'Bins B-3 and B-4 are over capacity. Collect and bring the load to the centre before noon.',agent:'Kiran Patel',pri:'High',follow:'16 Dec 2026, 10:00 AM',photo:'bins_b3_b4.jpg',status:'In progress',at:'15 Dec, 8:15 AM'},
+  {id:'TSK-0409',title:'Check weighing scale calibration',desc:'Use the 20 kg test weight on the bay 2 platform scale and note the reading.',agent:'Suresh Rathod',pri:'Normal',follow:'17 Dec 2026, 4:00 PM',photo:null,status:'Assigned',at:'14 Dec, 5:30 PM'},
+  {id:'TSK-0401',title:'Collect cardboard from Ring Road market',desc:'Shops 12–30 have cardboard ready. Take gunny bags.',agent:'Meena Solanki',pri:'Normal',follow:'13 Dec 2026, 11:00 AM',photo:'market_map.jpg',status:'Completed',at:'12 Dec, 6:00 PM',doneBy:'Meena Solanki',doneAt:'13 Dec, 12:40 PM',note:'Collected 64 kg cardboard. Shopkeepers asked for a weekly pickup.',proof:'ringroad_pickup.jpg'},
+  {id:'TSK-0398',title:'Survey new housing society route',desc:'Walk the Green Park society lanes and count bins.',agent:'Imran Shaikh',pri:'Low',follow:'11 Dec 2026, 10:00 AM',photo:null,status:'Cancelled',at:'9 Dec, 4:00 PM',cancelledAt:'10 Dec, 9:00 AM'}],
+ reqs:[
+  {id:'REQ-0088',agent:'Suresh Rathod',center:'C1',subject:'Weighing scale display faulty',desc:'The platform scale at bay 2 shows flickering digits; readings jump by ±2 kg.',attach:'scale_display.jpg',at:'15 Dec, 8:45 AM',status:'Awaiting response'},
+  {id:'REQ-0085',agent:'Kiran Patel',center:'C2',subject:'Need extra gunny bags',desc:'Ran out of gunny bags on the D2D route; need 50 more before Thursday.',attach:'empty_store.jpg',at:'14 Dec, 5:10 PM',status:'Awaiting response'},
+  {id:'REQ-0079',agent:'Pooja Desai',center:'C4',subject:'Gate light not working',desc:'The main gate light is off, unloading after 6 PM is unsafe.',attach:'gate_dark.jpg',at:'11 Dec, 7:05 PM',status:'Resolved',resolution:'Electrician replaced the gate light fitting and checked the timer.',resProof:'gate_light_fixed.jpg',resolvedAt:'12 Dec, 6:30 PM'}],
+ mrf:[
+  {id:'MRF-0012',name:'Rakesh Joshi',mobile:'98XXX XX214',center:'C1',added:'2 Dec 2026',labour:[{name:'Sunil Vasava',mobile:'97XXX XX503'},{name:'Geeta Rana',mobile:'99XXX XX118'},{name:'Mohan Kahar',mobile:'93XXX XX672'}]},
+  {id:'MRF-0014',name:'Farida Memon',mobile:'90XXX XX335',center:'C4',added:'8 Dec 2026',labour:[{name:'Dinesh Koli',mobile:'94XXX XX290'},{name:'Rekha Valand',mobile:'95XXX XX847'}]}],
+ rps:[
+  {id:'RP-0101',name:'Lata Bhil',mobile:'96XXX XX481',idType:'Aadhaar',idNo:'XXXX XXXX 4821',center:'C2',status:'Active',since:'3 Nov 2026',photo:true},
+  {id:'RP-0102',name:'Ramesh Damor',mobile:'91XXX XX736',idType:'Voter ID',idNo:'XXX XXX 7315',center:'C3',status:'Active',since:'7 Nov 2026',photo:true},
+  {id:'RP-0104',name:'Kamla Vasava',mobile:'88XXX XX902',idType:'Ration card',idNo:'XXXXXX 1190',center:'C1',status:'Active',since:'20 Nov 2026',photo:false},
+  {id:'RP-0098',name:'Shankar Nayak',mobile:'70XXX XX258',idType:'Aadhaar',idNo:'XXXX XXXX 6604',center:'C2',status:'Deactivated',since:'14 Oct 2026',photo:true,deactAt:'1 Dec 2026'}],
+ vehs:[
+  {id:'VH-01',reg:'GJ-05-AB-4521',center:'C2',status:'Active',added:'12 Oct 2026'},
+  {id:'VH-02',reg:'GJ-05-CD-1102',center:'C1',status:'Active',added:'14 Oct 2026'},
+  {id:'VH-03',reg:'GJ-05-AX-7730',center:'C3',status:'Active',added:'2 Nov 2026'},
+  {id:'VH-04',reg:'GJ-05-AB-9087',center:'C2',status:'Active',added:'9 Nov 2026'},
+  {id:'VH-05',reg:'GJ-05-BT-3321',center:'C2',status:'Deactivated',added:'1 Sep 2026',deactAt:'28 Nov 2026'}],
+ dests:[{id:'D1',name:'Bhatar Recycling Plant'},{id:'D2',name:'Sachin GIDC Warehouse'},{id:'D3',name:'Pandesara Baling Unit'},{id:'C4',name:'Katargam MRF'},{id:'C1',name:'Surat East MRF'}],
+ tveh:[{reg:'GJ-05-EE-1001',kind:'Company',cap:3000},{reg:'GJ-05-EE-1007',kind:'Company',cap:1500},{reg:'GJ-05-HR-2002',kind:'Hired',tr:'Shree Ram Transport',cap:5000},{reg:'GJ-05-HR-2010',kind:'Hired',tr:null,cap:null}],
+ trs:[
+  {id:'SEM-TRF-261215-003',from:'C1',by:'Meena Solanki',at:'15 Dec • 10:20 AM',est:1960,status:'Pending',items:[{m:'PET Bottles',req:270,avail:820},{m:'Cardboard',req:270,avail:1120}]},
+  {id:'SEM-TRF-261214-002',from:'C4',by:'Pooja Desai',at:'14 Dec • 4:45 PM',est:null,status:'Pending',items:[{m:'HDPE',req:150,avail:164}]},
+  {id:'SEM-TRF-261213-004',from:'C1',by:'Suresh Rathod',at:'13 Dec • 3:10 PM',est:1500,status:'Approved',dest:'Bhatar Recycling Plant',veh:{reg:'GJ-05-EE-1001',kind:'Company',cap:3000,fee:0},expected:'16 Dec, 9:00 AM',decidedBy:'Ravi Deshmukh',decidedAt:'13 Dec, 6:00 PM',items:[{m:'PET Bales',req:600,avail:1450}]},
+  {id:'SEM-TRF-261212-001',from:'C1',by:'Meena Solanki',at:'12 Dec • 11:00 AM',est:1800,status:'Dispatched',dest:'Sachin GIDC Warehouse',veh:{reg:'GJ-05-HR-2002',kind:'Hired',tr:'Shree Ram Transport',cap:5000,fee:1800},expected:'15 Dec, 9:00 AM',eta:'≈ 1 h 20 min',dispatchedAt:'15 Dec, 9:05 AM',driver:'Vijay Thakor',loadedWeight:902.5,bales:18,decidedBy:'Ravi Deshmukh',decidedAt:'12 Dec, 2:30 PM',items:[{m:'Cardboard Bales',req:900,avail:2200,loaded:902.5}]},
+  {id:'SEM-TRF-261210-002',from:'C4',by:'Pooja Desai',at:'9 Dec • 5:15 PM',est:1650,status:'Received',dest:'Bhatar Recycling Plant',veh:{reg:'GJ-05-HR-2002',kind:'Hired',tr:'Shree Ram Transport',cap:5000,fee:1650},expected:'10 Dec, 11:00 AM',driver:'Vijay Thakor',loadedWeight:446.5,bales:9,loadedAt:'10 Dec, 11:40 AM',receivedAt:'10 Dec, 2:55 PM',photos:['truck_loaded.jpg','weighbridge.jpg'],decidedBy:'Ravi Deshmukh',decidedAt:'9 Dec, 6:40 PM',items:[{m:'PET Bales',req:450,avail:610,loaded:446.5}]},
+  {id:'SEM-TRF-261209-003',from:'C3',by:'Nisha Parmar',at:'9 Dec • 10:05 AM',est:900,status:'Rejected',decidedBy:'Ravi Deshmukh',decidedAt:'9 Dec, 11:30 AM',reason:'No Vehicle Available',remarks:'All yard trucks are out. Raise it again after 2 PM.',items:[{m:'Aluminium Cans',req:40,avail:52}]}],
+ notifs:[
+  {g:'Today',ic:'verify',t:'New collection waiting',m:'COL-261215-014 from Kiran Patel · 84.3 kg',at:'9:41 AM',go:['colDetail',{id:'COL-261215-014'}],unread:true},
+  {g:'Today',ic:'wallet',t:'Cash request ₹5,000',m:'CR-0218 · Fuel advance from Kiran Patel',at:'8:31 AM',go:['cashDetail',{id:'CR-0218'}],unread:true},
+  {g:'Today',ic:'swap',t:'Transfer needs approval',m:'SEM-TRF-261215-003 · Surat East MRF',at:'10:21 AM',go:['trDetail',{id:'SEM-TRF-261215-003'}],unread:true},
+  {g:'Yesterday',ic:'inbox',t:'New agent request',m:'REQ-0085 · Need extra gunny bags (Kiran Patel)',at:'5:10 PM',go:['reqDetail',{id:'REQ-0085'}]},
+  {g:'Earlier',ic:'task',t:'Task completed',m:'TSK-0401 completed by Meena Solanki',at:'13 Dec',go:['taskDetail',{id:'TSK-0401'}]},
+  {g:'Earlier',ic:'layers',t:'New category request',m:'CAT-029 · Mobile Recharge (Arjun Vaghela)',at:'12 Dec',go:['catDetail',{id:'CAT-029'}]}],
+ stock:{C1:{upd:'12 min ago',RM:[{m:'Mixed Plastic',kg:1840,ref:'Bin RM-01',upd:'12 min ago'},{m:'Mixed Paper',kg:960,ref:'Bin RM-02',upd:'40 min ago'},{m:'Glass',kg:420,ref:'Bin RM-03',upd:'2 h ago'}],
+   SRM:[{m:'PET Bottles',kg:820,ref:'Bin SRM-04',upd:'25 min ago'},{m:'Cardboard',kg:1120,ref:'Bin SRM-02',upd:'1 h ago'},{m:'HDPE',kg:410,ref:'Bin SRM-05',upd:'1 h ago'},{m:'Aluminium Cans',kg:95,ref:'Bin SRM-07',upd:'3 h ago'}],
+   WIP:[{m:'PET Flakes – Washing',kg:380,ref:'Machine: Washer W-2',upd:'18 min ago'},{m:'Cardboard – Baling',kg:640,ref:'Process: Baler B-1',upd:'30 min ago'},{m:'HDPE – Shredding',kg:150,ref:'Machine: Shredder SH-1',upd:'2 h ago'}],
+   FG:[{m:'PET Bales',kg:1450,ref:'Bin FG-01',upd:'45 min ago'},{m:'Cardboard Bales',kg:2200,ref:'Bin FG-02',upd:'1 h ago'},{m:'HDPE Granules',kg:300,ref:'Bin FG-03',upd:'4 h ago'}]},
+  C4:{upd:'34 min ago',RM:[{m:'Mixed Plastic',kg:720,ref:'Bin RM-01',upd:'34 min ago'},{m:'Mixed Paper',kg:310,ref:'Bin RM-02',upd:'1 h ago'}],
+   SRM:[{m:'HDPE',kg:164,ref:'Bin SRM-03',upd:'50 min ago'},{m:'PET Bottles',kg:285,ref:'Bin SRM-01',upd:'1 h ago'}],
+   WIP:[{m:'Cardboard – Baling',kg:210,ref:'Process: Baler B-1',upd:'1 h ago'}],
+   FG:[{m:'PET Bales',kg:610,ref:'Bin FG-01',upd:'2 h ago'}]}},
+ F:{}
+}}
+
+/* =====================================================================
+   STATE
+   ===================================================================== */
+let S=seed();   // live store
+let R=S;        // store being rendered
+let UI={stack:[{s:'home',p:{}}],ov:null,toast:null};
+let restoreScroll=null,toastTimer=null;
+const topE=()=>UI.stack[UI.stack.length-1];
+const C=id=>R.centers.find(c=>c.id===id)||R.dests.find(d=>d.id===id)||{name:'—',zone:''};
+function now(){R.min++;const m=R.min;return `15 Dec, ${10+Math.floor(m/60)}:${String(m%60).padStart(2,'0')} AM`}
+const colTot=c=>({c:c.items.reduce((a,i)=>a+i.c,0),v:c.items.reduce((a,i)=>a+i.v,0),amt:c.items.reduce((a,i)=>a+i.v*i.r,0)});
+const F=k=>(R.F[k]=R.F[k]||{});
+function gf(path){const [f,k]=path.split('.');return (R.F[f]||{})[k]}
+function errOf(path){const [f,k]=path.split('.');return ((R.F[f]||{})._e||{})[k]}
+function sf(path,v){const [f,k]=path.split('.');const o=F(f);o[k]=v;if(o._e)delete o._e[k];render()}
+function tog(path,v){const a=(gf(path)||[]).slice();const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);sf(path,a)}
+function setErr(f,e){F(f)._e=e;return Object.keys(e).length===0}
+
+/* =====================================================================
+   COMPONENTS
+   ===================================================================== */
+const BADGE={Pending:['amb','Pending'],Approved:['grn','Approved'],Rejected:['red','Rejected'],Credited:['teal','Approved & Credited'],'In progress':['blue','In progress'],Assigned:['blue','Assigned'],Completed:['grn','Completed'],Cancelled:['grey','Cancelled'],'Awaiting response':['amb','Awaiting response'],Resolved:['grn','Resolved'],Active:['grn','Active'],Offline:['grey','Offline'],Deactivated:['grey','Deactivated'],Dispatched:['blue','Dispatched'],Received:['grn','Received'],High:['red','High priority'],Normal:['blue','Normal priority'],Low:['grey','Low priority']};
+const badge=(s,lbl)=>{const b=BADGE[s]||['grey',s];return `<span class="bdg b-${b[0]}"><i></i>${h(lbl||b[1])}</span>`};
+const kv=(k,v)=>`<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+const stitle=t=>`<div class="stitle">${t}</div>`;
+const btn=(label,click,kind='pri',extra='')=>`<button class="btn b-${kind} ${extra}" ${click}>${label}</button>`;
+function seg(items,active,key){return `<div class="seg" role="tablist">${items.map(i=>`<button role="tab" class="${i.k===active?'on':''}" ${on('setP',key,i.k)}>${h(i.l)}${i.n!=null?` (${i.n})`:''}</button>`).join('')}</div>`}
+function chips(items,active,key){return `<div class="chips">${items.map(i=>`<button class="chip ${i===active?'on':''}" ${on('setP',key,i)}>${h(i)}</button>`).join('')}</div>`}
+function search(ph,extra=''){return `<div class="srch"><label class="sbox">${ic('search',18)}<input id="q" placeholder="${h(ph)}" value="${h(top0().p.q||'')}" oninput="setP('q',this.value)" aria-label="${h(ph)}"></label>${extra}</div>`}
+function empty(icon,title,msg,act=''){return `<div class="empty"><div class="eic">${ic(icon,34,1.6)}</div><h4>${title}</h4><div>${msg}</div>${act?`<div class="mt12">${act}</div>`:''}</div>`}
+const match=(q,...f)=>!q||f.some(x=>String(x).toLowerCase().includes(q.toLowerCase()));
+function photo(name,size=''){return `<div class="ph-img" style="${size}">${ic('image',18)}<span>${h(name)}</span></div>`}
+function field(path,label,{req,ph,max,area,type,hint,up}={}){
+ const v=gf(path)??'',e=errOf(path),id=path.replace('.','_');
+ const ctl=area?`<textarea id="${id}" class="inp ${e?'err':''}" placeholder="${h(ph||'')}" ${max?`maxlength="${max}"`:''} oninput="sf('${path}',this.value)">${h(v)}</textarea>`
+  :`<input id="${id}" class="inp ${e?'err':''}" type="${type||'text'}" placeholder="${h(ph||'')}" ${max?`maxlength="${max}"`:''} value="${h(v)}" oninput="sf('${path}',${up?'this.value.toUpperCase()':'this.value'})">`;
+ return `<div class="fld"><label for="${id}">${label}${req?' <span class="req">*</span>':''}</label>${ctl}${max?`<div class="cnt">${String(v).length}/${max}</div>`:''}${e?`<div class="emsg">${ic('warn',14)}${h(e)}</div>`:''}${hint&&!e?`<div class="hint">${hint}</div>`:''}</div>`}
+function selField(path,label,display,openCall,{req,ph,hint}={}){
+ const e=errOf(path);
+ return `<div class="fld"><span class="lbl">${label}${req?' <span class="req">*</span>':''}</span><div class="inp sel ${e?'err':''}" role="button" ${openCall}>${display?`<span>${display}</span>`:`<span class="ph">${h(ph||'Select')}</span>`}${ic('chevd',18)}</div>${e?`<div class="emsg">${ic('warn',14)}${h(e)}</div>`:''}${hint&&!e?`<div class="hint">${hint}</div>`:''}</div>`}
+function attach(path,label,sample,{hint,who}={}){
+ const v=gf(path),e=errOf(path);
+ return `<div class="fld"><span class="lbl">${label}</span>${v?`<div class="afile">${photo('',`width:52px;height:52px`)}<div style="flex:1"><div style="font-weight:600">${h(v)}</div><div class="small">${who||''}JPG · 1.2 MB</div></div><button class="ib" aria-label="Remove photo" ${on('sf',path,'')}>${ic('x',18)}</button></div>`
+  :`<div class="attach" role="button" ${on('sf',path,sample)}>${ic('cam',20)}Add photo</div>`}${e?`<div class="emsg">${ic('warn',14)}${h(e)}</div>`:''}${hint?`<div class="hint">${hint}</div>`:''}</div>`}
+function radios(path,opts,multi){
+ const v=gf(path)||(multi?[]:'');
+ return opts.map(o=>{const onn=multi?v.includes(o):v===o;return `<div class="opt ${onn?'on':''}" role="${multi?'checkbox':'radio'}" aria-checked="${onn}" ${multi?on('tog',path,o):on('sf',path,o)}><span class="${multi?'cb':'rb'}">${multi&&onn?ic('check',14,3):''}</span><span style="font-weight:600">${h(o)}</span></div>`}).join('')}
+function decision(r,kind){
+ if(r.status==='Approved'||r.status==='Credited'||r.status==='Resolved'||r.status==='Completed')return '';
+ return ''}
+function toastHTML(t){return `<div class="toast t-${t.k||'ok'}" role="status">${ic(t.k==='err'?'x':t.k==='info'?'help':'check',20,2.4)}<div><b>${h(t.t)}</b><span>${h(t.m||'')}</span></div></div>`}
+
+/* =====================================================================
+   SCREENS — each returns {title, back|menu, right, body, foot, nav}
+   ===================================================================== */
+function top0(){return R===S?topE():(window.__fp||{p:{}})}
+const SC={};
+
+/* ---------- SUP-M01 Home ---------- */
+SC.home=p=>{
+ const pc=R.cols.filter(c=>c.status==='Pending').length;
+ const nAct=R.agents.filter(a=>a.status==='Active').length;
+ const st=R.stock[R.stockCenter],tot=['RM','SRM','WIP','FG'].reduce((a,k)=>a+st[k].reduce((b,i)=>b+i.kg,0),0);
+ const pe=R.exps.filter(e=>e.status==='Pending').length+R.cash.filter(e=>e.status==='Pending').length;
+ const tOpen=R.tasks.filter(t=>t.status==='Assigned'||t.status==='In progress').length,tDone=R.tasks.filter(t=>t.status==='Completed').length;
+ const trP=R.trs.filter(t=>t.status==='Pending').length,trDone=R.trs.filter(t=>t.status==='Received').length;
+ const tile=(n,l,click,sub='')=>`<div class="tile" role="button" ${click}><div class="n">${n}</div><div class="l">${l}</div>${sub?`<div class="small">${sub}</div>`:''}</div>`;
+ const qa=(i,l,click)=>`<div class="qa" role="button" ${click}><span class="ic">${ic(i,20)}</span>${l}</div>`;
+ return {title:'Home',menu:true,right:`<button class="ib" aria-label="Sync status" ${on('go','sync',{})}>${ic('sync',22)}</button><button class="ib" aria-label="Notifications" ${on('go','notifs',{})}>${ic('bell',22)}<span class="nb">${R.notifs.filter(n=>n.unread).length}</span></button>`,nav:'home',
+ body:`${R.dayClosed?`<div class="banner warn">${ic('lock',18)}<span>Day closed at ${h(R.dayClosedAt)}. Today's records are locked for editing.</span></div>`:''}
+ <div class="card hero"><div class="meta">Good morning,</div><div style="font-size:20px;font-weight:700">${h(R.sup.name)}</div>
+  <div class="row mt4 small" style="color:#E3F1E8">${ic('pin',15)}${h(R.sup.zone)} · ${R.centers.length} facilities</div>
+  <div class="between mt12" style="align-items:center"><div><div class="row" style="font-weight:600;font-size:13px"><span class="dot"></span>${R.online?'Online':'Offline'}</div><div class="small">Last sync: ${h(R.lastSync)}${R.unsynced?` · ${R.unsynced} waiting`:''}</div></div>
+  <button class="btn sm" style="background:#fff;color:var(--pri)" ${on('act','homeSync')}>${ic('sync',16)}Sync Now</button></div></div>
+ <div class="sh">Today's summary</div>
+ <div class="grid2">
+  ${tile(`${nAct}<span style="font-size:14px;color:var(--ink3)">/${R.agents.length}</span>`,'Active agents',on('go','agentStatus',{}))}
+  ${tile(pc,'Pending verifications',on('go','colList',{tab:'pending'}))}
+  ${tile(trDone,'Completed transports',on('go','trList',{tab:'closed'}),'Received this week')}
+  ${tile(Math.round(tot).toLocaleString('en-IN')+'<span style="font-size:13px"> kg</span>','Total stock',on('go','stock',{}),h(C(R.stockCenter).name))}
+  ${tile(pe,'Pending expenses',on('go','exp',{tab:'expense',f:'Pending'}),'Claims + cash requests')}
+  ${tile(trP,'Pending transfers',on('go','trList',{tab:'pending'}))}
+ </div>
+ <div class="tile mt12" role="button" ${on('go','tasks',{tab:'open'})}><div class="between"><div><div class="l">Assigned tasks</div><div class="row mt4"><span class="n">${tOpen}</span><span class="small">pending</span><span class="n" style="margin-left:14px">${tDone}</span><span class="small">completed</span></div></div>${ic('chev',20)}</div></div>
+ <div class="sh">Quick actions</div>
+ <div class="grid3">${qa('task','Assign New Task',on('go','taskForm',{}))}${qa('users','Agent Status',on('go','agentStatus',{}))}${qa('swap','Transfer Requests',on('go','trList',{tab:'pending'}))}${qa('box','Stock',on('go','stock',{}))}${qa('wallet','Approvals & Claims',on('go','exp',{tab:'expense'}))}${qa('moon','End My Day',on('go','endDay',{}))}</div>`}};
+
+/* ---------- SUP-M02 Collection verification ---------- */
+function colCard(c){const t=colTot(c);return `<div class="card tap" role="button" ${on('go','colDetail',{id:c.id})}>
+ <div class="between"><div class="row"><div class="av">${ini(c.agent)}</div><div><div class="ct">${h(c.agent)}</div><div class="small">${c.type} · ${c.id}</div></div></div>${badge(c.status)}</div>
+ <div class="row mt8 small">${ic('clock',14)}${h(c.time)}</div><div class="row small mt4">${ic('pin',14)}${h(C(c.center).name)}</div>
+ <div class="hr"></div><div class="between"><span class="meta"><b style="color:var(--ink)">${kg(t.v)}</b> verified</span><b>${inr(t.amt)}</b></div></div>`}
+SC.colList=p=>{
+ const tab=p.tab||'pending',chip=p.chip||'All',q=p.q||'',dt=p.date||'All dates',cn=p.center||'all';
+ const base=R.cols.filter(c=>tab==='pending'?c.status==='Pending':c.status!=='Pending');
+ const nP=R.cols.filter(c=>c.status==='Pending').length,nV=R.cols.length-nP;
+ const list=base.filter(c=>(chip==='All'||c.type===chip)&&match(q,c.id,c.agent)&&(dt==='All dates'||dt==='Last 7 days'||c.day===dt)&&(cn==='all'||c.center===cn));
+ const fOn=dt!=='All dates'||cn!=='all';
+ const pills=fOn?`<div class="fpills">${dt!=='All dates'?`<span class="fpill">${ic('cal',13)}${dt}<button aria-label="Clear date" ${on('setP','date','All dates')}>${ic('x',14)}</button></span>`:''}${cn!=='all'?`<span class="fpill">${ic('pin',13)}${h(C(cn).name)}<button aria-label="Clear centre" ${on('setP','center','all')}>${ic('x',14)}</button></span>`:''}</div>`:'';
+ let body;
+ if(!base.length) body=tab==='pending'?empty('verify','No collections waiting','New collections from your agents will appear here.'):empty('inbox','No verification history yet','Collections you approve or reject will appear here.');
+ else if(!list.length) body=empty('filter','No collections match','Try another date, centre or type.',btn('Clear filters',on('act','colClear'),'sec','sm'));
+ else body=list.map(colCard).join('');
+ return {title:'Collection History',back:true,nav:'verify',body:`${seg([{k:'pending',l:'Pending',n:nP},{k:'processed',l:'Verified / Processed',n:nV}],tab,'tab')}
+ ${search('Search by ID or agent',`<button class="fbtn ${fOn?'on':''}" aria-label="Filter by date and centre" ${on('act','colFilterOpen')}>${ic('filter',20)}</button>`)}${pills}
+ ${chips(['All','D2D','MRF','Ramp'],chip,'chip')}${body}`}};
+SC.colDetail=p=>{
+ const c=byId(R.cols,p.id),t=colTot(c),diff=t.v-t.c;
+ const items=c.items.map(i=>`<div class="mrow"><div><div class="row" style="font-weight:600"><span class="mdot" style="background:${mc(i.m)}"></span>${h(i.m)}</div><div class="small mt4">Collected ${kg(i.c)} · Verified ${kg(i.v)}</div><div class="small">Rate ${inr(i.r)}/kg</div></div><div style="font-weight:700">${inr(i.v*i.r)}</div></div>`).join('');
+ const dec=c.status==='Approved'?`<div class="banner ok">${ic('check',18)}<span>Approved by ${h(c.decidedBy)} · ${h(c.decidedAt)}. This record is read-only.</span></div>`
+  :c.status==='Rejected'?`<div class="card" style="border-color:#F3C1BB;background:#FFF8F7"><div class="row" style="color:var(--red);font-weight:700">${ic('x',18)}Rejected by ${h(c.decidedBy)}</div><div class="small">${h(c.decidedAt)}</div>${kv('Reason',h(c.reason))}${c.remarks?`<div class="mt8"><div class="small">Remarks</div><div>${h(c.remarks)}</div></div>`:''}</div>`:'';
+ return {title:c.status==='Pending'?'Collection Details':c.status==='Approved'?'Verified Collection':'Rejected Collection',back:true,nav:null,
+ body:`<div class="between" style="margin:2px 0 10px"><div><div class="small">Collection ID</div><div class="ct">${c.id}</div></div>${badge(c.status)}</div>${dec}
+ <div class="card">${stitle('Collection information')}${kv('Collection type',c.type)}${kv('Facility',h(C(c.center).name))}${kv('Date & time',h(c.time))}${kv('Agent',h(c.agent))}${kv('Vehicle',c.vehicle)}${kv('Payment type',c.pay)}</div>
+ <div class="card">${stitle('Vehicle photo evidence')}<div class="thumbs">${c.photos.map(x=>photo(x)).join('')}</div></div>
+ <div class="card">${stitle('Received materials')}${items}</div>
+ <div class="card">${kv('Total collected',kg(t.c))}${kv('Total verified',kg(t.v))}${kv('Weight difference',`<span style="color:${diff<0?'var(--amb)':'var(--pri)'}">${diff>0?'+':diff<0?'−':''}${kg(Math.abs(diff))}</span>`)}${kv('Total price',`<span style="font-size:16px">${inr(t.amt)}</span>`)}</div>`,
+ foot:c.status==='Pending'?btn('Reject',on('act','colRejectStart',c.id),'dngo')+btn('Approve',on('act','colApprove',c.id)):''}};
+const COL_REASONS=['Weight mismatch','Invalid photo evidence','Incorrect material category','Other'];
+SC.colReject=p=>{const c=byId(R.cols,p.id),t=colTot(c);
+ return {title:'Reject Collection',back:true,body:`<div class="card"><div class="between"><div><div class="ct">${c.id}</div><div class="small">${h(c.agent)} · ${h(C(c.center).name)}</div></div><b>${inr(t.amt)}</b></div></div>
+ <span class="lbl">Reason for rejection <span class="req">*</span></span>${radios('colRej.reason',COL_REASONS)}${errOf('colRej.reason')?`<div class="emsg" style="margin:-2px 0 12px">${ic('warn',14)}${errOf('colRej.reason')}</div>`:''}
+ ${field('colRej.remarks','Remarks',{area:1,max:250,ph:'Tell the agent what to correct',req:gf('colRej.reason')==='Other',hint:'Optional. Needed when you choose Other (at least 10 characters).'})}`,
+ foot:btn('Cancel',on('back'),'sec')+btn('Confirm Rejection',on('act','colRejectConfirm',c.id),'dng')}};
+SC.agentStatus=p=>{const f=p.f||'All';const nA=R.agents.filter(a=>a.status==='Active').length;
+ const list=R.agents.filter(a=>f==='All'||a.status===f);
+ return {title:'Agent Status',back:true,body:`${seg([{k:'All',l:'All',n:R.agents.length},{k:'Active',l:'Active',n:nA},{k:'Offline',l:'Offline',n:R.agents.length-nA}],f,'f')}
+ ${list.map(a=>`<div class="card"><div class="between"><div class="row"><div class="av">${ini(a.name)}</div><div><div class="ct">${h(a.name)}</div><div class="small">${h(C(a.center).name)} · ${h(C(a.center).zone)}</div></div></div>${badge(a.status)}</div><div class="small mt8 row">${ic('clock',14)}${h(a.seen)}</div></div>`).join('')}`}};
+
+/* ---------- SUP-M03 Stock ---------- */
+const STG={RM:'Raw Material',SRM:'Sorted Raw Material',WIP:'Work in Progress',FG:'Finished Goods'};
+SC.stock=p=>{const cid=R.stockCenter,st=R.stock[cid];
+ const sums=Object.keys(STG).map(k=>({k,kg:st[k].reduce((a,i)=>a+i.kg,0),n:st[k].length}));const tot=sums.reduce((a,s)=>a+s.kg,0);
+ return {title:'Facility Stock',back:true,nav:'stock',body:`<div class="card"><div class="between"><div><div class="small">Facility</div><div class="ct">${h(C(cid).name)}</div><div class="small">${h(C(cid).zone)} · Last updated ${st.upd}</div></div><button class="btn sm b-sec" ${on('act','stockPick')}>Change</button></div></div>
+ <div class="card hero"><div class="small">Total stock</div><div style="font-size:26px;font-weight:800">${kg(tot,0)}</div><div class="small">${sums.reduce((a,s)=>a+s.n,0)} items across 4 stages</div></div>
+ ${sums.map(s=>`<div class="card tap" role="button" ${on('go','stockStage',{stage:s.k})}><div class="between" style="align-items:center"><div class="row"><span class="tag sup" style="min-width:44px;text-align:center">${s.k}</span><div><div class="ct">${STG[s.k]} (${s.k})</div><div class="small">${s.n} items</div></div></div><div class="row"><b>${kg(s.kg,0)}</b>${ic('chev',18)}</div></div></div>`).join('')}
+ <div class="small" style="text-align:center">Stock is view-only here. Transfers are approved in Transfer Requests.</div>`}};
+SC.stockStage=p=>{const st=R.stock[R.stockCenter],l=st[p.stage];
+ return {title:`${STG[p.stage]} (${p.stage})`,back:true,nav:'stock',body:`<div class="small" style="margin:0 2px 10px">${h(C(R.stockCenter).name)} · ${kg(l.reduce((a,i)=>a+i.kg,0),0)} · ${l.length} items</div>
+ ${l.map(i=>`<div class="card"><div class="between"><div><div class="row ct"><span class="mdot" style="background:${mc(i.m)}"></span>${h(i.m)}</div><div class="small mt4">${p.stage==='WIP'?ic('plug',13):ic('box',13)} ${h(i.ref)}</div></div><div style="text-align:right"><b style="font-size:16px">${kg(i.kg,0)}</b><div class="small">Updated ${i.upd}</div></div></div></div>`).join('')}`}};
+
+/* ---------- SUP-M04 Approvals & Claims ---------- */
+function expCard(e){return `<div class="card tap" role="button" ${on('go','expDetail',{id:e.id})}><div class="between"><div><div class="small">${e.id}</div><div class="ct">${h(e.cat)}</div></div><b style="font-size:16px">${inr(e.amt)}</b></div><div class="between mt8" style="align-items:center"><span class="small">${h(e.by)} · ${h(e.date)}</span>${badge(e.status)}</div></div>`}
+function cashCard(e){return `<div class="card tap" role="button" ${on('go','cashDetail',{id:e.id})}><div class="between"><div><div class="small">${e.id} · Advance request</div><div class="ct">${h(e.purpose)}</div></div><b style="font-size:16px">${inr(e.amt)}</b></div><div class="between mt8" style="align-items:center"><span class="small">${h(e.by)} · ${h(e.date.split(',')[0])}</span>${badge(e.status)}</div></div>`}
+SC.exp=p=>{const tab=p.tab||'expense',f=p.f||'All',q=p.q||'';
+ const isP=x=>x.status==='Pending';const flt=x=>f==='All'||(f==='Pending'?isP(x):!isP(x));
+ let body;
+ if(tab==='expense'){const l=R.exps.filter(e=>flt(e)&&match(q,e.id,e.cat,e.by));const nc=R.cats.filter(c=>c.status==='Pending').length;
+  body=`${search('Search claims')}${chips(['All','Pending','Closed'],f,'f')}
+  <div class="card tap" role="button" style="background:var(--pri2);border-color:#BFDCCB" ${on('go','catList',{tab:'pending'})}><div class="between" style="align-items:center"><div class="row">${ic('layers',20)}<div><div style="font-weight:700">New Category Requests</div><div class="small">${nc} waiting for review · View Requests</div></div></div>${ic('chev',18)}</div></div>
+  ${R.exps.length?(l.length?l.map(expCard).join(''):empty('search','No claims match','Try another search or filter.')):empty('wallet','No expense claims','Claims raised by your agents will appear here.')}`}
+ else{const l=R.cash.filter(e=>flt(e)&&match(q,e.id,e.purpose,e.by));
+  body=`${search('Search cash requests')}${chips(['All','Pending','Closed'],f,'f')}${l.length?l.map(cashCard).join(''):empty('wallet','No cash requests','Advance requests from agents will appear here.')}`}
+ return {title:'Approvals & Claims',back:true,body:seg([{k:'expense',l:'Expense'},{k:'cash',l:'Cash Request'}],tab,'tab')+body}};
+function decCard(r,{approved,credited}={}){
+ if(r.status==='Approved')return `<div class="banner ok">${ic('check',18)}<span>${approved||'Approved'} by ${h(r.decidedBy)} · ${h(r.decidedAt)}</span></div>`;
+ if(r.status==='Credited')return `<div class="banner ok">${ic('check',18)}<span>Approved by ${h(r.decidedBy)} · ${h(r.decidedAt)}<br>Credited to agent wallet · ${h(r.creditedAt)}</span></div>`;
+ if(r.status==='Rejected')return `<div class="card" style="border-color:#F3C1BB;background:#FFF8F7"><div class="row" style="color:var(--red);font-weight:700">${ic('x',18)}Rejected by ${h(r.decidedBy)}</div><div class="small">${h(r.decidedAt)}</div>${r.reason?kv('Reason',h(r.reason)):''}${r.remarks?`<div class="mt8"><div class="small">Remarks</div><div>${h(r.remarks)}</div></div>`:''}</div>`;
+ return ''}
+SC.expDetail=p=>{const e=byId(R.exps,p.id);
+ return {title:'Expense Claim',back:true,body:`<div class="card"><div class="between"><div><div class="small">${e.id}</div><div class="ct">${h(e.cat)}</div></div>${badge(e.status)}</div><div style="font-size:28px;font-weight:800;margin-top:6px">${inr(e.amt)}</div></div>${decCard(e)}
+ <div class="card">${kv('Category',h(e.cat))}${kv('Amount',inr(e.amt))}${kv('Requested by',h(e.by))}${kv('Date',h(e.date))}${kv('Status',badge(e.status))}</div>
+ <div class="card">${stitle('Description')}<div>${h(e.desc)}</div></div>
+ <div class="card">${stitle('Uploaded evidence')}${e.ev.length?`<div class="thumbs">${e.ev.map(x=>photo(x)).join('')}</div>`:`<div class="banner warn" style="margin:0">${ic('warn',16)}No evidence uploaded</div>`}</div>`,
+ foot:e.status==='Pending'?btn('Reject',on('act','rejStart',['expRej','expReject',e.id]),'dngo')+btn('Approve',on('act','expApprove',e.id)):''}};
+SC.cashDetail=p=>{const e=byId(R.cash,p.id);
+ return {title:'Cash Request',back:true,body:`<div class="card"><div class="between"><div><div class="small">${e.id} · Advance request</div><div class="ct">${h(e.purpose)}</div></div>${badge(e.status)}</div><div style="font-size:28px;font-weight:800;margin-top:6px">${inr(e.amt)}</div><div class="small">Requested amount</div></div>
+ ${e.status==='Approved'?`<div class="banner ok">${ic('check',18)}<span>Approved by ${h(e.decidedBy)} · ${h(e.decidedAt)}. Waiting to be credited by accounts.</span></div>`:decCard(e)}
+ <div class="card">${kv('Requested amount',inr(e.amt))}${kv('Requested by',h(e.by))}${kv('Date',h(e.date))}${kv('Purpose',h(e.purpose))}${kv('Status',e.status==='Approved'?badge('Approved','Approved · awaiting credit'):badge(e.status))}</div>
+ <div class="card">${stitle('Description')}<div>${h(e.desc)}</div></div>`,
+ foot:e.status==='Pending'?btn('Reject',on('act','rejStart',['cashRej','cashReject',e.id]),'dngo')+btn('Approve',on('act','cashApprove',e.id)):''}};
+const EXP_REASONS=['Missing evidence','Duplicate claim','Policy violation','Other'],CASH_REASONS=['Sufficient balance available','Unclear purpose','Exceeds advance limit','Other'];
+function rejectScreen(title,ctx,fk,reasons,confirmAct,id,multi,max=250){
+ return {title,back:true,body:`<div class="card">${ctx}</div><span class="lbl">Reason for rejection <span class="req">*</span></span>${radios(fk+'.reason',reasons,multi)}${errOf(fk+'.reason')?`<div class="emsg" style="margin:-2px 0 12px">${ic('warn',14)}${errOf(fk+'.reason')}</div>`:''}
+ ${field(fk+'.remarks','Remarks',{area:1,max,ph:'Add a note for the requester',req:multi?(gf(fk+'.reason')||[]).includes('Other'):gf(fk+'.reason')==='Other',hint:'Optional. Needed when you choose Other.'})}`,
+ foot:btn('Cancel',on('back'),'sec')+btn('Confirm Rejection',on('act',confirmAct,id),'dng')}}
+SC.expReject=p=>{const e=byId(R.exps,p.id);return rejectScreen('Reject Expense Claim',`<div class="between"><div><div class="ct">${h(e.cat)}</div><div class="small">${e.id} · ${h(e.by)}</div></div><b>${inr(e.amt)}</b></div>`,'expRej',EXP_REASONS,'expRejectConfirm',e.id)};
+SC.cashReject=p=>{const e=byId(R.cash,p.id);return rejectScreen('Reject Cash Request',`<div class="between"><div><div class="ct">${h(e.purpose)}</div><div class="small">${e.id} · ${h(e.by)}</div></div><b>${inr(e.amt)}</b></div>`,'cashRej',CASH_REASONS,'cashRejectConfirm',e.id)};
+SC.catList=p=>{const tab=p.tab||'pending';const l=R.cats.filter(c=>tab==='pending'?c.status==='Pending':c.status!=='Pending');
+ const nP=R.cats.filter(c=>c.status==='Pending').length;
+ return {title:'New Category Requests',back:true,body:`${seg([{k:'pending',l:'Pending',n:nP},{k:'closed',l:'Closed',n:R.cats.length-nP}],tab,'tab')}
+ ${l.length?l.map(c=>`<div class="card tap" role="button" ${on('go','catDetail',{id:c.id})}><div class="between"><div><div class="small">${c.id}</div><div class="ct">${h(c.name)}</div></div>${badge(c.status)}</div><div class="small mt8">Proposed by ${h(c.by)} · ${h(c.date)}</div></div>`).join(''):empty('layers',tab==='pending'?'No pending category requests':'No closed requests yet',tab==='pending'?'New categories proposed by agents will appear here.':'Approved and rejected requests will appear here.')}`}};
+SC.catDetail=p=>{const c=byId(R.cats,p.id);
+ return {title:'Category Request',back:true,body:`<div class="card"><div class="between"><div><div class="small">${c.id}</div><div class="ct">${h(c.name)}</div></div>${badge(c.status)}</div></div>${decCard(c)}
+ <div class="card">${kv('Proposed by',h(c.by))}${kv('Category name',h(c.name))}${kv('Requested on',h(c.date))}${kv('Status',badge(c.status))}</div><div class="card">${stitle('Description')}<div>${h(c.desc)}</div></div>`,
+ foot:c.status==='Pending'?btn('Reject',on('act','catReject',c.id),'dngo')+btn('Approve',on('act','catApprove',c.id)):''}};
+
+/* ---------- SUP-M05 Tasks ---------- */
+function taskCard(t){return `<div class="card tap" role="button" ${on('go','taskDetail',{id:t.id})}><div class="between"><div><div class="small">${t.id}</div><div class="ct">${h(t.title)}</div></div>${badge(t.status)}</div><div class="small mt8">To ${h(t.agent)} · ${h(C((R.agents.find(a=>a.name===t.agent)||{}).center).zone)}</div><div class="between mt8" style="align-items:center"><span class="small row">${ic('cal',14)}${h(t.follow)}</span>${badge(t.pri)}</div></div>`}
+SC.tasks=p=>{const tab=p.tab||'open',q=p.q||'';const isO=t=>t.status==='Assigned'||t.status==='In progress';
+ const nO=R.tasks.filter(isO).length;const l=R.tasks.filter(t=>(tab==='open'?isO(t):!isO(t))&&match(q,t.id,t.title,t.agent));
+ return {title:'Tasks',sub:'Sent by you to collection agents',back:true,body:`${search('Search tasks')}${seg([{k:'open',l:'Open',n:nO},{k:'closed',l:'Closed',n:R.tasks.length-nO}],tab,'tab')}
+ ${!R.tasks.length?empty('task','No tasks yet','Assign a task to a collection agent to get started.'):l.length?l.map(taskCard).join(''):empty('task',tab==='open'?'No open tasks':'No closed tasks','Tasks you send appear here.')}`,
+ foot:btn(`${ic('plus',18)}Assign New Task`,on('go','taskForm',{}),'pri','full')}};
+SC.taskForm=p=>{const ag=gf('task.agent');const a=R.agents.find(x=>x.name===ag);const pri=gf('task.pri')||'Normal';
+ return {title:'Assign New Task',back:true,body:`
+ ${selField('task.agent','Assign to (agent / zone)',a?`${h(a.name)} <span class="small">· ${h(C(a.center).zone)}</span>`:'',on('act','pickAgent'),{req:1,ph:'Select agent'})}
+ <div class="fld"><span class="lbl">Priority <span class="req">*</span></span><div class="seg" style="margin:0">${['Low','Normal','High'].map(x=>`<button class="${pri===x?'on':''}" ${on('sf','task.pri',x)}>${x}</button>`).join('')}</div></div>
+ ${field('task.title','Task title',{req:1,max:60,ph:'e.g. Clear backlog at Adajan bins'})}
+ ${field('task.desc','Description',{req:1,max:300,area:1,ph:'What should the agent do?'})}
+ ${selField('task.follow','Follow-up date & time',gf('task.follow')?h(gf('task.follow')):'',on('act','openDate',['task.follow','Follow-up date & time']),{req:1,ph:'Choose date and time'})}
+ ${attach('task.photo','Reference photo (optional)','reference_photo.jpg',{hint:'JPG or PNG. Shown to the agent with the task.',who:'Your attachment · '})}`,
+ foot:btn('Send Task',on('act','taskSend'),'pri','full')}};
+SC.taskDetail=p=>{const t=byId(R.tasks,p.id);const a=R.agents.find(x=>x.name===t.agent)||{};
+ const orig=`<div class="card">${stitle(t.status==='Completed'?'Original assignment':'Instructions')}<div class="ct">${h(t.title)}</div><div class="mt4">${h(t.desc)}</div><div class="hr"></div>${kv('Assigned to',`${h(t.agent)}<div class="small">${h(C(a.center).zone)}</div>`)}${kv('Priority',badge(t.pri))}${kv('Follow-up',h(t.follow))}${kv('Assigned on',h(t.at))}
+  <div class="mt8"><div class="small" style="margin-bottom:6px"><span class="tag sup">Your attachment</span></div>${t.photo?photo(t.photo,'height:120px'):'<div class="small">No reference photo</div>'}</div></div>`;
+ let top='';
+ if(t.status==='Completed')top=`<div class="card" style="border-color:#BFDCCB"><div class="row" style="color:var(--pri);font-weight:700">${ic('check',18)}Completed</div>${kv('Completed by',h(t.doneBy))}${kv('Completed at',h(t.doneAt))}<div class="mt8"><div class="small">Agent's note</div><div>${h(t.note)}</div></div><div class="mt8"><div class="small" style="margin-bottom:6px"><span class="tag agent">Agent's proof</span></div>${photo(t.proof,'height:120px')}</div></div>`;
+ if(t.status==='Cancelled')top=`<div class="banner err">${ic('x',18)}<span>Cancelled by you · ${h(t.cancelledAt)}. This task is read-only.</span></div>`;
+ return {title:'Task Details',back:true,body:`<div class="between" style="margin:2px 0 10px"><div><div class="small">${t.id}</div><div class="ct">${h(t.title)}</div></div>${badge(t.status)}</div>${top}${orig}`,
+ foot:(t.status==='In progress'||t.status==='Assigned')?btn('Cancel Task',on('act','taskCancel',t.id),'dngo','full'):''}};
+
+/* ---------- SUP-M06 Agent requests ---------- */
+SC.reqList=p=>{const tab=p.tab||'open',q=p.q||'';const isO=r=>r.status!=='Resolved';const nO=R.reqs.filter(isO).length;
+ const l=R.reqs.filter(r=>(tab==='open'?isO(r):!isO(r))&&match(q,r.id,r.subject,r.agent));
+ return {title:'Agent Requests',sub:'Raised by collection agents',back:true,body:`${search('Search requests')}${seg([{k:'open',l:'Open',n:nO},{k:'closed',l:'Closed',n:R.reqs.length-nO}],tab,'tab')}
+ ${!R.reqs.length?empty('inbox','No agent requests','Requests raised by your agents will appear here.'):l.length?l.map(r=>`<div class="card tap" role="button" ${on('go','reqDetail',{id:r.id})}><div class="between"><div><div class="small">${r.id}</div><div class="ct">${h(r.subject)}</div></div>${badge(r.status)}</div><div class="small mt8">${h(r.agent)} · ${h(C(r.center).name)}</div><div class="small row mt4">${ic('clock',14)}${h(r.at)}</div></div>`).join(''):empty('inbox',tab==='open'?'No open requests':'No closed requests','')}`}};
+function reqHead(r){return `<div class="card"><div class="between"><div><div class="small">${r.id}</div><div class="ct">${h(r.subject)}</div></div>${badge(r.status)}</div><div class="hr"></div>${kv('Requested by',h(r.agent))}${kv('Facility',h(C(r.center).name))}${kv('Raised at',h(r.at))}</div>
+ <div class="card">${stitle('Issue description')}<div>${h(r.desc)}</div><div class="mt12"><div style="margin-bottom:6px"><span class="tag agent">Agent's attachment</span></div>${photo(r.attach,'height:130px')}</div></div>`}
+SC.reqDetail=p=>{const r=byId(R.reqs,p.id);
+ const res=r.status==='Resolved'?`<div class="card" style="border-color:#BFDCCB">${stitle('Your resolution')}<div class="row" style="color:var(--pri);font-weight:700">${ic('check',18)}Resolved · ${h(r.resolvedAt)}</div><div class="mt8">${h(r.resolution)}</div>${r.resProof?`<div class="mt12"><div style="margin-bottom:6px"><span class="tag sup">Your resolution proof</span></div>${photo(r.resProof,'height:130px')}</div>`:''}</div>`:'';
+ return {title:r.status==='Resolved'?'Request Overview':'Request Details',back:true,body:reqHead(r)+res,foot:r.status!=='Resolved'?btn('Resolve Request',on('go','reqResolve',{id:r.id}),'pri','full'):''}};
+SC.reqResolve=p=>{const r=byId(R.reqs,p.id);
+ return {title:'Resolve Request',back:true,body:`<div class="card"><div class="small">${r.id} · ${h(r.agent)}</div><div class="ct">${h(r.subject)}</div><div class="small mt4">${h(r.desc)}</div><div class="row mt8"><span class="tag agent">Agent's attachment</span><span class="small">${h(r.attach)}</span></div></div>
+ ${field('res.text','Resolution description',{req:1,area:1,max:300,ph:'Describe what was done to fix this',hint:'At least 10 characters. The agent sees this.'})}
+ ${attach('res.proof','Your resolution proof (optional)','resolution_proof.jpg',{hint:'Add a photo where it helps, e.g. the repaired item.',who:'Your attachment · '})}`,
+ foot:btn('Submit Resolution',on('act','reqSubmit',r.id),'pri','full')}};
+
+/* ---------- SUP-M07 Profile & account ---------- */
+SC.profile=p=>{const row=(i,l,click,col='')=>`<div class="dr" role="button" style="padding:0 4px;${col}" ${click}>${ic(i,20)}${l}<span class="chv">${ic('chev',18)}</span></div>`;
+ return {title:'Profile',menu:true,nav:'profile',body:`<div class="card" style="text-align:center"><div class="av lg" style="margin:4px auto 8px">${ini(R.sup.name)}</div><div class="ct">${h(R.sup.name)}</div><div class="mt4">${badge('Approved',R.sup.role)}</div></div>
+ <div class="card">${kv('Employee ID',R.sup.code)}${kv('Mobile',R.sup.phone)}${kv('Email',h(R.sup.email))}${kv('Zone',h(R.sup.zone))}${kv('Session expires',h(R.sup.session))}${kv('Assigned facilities',`<span role="button" style="color:var(--pri);cursor:pointer;text-decoration:underline" ${on('go','centers',{})}>${R.centers.length} centres</span>`)}</div>
+ <div class="card" style="padding:4px 10px">${row('pin','Assigned Centers',on('go','centers',{}))}${row('sync',`Sync Data${R.unsynced?` <span class="cnt2" style="margin-left:6px">${R.unsynced}</span>`:''}`,on('go','sync',{}))}${row('bell','Notifications',on('go','notifs',{}))}${row('help','Help & Support',on('go','help',{}))}${row('moon','End My Day',on('go','endDay',{}))}</div>
+ <div class="card" style="padding:4px 10px">${row('logout','Logout',on('act','logout'),'color:var(--red)')}${row('trash','Delete Account',on('go','deleteAcc',{}),'color:var(--red)')}</div>`}};
+SC.centers=p=>({title:'Assigned Centers',back:true,body:`<div class="small" style="margin:0 2px 10px">${R.centers.length} facilities assigned to you</div>${R.centers.map(c=>`<div class="card"><div class="between"><div><div class="ct">${h(c.name)}</div><div class="small">${h(c.zone)}</div></div><span class="tag">${c.type}</span></div><div class="small mt8">${R.agents.filter(a=>a.center===c.id).length} agents · ${R.agents.filter(a=>a.center===c.id&&a.status==='Active').length} active</div></div>`).join('')}`});
+SC.sync=p=>({title:'Sync Data',back:true,body:R.unsynced?`<div class="card" style="text-align:center"><div class="eic" style="width:72px;height:72px;border-radius:22px;background:var(--ambBg);color:var(--amb);display:grid;place-items:center;margin:6px auto 10px">${ic('sync',32)}</div><div class="ct">${R.unsynced} items waiting to sync</div><div class="small mt4">Last synced ${h(R.lastSync)}</div></div>
+ <div class="card">${stitle('Waiting on this device')}${kv('Collection decisions','2')}${kv('Task assignments','1')}</div><div class="banner info">${ic('help',16)}<span>Unsynced work stays on this device until it reaches the server.</span></div>`
+ :`<div class="empty"><div class="eic" style="background:var(--pri2);color:var(--pri)">${ic('check',36)}</div><h4>Data Already Synced</h4><div>Everything on this device is up to date.<br>Last synced ${h(R.lastSync)}</div></div>`,
+ foot:R.unsynced?btn(`${ic('sync',18)}Sync Now`,on('act','syncNow'),'pri','full'):''});
+SC.notifs=p=>{const gs=['Today','Yesterday','Earlier'];
+ return {title:'Notifications',back:true,body:R.notifs.length?gs.map(g=>{const l=R.notifs.filter(n=>n.g===g);return l.length?`${stitle(g)}${l.map(n=>`<div class="card tap" role="button" style="display:flex;gap:12px;${n.unread?'border-left:4px solid var(--pri)':''}" ${on('go',n.go[0],n.go[1])}><div class="av" style="width:38px;height:38px">${ic(n.ic,18)}</div><div style="flex:1"><div class="between"><b>${h(n.t)}</b><span class="small">${n.at}</span></div><div class="small mt4" style="color:var(--ink2)">${h(n.m)}</div></div></div>`).join('')}`:''}).join('')
+ :empty('bell','All Caught Up','You have no new notifications.')}};
+SC.help=p=>{const faqs=[['How do I verify a collection?','Open Collection History → Pending, open a collection, check the photos and weights, then Approve or Reject.'],['Why is a transfer approval refused?','Other open transfers may already claim the same stock. Reject one of them first.'],['What happens to unsynced work if I log out?','It stays on this device and syncs the next time you sign in.'],['How do I add a D2D vehicle?','Drawer → D2D Vehicle Management → Add Vehicle.']];
+ return {title:'Help & Support',back:true,body:`<div class="grid2"><a class="qa" href="tel:18000000101" style="text-decoration:none;color:inherit"><span class="ic">${ic('phone',20)}</span>Call support<span class="small">1800 000 0101</span></a><div class="qa" role="button" ${on('act','chat')}><span class="ic">${ic('chat',20)}</span>Chat with us<span class="small">9 AM – 7 PM</span></div></div>
+ <div class="sh">FAQs</div><div class="card" style="padding:4px 14px">${faqs.map((f,i)=>`<div class="faq"><div class="q" role="button" ${on('setP','faq',p.faq===i?-1:i)}>${f[0]}${ic(p.faq===i?'chevu':'chevd',18)}</div>${p.faq===i?`<div class="a">${f[1]}</div>`:''}</div>`).join('')}</div>`}};
+SC.endDay=p=>{const today=R.cols.filter(c=>c.decidedAt&&c.decidedAt.startsWith('15 Dec'));
+ return {title:'End My Day',back:true,body:`<div class="card hero"><div class="small">Tuesday, 15 Dec 2026</div><div class="ct" style="font-size:18px">Today's activity</div></div>
+ <div class="card">${stitle('Activity summary')}${kv('Collections verified',today.filter(c=>c.status==='Approved').length)}${kv('Collections rejected',today.filter(c=>c.status==='Rejected').length)}${kv('Collections still pending',R.cols.filter(c=>c.status==='Pending').length)}${kv('Tasks assigned today',R.tasks.filter(t=>t.at.startsWith('15 Dec')).length)}${kv('Expense & cash decisions',[...R.exps,...R.cash].filter(e=>(e.decidedAt||'').startsWith('15 Dec')).length)}${kv('Transfers approved',R.trs.filter(t=>(t.decidedAt||'').startsWith('15 Dec')).length)}</div>
+ <div class="card">${stitle('Sync summary')}${kv('Last sync',h(R.lastSync))}${kv('Waiting to sync',R.unsynced?`<span style="color:var(--amb)">${R.unsynced} items</span>`:'None')}</div>`,
+ foot:btn('Cancel',on('back'),'sec')+btn('Continue',on('go','endDayClose',{}))}};
+const CHECKS=['I have reviewed today\'s pending verifications','Cash and stock counts are reconciled','Vehicles and bins are secured for the night'];
+SC.endDayClose=p=>({title:'Close the Day',back:true,body:`<div class="banner warn">${ic('lock',18)}<span>After you submit, today will be locked for editing.</span></div>
+ <span class="lbl">Closure checklist <span class="req">*</span></span>${radios('eod.checks',CHECKS,true)}${errOf('eod.checks')?`<div class="emsg">${ic('warn',14)}${errOf('eod.checks')}</div>`:''}
+ ${R.unsynced?`<div class="banner info mt12">${ic('sync',16)}<span>${R.unsynced} items are not synced yet. They stay on this device and sync when you are online.</span></div>`:''}
+ <div class="small mt8">The day summary opens in WhatsApp so you can share it with your manager.</div>`,
+ foot:btn('Cancel',on('act','eodCancel'),'sec')+btn(`${ic('chat',18)}Submit & Share`,on('act','eodSubmit'))});
+SC.deleteAcc=p=>({title:'Delete Account',back:true,body:`<div class="card" style="text-align:center;border-color:#F3C1BB"><div class="bic" style="width:64px;height:64px;border-radius:50%;background:var(--redBg);color:var(--red);display:grid;place-items:center;margin:4px auto 8px">${ic('warn',30)}</div><div class="ct">This action is permanent</div><div class="small mt4">Deleting your account cannot be undone.</div></div>
+ <div class="card">${stitle('What happens')}<div class="mt4">• You lose access to the supervisor app.</div><div class="mt4">• Unsynced work on this device (${R.unsynced} items) is discarded.</div><div class="mt4">• Your Reporting Manager must approve with a one-time code.</div></div>
+ ${radios('del.ok',['I understand my account will be permanently deleted'],true)}${errOf('del.ok')?`<div class="emsg">${ic('warn',14)}${errOf('del.ok')}</div>`:''}`,
+ foot:btn('Cancel',on('back'),'sec')+btn('Delete Account',on('act','delStart'),'dng')});
+SC.otp=p=>{const v=gf('otp.code')||'';
+ return {title:'Verify Deletion',back:true,body:`<div style="text-align:center;margin-top:12px"><div class="av lg" style="margin:0 auto 10px">${ic('lock',28)}</div><div class="ct">Enter the 6-digit code</div><div class="small mt4">We sent a code to your Reporting Manager<br><b>${h(R.sup.manager)}</b> · ${R.sup.managerPhone}</div></div>
+ <div class="otp">${[0,1,2,3,4,5].map(i=>`<div class="${v[i]?'f':''}">${h(v[i]||'')}</div>`).join('')}</div>
+ <div class="fld" style="margin-top:12px"><label for="otp_code" class="lbl">Code</label><input id="otp_code" class="inp ${errOf('otp.code')?'err':''}" inputmode="numeric" maxlength="6" value="${h(v)}" oninput="sf('otp.code',this.value.replace(/\\D/g,''))" placeholder="••••••">${errOf('otp.code')?`<div class="emsg">${ic('warn',14)}${errOf('otp.code')}</div>`:'<div class="hint">Prototype: any 6 digits work.</div>'}</div>
+ <div style="text-align:center">${R.F.otp&&R.F.otp.resent?`<span class="small">New code sent · resend again in 0:30</span>`:`<button class="btn sm b-ghost" ${on('act','otpResend')}>Didn't get it? Resend code</button>`}</div>`,
+ foot:btn('Verify',on('act','otpVerify'),'dng','full')}};
+SC.deleted=p=>({title:'',body:`<div class="empty" style="padding-top:120px"><div class="eic" style="background:var(--greyBg)">${ic('check',36)}</div><h4>Account Deleted</h4><div>Your supervisor account has been deleted.</div></div>`,foot:btn('Back to Login',on('act','toLogin'),'pri','full')});
+SC.login=p=>({title:'',body:`<div style="text-align:center;padding-top:110px"><div class="av lg" style="margin:0 auto 14px;background:var(--pri);color:#fff">EE</div><div class="ct" style="font-size:20px">EERL Collection</div><div class="small mt4">Sign in to continue</div></div>
+ <div class="card mt12"><div class="fld"><span class="lbl">Mobile number</span><div class="inp">+91 98XXX XX310</div></div><div class="small">Outside SUP-M01–M11: shown only as the logout / deletion end point.</div></div>`,foot:btn('Sign in (prototype)',on('act','signIn'),'pri','full')});
+
+/* ---------- SUP-M08 MRF team ---------- */
+SC.mrfList=p=>{const q=p.q||'';const l=R.mrf.filter(m=>match(q,m.id,m.name,C(m.center).name));
+ return {title:'Register SMC MRF Team',back:true,body:`${search('Search by name or MRF ID')}${R.mrf.length?(l.length?l.map(m=>`<div class="card tap" role="button" ${on('go','mrfDetail',{id:m.id})}><div class="between"><div class="row"><div class="av">${ini(m.name)}</div><div><div class="ct">${h(m.name)}</div><div class="small">${m.id} · +91 ${m.mobile}</div></div></div>${ic('chev',18)}</div><div class="between mt8"><span class="small row">${ic('pin',14)}${h(C(m.center).name)}</span><span class="tag">${m.labour.length} labour</span></div></div>`).join(''):empty('search','No match','Try another name or ID.')):empty('users','No MRF team registered','Add the people who run your MRF centres.')}`,
+ foot:btn(`${ic('plus',18)}Add New Person`,on('act','mrfNew'),'pri','full')}};
+SC.mrfForm=p=>{const lab=gf('mrf.labour')||[];const cid=gf('mrf.center');
+ return {title:p.id?'Edit Person':'Add New Person',back:true,body:`${p.id?`<div class="banner info">${ic('help',16)}<span>Proposed: reuses the Add form. A separate edit screen is not in the reference set.</span></div>`:''}
+ ${field('mrf.name','Full name',{req:1,max:60,ph:'Enter full name'})}${field('mrf.mobile','Mobile number',{req:1,max:10,type:'tel',ph:'10-digit mobile number'})}
+ ${selField('mrf.center','Target center',cid?h(C(cid).name):'',on('act','pickCenter',['mrf.center','Target center']),{req:1,ph:'Select center'})}
+ <div class="between" style="align-items:center;margin:6px 0 8px"><span class="lbl" style="margin:0">Labour (${lab.length})</span><button class="btn sm b-sec" ${on('act','mrfAddRow')}>${ic('plus',16)}Add Labour</button></div>
+ ${lab.length?lab.map((l,i)=>`<div class="lr"><div><input id="lab_n_${i}" class="inp ${(errOf('mrf.labour')&&!l.name)?'err':''}" placeholder="Labour name" value="${h(l.name)}" oninput="labSet(${i},'name',this.value)" aria-label="Labour ${i+1} name"></div><div><input id="lab_m_${i}" class="inp" placeholder="Mobile (optional)" value="${h(l.mobile)}" oninput="labSet(${i},'mobile',this.value)" aria-label="Labour ${i+1} mobile"></div><button class="ib" aria-label="Remove labour row" ${on('act','mrfDelRow',i)}>${ic('x',18)}</button></div>`).join(''):'<div class="small" style="margin-bottom:12px">No labour added yet.</div>'}
+ ${errOf('mrf.labour')?`<div class="emsg">${ic('warn',14)}${errOf('mrf.labour')}</div>`:''}`,
+ foot:btn(p.id?'Save Changes':'Save',on('act','mrfSave',p.id||''),'pri','full')}};
+SC.mrfDetail=p=>{const m=byId(R.mrf,p.id);
+ return {title:'Person Details',back:true,body:`<div class="card" style="text-align:center"><div class="av lg" style="margin:4px auto 8px">${ini(m.name)}</div><div class="ct">${h(m.name)}</div><div class="small">${m.id}</div></div>
+ <div class="card">${kv('MRF ID',m.id)}${kv('Mobile','+91 '+m.mobile)}${kv('Assigned center',h(C(m.center).name))}${kv('Added on',h(m.added))}</div>
+ <div class="card">${stitle(`Labour (${m.labour.length})`)}${m.labour.length?m.labour.map(l=>kv(h(l.name),l.mobile?'+91 '+h(l.mobile):'—')).join(''):'<div class="small">No labour added</div>'}</div>`,
+ foot:btn('Remove Person',on('act','mrfRemove',m.id),'dngo')+btn(`${ic('edit',16)}Edit`,on('act','mrfEdit',m.id),'sec')}};
+
+/* ---------- SUP-M09 Ragpickers ---------- */
+SC.rpList=p=>{const tab=p.tab||'Active',q=p.q||'',cn=p.center||'all';const nA=R.rps.filter(r=>r.status==='Active').length;
+ const l=R.rps.filter(r=>r.status===tab&&match(q,r.id,r.name)&&(cn==='all'||r.center===cn));
+ return {title:'Ragpicker Directory',back:true,body:`${seg([{k:'Active',l:'Active',n:nA},{k:'Deactivated',l:'Deactivated',n:R.rps.length-nA}],tab,'tab')}${search('Search by name or ID')}
+ <div class="inp sel" role="button" style="margin-bottom:12px" ${on('act','rpCenterOpen')}><span class="row">${ic('pin',16)}${cn==='all'?'All centres':h(C(cn).name)}</span>${ic('chevd',18)}</div>
+ ${l.length?l.map(r=>`<div class="card tap" role="button" ${on('go','rpDetail',{id:r.id})}><div class="between"><div class="row"><div class="av">${ini(r.name)}</div><div><div class="ct">${h(r.name)}</div><div class="small">${r.id} · +91 ${r.mobile}</div></div></div>${badge(r.status)}</div><div class="small row mt8">${ic('pin',14)}${h(C(r.center).name)}</div></div>`).join(''):empty('users',tab==='Active'?'No active ragpickers':'No deactivated ragpickers',cn!=='all'||q?'Nothing matches this centre or search.':'Add ragpickers to build your directory.')}`,
+ foot:btn(`${ic('plus',18)}Add Ragpicker`,on('act','rpNew'),'pri','full')}};
+SC.rpDetail=p=>{const r=byId(R.rps,p.id);
+ return {title:'Ragpicker Details',back:true,body:`<div class="card" style="text-align:center"><div class="av lg" style="margin:4px auto 8px">${ini(r.name)}</div><div class="ct">${h(r.name)}</div><div class="small">${r.id}</div><div class="mt8">${badge(r.status)}</div></div>
+ ${r.status==='Deactivated'?`<div class="banner warn">${ic('lock',16)}<span>Deactivated on ${h(r.deactAt)}. Can't be selected for collections.</span></div>`:''}
+ <div class="card">${kv('Mobile','+91 '+h(r.mobile))}${kv('ID type',h(r.idType))}${kv('ID number',h(r.idNo))}${kv('Centre',h(C(r.center).name))}${kv('Zone',h(C(r.center).zone))}${kv('Registered',h(r.since))}</div>
+ <div class="card">${stitle('Profile photo / ID proof')}<div class="thumbs">${r.photo?photo('profile_photo.jpg')+photo('id_proof.jpg'):'<div class="small">No photo uploaded</div>'}</div></div>`,
+ foot:r.status==='Active'?btn('Deactivate',on('act','rpDeact',r.id),'dngo')+btn(`${ic('edit',16)}Edit`,on('act','rpEdit',r.id),'sec'):btn('Reactivate',on('act','rpReact',r.id),'pri','full')}};
+SC.rpForm=p=>{const cid=gf('rp.center');
+ return {title:p.id?'Edit Ragpicker':'Add Ragpicker',back:true,body:`${field('rp.name','Full name',{req:1,max:60,ph:'Enter full name'})}${field('rp.mobile','Mobile number',{req:1,max:10,type:'tel',ph:'10-digit mobile number'})}
+ ${selField('rp.idType','ID type',gf('rp.idType')?h(gf('rp.idType')):'',on('act','pickIdType'),{req:1,ph:'Select ID type'})}
+ ${field('rp.idNo','ID number',{req:1,max:20,ph:'Last 4 digits are shown in lists',hint:'Stored masked, e.g. XXXX XXXX 4821.'})}
+ ${selField('rp.center','Centre / zone',cid?`${h(C(cid).name)} <span class="small">· ${h(C(cid).zone)}</span>`:'',on('act','pickCenter',['rp.center','Centre / zone']),{req:1,ph:'Select centre'})}
+ ${attach('rp.photo','Profile photo or ID proof','id_proof.jpg',{hint:'JPG or PNG.'})}`,
+ foot:btn(p.id?'Save Changes':'Save & Select',on('act','rpSave',p.id||''),'pri','full')}};
+
+/* ---------- SUP-M10 D2D vehicles ---------- */
+SC.vehList=p=>{const tab=p.tab||'Active',q=p.q||'',cn=p.center||'all';const inC=v=>cn==='all'||v.center===cn;
+ const nA=R.vehs.filter(v=>v.status==='Active'&&inC(v)).length,nD=R.vehs.filter(v=>v.status==='Deactivated'&&inC(v)).length;
+ const l=R.vehs.filter(v=>v.status===tab&&inC(v)&&match(q,v.reg));
+ return {title:'D2D Vehicle Management',back:true,body:`<div class="inp sel" role="button" style="margin-bottom:12px" ${on('act','vehCenterOpen')}><span class="row">${ic('pin',16)}${cn==='all'?'All collection centres':h(C(cn).name)}</span>${ic('chevd',18)}</div>
+ ${search('Search registration number')}${seg([{k:'Active',l:'Active',n:nA},{k:'Deactivated',l:'Deactivated',n:nD}],tab,'tab')}
+ ${l.length?l.map(v=>`<div class="card tap" role="button" ${on('go','vehDetail',{id:v.id})}><div class="between" style="align-items:center"><div class="row"><div class="av">${ic('truck',18)}</div><div><div class="ct">${v.reg}</div><div class="small">${h(C(v.center).name)}</div></div></div>${badge(v.status)}</div></div>`).join(''):empty('truck',tab==='Active'?'No active vehicles':'No deactivated vehicles','Vehicles you add for D2D collection appear here.')}`,
+ foot:btn(`${ic('plus',18)}Add Vehicle`,on('act','vehNew'),'pri','full')}};
+SC.vehForm=p=>{const cid=gf('veh.center');
+ return {title:p.id?'Edit Vehicle':'Add Vehicle',back:true,body:`${selField('veh.center','Collection center',cid?h(C(cid).name):'',on('act','pickCenter',['veh.center','Collection center']),{req:1,ph:'Select collection center'})}
+ ${field('veh.reg','Registration number',{req:1,max:13,ph:'GJ-05-AB-1234',up:1,hint:'As on the number plate. Saved in capitals.'})}`,
+ foot:btn(p.id?'Save Changes':'Save',on('act','vehSave',p.id||''),'pri','full')}};
+SC.vehDetail=p=>{const v=byId(R.vehs,p.id);
+ return {title:'Vehicle Details',back:true,body:`<div class="card" style="text-align:center"><div class="av lg" style="margin:4px auto 8px">${ic('truck',30)}</div><div class="ct">${v.reg}</div><div class="mt8">${badge(v.status)}</div></div>
+ <div class="card">${kv('Registration number',v.reg)}${kv('Collection center',h(C(v.center).name))}${kv('Zone',h(C(v.center).zone))}${kv('Added on',h(v.added))}${v.deactAt?kv('Deactivated on',h(v.deactAt)):''}</div>`,
+ foot:v.status==='Active'?btn('Deactivate',on('act','vehDeact',v.id),'dngo')+btn(`${ic('edit',16)}Edit`,on('act','vehEdit',v.id),'sec'):btn('Reactivate',on('act','vehReact',v.id),'pri','full')}};
+
+/* ---------- SUP-M11 Transfers ---------- */
+const TRS={Pending:'Pending',Approved:'Approved',Dispatched:'Dispatched',Received:'Received',Rejected:'Rejected'};
+const trTab=t=>t.status==='Pending'?'pending':(t.status==='Approved'||t.status==='Dispatched')?'dispatch':'closed';
+const trQty=t=>t.items.reduce((a,i)=>a+i.req,0);
+SC.trList=p=>{const tab=p.tab||'pending',q=p.q||'';const cnt=k=>R.trs.filter(t=>k==='all'||trTab(t)===k).length;
+ const l=R.trs.filter(t=>(tab==='all'||trTab(t)===tab)&&match(q,t.id,t.by));
+ return {title:'Transfer Requests',back:true,body:`${search('Search by number or name')}<div class="chips">${[['all','All'],['pending','Pending'],['dispatch','Dispatch'],['closed','Closed']].map(([k,lb])=>`<button class="chip ${tab===k?'on':''}" ${on('setP','tab',k)}>${lb} (${cnt(k)})</button>`).join('')}</div>
+ ${l.length?l.map(t=>`<div class="card tap" role="button" ${on('go','trDetail',{id:t.id})}><div class="between"><div class="ct" style="font-size:14px">${t.id}</div>${badge(t.status)}</div><div class="small mt4">From : <b style="color:var(--ink)">${h(C(t.from).name)}</b></div>
+  <div class="mt4">${t.items.map(i=>`<span style="color:${mc(i.m)};font-weight:700">${h(i.m)}</span> · ${kg(i.req,0)}`).join('<br>')}</div>${(t.status!=='Pending'&&t.status!=='Rejected')?`<div class="small mt4">To : <b style="color:var(--ink)">${h(t.dest)}</b></div>`:''}<div class="small row mt4">${ic('clock',14)}${h(t.at)}</div></div>`).join(''):empty('swap','No Transfer Request Found',tab==='pending'?'New stock transfer requests will appear here.':'Nothing here yet.')}`}};
+function trInfo(t){const v=t.veh;
+ const truck=v?`${v.reg}<div class="small">${v.kind==='Company'?'Company truck':'Hired'+(v.tr?' from '+h(v.tr):'')}${v.cap?` · Capacity ${v.cap.toLocaleString('en-IN')} kg`:''}</div>`:'';
+ return `${kv('Truck',truck)}${kv('Truck fee',v?(v.fee?inr(v.fee):'No fee (company truck)'):'')}${kv('From location',h(C(t.from).name))}${kv('To location',h(t.dest))}${kv('Truck expected',t.expected?h(t.expected):'Not booked yet')}${kv('Request date & time',h(t.at))}${kv('Requested by',h(t.by))}${kv('Approved by',`${h(t.decidedBy)}<div class="small">${h(t.decidedAt)}</div>`)}`}
+SC.trDetail=p=>{const t=byId(R.trs,p.id);let body='',foot='';
+ const head=`<div class="card"><div class="small">Request ID</div><div class="between"><div class="ct">${t.id}</div>${badge(t.status)}</div></div>`;
+ if(t.status==='Pending'){
+  body=`${head}<div class="card">${stitle('Request information')}${kv('From location',h(C(t.from).name))}${kv('Available stock',t.items.map(i=>`${h(i.m)}: ${kg(i.avail,0)}`).join('<br>'))}${kv('Request date & time',h(t.at))}${kv('Requested by',h(t.by))}${t.est!=null?kv('Estimated trip cost',inr(t.est)):''}${kv('Request status',`<span style="color:var(--amb)">Waiting for your approval</span>`)}</div>
+  <div class="card">${stitle('Requested materials')}<table class="trtbl"><tr><th>Material</th><th>Available</th><th>Requested</th></tr>${t.items.map(i=>`<tr><td><span style="color:${mc(i.m)}">${h(i.m)}</span></td><td>${kg(i.avail,0)}</td><td>${kg(i.req,0)}</td></tr>`).join('')}</table></div>`;
+  foot=btn('Reject',on('act','trRejectStart',t.id),'dngo')+btn('Approve',on('act','trApproveStart',t.id));}
+ else if(t.status==='Rejected'){
+  body=`${head}<div class="card">${stitle('Request information')}${kv('From location',h(C(t.from).name))}${kv('Request date & time',h(t.at))}${kv('Requested by',h(t.by))}${kv('Request status',`<span style="color:var(--red)">Rejected by ${h(t.decidedBy)}</span><div class="small">${h(t.decidedAt)}</div>`)}</div>
+  <div class="card">${stitle('Requested materials')}${t.items.map(i=>kv(`<span style="color:${mc(i.m)};font-weight:700">${h(i.m)}</span>`,kg(i.req,0))).join('')}</div>
+  <div class="card" style="border-color:#F3C1BB;background:#FFF8F7">${stitle('Reason for reject')}<div><b>Reason :</b> ${h(t.reason)}</div>${t.remarks?`<div class="mt4"><b>Remarks :</b> ${h(t.remarks)}</div>`:''}</div>`;}
+ else{
+  const st=t.status==='Approved'?`<span style="color:var(--pri)">Approved: waiting for the truck</span>`:t.status==='Dispatched'?`<span style="color:var(--blue)">Dispatched · ${h(t.dispatchedAt)}</span>`:`<span style="color:var(--pri)">Received · ${h(t.receivedAt)}</span>`;
+  body=`${head}<div class="card">${stitle('Request information')}${kv('Request status',st)}${trInfo(t)}${t.status==='Dispatched'?kv('Estimated travel time',h(t.eta)):''}</div>
+  <div class="card">${stitle('Items to transfer')}<table class="trtbl"><tr><th>Material</th><th>Requested</th>${t.status!=='Approved'?'<th>Loaded</th>':''}</tr>${t.items.map(i=>`<tr><td><span style="color:${mc(i.m)}">${h(i.m)}</span></td><td>${kg(i.req,0)}</td>${t.status!=='Approved'?`<td>${kg(i.loaded)}</td>`:''}</tr>`).join('')}</table></div>
+  ${t.status!=='Approved'?`<div class="card">${stitle('Loading')}${kv('Truck loaded',t.veh.reg)}${kv('Driver',h(t.driver))}${kv('Loaded weight',kg(t.loadedWeight))}${kv('Bales / boris',t.bales??'—')}${kv('Loaded at',h(t.loadedAt||t.dispatchedAt))}${t.status==='Received'?kv('Trip cost',inr(t.veh.fee)):''}</div>`:''}
+  ${t.status==='Received'?`<div class="card">${stitle('Vehicle photos')}<div class="thumbs">${t.photos.map(x=>photo(x)).join('')}</div></div>`:''}
+  ${t.status==='Approved'?`<div class="small" style="text-align:center">Changes after approval are made by the admin on the web.</div>`:''}`;}
+ return {title:'Transfer Request Details',back:true,body,foot}};
+SC.trDest=p=>{const t=byId(R.trs,p.id);const d=gf('tr.dest');
+ return {title:'Select Destination',sub:'Step 1 of 2 · Approve transfer',back:true,body:`<div class="card"><div class="row">${ic('pin',18)}<div><div class="ct">${h(C(t.from).name)}</div><div class="small">Current location</div></div></div></div>
+ <span class="lbl">Where should this stock be transferred? <span class="req">*</span></span>
+ ${R.dests.filter(x=>x.id!==t.from).map(x=>`<div class="opt ${d===x.name?'on':''}" role="radio" aria-checked="${d===x.name}" ${on('sf','tr.dest',x.name)}><span class="rb"></span><span style="font-weight:600">${h(x.name)}</span></div>`).join('')}
+ ${errOf('tr.dest')?`<div class="emsg" style="margin:-2px 0 12px">${ic('warn',14)}${errOf('tr.dest')}</div>`:''}
+ ${selField('tr.expected','Truck expected',gf('tr.expected')?h(gf('tr.expected')):'',on('act','openDate',['tr.expected','Truck expected']),{ph:'Choose date and time (optional)',hint:'Leave it empty if the trip is not booked yet.'})}
+ ${field('tr.note','Note',{area:1,max:255,ph:'Optional note for the agent'})}`,
+ foot:`<div class="sumbar"><span>${kg(trQty(t),2)}</span><span>${t.est!=null?inr(t.est):''}</span></div>`+btn('Arrange Vehicle',on('act','trToVehicle',t.id),'pri','full')}};
+function vehLabel(v){return v?`${v.reg} · ${v.kind==='Company'?'Company truck':'Hired'+(v.tr?' from '+v.tr:'')}`:''}
+SC.trVehicle=p=>{const t=byId(R.trs,p.id);const sel=gf('tr.veh');const v=R.tveh.find(x=>x.reg===sel);
+ let extra='';
+ if(sel==='other')extra=`${field('tr.oreg','Vehicle number',{req:1,max:13,up:1,ph:'GJ-05-XX-0000'})}${field('tr.otr','Transporter',{max:60,ph:'Optional'})}${field('tr.fee','Truck fee (₹)',{req:1,type:'number',ph:'0.00'})}`;
+ else if(v&&v.kind==='Company')extra=`<div class="banner ok">${ic('truck',16)}<span>Company truck: no fee.${v.cap?` Capacity ${v.cap.toLocaleString('en-IN')} kg.`:''}</span></div>`;
+ else if(v)extra=`${v.cap?`<div class="banner info">${ic('truck',16)}<span>${v.tr?h(v.tr)+' · ':''}Capacity ${v.cap.toLocaleString('en-IN')} kg</span></div>`:''}${field('tr.fee','Truck fee (₹)',{req:1,type:'number',ph:'0.00',hint:'0 or more, up to 2 decimals.'})}`;
+ return {title:'Arrange Vehicle',sub:'Step 2 of 2 · Approve transfer',back:true,body:`<div class="card small">${h(C(t.from).name)} → <b style="color:var(--ink)">${h(gf('tr.dest'))}</b> · Truck expected: ${gf('tr.expected')?h(gf('tr.expected')):'not booked yet'}</div>
+ ${selField('tr.veh','Select vehicle for transfer',sel==='other'?'Other hired truck':v?h(vehLabel(v)):'',on('act','pickVeh'),{req:1,ph:'Select vehicle'})}${extra}
+ <div class="card">${stitle('Items to transfer')}${t.items.map(i=>kv(`<span style="color:${mc(i.m)};font-weight:700">${h(i.m)}</span>`,kg(i.req,0))).join('')}</div>
+ <div class="small">Driver details and vehicle photos are added by the agent when the truck is loaded.</div>`,
+ foot:btn('Confirm Transfer',on('act','trConfirm',t.id),'pri','full')}};
+const TR_REASONS=['No Vehicle Available','Insufficient Yard Capacity','Incorrect Material / Weight Details','Other'];
+SC.trReject=p=>{const t=byId(R.trs,p.id);return rejectScreen('Reject Transfer',`<div class="ct" style="font-size:14px">${t.id}</div><div class="small">${h(C(t.from).name)} · ${h(t.by)} · ${kg(trQty(t),0)}</div>`,'trRej',TR_REASONS,'trRejectConfirm',t.id,true,150)};
+
+/* =====================================================================
+   OVERLAYS
+   ===================================================================== */
+function ovHTML(o){
+ if(o.t==='drawer'){const ex=o.exp||{};const pc=R.cols.filter(c=>c.status==='Pending').length;
+  const it=(i,l,click,extra='')=>`<div class="dr" role="button" ${click}>${ic(i,20)}<span>${l}</span>${extra}</div>`;
+  const sub=(l,click,n)=>`<div class="dr subi" role="button" ${click}><span>${l}</span>${n?`<span class="cnt2">${n}</span>`:''}</div>`;
+  const grp=(k,i,l,subs)=>`<div class="dr" role="button" aria-expanded="${!!ex[k]}" ${on('act','drawerTog',k)}>${ic(i,20)}<span>${l}</span><span class="chv">${ic(ex[k]?'chevu':'chevd',18)}</span></div>${ex[k]?subs:''}`;
+  return `<div class="scrim" ${on('closeOv')}></div><nav class="drawer" aria-label="Main menu"><div class="dh"><div class="av" style="background:#fff">${ini(R.sup.name)}</div><div><div style="font-weight:700">${h(R.sup.name)}</div><div class="small" style="color:#BCD8C9">${R.sup.role}</div></div></div>
+  ${it('home','Home',on('nav','home',{}))}
+  ${grp('ver','verify','Collection Verification',sub('Pending verification',on('nav','colList',{tab:'pending'}),pc)+sub('Verified / Processed',on('nav','colList',{tab:'processed'})))}
+  ${it('box','Facility Stock',on('nav','stock',{}))}${it('swap','Transfer Requests',on('nav','trList',{tab:'pending'}),`<span class="cnt2">${R.trs.filter(t=>t.status==='Pending').length}</span>`)}
+  ${grp('tr','task','Tasks & Requests',sub('Tasks (sent by you)',on('nav','tasks',{tab:'open'}))+sub('Agent Requests (from agents)',on('nav','reqList',{tab:'open'}),R.reqs.filter(r=>r.status!=='Resolved').length))}
+  ${it('wallet','Approvals & Claims',on('nav','exp',{tab:'expense'}))}${it('users','MRF Team Assignment',on('nav','mrfList',{}))}${it('id','Ragpicker Directory',on('nav','rpList',{}))}${it('truck','D2D Vehicle Management',on('nav','vehList',{}))}${it('users','Agent Status',on('nav','agentStatus',{}))}
+  <div class="hr"></div>${it('sync','Sync',on('nav','sync',{}),R.unsynced?`<span class="cnt2">${R.unsynced}</span>`:'')}${it('bell','Notifications',on('nav','notifs',{}))}${it('help','Help & Support',on('nav','help',{}))}${it('logout','Logout',on('act','logout'))}</nav>`}
+ if(o.t==='pick'){const cur=gf(o.field);
+  return `<div class="scrim" ${on('closeOv')}></div><div class="sheet" role="dialog" aria-label="${h(o.title)}"><div class="grab"></div><h3>${h(o.title)}<button class="ib" aria-label="Close" ${on('closeOv')}>${ic('x',20)}</button></h3>
+  ${o.opts.map(x=>`<div class="opt ${cur===x.v||(o.cur===x.v)?'on':''}" role="radio" aria-checked="${cur===x.v}" ${on('pick',o.field,x.v,o.after||'')}><span class="rb"></span><div><div style="font-weight:600">${h(x.l)}</div>${x.s?`<div class="small">${h(x.s)}</div>`:''}</div></div>`).join('')}</div>`}
+ if(o.t==='date'){const dp=F('_dp');const d=dp.d||null,tm=dp.tm||null;const days=[];for(let i=0;i<1;i++)days.push('<span></span>');
+  for(let x=1;x<=31;x++)days.push(`<button class="${d===x?'on':''} ${x===15?'today':''}" ${x<15?'disabled':''} ${on('dpSet','d',x)}>${x}</button>`);
+  const slots=['9:00 AM','10:00 AM','11:00 AM','12:00 PM','2:00 PM','4:00 PM'];
+  return `<div class="scrim" ${on('closeOv')}></div><div class="sheet" role="dialog" aria-label="${h(o.title)}"><div class="grab"></div><h3>${h(o.title)}<button class="ib" aria-label="Close" ${on('closeOv')}>${ic('x',20)}</button></h3>
+  <div class="between" style="align-items:center;margin-bottom:6px"><b>December 2026</b><span class="small">Past dates are disabled</span></div>
+  <div class="cal">${['M','T','W','T','F','S','S'].map(x=>`<span class="dh2">${x}</span>`).join('')}${days.join('')}</div>
+  <span class="lbl">Time</span><div class="slots">${slots.map(s=>`<button class="${tm===s?'on':''}" ${on('dpSet','tm',s)}>${s}</button>`).join('')}</div>
+  ${dp.e?`<div class="emsg" style="margin-bottom:8px">${ic('warn',14)}${dp.e}</div>`:''}
+  <div class="row">${o.optional?btn('Clear',on('act','dpClear',o.field),'sec'):btn('Cancel',on('closeOv'),'sec')}${btn('Done',on('act','dpDone',o.field))}</div></div>`}
+ if(o.t==='colFilter'){const cf=F('cf');const dts=['All dates','Today','Yesterday','Last 7 days'];
+  return `<div class="scrim" ${on('closeOv')}></div><div class="sheet" role="dialog" aria-label="Filter collections"><div class="grab"></div><h3>Filter collections<button class="ib" aria-label="Close" ${on('closeOv')}>${ic('x',20)}</button></h3>
+  <span class="lbl">Date</span><div class="chips" style="flex-wrap:wrap">${dts.map(x=>`<button class="chip ${cf.date===x?'on':''}" ${on('sf','cf.date',x)}>${x}</button>`).join('')}</div>
+  <span class="lbl">Centre</span>${[{id:'all',name:'All centres'},...R.centers].map(c=>`<div class="opt ${cf.center===c.id?'on':''}" role="radio" ${on('sf','cf.center',c.id)}><span class="rb"></span><span style="font-weight:600">${h(c.name)}</span></div>`).join('')}
+  <div class="row mt12">${btn('Reset',on('act','colClear'),'sec')}${btn('Apply',on('act','colFilterApply'))}</div></div>`}
+ if(o.t==='confirm')return `<div class="scrim"></div><div class="dlg" role="alertdialog" aria-label="${h(o.title)}"><div class="bic" style="background:${o.danger?'var(--redBg)':'var(--pri2)'};color:${o.danger?'var(--red)':'var(--pri)'}">${ic(o.icon||'warn',28)}</div><h3>${h(o.title)}</h3><p>${o.msg}</p><div class="btns">${btn(h(o.ok),on('act',o.act,o.arg),o.danger?'dng':'pri')}${btn(h(o.cancel||'Cancel'),on('closeOv'),'sec')}</div></div>`;
+ if(o.t==='success')return `<div class="scrim"></div><div class="dlg" role="alertdialog" aria-label="${h(o.title)}"><div class="bic" style="background:${o.bad?'var(--redBg)':'var(--pri2)'};color:${o.bad?'var(--red)':'var(--pri)'}">${ic(o.icon||'check',30,2.4)}</div><h3>${h(o.title)}</h3><p>${o.msg}</p><div class="btns">${btn(h(o.btn),on('act',o.act,o.arg||''))}</div></div>`;
+ return ''}
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+function phoneHTML(d,ov,toast){
+ const left=d.back?`<button class="ib" aria-label="Back" ${on('back')}>${ic('back',22)}</button>`:d.menu?`<button class="ib" aria-label="Open menu" ${on('openOv',{t:'drawer',exp:{}})}>${ic('menu',22)}</button>`:'';
+ const nav=d.nav?`<nav class="bn" aria-label="Bottom navigation">${[['home','home','Home'],['verify','verify','Verify'],['stock','box','Stock'],['profile','user','Profile']].map(([k,i,l])=>`<button class="${d.nav===k?'on':''}" aria-current="${d.nav===k?'page':'false'}" ${on('tabNav',k)}>${ic(i,22)}${l}</button>`).join('')}</nav>`:'';
+ return `<div class="sbar"><span>9:41</span><span>${R.online?'4G':'Offline'} ▪▪▪ 82%</span></div>
+ ${d.title!==''||left?`<div class="hdr">${left}<h1>${h(d.title)}${d.sub?`<span class="sub">${h(d.sub)}</span>`:''}</h1>${d.right||''}</div>`:''}
+ <div class="scroll">${d.body}</div>${d.foot?`<div class="foot ${d.nav?'':'safe'}">${d.foot}</div>`:''}${nav}${!d.foot&&!d.nav?'<div class="safe"></div>':''}
+ ${ov?ovHTML(ov):''}${toast?toastHTML(toast):''}`}
+function render(){
+ R=S;const cur=topE();const el=document.getElementById('phone');
+ const sc=el.querySelector('.scroll');const keep=sc?sc.scrollTop:0;const key=cur.s+'|'+(cur.p.id||'')+'|'+UI.stack.length;
+ const ae=document.activeElement;const fid=ae&&el.contains(ae)&&ae.id?ae.id:null;const sel=fid&&ae.setSelectionRange&&ae.type!=='number'?[ae.selectionStart,ae.selectionEnd]:null;
+ let d;try{d=SC[cur.s](cur.p)}catch(e){console.error(e);d={title:'Error',back:true,body:'<div class="banner err">'+h(e.message)+'</div>'}}
+ el.innerHTML=phoneHTML(d,UI.ov,UI.toast);
+ const ns=el.querySelector('.scroll');
+ if(restoreScroll!=null){ns.scrollTop=restoreScroll;restoreScroll=null}else if(el.dataset.key===key)ns.scrollTop=keep;
+ el.dataset.key=key;
+ if(fid){const n=document.getElementById(fid);if(n){n.focus();if(sel)try{n.setSelectionRange(sel[0],sel[1])}catch(e){}}}
+ renderNotes();}
+
+/* ---------- navigation ---------- */
+function saveScroll(){const sc=document.querySelector('#phone .scroll');if(sc)topE().scroll=sc.scrollTop}
+function go(s,p){saveScroll();UI.stack.push({s,p:Object.assign({},p||{})});UI.ov=null;render()}
+function back(){if(UI.ov){closeOv();return}if(UI.stack.length>1){UI.stack.pop();restoreScroll=topE().scroll||0;render()}}
+function nav(s,p){UI.stack=[{s:'home',p:{}}];if(s!=='home')UI.stack.push({s,p:Object.assign({},p)});UI.ov=null;render()}
+function tabNav(k){nav({home:'home',verify:'colList',stock:'stock',profile:'profile'}[k],k==='verify'?{tab:'pending'}:{})}
+function popTo(s,patch){while(UI.stack.length>1&&topE().s!==s)UI.stack.pop();if(topE().s!==s)UI.stack.push({s,p:{}});Object.assign(topE().p,patch||{});restoreScroll=topE().scroll||0}
+function setP(k,v){topE().p[k]=v;render()}
+function openOv(o){UI.ov=o;render()}
+function closeOv(){UI.ov=null;render()}
+function toast(t){UI.toast=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{UI.toast=null;render()},3800)}
+function pick(field,v,after){const [f,k]=field.split('.');F(f)[k]=v;if(F(f)._e)delete F(f)._e[k];UI.ov=null;if(after)ACT[after](v);render()}
+function dpSet(k,v){const dp=F('_dp');dp[k]=v;dp.e='';render()}
+function labSet(i,k,v){F('mrf').labour[i][k]=v;render()}
+function act(n,a){ACT[n](a)}
+
+/* =====================================================================
+   MUTATIONS (shared by prototype actions and canvas scenarios)
+   ===================================================================== */
+const MU={
+ approveCol(st,id){const c=byId(st.cols,id);c.status='Approved';c.decidedBy=st.sup.name;c.decidedAt=now();st.unsynced++},
+ rejectCol(st,id,reason,remarks){const c=byId(st.cols,id);Object.assign(c,{status:'Rejected',decidedBy:st.sup.name,decidedAt:now(),reason,remarks});st.unsynced++},
+ decide(list,id,status,st,reason,remarks){const r=byId(list,id);Object.assign(r,{status,decidedBy:st.sup.name,decidedAt:now()});if(reason!==undefined){r.reason=reason;r.remarks=remarks}st.unsynced++;return r},
+ addTask(st,f){st.min++;const n='TSK-0'+(413+st.tasks.filter(t=>t.at.startsWith('15 Dec')&&t.id!=='TSK-0412').length);const t={id:n,title:f.title,desc:f.desc,agent:f.agent,pri:f.pri||'Normal',follow:f.follow,photo:f.photo||null,status:'Assigned',at:now()};st.tasks.unshift(t);st.unsynced++;return t},
+ cancelTask(st,id){const t=byId(st.tasks,id);t.status='Cancelled';t.cancelledAt=now();st.unsynced++},
+ resolveReq(st,id,text,proof){const r=byId(st.reqs,id);Object.assign(r,{status:'Resolved',resolution:text,resProof:proof||null,resolvedAt:now()});st.unsynced++},
+ approveTr(st,id,d){const t=byId(st.trs,id);Object.assign(t,{status:'Approved',dest:d.dest,expected:d.expected||null,note:d.note||'',veh:d.veh,decidedBy:st.sup.name,decidedAt:now()});st.unsynced++},
+ rejectTr(st,id,reasons,remarks){const t=byId(st.trs,id);Object.assign(t,{status:'Rejected',reason:reasons.join(', '),remarks:remarks||null,decidedBy:st.sup.name,decidedAt:now()});st.unsynced++}
+};
+
+/* =====================================================================
+   ACTIONS (prototype)
+   ===================================================================== */
+const ACT={
+ homeSync(){if(!S.unsynced){toast({k:'info',t:'Already up to date',m:'Nothing waiting to sync.'});render();return}S.unsynced=0;S.lastSync='Today, '+now().split(', ')[1];toast({t:'Sync complete',m:'All changes are on the server.'});render()},
+ syncNow(){S.unsynced=0;S.lastSync='Today, '+now().split(', ')[1];toast({t:'Sync complete',m:'All changes are on the server.'});render()},
+ drawerTog(k){UI.ov.exp=Object.assign({},UI.ov.exp);UI.ov.exp[k]=!UI.ov.exp[k];render()},
+ colFilterOpen(){const p=topE().p;S.F.cf={date:p.date||'All dates',center:p.center||'all'};openOv({t:'colFilter'})},
+ colFilterApply(){const p=topE().p;p.date=S.F.cf.date;p.center=S.F.cf.center;UI.ov=null;render()},
+ colClear(){const p=topE().p;p.date='All dates';p.center='all';UI.ov=null;render()},
+ colApprove(id){MU.approveCol(S,id);popTo('colList',{tab:'processed'});toast({t:'Collection approved',m:`${id} is verified and moved to Verified / Processed.`});render()},
+ colRejectStart(id){if(S.F.colRej&&S.F.colRej.id!==id)S.F.colRej={};F('colRej').id=id;go('colReject',{id})},
+ colRejectConfirm(id){const f=F('colRej'),e={};if(!f.reason)e.reason='Choose a reason for rejection.';
+  if(f.reason==='Other'&&(f.remarks||'').trim().length<10)e.remarks='Write at least 10 characters to explain "Other".';
+  if(!setErr('colRej',e)){render();return}
+  MU.rejectCol(S,id,f.reason,(f.remarks||'').trim());S.F.colRej={};UI.stack.pop();const l=UI.stack.find(x=>x.s==='colList');if(l)l.p.tab='processed';
+  toast({k:'err',t:'Collection rejected',m:`${id} rejected · ${S.cols.find(c=>c.id===id).reason}.`});render()},
+ stockPick(){openOv({t:'pick',title:'Choose facility',field:'stk.c',cur:S.stockCenter,opts:['C1','C4'].map(c=>({v:c,l:C(c).name,s:C(c).zone})),after:'stockSet'})},
+ stockSet(v){S.stockCenter=v},
+ expApprove(id){const r=MU.decide(S.exps,id,'Approved',S);toast({t:'Expense approved',m:`${id} · ${inr(r.amt)} ${r.cat} for ${r.by}.`});render()},
+ cashApprove(id){const r=MU.decide(S.cash,id,'Approved',S);toast({t:'Cash request approved',m:`${id} · ${inr(r.amt)} for ${r.by}. Accounts will credit it.`});render()},
+ rejStart([fk,screen,id]){if(S.F[fk]&&S.F[fk].id!==id)S.F[fk]={};F(fk).id=id;go(screen,{id})},
+ expRejectConfirm(id){rejDo('expRej',S.exps,id,'Expense claim rejected')},
+ cashRejectConfirm(id){rejDo('cashRej',S.cash,id,'Cash request rejected')},
+ catApprove(id){const c=MU.decide(S.cats,id,'Approved',S);openOv({t:'success',title:'Category approved',msg:`“${h(c.name)}” is now available to agents for expense claims. ${h(c.by)} has been notified.`,btn:'Back to List',act:'catBack'})},
+ catBack(){UI.ov=null;popTo('catList');render()},
+ catReject(id){const c=byId(S.cats,id);openOv({t:'confirm',danger:1,title:'Reject this category?',msg:`“${h(c.name)}” proposed by ${h(c.by)} will be closed as rejected.`,ok:'Reject Request',act:'catRejectDo',arg:id})},
+ catRejectDo(id){const c=MU.decide(S.cats,id,'Rejected',S);UI.ov=null;popTo('catList');toast({k:'err',t:'Category request rejected',m:`${id} · ${c.name} moved to Closed.`});render()},
+ pickAgent(){openOv({t:'pick',title:'Assign to agent / zone',field:'task.agent',opts:S.agents.map(a=>({v:a.name,l:a.name,s:`${C(a.center).zone} · ${a.status}`}))})},
+ openDate([field,title]){const v=gf(field);const dp=S.F._dp={};if(v){const m=v.match(/^(\d+) Dec 2026, (.+)$/);if(m){dp.d=+m[1];dp.tm=m[2]}}openOv({t:'date',field,title,optional:field==='tr.expected'})},
+ dpDone(field){const dp=F('_dp');if(!dp.d||!dp.tm){dp.e='Choose a date and a time.';render();return}const [f,k]=field.split('.');F(f)[k]=`${dp.d} Dec 2026, ${dp.tm}`;if(F(f)._e)delete F(f)._e[k];UI.ov=null;render()},
+ dpClear(field){const [f,k]=field.split('.');F(f)[k]='';UI.ov=null;render()},
+ taskSend(){const f=F('task'),e={};if(!f.agent)e.agent='Choose who should do this task.';if(!(f.title||'').trim())e.title='Enter a task title.';if(!(f.desc||'').trim())e.desc='Describe what the agent should do.';if(!f.follow)e.follow='Choose a follow-up date and time.';
+  if(!setErr('task',e)){render();return}const t=MU.addTask(S,f);S.F.task={};
+  openOv({t:'success',title:'Task Sent',msg:`${t.id} “${h(t.title)}” is assigned to ${h(t.agent)}. It's in your Open tasks until the agent completes it.`,btn:'Back to List',act:'taskBack'})},
+ taskBack(){UI.ov=null;popTo('tasks',{tab:'open'});render()},
+ taskCancel(id){const t=byId(S.tasks,id);openOv({t:'confirm',danger:1,title:'Cancel this task?',msg:`${h(t.agent)} will no longer see “${h(t.title)}” as open. This can't be undone.`,ok:'Yes, Cancel Task',cancel:'Keep Task',act:'taskCancelDo',arg:id})},
+ taskCancelDo(id){MU.cancelTask(S,id);UI.ov=null;popTo('tasks',{tab:'closed'});toast({k:'err',t:'Task cancelled',m:`${id} moved to Closed.`});render()},
+ reqSubmit(id){const f=F('res'),e={};if((f.text||'').trim().length<10)e.text='Describe the resolution in at least 10 characters.';if(!setErr('res',e)){render();return}
+  const r=byId(S.reqs,id);MU.resolveReq(S,id,f.text.trim(),f.proof);S.F.res={};openOv({t:'success',title:'Resolved Successfully',msg:`${id} is closed. ${h(r.agent)} has been notified.`,btn:'Back to List',act:'reqBack'})},
+ reqBack(){UI.ov=null;popTo('reqList');render()},
+ logout(){openOv({t:'confirm',danger:1,icon:'logout',title:'Log out?',msg:S.unsynced?`You have <b>${S.unsynced} unsynced items</b>. They stay on this device and will sync after you sign in again.`:'You will need to sign in again to use the app.',ok:'Logout',act:'doLogout'})},
+ doLogout(){UI.ov=null;UI.stack=[{s:'login',p:{}}];render()},
+ signIn(){UI.stack=[{s:'home',p:{}}];render()},
+ toLogin(){S=seed();UI.stack=[{s:'login',p:{}}];render()},
+ chat(){toast({k:'info',t:'Opens support chat',m:'Prototype: hands off to the chat app.'});render()},
+ eodCancel(){popTo('home');render()},
+ eodSubmit(){const f=F('eod');if((f.checks||[]).length<CHECKS.length){setErr('eod',{checks:'Tick every item to close the day.'});render();return}
+  S.dayClosed=true;S.dayClosedAt=now().split(', ')[1];S.F.eod={};UI.stack=[{s:'home',p:{}}];toast({t:'Day closed',m:'Summary ready to share in WhatsApp. Today is locked for editing.'});render()},
+ delStart(){if(!(gf('del.ok')||[]).length){setErr('del',{ok:'Confirm that you understand this is permanent.'});render();return}
+  openOv({t:'confirm',danger:1,icon:'trash',title:'Delete account permanently?',msg:'Your Reporting Manager will get a code to approve this. You can’t undo it.',ok:'Yes, Delete',act:'delGo'})},
+ delGo(){UI.ov=null;S.F.otp={};go('otp',{})},
+ otpResend(){F('otp').resent=1;toast({k:'info',t:'Code resent',m:`A new code was sent to ${S.sup.manager}.`});render()},
+ otpVerify(){const v=gf('otp.code')||'';if(!/^\d{6}$/.test(v)){setErr('otp',{code:'Enter the 6-digit code.'});render();return}UI.stack=[{s:'deleted',p:{}}];render()},
+ pickCenter([field,title]){openOv({t:'pick',title,field,opts:S.centers.map(c=>({v:c.id,l:c.name,s:`${c.zone} · ${c.type}`}))})},
+ mrfNew(){S.F.mrf={labour:[]};go('mrfForm',{})},
+ mrfEdit(id){const m=byId(S.mrf,id);S.F.mrf={name:m.name,mobile:m.mobile,center:m.center,labour:clone(m.labour)};go('mrfForm',{id})},
+ mrfAddRow(){F('mrf').labour=(F('mrf').labour||[]);F('mrf').labour.push({name:'',mobile:''});render()},
+ mrfDelRow(i){F('mrf').labour.splice(i,1);render()},
+ mrfSave(id){const f=F('mrf'),e={};if(!(f.name||'').trim())e.name='Enter the full name.';if(!id&&!/^\d{10}$/.test(f.mobile||''))e.mobile='Enter a 10-digit mobile number.';if(!f.center)e.center='Choose the centre this person runs.';
+  if((f.labour||[]).some(l=>!l.name.trim()))e.labour='Enter a name for each labour row, or remove the empty row.';if(!setErr('mrf',e)){render();return}
+  if(id){Object.assign(byId(S.mrf,id),{name:f.name.trim(),center:f.center,labour:f.labour});popTo('mrfDetail');toast({t:'Changes saved',m:`${id} updated.`})}
+  else{const n='MRF-00'+(15+S.mrf.length-2);S.mrf.unshift({id:n,name:f.name.trim(),mobile:f.mobile.slice(0,2)+'XXX XX'+f.mobile.slice(-3),center:f.center,added:'15 Dec 2026',labour:f.labour});popTo('mrfList');toast({t:'Person added',m:`${f.name.trim()} (${n}) is assigned to ${C(f.center).name}.`})}
+  S.unsynced++;S.F.mrf={};render()},
+ mrfRemove(id){const m=byId(S.mrf,id);openOv({t:'confirm',danger:1,icon:'trash',title:'Remove this person?',msg:`${h(m.name)} and ${m.labour.length} labour entries will be removed from ${h(C(m.center).name)}.`,ok:'Remove Person',act:'mrfRemoveDo',arg:id})},
+ mrfRemoveDo(id){const m=byId(S.mrf,id);S.mrf=S.mrf.filter(x=>x.id!==id);S.unsynced++;UI.ov=null;popTo('mrfList');toast({k:'err',t:'Person removed',m:`${m.name} (${id}) was removed.`});render()},
+ rpCenterOpen(){S.F.rpc={c:topE().p.center||'all'};openOv({t:'pick',title:'Filter by centre',field:'rpc.c',opts:[{v:'all',l:'All centres'},...S.centers.map(c=>({v:c.id,l:c.name,s:c.zone}))],after:'rpCenterSet'})},
+ rpCenterSet(v){topE().p.center=v},
+ rpNew(){S.F.rp={};go('rpForm',{})},
+ rpEdit(id){const r=byId(S.rps,id);S.F.rp={name:r.name,mobile:r.mobile,idType:r.idType,idNo:r.idNo,center:r.center,photo:r.photo?'id_proof.jpg':''};go('rpForm',{id})},
+ pickIdType(){openOv({t:'pick',title:'ID type',field:'rp.idType',opts:['Aadhaar','Voter ID','Ration card','Other'].map(x=>({v:x,l:x}))})},
+ rpSave(id){const f=F('rp'),e={};if(!(f.name||'').trim())e.name='Enter the full name.';if(!id&&!/^\d{10}$/.test(f.mobile||''))e.mobile='Enter a 10-digit mobile number.';if(!f.idType)e.idType='Choose an ID type.';if(!(f.idNo||'').trim())e.idNo='Enter the ID number.';if(!f.center)e.center='Choose a centre.';
+  if(!setErr('rp',e)){render();return}const mask=s=>s.includes('X')?s:'XXXX '+s.replace(/\s/g,'').slice(-4);
+  if(id){Object.assign(byId(S.rps,id),{name:f.name.trim(),idType:f.idType,idNo:mask(f.idNo),center:f.center,photo:!!f.photo});S.F.rp={};popTo('rpDetail');toast({t:'Changes saved',m:`${id} updated.`})}
+  else{const n='RP-0'+(105+S.rps.length-4);S.rps.unshift({id:n,name:f.name.trim(),mobile:f.mobile.slice(0,2)+'XXX XX'+f.mobile.slice(-3),idType:f.idType,idNo:mask(f.idNo),center:f.center,status:'Active',since:'15 Dec 2026',photo:!!f.photo});S.F.rp={};
+   UI.stack.pop();go('rpDetail',{id:n});toast({t:'Ragpicker saved',m:`${n} added and selected. (Destination after Save & Select needs confirmation.)`})}
+  S.unsynced++;render()},
+ rpDeact(id){const r=byId(S.rps,id);openOv({t:'confirm',danger:1,title:'Deactivate this ragpicker?',msg:`${h(r.name)} (${id}) will move to Deactivated and can't be selected for collections.`,ok:'Deactivate',act:'rpDeactDo',arg:id})},
+ rpDeactDo(id){const r=byId(S.rps,id);r.status='Deactivated';r.deactAt='15 Dec 2026';S.unsynced++;UI.ov=null;toast({k:'err',t:'Ragpicker deactivated',m:`${r.name} moved to the Deactivated tab.`});render()},
+ rpReact(id){const r=byId(S.rps,id);openOv({t:'confirm',title:'Reactivate this ragpicker?',icon:'check',msg:`${h(r.name)} (${id}) will move back to Active with the same ID.`,ok:'Reactivate',act:'rpReactDo',arg:id})},
+ rpReactDo(id){const r=byId(S.rps,id);r.status='Active';delete r.deactAt;S.unsynced++;UI.ov=null;toast({t:'Ragpicker reactivated',m:`${r.name} is back in the Active tab.`});render()},
+ vehCenterOpen(){S.F.vc={c:topE().p.center||'all'};openOv({t:'pick',title:'Collection centre',field:'vc.c',opts:[{v:'all',l:'All collection centres'},...S.centers.map(c=>({v:c.id,l:c.name,s:c.zone}))],after:'vehCenterSet'})},
+ vehCenterSet(v){topE().p.center=v},
+ vehNew(){const c=topE().p.center;S.F.veh={center:c&&c!=='all'?c:''};go('vehForm',{})},
+ vehEdit(id){const v=byId(S.vehs,id);S.F.veh={center:v.center,reg:v.reg};go('vehForm',{id})},
+ vehSave(id){const f=F('veh'),e={};if(!f.center)e.center='Choose a collection center.';if(!/^[A-Z]{2}-?\d{1,2}-?[A-Z]{1,3}-?\d{4}$/.test((f.reg||'').trim()))e.reg='Enter the number as on the plate, e.g. GJ-05-AB-1234.';
+  else if(S.vehs.some(v=>v.reg===f.reg.trim()&&v.id!==id))e.reg='This vehicle is already registered.';if(!setErr('veh',e)){render();return}
+  if(id){Object.assign(byId(S.vehs,id),{center:f.center,reg:f.reg.trim()});S.F.veh={};popTo('vehDetail');toast({t:'Vehicle updated',m:`${f.reg.trim()} · ${C(f.center).name}`})}
+  else{S.vehs.unshift({id:'VH-'+(S.vehs.length+1),reg:f.reg.trim(),center:f.center,status:'Active',added:'15 Dec 2026'});S.F.veh={};popTo('vehList',{tab:'Active'});toast({t:'Vehicle Saved',m:`${f.reg.trim()} added to ${C(f.center).name}.`})}
+  S.unsynced++;render()},
+ vehDeact(id){const v=byId(S.vehs,id);openOv({t:'confirm',danger:1,title:'Deactivate this vehicle?',msg:`${v.reg} won't be available for D2D collection until reactivated.`,ok:'Deactivate',act:'vehDeactDo',arg:id})},
+ vehDeactDo(id){const v=byId(S.vehs,id);v.status='Deactivated';v.deactAt='15 Dec 2026';S.unsynced++;UI.ov=null;popTo('vehList',{tab:'Deactivated'});toast({k:'err',t:'Vehicle deactivated',m:`${v.reg} moved to Deactivated.`});render()},
+ vehReact(id){const v=byId(S.vehs,id);openOv({t:'confirm',icon:'check',title:'Reactivate this vehicle?',msg:`${v.reg} will be available again at ${h(C(v.center).name)}.`,ok:'Reactivate',act:'vehReactDo',arg:id})},
+ vehReactDo(id){const v=byId(S.vehs,id);v.status='Active';delete v.deactAt;S.unsynced++;UI.ov=null;popTo('vehList',{tab:'Active'});toast({t:'Vehicle reactivated',m:`${v.reg} is back in Active.`});render()},
+ trApproveStart(id){if(!S.F.tr||S.F.tr.id!==id)S.F.tr={id};go('trDest',{id})},
+ trToVehicle(id){const e={};if(!gf('tr.dest'))e.dest='Choose where the material is going.';if(!setErr('tr',e)){render();return}go('trVehicle',{id})},
+ pickVeh(){openOv({t:'pick',title:'Select vehicle for transfer',field:'tr.veh',opts:[...S.tveh.map(v=>({v:v.reg,l:vehLabel(v),s:v.cap?`Capacity ${v.cap.toLocaleString('en-IN')} kg`:'Capacity not recorded'})),{v:'other',l:'Other hired truck',s:'Enter the vehicle and fee yourself'}]})},
+ trConfirm(id){const f=F('tr'),e={};const v=S.tveh.find(x=>x.reg===f.veh);
+  if(!f.veh)e.veh='Choose the truck that will take it.';
+  if(f.veh==='other'&&!/^[A-Z]{2}-?\d{1,2}-?[A-Z]{1,3}-?\d{4}$/.test((f.oreg||'').trim()))e.oreg='Enter the number as on the plate.';
+  if((f.veh==='other'||(v&&v.kind==='Hired'))&&(f.fee===undefined||f.fee===''||+f.fee<0||!/^\d+(\.\d{1,2})?$/.test(String(f.fee))))e.fee='Enter the fee in rupees for this hired truck.';
+  if(!setErr('tr',e)){render();return}
+  const veh=f.veh==='other'?{reg:f.oreg.trim(),kind:'Hired',tr:(f.otr||'').trim()||null,cap:null,fee:+f.fee}:{...v,fee:v.kind==='Company'?0:+f.fee};
+  MU.approveTr(S,id,{dest:f.dest,expected:f.expected,note:f.note,veh});const t=byId(S.trs,id);S.F.tr={};
+  openOv({t:'success',title:`${id} approved`,msg:`${h(t.by)} will send it to <b>${h(t.dest)}</b>. Truck <b>${h(veh.reg)}</b>${t.expected?`, expected <b>${h(t.expected)}</b>.`:'; time to be told.'}${S.online?'':'<br>It will send when you are back online.'}`,btn:'Back to Requests',act:'trBack',arg:id})},
+ trBack(id){UI.ov=null;popTo('trList');toast({t:'Transfer approved',m:`${id} is scheduled and now under Dispatch. Not dispatched yet.`});render()},
+ trRejectStart(id){if(!S.F.trRej||S.F.trRej.id!==id)S.F.trRej={id};go('trReject',{id})},
+ trRejectConfirm(id){const f=F('trRej'),e={};const rs=f.reason||[];if(!rs.length)e.reason='Choose a reason, or write one under Remarks.';if(rs.includes('Other')&&!(f.remarks||'').trim())e.remarks='Write the reason under Remarks.';
+  if(!setErr('trRej',e)){render();return}MU.rejectTr(S,id,rs,(f.remarks||'').trim());S.F.trRej={};UI.stack.pop();toast({k:'err',t:'Transfer rejected',m:`${id} rejected.`});render()}
+};
+function rejDo(fk,list,id,title){const f=F(fk),e={};if(!f.reason)e.reason='Choose a reason for rejection.';if(f.reason==='Other'&&!(f.remarks||'').trim())e.remarks='Write the reason under Remarks.';
+ if(!setErr(fk,e)){render();return}const r=MU.decide(list,id,'Rejected',S,f.reason,(f.remarks||'').trim());S.F[fk]={};UI.stack.pop();toast({k:'err',t:title,m:`${id} · ${r.reason}.`});render()}
+
+/* =====================================================================
+   FRAME MAP — every reviewable state, by module
+   doc: [entry, purpose, user action, resulting state, return]
+   ===================================================================== */
+const MODS=[
+ ['SUP-M01','Home Dashboard & Drawer',3],['SUP-M02','Collection Verification & Agent Status',11],['SUP-M03','Facility Stock',5],['SUP-M04','Approvals & Claims',24],['SUP-M05','Assign Tasks to Collection Agents',11],['SUP-M06','Resolve Collection Agent Requests',7],['SUP-M07','Supervisor Profile & Account Actions',15],['SUP-M08','MRF Team Assignment',9],['SUP-M09','Ragpicker Directory',11],['SUP-M10','D2D Vehicle Management',11],['SUP-M11','Transfer Requests',17]];
+const t1=st=>MU.approveCol(st,'COL-261215-014');
+const t2=st=>MU.rejectCol(st,'COL-261215-014','Weight mismatch','Cardboard verified 0.5 kg below the slip and PET 0.7 kg below. Re-weigh at the centre.');
+const TOK=(t,m,k)=>({t,m,k});
+const FR=[
+ // M01
+ {m:0,row:'Main',name:'Home',s:'home',doc:['App launch / bottom nav Home','Daily overview: zone, online status, last sync, summary and quick actions','Tap a tile, a quick action, the bell or Sync Now','Opens the linked queue (populated) or syncs in place','Home is the root; Back exits']},
+ {m:0,row:'Main',name:'Drawer · compact',s:'home',ov:{t:'drawer',exp:{}},doc:['Home ☰ menu','Every module in one list','Tap an item, or a group to expand it','Navigates to the module; Home stays under it','Tap outside the drawer → same screen']},
+ {m:0,row:'Main',name:'Drawer · expanded (Verification + Tasks & Requests)',s:'home',ov:{t:'drawer',exp:{ver:1,tr:1}},doc:['Drawer → tap a group','Shows Pending / Verified and Tasks (sent by you) vs Agent Requests (from agents)','Tap a sub-item','Opens that list with its tab preselected','Tap outside → Home']},
+ // M02
+ {m:1,row:'Queues',name:'Collection History / Pending queue',s:'colList',p:{tab:'pending'},doc:['Bottom nav Verify, Home tile or drawer','Collections waiting for verification','Search, type chips, filter, tap a card','Pending detail','Back → Home']},
+ {m:1,row:'Queues',name:'Collection History / Date & centre filter',s:'colList',p:{tab:'pending'},setup:st=>{st.F.cf={date:'Today',center:'C2'}},ov:{t:'colFilter'},doc:['Filter button on Collection History','Narrow the queue by date and centre','Pick values → Apply (or Reset)','Queue updates and filter pills show the selection','Close keeps the previous filter']},
+ {m:1,row:'Queues',name:'Collection History / Verified · Processed queue',s:'colList',p:{tab:'processed'},doc:['Verified / Processed tab','Read-only history of approved and rejected collections','Tap a card','Read-only verified or rejected detail','Back → Home (tab restored on return)']},
+ {m:1,row:'Queues',name:'Collection History / No history (empty)',s:'colList',p:{tab:'processed'},setup:st=>{st.cols=st.cols.filter(c=>c.status==='Pending')},doc:['Verified / Processed tab, demo scenario','Nothing decided yet','—','—','Switch tab or Back']},
+ {m:1,row:'Approve branch',name:'Pending Detail',s:'colDetail',p:{id:'COL-261215-014'},doc:['Pending card','Check agent, vehicle, photos, materials, weights, rates and totals','Approve or Reject','Approve → toast + Verified queue; Reject → reason form','Back → Pending queue']},
+ {m:1,row:'Approve branch',name:'Approval Toast (Verified / Processed)',s:'colList',p:{tab:'processed'},setup:t1,toast:TOK('Collection approved','COL-261215-014 is verified and moved to Verified / Processed.'),doc:['Pending detail → Approve','Confirms the approval','Tap the approved card','Read-only verified detail','Back → Home']},
+ {m:1,row:'Approve branch',name:'Verified Detail (read-only)',s:'colDetail',p:{id:'COL-261215-014'},setup:t1,doc:['Verified queue card','Final record with who approved and when','None (read-only)','—','Back → Verified / Processed queue']},
+ {m:1,row:'Reject branch',name:'Reject Reason Form',s:'colReject',p:{id:'COL-261215-014'},setup:st=>{st.F.colRej={id:'COL-261215-014',reason:'Weight mismatch',remarks:'Cardboard verified 0.5 kg below the slip and PET 0.7 kg below. Re-weigh at the centre.'}},doc:['Pending detail → Reject','Pick one reason; remarks optional, required for Other','Confirm Rejection or Cancel','Confirm → rejected detail + toast; Cancel → unchanged pending detail','Back keeps entered values']},
+ {m:1,row:'Reject branch',name:'Rejection Toast',s:'colDetail',p:{id:'COL-261215-014'},setup:t2,toast:TOK('Collection rejected','COL-261215-014 rejected · Weight mismatch.','err'),doc:['Reject form → Confirm Rejection','Confirms the rejection with the reason','—','Rejected detail','Back → Verified / Processed queue']},
+ {m:1,row:'Reject branch',name:'Rejected Detail (read-only)',s:'colDetail',p:{id:'COL-261215-014'},setup:t2,doc:['Processed queue card','Final record with the actual reason and remarks','None','—','Back → queue']},
+ {m:1,row:'Agent Status',name:'Agent Status',s:'agentStatus',doc:['Home tile / quick action / drawer','Who is active or offline, by facility and zone','Filter All / Active / Offline','List filters','Back → Home']},
+ // M03
+ {m:2,row:'Main',name:'Stock Overview',s:'stock',doc:['Bottom nav Stock, Home tile or drawer','Facility totals per stage','Tap a stage; Change facility','Stage drill-down','Back → Home']},
+ ...['RM','SRM','WIP','FG'].map(k=>({m:2,row:'Main',name:`${STG[k]} (${k})`,s:'stockStage',p:{stage:k},doc:['Stock overview → stage card',`Materials in ${k} with ${k==='WIP'?'machine / process':'bin'} reference and update time`,'Read only','—','Back → same facility overview']})),
+ // M04 expense
+ {m:3,row:'A · Expense claims',name:'Expense Queue (All)',s:'exp',p:{tab:'expense'},doc:['Home quick action / drawer','Expense claims with search and All / Pending / Closed','Tap a claim or New Category Requests','Claim detail or category list','Back → Home']},
+ {m:3,row:'A · Expense claims',name:'Expense Queue · Empty',s:'exp',p:{tab:'expense'},setup:st=>{st.exps=[]},doc:['Demo scenario','No claims raised','—','—','Back → Home']},
+ {m:3,row:'A · Expense claims',name:'Pending Claim Detail',s:'expDetail',p:{id:'EXP-1042'},doc:['Expense card','Category, amount, requester, date, description and evidence','Approve or Reject','Approve → toast on read-only claim; Reject → reason form','Back → queue (filter kept)']},
+ {m:3,row:'A · Expense claims',name:'Approval Toast',s:'expDetail',p:{id:'EXP-1042'},setup:st=>MU.decide(st.exps,'EXP-1042','Approved',st),toast:TOK('Expense approved','EXP-1042 · ₹1,250 Fuel for Kiran Patel.'),doc:['Pending claim → Approve','Confirms the approval','—','Approved claim','Back → queue']},
+ {m:3,row:'A · Expense claims',name:'Approved Claim (read-only)',s:'expDetail',p:{id:'EXP-1042'},setup:st=>MU.decide(st.exps,'EXP-1042','Approved',st),doc:['Closed filter → card','Final approved record','None','—','Back → queue']},
+ {m:3,row:'A · Expense reject',name:'Expense Reject Reason Form',s:'expReject',p:{id:'EXP-1035'},setup:st=>{st.F.expRej={id:'EXP-1035',reason:'Missing evidence',remarks:'Upload the shop bill for the tea and water.'}},doc:['Pending claim → Reject','Expense-specific reasons + remarks','Confirm Rejection / Cancel','Rejected claim + toast / unchanged','Back keeps values']},
+ {m:3,row:'A · Expense reject',name:'Expense Rejection Toast',s:'expDetail',p:{id:'EXP-1035'},setup:st=>MU.decide(st.exps,'EXP-1035','Rejected',st,'Missing evidence','Upload the shop bill for the tea and water.'),toast:TOK('Expense claim rejected','EXP-1035 · Missing evidence.','err'),doc:['Reject form → Confirm','Confirms rejection','—','Rejected claim','Back → queue']},
+ {m:3,row:'A · Expense reject',name:'Rejected Claim (read-only)',s:'expDetail',p:{id:'EXP-1035'},setup:st=>MU.decide(st.exps,'EXP-1035','Rejected',st,'Missing evidence','Upload the shop bill for the tea and water.'),doc:['Closed card','Reason and remarks recorded','None','—','Back → queue']},
+ {m:3,row:'B · Cash requests',name:'Cash Request Queue',s:'exp',p:{tab:'cash'},doc:['Approvals & Claims → Cash Request tab','Advance requests (not claims)','Tap a request','Cash detail','Back → Home']},
+ {m:3,row:'B · Cash requests',name:'Pending Cash Detail',s:'cashDetail',p:{id:'CR-0218'},doc:['Cash card','Amount, requester, date, purpose, description','Approve or Reject','Approved (awaiting credit) + toast / reason form','Back → Cash tab']},
+ {m:3,row:'B · Cash requests',name:'Cash Approval Feedback',s:'cashDetail',p:{id:'CR-0218'},setup:st=>MU.decide(st.cash,'CR-0218','Approved',st),toast:TOK('Cash request approved','CR-0218 · ₹5,000 for Kiran Patel. Accounts will credit it.'),doc:['Pending cash → Approve','Approved, not yet credited','—','Detail shows “Approved · awaiting credit”','Back → Cash tab']},
+ {m:3,row:'B · Cash requests',name:'Approved & Credited Detail',s:'cashDetail',p:{id:'CR-0210'},doc:['Closed cash card','Only for funds actually credited','None','—','Back → Cash tab']},
+ {m:3,row:'B · Cash reject',name:'Cash Reject Reason Form',s:'cashReject',p:{id:'CR-0215'},setup:st=>{st.F.cashRej={id:'CR-0215',reason:'Unclear purpose',remarks:'Say which days and how many loaders.'}},doc:['Pending cash → Reject','Cash-specific reasons + remarks','Confirm / Cancel','Rejected detail + toast / unchanged','Back keeps values']},
+ {m:3,row:'B · Cash reject',name:'Cash Rejection Toast',s:'cashDetail',p:{id:'CR-0215'},setup:st=>MU.decide(st.cash,'CR-0215','Rejected',st,'Unclear purpose','Say which days and how many loaders.'),toast:TOK('Cash request rejected','CR-0215 · Unclear purpose.','err'),doc:['Reject form → Confirm','Confirms rejection','—','Rejected detail','Back → Cash tab']},
+ {m:3,row:'B · Cash reject',name:'Rejected Cash Detail',s:'cashDetail',p:{id:'CR-0215'},setup:st=>MU.decide(st.cash,'CR-0215','Rejected',st,'Unclear purpose','Say which days and how many loaders.'),doc:['Closed card','Recorded reason','None','—','Back → Cash tab']},
+ {m:3,row:'C · Category requests',name:'Category Requests · Pending',s:'catList',p:{tab:'pending'},doc:['Expense tab → New Category Requests','Categories proposed by agents','Tap a request','Category detail','Back → Expense tab']},
+ {m:3,row:'C · Category requests',name:'Category Requests · Closed',s:'catList',p:{tab:'closed'},doc:['Closed tab','Approved and rejected categories','Tap a request','Read-only detail','Back → Expense tab']},
+ {m:3,row:'C · Category requests',name:'Category Requests · Empty',s:'catList',p:{tab:'pending'},setup:st=>{st.cats=[]},doc:['Demo scenario','No requests','—','—','Back']},
+ {m:3,row:'C · Category requests',name:'Pending Category Detail',s:'catDetail',p:{id:'CAT-031'},doc:['Pending card','Proposer, category name, description, status','Approve or Reject','Success message / confirmation','Back → Pending list']},
+ {m:3,row:'C · Approve',name:'Category Approved (success)',s:'catDetail',p:{id:'CAT-031'},setup:st=>MU.decide(st.cats,'CAT-031','Approved',st),ov:{t:'success',title:'Category approved',msg:'“Toll Charges” is now available to agents for expense claims. Kiran Patel has been notified.',btn:'Back to List',act:'catBack'},doc:['Pending detail → Approve','Confirms the new category','Back to List','Pending list (request now in Closed)','—']},
+ {m:3,row:'C · Approve',name:'Approved Category (Closed)',s:'catDetail',p:{id:'CAT-031'},setup:st=>MU.decide(st.cats,'CAT-031','Approved',st),doc:['Closed card','Resolved record','None','—','Back → Closed list']},
+ {m:3,row:'C · Reject',name:'Reject Category Confirmation',s:'catDetail',p:{id:'CAT-029'},ov:{t:'confirm',danger:1,title:'Reject this category?',msg:'“Mobile Recharge” proposed by Arjun Vaghela will be closed as rejected.',ok:'Reject Request',act:'catRejectDo',arg:'CAT-029'},doc:['Pending detail → Reject','Guard against accidental rejection','Reject Request / Cancel','List + toast / unchanged detail','Cancel → same detail']},
+ {m:3,row:'C · Reject',name:'Rejection Feedback on List',s:'catList',p:{tab:'pending'},setup:st=>MU.decide(st.cats,'CAT-029','Rejected',st),toast:TOK('Category request rejected','CAT-029 · Mobile Recharge moved to Closed.','err'),doc:['Confirmation → Reject Request','Shows the record left Pending','Open Closed tab','Rejected detail','Back → Expense tab']},
+ {m:3,row:'C · Reject',name:'Rejected Category (Closed)',s:'catDetail',p:{id:'CAT-029'},setup:st=>MU.decide(st.cats,'CAT-029','Rejected',st),doc:['Closed card','Final rejected record','None','—','Back → Closed list']},
+ // M05
+ {m:4,row:'Lists',name:'Tasks · Open',s:'tasks',p:{tab:'open'},doc:['Home tile / drawer Tasks','Tasks you sent that are not finished','Search, tap, Assign New Task','Task detail / form','Back → Home']},
+ {m:4,row:'Lists',name:'Tasks · Closed',s:'tasks',p:{tab:'closed'},doc:['Closed tab','Completed and cancelled tasks','Tap a task','Read-only detail','Back → Home']},
+ {m:4,row:'Lists',name:'Tasks · Empty',s:'tasks',p:{tab:'open'},setup:st=>{st.tasks=[]},doc:['Demo scenario','No tasks yet','Assign New Task','Blank form','Back → Home']},
+ {m:4,row:'Assign',name:'Assign Task · Blank',s:'taskForm',doc:['Assign New Task (list or Home)','Collect assignee, priority, title, description, follow-up, photo','Fill fields; open selectors','Filled form','Back → list (values kept while in session)']},
+ {m:4,row:'Assign',name:'Agent / Zone Selector · Expanded',s:'taskForm',ov:{t:'pick',title:'Assign to agent / zone',field:'task.agent',opts:seed().agents.map(a=>({v:a.name,l:a.name,s:`${seed().centers.find(c=>c.id===a.center).zone} · ${a.status}`}))},doc:['Form → Assign to','Pick an agent (zone shown)','Tap an agent','Form with agent filled','Close → form unchanged']},
+ {m:4,row:'Assign',name:'Follow-up Date & Time Picker',s:'taskForm',setup:st=>{st.F.task={agent:'Kiran Patel',pri:'High'};st.F._dp={d:16,tm:'10:00 AM'}},ov:{t:'date',field:'task.follow',title:'Follow-up date & time'},doc:['Form → Follow-up','Choose a future date and a time','Done / Cancel','Field filled / unchanged','Close keeps other values']},
+ {m:4,row:'Assign',name:'Assign Task · Filled',s:'taskForm',setup:st=>{st.F.task={agent:'Kiran Patel',pri:'High',title:'Pick up glass from Hotel Row',desc:'Three hotels on Hotel Row have glass bottles ready. Take the crates.',follow:'16 Dec 2026, 10:00 AM',photo:'reference_photo.jpg'}},doc:['Form after input','Ready to send','Send Task','Task Sent confirmation','—']},
+ {m:4,row:'Assign',name:'Task Sent Confirmation',s:'taskForm',setup:st=>{MU.addTask(st,{agent:'Kiran Patel',pri:'High',title:'Pick up glass from Hotel Row',desc:'…',follow:'16 Dec 2026, 10:00 AM'})},ov:{t:'success',title:'Task Sent',msg:'TSK-0413 “Pick up glass from Hotel Row” is assigned to Kiran Patel. It\'s in your Open tasks until the agent completes it.',btn:'Back to List',act:'taskBack'},doc:['Filled form → Send Task','Confirms assignment (not completion)','Back to List','Open list with the new task on top','—']},
+ {m:4,row:'Detail',name:'In-progress Task Detail',s:'taskDetail',p:{id:'TSK-0412'},doc:['Open card','Assignee, instructions, priority, follow-up, your attachment','Cancel Task','Confirmation','Back → Open list']},
+ {m:4,row:'Detail',name:'Completed Task Detail',s:'taskDetail',p:{id:'TSK-0401'},doc:['Closed card','Who completed it, when, agent note and proof, original assignment','None','—','Back → Closed list']},
+ {m:4,row:'Cancel branch',name:'Cancel Task Confirmation',s:'taskDetail',p:{id:'TSK-0412'},ov:{t:'confirm',danger:1,title:'Cancel this task?',msg:'Kiran Patel will no longer see “Clear backlog at Adajan bins” as open. This can\'t be undone.',ok:'Yes, Cancel Task',cancel:'Keep Task',act:'taskCancelDo',arg:'TSK-0412'},doc:['In-progress detail → Cancel Task','Guard','Yes, Cancel Task / Keep Task','Closed list + toast / unchanged detail','Keep Task → same detail']},
+ {m:4,row:'Cancel branch',name:'Closed List · Cancellation Feedback',s:'tasks',p:{tab:'closed'},setup:st=>MU.cancelTask(st,'TSK-0412'),toast:TOK('Task cancelled','TSK-0412 moved to Closed.','err'),doc:['Confirmation → Yes','Shows the task moved','Tap the cancelled task','Cancelled detail','Back → Home']},
+ {m:4,row:'Cancel branch',name:'Cancelled Task Detail',s:'taskDetail',p:{id:'TSK-0412'},setup:st=>MU.cancelTask(st,'TSK-0412'),doc:['Closed card','Read-only cancelled record','None','—','Back → Closed list']},
+ // M06
+ {m:5,row:'Lists',name:'Agent Requests · Open',s:'reqList',p:{tab:'open'},doc:['Drawer → Tasks & Requests → Agent Requests','Requests raised by agents','Search, tap','Request detail','Back → Home']},
+ {m:5,row:'Lists',name:'Agent Requests · Closed',s:'reqList',p:{tab:'closed'},doc:['Closed tab','Resolved requests','Tap','Completed overview','Back → Home']},
+ {m:5,row:'Lists',name:'Agent Requests · Empty',s:'reqList',p:{tab:'open'},setup:st=>{st.reqs=[]},doc:['Demo scenario','No requests','—','—','Back']},
+ {m:5,row:'Resolve',name:'Awaiting-response Detail',s:'reqDetail',p:{id:'REQ-0088'},doc:['Open card','Agent, issue and the agent\'s attachment','Resolve Request','Resolution form','Back → Open list']},
+ {m:5,row:'Resolve',name:'Resolution · Blank',s:'reqResolve',p:{id:'REQ-0088'},doc:['Detail → Resolve Request','Describe the fix; optional proof (your evidence, kept apart from the agent\'s)','Type, add photo','Filled form','Back → detail']},
+ {m:5,row:'Resolve',name:'Resolution · Filled',s:'reqResolve',p:{id:'REQ-0088'},setup:st=>{st.F.res={text:'Technician recalibrated the bay 2 scale and replaced the display cable. Reading is steady.',proof:'resolution_proof.jpg'}},doc:['Form after input','Ready to submit','Submit Resolution','Resolved Successfully','Back keeps text']},
+ {m:5,row:'Resolve',name:'Resolved Successfully',s:'reqResolve',p:{id:'REQ-0088'},setup:st=>MU.resolveReq(st,'REQ-0088','Technician recalibrated the bay 2 scale and replaced the display cable. Reading is steady.','resolution_proof.jpg'),ov:{t:'success',title:'Resolved Successfully',msg:'REQ-0088 is closed. Suresh Rathod has been notified.',btn:'Back to List',act:'reqBack'},doc:['Submit Resolution','Success; only here do we say the agent was notified','Back to List','Open list (request moved to Closed)','—']},
+ {m:5,row:'Resolve',name:'Completed Overview (Closed)',s:'reqDetail',p:{id:'REQ-0088'},setup:st=>MU.resolveReq(st,'REQ-0088','Technician recalibrated the bay 2 scale and replaced the display cable. Reading is steady.','resolution_proof.jpg'),doc:['Closed card','Issue, resolution, completion time and both photos','None','—','Back → Closed list']},
+ // M07
+ {m:6,row:'Profile',name:'Profile',s:'profile',doc:['Bottom nav Profile','Account, role, session expiry, facility count','Tap a row','Sub-screen','—']},
+ {m:6,row:'Profile',name:'Assigned Centers',s:'centers',doc:['Profile → facilities','Assigned facilities','—','—','Back → Profile']},
+ {m:6,row:'Sync',name:'Sync Data · Pending',s:'sync',doc:['Profile / drawer / Home sync icon','Work waiting on this device','Sync Now','Data Already Synced + toast','Back']},
+ {m:6,row:'Sync',name:'Data Already Synced',s:'sync',setup:st=>{st.unsynced=0},doc:['Sync with nothing queued','Reassurance','—','—','Back']},
+ {m:6,row:'Logout',name:'Logout · with unsynced work',s:'profile',ov:{t:'confirm',danger:1,icon:'logout',title:'Log out?',msg:'You have <b>3 unsynced items</b>. They stay on this device and will sync after you sign in again.',ok:'Logout',act:'doLogout'},doc:['Profile / drawer → Logout','Warn about unsynced work','Logout / Cancel','Login / unchanged','Cancel → Profile']},
+ {m:6,row:'Logout',name:'Logout · nothing unsynced',s:'profile',setup:st=>{st.unsynced=0},ov:{t:'confirm',danger:1,icon:'logout',title:'Log out?',msg:'You will need to sign in again to use the app.',ok:'Logout',act:'doLogout'},doc:['Logout with clean queue','Simple confirmation','Logout / Cancel','Login / unchanged','Cancel → Profile']},
+ {m:6,row:'Notifications',name:'Notifications · Grouped',s:'notifs',doc:['Home bell / drawer','Feed by Today / Yesterday / Earlier','Tap one','Linked record','Back']},
+ {m:6,row:'Notifications',name:'All Caught Up',s:'notifs',setup:st=>{st.notifs=[]},doc:['Bell with empty feed','Empty state','—','—','Back']},
+ {m:6,row:'Help',name:'Help & Support',s:'help',p:{faq:0},doc:['Profile / drawer','Call, chat, FAQs','Tap Call / Chat / FAQ','Dialer / chat / FAQ expands','Back']},
+ {m:6,row:'End My Day',name:'End My Day · Summary',s:'endDay',doc:['Home quick action / Profile','Activity and sync summary','Continue / Cancel','Closure checklist / Home','Back']},
+ {m:6,row:'End My Day',name:'End My Day · Checklist & lock warning',s:'endDayClose',setup:st=>{st.F.eod={checks:[CHECKS[0],CHECKS[1]]}},doc:['Summary → Continue','Tick every item; day locks after submit','Submit & Share / Cancel','Home with “Day closed” + WhatsApp share / Home unchanged','Cancel → Home']},
+ {m:6,row:'Delete Account',name:'Delete Account · Warning',s:'deleteAcc',doc:['Profile → Delete Account','Explain it is permanent','Tick “I understand” → Delete Account','Explicit confirmation dialog','Cancel → Profile']},
+ {m:6,row:'Delete Account',name:'Delete Account · Explicit Confirmation',s:'deleteAcc',setup:st=>{st.F.del={ok:['I understand my account will be permanently deleted']}},ov:{t:'confirm',danger:1,icon:'trash',title:'Delete account permanently?',msg:'Your Reporting Manager will get a code to approve this. You can’t undo it.',ok:'Yes, Delete',act:'delGo'},doc:['Warning → Delete Account','Last guard','Yes, Delete / Cancel','OTP screen / warning','Cancel → warning']},
+ {m:6,row:'Delete Account',name:'OTP · Code sent to Reporting Manager',s:'otp',setup:st=>{st.F.otp={code:'4821'}},doc:['Confirmation → Yes','Manager approves with a code','Verify / Resend','Account Deleted / new code toast','Back → warning']},
+ {m:6,row:'Delete Account',name:'Account Deleted',s:'deleted',doc:['OTP → Verify','Final state','Back to Login','Login','—']},
+ // M08
+ {m:7,row:'Main',name:'MRF Team List',s:'mrfList',doc:['Drawer → MRF Team Assignment','People per centre with labour count','Search, tap, Add New Person','Detail / form','Back → Home']},
+ {m:7,row:'Main',name:'MRF Team · Empty',s:'mrfList',setup:st=>{st.mrf=[]},doc:['Demo scenario','None registered','Add New Person','Form','Back']},
+ {m:7,row:'Add',name:'Add Person · Base Form',s:'mrfForm',setup:st=>{st.F.mrf={labour:[]}},doc:['Add New Person','Name, mobile, centre, labour','Fill; Add Labour','Row added','Back → list']},
+ {m:7,row:'Add',name:'Add Person · Labour Row Added',s:'mrfForm',setup:st=>{st.F.mrf={name:'Harsh Tandel',mobile:'9876501234',labour:[{name:'',mobile:''}]}},doc:['Add Labour','Repeatable labour rows','Fill / remove a row','Filled form','—']},
+ {m:7,row:'Add',name:'Add Person · Filled + Centre Selector',s:'mrfForm',setup:st=>{st.F.mrf={name:'Harsh Tandel',mobile:'9876501234',center:'C4',labour:[{name:'Bhavna Rathwa',mobile:'9812300456'},{name:'Kalpesh Dhodia',mobile:''}]}},ov:{t:'pick',title:'Target center',field:'mrf.center',opts:seed().centers.map(c=>({v:c.id,l:c.name,s:`${c.zone} · ${c.type}`}))},doc:['Target center field','Pick the centre','Tap a centre → Save','List + added toast','Close keeps values']},
+ {m:7,row:'Add',name:'List · Person Added',s:'mrfList',setup:st=>{st.mrf.unshift({id:'MRF-0015',name:'Harsh Tandel',mobile:'98XXX XX234',center:'C4',added:'15 Dec 2026',labour:[{name:'Bhavna Rathwa',mobile:'98XXX XX456'},{name:'Kalpesh Dhodia',mobile:''}]})},toast:TOK('Person added','Harsh Tandel (MRF-0015) is assigned to Katargam MRF.'),doc:['Form → Save','Confirms the addition','Tap the person','Detail','Back → Home']},
+ {m:7,row:'Detail',name:'Person Detail',s:'mrfDetail',p:{id:'MRF-0012'},doc:['List card','MRF ID, contact, centre, labour','Edit (reuses form, proposed) / Remove Person','Form / confirmation','Back → list']},
+ {m:7,row:'Remove',name:'Remove Person Confirmation',s:'mrfDetail',p:{id:'MRF-0012'},ov:{t:'confirm',danger:1,icon:'trash',title:'Remove this person?',msg:'Rakesh Joshi and 3 labour entries will be removed from Surat East MRF.',ok:'Remove Person',act:'mrfRemoveDo',arg:'MRF-0012'},doc:['Detail → Remove Person','Guard','Remove / Cancel','List + toast / unchanged','Cancel → detail']},
+ {m:7,row:'Remove',name:'List · Person Removed',s:'mrfList',setup:st=>{st.mrf=st.mrf.filter(m=>m.id!=='MRF-0012')},toast:TOK('Person removed','Rakesh Joshi (MRF-0012) was removed.','err'),doc:['Confirmation → Remove','Shows the removal','—','—','Back → Home']},
+ // M09
+ {m:8,row:'Lists',name:'Ragpickers · Active',s:'rpList',p:{tab:'Active'},doc:['Drawer → Ragpicker Directory','Active people with search and centre filter (collapsed)','Search, filter, tap, Add','Detail / form','Back → Home']},
+ {m:8,row:'Lists',name:'Ragpickers · Deactivated',s:'rpList',p:{tab:'Deactivated'},doc:['Deactivated tab','Deactivated people','Tap','Deactivated detail','Back → Home']},
+ {m:8,row:'Lists',name:'Centre Filter · Expanded',s:'rpList',p:{tab:'Active'},setup:st=>{st.F.rpc={c:'all'}},ov:{t:'pick',title:'Filter by centre',field:'rpc.c',opts:[{v:'all',l:'All centres'},...seed().centers.map(c=>({v:c.id,l:c.name,s:c.zone}))],after:'rpCenterSet'},doc:['Centre filter','Narrow by centre','Pick a centre','List filtered','Close → unchanged']},
+ {m:8,row:'Lists',name:'Ragpickers · Empty',s:'rpList',p:{tab:'Active'},setup:st=>{st.rps=[]},doc:['Demo scenario','None registered','Add Ragpicker','Form','Back']},
+ {m:8,row:'Detail',name:'Active Ragpicker Detail',s:'rpDetail',p:{id:'RP-0101'},doc:['Active card','Details, zone, photo / ID proof','Edit / Deactivate','Form / confirmation','Back → Active list']},
+ {m:8,row:'Forms',name:'Add Ragpicker Form',s:'rpForm',setup:st=>{st.F.rp={name:'Jaya Kotwal',mobile:'9900112233',idType:'Aadhaar',idNo:'5521',center:'C3',photo:'id_proof.jpg'}},doc:['Add Ragpicker','Name, mobile, ID, zone, photo','Save & Select','New detail (destination to confirm)','Back → list']},
+ {m:8,row:'Forms',name:'Edit Ragpicker Form',s:'rpForm',p:{id:'RP-0101'},setup:st=>{st.F.rp={name:'Lata Bhil',mobile:'96XXX XX481',idType:'Aadhaar',idNo:'XXXX XXXX 4821',center:'C2',photo:'id_proof.jpg'}},doc:['Detail → Edit','Change details','Save Changes','Detail + toast','Back → detail']},
+ {m:8,row:'Deactivate',name:'Deactivate Confirmation',s:'rpDetail',p:{id:'RP-0101'},ov:{t:'confirm',danger:1,title:'Deactivate this ragpicker?',msg:'Lata Bhil (RP-0101) will move to Deactivated and can\'t be selected for collections.',ok:'Deactivate',act:'rpDeactDo',arg:'RP-0101'},doc:['Active detail → Deactivate','Guard','Deactivate / Cancel','Deactivated detail + toast / unchanged','Cancel → detail']},
+ {m:8,row:'Deactivate',name:'Deactivated Detail · Feedback',s:'rpDetail',p:{id:'RP-0101'},setup:st=>{const r=byId(st.rps,'RP-0101');r.status='Deactivated';r.deactAt='15 Dec 2026'},toast:TOK('Ragpicker deactivated','Lata Bhil moved to the Deactivated tab.','err'),doc:['Confirmation → Deactivate','Same record, now deactivated','Reactivate','Confirmation','Back → list']},
+ {m:8,row:'Reactivate',name:'Reactivate Confirmation',s:'rpDetail',p:{id:'RP-0098'},ov:{t:'confirm',icon:'check',title:'Reactivate this ragpicker?',msg:'Shankar Nayak (RP-0098) will move back to Active with the same ID.',ok:'Reactivate',act:'rpReactDo',arg:'RP-0098'},doc:['Deactivated detail → Reactivate','Guard','Reactivate / Cancel','Active detail + toast / unchanged','Cancel → detail']},
+ {m:8,row:'Reactivate',name:'Active Detail · Reactivated',s:'rpDetail',p:{id:'RP-0098'},setup:st=>{const r=byId(st.rps,'RP-0098');r.status='Active';delete r.deactAt},toast:TOK('Ragpicker reactivated','Shankar Nayak is back in the Active tab.'),doc:['Confirmation → Reactivate','Same identity, active again','—','—','Back → list']},
+ // M10
+ {m:9,row:'Lists',name:'Vehicles · Active (centre selector)',s:'vehList',p:{tab:'Active'},doc:['Drawer → D2D Vehicle Management','Vehicles by centre','Centre, search, tap, Add Vehicle','Detail / form','Back → Home']},
+ {m:9,row:'Lists',name:'Centre Selector · Expanded',s:'vehList',p:{tab:'Active'},setup:st=>{st.F.vc={c:'all'}},ov:{t:'pick',title:'Collection centre',field:'vc.c',opts:[{v:'all',l:'All collection centres'},...seed().centers.map(c=>({v:c.id,l:c.name,s:c.zone}))],after:'vehCenterSet'},doc:['Centre selector','Choose centre','Tap','List filtered','Close → unchanged']},
+ {m:9,row:'Lists',name:'Vehicles · Empty',s:'vehList',p:{tab:'Active'},setup:st=>{st.vehs=[]},doc:['Demo scenario','No vehicles','Add Vehicle','Form','Back']},
+ {m:9,row:'Add',name:'Add Vehicle Form',s:'vehForm',setup:st=>{st.F.veh={center:'C2',reg:'GJ-05-AB-7744'}},doc:['Add Vehicle','Centre + registration','Save','List + Vehicle Saved','Back → list']},
+ {m:9,row:'Add',name:'List · Vehicle Saved',s:'vehList',p:{tab:'Active'},setup:st=>{st.vehs.unshift({id:'VH-6',reg:'GJ-05-AB-7744',center:'C2',status:'Active',added:'15 Dec 2026'})},toast:TOK('Vehicle Saved','GJ-05-AB-7744 added to Adajan D2D Centre.'),doc:['Form → Save','Confirms','Tap vehicle','Detail','Back → Home']},
+ {m:9,row:'Detail',name:'Active Vehicle Detail',s:'vehDetail',p:{id:'VH-01'},doc:['Active card','Registration, centre, status','Edit / Deactivate','Edit form / confirmation','Back → list']},
+ {m:9,row:'Detail',name:'Edit Vehicle Form',s:'vehForm',p:{id:'VH-01'},setup:st=>{st.F.veh={center:'C2',reg:'GJ-05-AB-4521'}},doc:['Detail → Edit','Change centre or registration','Save Changes','Detail + toast','Back → detail']},
+ {m:9,row:'Deactivate',name:'Deactivate Confirmation',s:'vehDetail',p:{id:'VH-01'},ov:{t:'confirm',danger:1,title:'Deactivate this vehicle?',msg:'GJ-05-AB-4521 won\'t be available for D2D collection until reactivated.',ok:'Deactivate',act:'vehDeactDo',arg:'VH-01'},doc:['Detail → Deactivate','Guard','Deactivate / Cancel','Deactivated list + toast / unchanged','Cancel → detail']},
+ {m:9,row:'Deactivate',name:'Deactivated List · Feedback',s:'vehList',p:{tab:'Deactivated'},setup:st=>{const v=byId(st.vehs,'VH-01');v.status='Deactivated';v.deactAt='15 Dec 2026'},toast:TOK('Vehicle deactivated','GJ-05-AB-4521 moved to Deactivated.','err'),doc:['Confirmation → Deactivate','Shows the move','Tap vehicle','Deactivated detail','Back → Home']},
+ {m:9,row:'Reactivate',name:'Deactivated Vehicle Detail',s:'vehDetail',p:{id:'VH-05'},doc:['Deactivated card','Read-only + Reactivate','Reactivate','Confirmation','Back → list']},
+ {m:9,row:'Reactivate',name:'Reactivate Confirmation',s:'vehDetail',p:{id:'VH-05'},ov:{t:'confirm',icon:'check',title:'Reactivate this vehicle?',msg:'GJ-05-BT-3321 will be available again at Adajan D2D Centre.',ok:'Reactivate',act:'vehReactDo',arg:'VH-05'},doc:['Detail → Reactivate','Guard','Reactivate / Cancel','Active list + toast (no separate success screen) / unchanged','Cancel → detail']},
+ // M11
+ {m:10,row:'Lists',name:'Transfer Requests · Pending',s:'trList',p:{tab:'pending'},doc:['Home tile / quick action / drawer','Transfers by All / Pending / Dispatch / Closed','Search, chip, tap','Detail by status','Back → Home']},
+ {m:10,row:'Lists',name:'Transfer Requests · Empty',s:'trList',p:{tab:'pending'},setup:st=>{st.trs=[]},doc:['Demo scenario','No Transfer Request Found','—','—','Back']},
+ {m:10,row:'Approve',name:'Pending Transfer Detail',s:'trDetail',p:{id:'SEM-TRF-261215-003'},doc:['Pending card','ID, source, available stock, requester, time, est. cost, materials','Approve / Reject','Destination step / reject form','Back → list']},
+ {m:10,row:'Approve',name:'Select Destination',s:'trDest',p:{id:'SEM-TRF-261215-003'},setup:st=>{st.F.tr={id:'SEM-TRF-261215-003',dest:'Bhatar Recycling Plant'}},doc:['Detail → Approve (step order proposed)','Destination, optional truck time and note','Arrange Vehicle','Vehicle step','Back → detail (values kept)']},
+ {m:10,row:'Approve',name:'Truck Expected · Date & Time',s:'trDest',p:{id:'SEM-TRF-261215-003'},setup:st=>{st.F.tr={id:'SEM-TRF-261215-003',dest:'Bhatar Recycling Plant'};st.F._dp={d:16,tm:'10:00 AM'}},ov:{t:'date',field:'tr.expected',title:'Truck expected',optional:1},doc:['Truck expected field','Optional; blank if not booked','Done / Clear','Field set / empty','Close keeps values']},
+ {m:10,row:'Vehicle',name:'Arrange Vehicle · Unselected',s:'trVehicle',p:{id:'SEM-TRF-261215-003'},setup:st=>{st.F.tr={id:'SEM-TRF-261215-003',dest:'Bhatar Recycling Plant',expected:'16 Dec 2026, 10:00 AM'}},doc:['Destination → Arrange Vehicle','Pick the truck','Open selector','Variant fields','Back → destination']},
+ {m:10,row:'Vehicle',name:'Vehicle Selector · Expanded',s:'trVehicle',p:{id:'SEM-TRF-261215-003'},setup:st=>{st.F.tr={id:'SEM-TRF-261215-003',dest:'Bhatar Recycling Plant',expected:'16 Dec 2026, 10:00 AM'}},ov:{t:'pick',title:'Select vehicle for transfer',field:'tr.veh',opts:[...seed().tveh.map(v=>({v:v.reg,l:vehLabel(v),s:v.cap?`Capacity ${v.cap.toLocaleString('en-IN')} kg`:'Capacity not recorded'})),{v:'other',l:'Other hired truck',s:'Enter the vehicle and fee yourself'}]},doc:['Vehicle field','Company trucks first, Other last','Tap one','Variant','Close → unchanged']},
+ {m:10,row:'Vehicle',name:'Company Truck Selected',s:'trVehicle',p:{id:'SEM-TRF-261215-003'},setup:st=>{st.F.tr={id:'SEM-TRF-261215-003',dest:'Bhatar Recycling Plant',expected:'16 Dec 2026, 10:00 AM',veh:'GJ-05-EE-1001'}},doc:['Selector → company truck','Vehicle + capacity, no fee','Confirm Transfer','Approved success','Back']},
+ {m:10,row:'Vehicle',name:'Listed Hired Truck Selected',s:'trVehicle',p:{id:'SEM-TRF-261215-003'},setup:st=>{st.F.tr={id:'SEM-TRF-261215-003',dest:'Bhatar Recycling Plant',expected:'16 Dec 2026, 10:00 AM',veh:'GJ-05-HR-2002',fee:'1960'}},doc:['Selector → hired truck','Transporter, capacity, required fee','Confirm Transfer','Approved success','Back']},
+ {m:10,row:'Vehicle',name:'Other Hired Truck',s:'trVehicle',p:{id:'SEM-TRF-261215-003'},setup:st=>{st.F.tr={id:'SEM-TRF-261215-003',dest:'Bhatar Recycling Plant',veh:'other',oreg:'GJ-16-AV-5590',otr:'Maa Durga Carriers',fee:'2100'}},doc:['Selector → Other hired truck','Registration, transporter, required fee','Confirm Transfer','Approved success','Back']},
+ {m:10,row:'Outcome',name:'Approved · Scheduled (success)',s:'trVehicle',p:{id:'SEM-TRF-261215-003'},setup:st=>MU.approveTr(st,'SEM-TRF-261215-003',{dest:'Bhatar Recycling Plant',expected:'16 Dec 2026, 10:00 AM',veh:{reg:'GJ-05-EE-1001',kind:'Company',cap:3000,fee:0}}),ov:{t:'success',title:'SEM-TRF-261215-003 approved',msg:'Meena Solanki will send it to <b>Bhatar Recycling Plant</b>. Truck <b>GJ-05-EE-1001</b>, expected <b>16 Dec 2026, 10:00 AM</b>.',btn:'Back to Requests',act:'trBack',arg:'SEM-TRF-261215-003'},doc:['Confirm Transfer','Approval / scheduling (not dispatch)','Back to Requests','List with approval feedback','—']},
+ {m:10,row:'Outcome',name:'List · Approval Feedback',s:'trList',p:{tab:'dispatch'},setup:st=>MU.approveTr(st,'SEM-TRF-261215-003',{dest:'Bhatar Recycling Plant',expected:'16 Dec 2026, 10:00 AM',veh:{reg:'GJ-05-EE-1001',kind:'Company',cap:3000,fee:0}}),toast:TOK('Transfer approved','SEM-TRF-261215-003 is scheduled and now under Dispatch. Not dispatched yet.'),doc:['Back to Requests','Shows the approved request','Tap','Approved detail','Back → Home']},
+ {m:10,row:'Outcome',name:'Dispatch Detail',s:'trDetail',p:{id:'SEM-TRF-261212-001'},doc:['Dispatch card','Destination, vehicle, est. travel time, loaded vs requested','None','—','Back → list']},
+ {m:10,row:'Outcome',name:'Completed (Received) Detail',s:'trDetail',p:{id:'SEM-TRF-261210-002'},doc:['Closed card','Trip cost, facility, vehicle, driver, loaded weight, bales, loading time, photos','None','—','Back → list']},
+ {m:10,row:'Reject branch',name:'Transfer Reject Reason Form',s:'trReject',p:{id:'SEM-TRF-261215-003'},setup:st=>{st.F.trRej={id:'SEM-TRF-261215-003',reason:['No Vehicle Available'],remarks:'All yard trucks are out today. Raise it again tomorrow morning.'}},doc:['Pending detail → Reject','Transfer reasons (multi) + remarks ≤150','Confirm Rejection / Cancel','Rejected summary + toast / unchanged','Back keeps values']},
+ {m:10,row:'Reject branch',name:'Rejected Summary · Toast',s:'trDetail',p:{id:'SEM-TRF-261215-003'},setup:st=>MU.rejectTr(st,'SEM-TRF-261215-003',['No Vehicle Available'],'All yard trucks are out today. Raise it again tomorrow morning.'),toast:TOK('Transfer rejected','SEM-TRF-261215-003 rejected.','err'),doc:['Reject form → Confirm','Confirms','—','Read-only summary','Back → list']},
+ {m:10,row:'Reject branch',name:'Rejected Summary (Closed)',s:'trDetail',p:{id:'SEM-TRF-261209-003'},doc:['Closed card','Reason and remarks, no “To” line','None','—','Back → list']}
+];
+FR.forEach((f,i)=>{const mi=f.m;const n=FR.slice(0,i).filter(x=>x.m===mi).length+1;f.id=`${MODS[mi][0]}-${String(n).padStart(2,'0')}`;f.full=`${MODS[mi][0]} / ${MODS[mi][1]} / ${f.name}`;});
+
+/* parent chain so Back works when a state is opened directly */
+function parentOf(s,p,st){
+ const m={colList:['home'],agentStatus:['home'],stock:['home'],exp:['home'],tasks:['home'],reqList:['home'],profile:['home'],notifs:['home'],endDay:['home'],mrfList:['home'],rpList:['home'],vehList:['home'],trList:['home'],
+  centers:['profile'],sync:['profile'],help:['profile'],deleteAcc:['profile'],otp:['deleteAcc'],endDayClose:['endDay'],stockStage:['stock'],taskForm:['tasks',{tab:'open'}],
+  catList:['exp',{tab:'expense'}],expReject:['expDetail',{id:p.id}],cashReject:['cashDetail',{id:p.id}],colReject:['colDetail',{id:p.id}],reqResolve:['reqDetail',{id:p.id}],trDest:['trDetail',{id:p.id}],trVehicle:['trDest',{id:p.id}],trReject:['trDetail',{id:p.id}]};
+ if(m[s])return m[s];
+ const f=(l,id)=>byId(st[l],id)||{};
+ if(s==='colDetail')return ['colList',{tab:f('cols',p.id).status==='Pending'?'pending':'processed'}];
+ if(s==='expDetail')return ['exp',{tab:'expense'}];if(s==='cashDetail')return ['exp',{tab:'cash'}];
+ if(s==='catDetail')return ['catList',{tab:f('cats',p.id).status==='Pending'?'pending':'closed'}];
+ if(s==='taskDetail'){const t=f('tasks',p.id);return ['tasks',{tab:(t.status==='Assigned'||t.status==='In progress')?'open':'closed'}]}
+ if(s==='reqDetail')return ['reqList',{tab:f('reqs',p.id).status==='Resolved'?'closed':'open'}];
+ if(s==='mrfDetail')return ['mrfList'];if(s==='mrfForm')return p.id?['mrfDetail',{id:p.id}]:['mrfList'];
+ if(s==='rpDetail')return ['rpList',{tab:f('rps',p.id).status}];if(s==='rpForm')return p.id?['rpDetail',{id:p.id}]:['rpList'];
+ if(s==='vehDetail')return ['vehList',{tab:f('vehs',p.id).status}];if(s==='vehForm')return p.id?['vehDetail',{id:p.id}]:['vehList'];
+ if(s==='trDetail')return ['trList',{tab:trTab(f('trs',p.id))}];
+ return null}
+function chainFor(s,p,st){const out=[{s,p:Object.assign({},p)}];let cur=[s,p];let g=0;while(g++<8){const par=parentOf(cur[0],cur[1]||{},st);if(!par)break;out.unshift({s:par[0],p:Object.assign({},par[1]||{})});cur=par}if(out[0].s!=='home'&&!['login','deleted'].includes(out[0].s))out.unshift({s:'home',p:{}});return out}
+
+/* ---------- load a state into the live prototype ---------- */
+let curFrame=null;
+function loadFrame(id){const f=FR.find(x=>x.id===id);S=seed();R=S;if(f.setup)f.setup(S);UI.stack=chainFor(f.s,f.p||{},S);UI.ov=f.ov?clone(f.ov):null;UI.toast=null;if(f.toast)toast(f.toast);curFrame=f.id;restoreScroll=0;render();showView('proto')}
+function resetAll(){S=seed();R=S;UI={stack:[{s:'home',p:{}}],ov:null,toast:null};curFrame=null;render();showView('proto')}
+
+/* ---------- side panels ---------- */
+function stateKey(s,ov){return s+'|'+(ov?ov.t+(ov.title||''):'')}
+function renderNotes(){
+ const cur=topE();const key=stateKey(cur.s,UI.ov);
+ let f=FR.find(x=>x.id===curFrame);if(!f||stateKey(f.s,f.ov)!==key){f=FR.find(x=>stateKey(x.s,x.ov)===key&&JSON.stringify(x.p||{}).includes(cur.p.id||''))||FR.find(x=>stateKey(x.s,x.ov)===key);curFrame=f?f.id:null}
+ const crumb=UI.stack.map(x=>x.s).join(' → ');
+ document.getElementById('notes').innerHTML=f?`<h3>${f.id}</h3><div style="font-weight:700;margin-bottom:6px">${h(f.full)}</div><dl><dt>Entry point</dt><dd>${h(f.doc[0])}</dd><dt>Screen purpose</dt><dd>${h(f.doc[1])}</dd><dt>User action</dt><dd>${h(f.doc[2])}</dd><dt>Resulting state</dt><dd>${h(f.doc[3])}</dd><dt>Return destination</dt><dd>${h(f.doc[4])}</dd></dl><div class="crumb">Back stack: ${h(crumb)}</div>`
+  :`<h3>Live state</h3><div class="small">This state is reached by interaction and isn't a separate reference frame.</div><div class="crumb">Back stack: ${h(crumb)}</div>`;
+ document.querySelectorAll('#flowpanel .fl').forEach(b=>b.classList.toggle('cur',b.dataset.id===curFrame));}
+function renderFlowPanel(){
+ document.getElementById('flowpanel').innerHTML=`<h3>Jump to a state</h3><div class="small" style="color:var(--ink3)">Loads a fresh scenario for that state. Interact on the phone to move between states.</div>`+MODS.map((m,i)=>`<div class="mh">${m[0]} · ${h(m[1])}</div>`+FR.filter(f=>f.m===i).map(f=>`<button class="fl" data-id="${f.id}" onclick="loadFrame('${f.id}')">${f.id.slice(-2)} · ${h(f.name)}</button>`).join('')).join('');}
+
+/* ---------- canvas ---------- */
+function renderCanvas(){
+ const live=S;let html='';
+ MODS.forEach((m,i)=>{const frs=FR.filter(f=>f.m===i);const rows=[...new Set(frs.map(f=>f.row))];
+  html+=`<section class="mod" id="mod-${m[0]}"><h2>${m[0]} — ${h(m[1])}</h2><div class="mc">${frs.length} states mapped · brief lists ${m[2]} reference frames${frs.length!==m[2]?` <span class="pill">see Decisions</span>`:''}. Main journey runs left → right; branches sit below their decision point. Click any frame to open it in the prototype.</div>`;
+  rows.forEach((r,ri)=>{const isBr=/branch|Reject|Cancel|Deactivate|Reactivate|Remove|Approve branch/i.test(r)&&ri>0;
+   html+=`<div class="frow"><div class="rl ${/Reject|Cancel|Deactivate|Remove/i.test(r)?'br':''}">${h(r)}</div><div class="frs">`;
+   frs.filter(f=>f.row===r).forEach((f,k)=>{
+    S=seed();R=S;if(f.setup)f.setup(S);const chain=chainFor(f.s,f.p||{},S);window.__fp=chain[chain.length-1];
+    let d;try{d=SC[f.s](f.p||{})}catch(e){d={title:'Error',body:h(e.message)}}
+    const ph=phoneHTML(d,f.ov||null,f.toast||null);
+    html+=`${k?'<div class="arrow">→</div>':''}<div class="fr"><div class="thumb" onclick="loadFrame('${f.id}')" title="Open in prototype"><div class="phone">${ph}</div></div><div class="fid">${f.id}</div><div class="fname">${h(f.full)}</div><div class="fdoc"><b>Entry:</b> ${h(f.doc[0])}<br><b>Purpose:</b> ${h(f.doc[1])}<br><b>Action:</b> ${h(f.doc[2])}<br><b>Result:</b> ${h(f.doc[3])}<br><b>Return:</b> ${h(f.doc[4])}</div></div>`});
+   html+=`</div></div>`});
+  html+=`</section>`});
+ S=live;R=S;window.__fp=null;
+ document.getElementById('canvas').innerHTML=html;}
+
+/* ---------- decisions ---------- */
+function renderDecisions(){const tot=FR.length;
+ document.getElementById('decisions').innerHTML=`<h2>Decisions needing confirmation &amp; build notes</h2>
+ <p><b>Coverage.</b> ${tot} states are mapped across 11 modules (brief: 124 reference frames). The reference frames were not available while building this file, so each state was derived from the brief's text. Two modules have more states than the brief's count:</p>
+ <table><tr><th>Module</th><th>Brief</th><th>Mapped</th><th>Note</th></tr>${MODS.map((m,i)=>{const n=FR.filter(f=>f.m===i).length;return `<tr><td>${m[0]} ${h(m[1])}</td><td>${m[2]}</td><td>${n}</td><td>${i===4&&n!==m[2]?'The Closed list, the Closed list with the cancellation toast, and the cancelled detail are separate states, as are the agent selector and the calendar. The reference may combine some of them.':i===5&&n!==m[2]?'Closed list and Completed overview are separate states; the reference may hold them as one frame.':''}</td></tr>`}).join('')}</table>
+ <h3>Open decisions</h3><ol>
+ <li><b>Transfer approval step order.</b> Built as <i>Pending detail → Select Destination (with optional truck time and note) → Arrange Vehicle → Confirm Transfer → success</i>, the order in the project's supervisor transfer notes (Screens 3–5). The reference frames don't confirm it, so it's still a proposal. Driver details and vehicle photos are shown on the Dispatch and Received records, where the agent enters them at loading.</li>
+ <li><b>Transfer tabs.</b> The brief asks for All / Pending / Dispatch / Closed. The project notes have a separate “Approved” chip. Here, approved-but-not-loaded transfers sit under <b>Dispatch</b> with an “Approved: waiting for the truck” status, so they are never labelled dispatched.</li>
+ <li><b>Does pending work block End My Day?</b> Not assumed. Unsynced items and pending verifications are shown as information only. Submitting needs only the three checklist ticks. Whether the checklist itself should be mandatory is also a proposal.</li>
+ <li><b>Ragpicker “Save &amp; Select” destination.</b> Opens the new person's detail with a toast saying the destination needs confirmation. The other option is to return to the screen that started the add flow, e.g. a collection form that needs a ragpicker selected.</li>
+ <li><b>Collection rejection remarks.</b> The brief says remarks are optional but mentions minimum-character guidance. Built as: optional, but required with at least 10 characters when “Other” is chosen. Please confirm the minimum and whether it applies to every reason.</li>
+ <li><b>Transfer rejection.</b> Reasons are multi-select (tick one or more) with Remarks up to 150 characters, as in the project notes. Expense, cash and collection rejections are single-select with Remarks up to 250 characters. Please confirm whether these should match.</li>
+ <li><b>Photo formats and limits.</b> No clear limit was given, so the hints say “JPG or PNG” and no size limit is enforced. Confirm the limits before handoff.</li>
+ <li><b>MRF “Edit”.</b> The Edit button reuses the Add form, labelled as a proposal. A separate edit screen isn't assumed to exist.</li>
+ <li><b>Category approval notification.</b> The success message says the agent was notified. Confirm that the backend sends this notice.</li>
+ </ol>
+ <h3>Interaction rules applied</h3><ul>
+ <li>Status and queue membership change together, and only after a confirmed decision. Back, Cancel and closing a dialog or sheet never change a record.</li>
+ <li>Closing a picker or confirmation returns to the screen that opened it and keeps the values already entered. Rejection reasons and remarks carry through to the read-only record.</li>
+ <li>Back restores a list's tab, chip, filter and search, and its scroll position when you come back to it.</li>
+ <li>The outcome words are kept distinct: Assigned, Completed, Approved, Approved &amp; Credited (only where funds were credited), Scheduled, Dispatched, Resolved, Rejected, Cancelled, Deactivated, Reactivated.</li>
+ <li>Home tiles and quick actions always open populated queues. Empty states can be reached only from the state list or canvas, as demo scenarios.</li>
+ <li>Every status colour comes with a text label. Touch targets are at least 44 px, and fixed footers sit outside the scroll area so they never cover content.</li>
+ <li>All people, phone numbers and IDs are fictional or masked.</li>
+ <li><b>Proposed, not from the reference:</b> the login screen (only the end point for logout and deletion), the OTP resend cooldown text, and the “Different truck” and offline-approval notes. Loading, failed upload, network error and retry states are not included.</li>
+ <li><b>Interactive-only states:</b> the scenarios also contain states that only appear when you click through the prototype, such as editing an MRF person or reactivating a vehicle back to the Active list with a toast. They aren't counted as reference frames.</li></ul>
+ <h3>Figma handoff</h3><p>This file is an HTML prototype, not a Figma file. Its sections, frame names (e.g. “SUP-M02 / Collection Verification &amp; Agent Status / Rejection Toast”), components and per-state notes are laid out so they can be rebuilt one-to-one in Figma.</p>`}
+
+/* ---------- views ---------- */
+let canvasBuilt=false;
+function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));document.querySelectorAll('#vt button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='canvas'&&!canvasBuilt){renderCanvas();canvasBuilt=true}window.scrollTo(0,0)}
+document.getElementById('vt').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showView(b.dataset.v)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&UI.ov){closeOv()}});
+renderFlowPanel();renderDecisions();render();
+</script>
+</body>
+</html>

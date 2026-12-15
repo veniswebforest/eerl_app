@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -111,7 +112,11 @@ class _LiveStopsView extends StatelessWidget {
         body: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
+            constraints: BoxConstraints(
+              maxWidth: DriverLayout.pageWidth(
+                MediaQuery.sizeOf(context).width,
+              ),
+            ),
             child: ListView(
               key: const Key('driver-stops-list'),
               padding: EdgeInsets.fromLTRB(
@@ -221,7 +226,7 @@ class _DriverStopsView extends StatelessWidget {
         backgroundColor: DriverColors.background,
         body: LayoutBuilder(
           builder: (context, constraints) {
-            final pageWidth = math.min(constraints.maxWidth, 480.0);
+            final pageWidth = DriverLayout.pageWidth(constraints.maxWidth);
             return Align(
               alignment: Alignment.topCenter,
               child: SizedBox(

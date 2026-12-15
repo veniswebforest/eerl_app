@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'dart:io';
 
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:eerl_app/core/local_database/app_database.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -103,7 +104,7 @@ class _CollectedStopDetailView extends StatelessWidget {
         backgroundColor: DriverColors.background,
         body: LayoutBuilder(
           builder: (context, constraints) {
-            final pageWidth = math.min(constraints.maxWidth, 480.0);
+            final pageWidth = DriverLayout.pageWidth(constraints.maxWidth);
             return Align(
               alignment: Alignment.topCenter,
               child: SizedBox(
