@@ -59,18 +59,24 @@ class IecPickupPointCard extends StatelessWidget {
 
     return DashboardCard(
       radius: 12,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
       onTap: onTap,
+      // Requests waiting amber, missed pickups red, all fine green.
+      accent: switch (point.attention) {
+        IecRequestsWaiting() => AppColors.attentionAmber,
+        IecMissedPickups() => AppColors.red600,
+        IecNoOpenIssues() => AppColors.primary500,
+      },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             point.name,
-            style: AppTextStyles.semiboldH7_18.copyWith(
+            style: AppTextStyles.semiboldH8_16.copyWith(
               color: AppColors.neutral900,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -96,7 +102,7 @@ class IecPickupPointCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(
             l10n.lastPickup(
               DateFormat('EEE d MMM', locale).format(point.lastPickupOn),
@@ -104,22 +110,22 @@ class IecPickupPointCard extends StatelessWidget {
             ),
             style: line,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(attention, style: line.copyWith(color: attentionColor)),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           person(
             l10n.personAtPickupPoint,
             point.contact,
             'iec-call-contact-${point.name}',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           person(
             l10n.pickupSupervisor,
             point.supervisor,
             'iec-call-supervisor-${point.name}',
           ),
           if (point.registeredBy != null) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Text(l10n.registeredBy(point.registeredBy!), style: line),
           ],
         ],

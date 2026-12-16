@@ -108,7 +108,7 @@ class _IecVisitOutcomeStepState extends State<IecVisitOutcomeStep> {
                 key: const Key('iec-visit-notes'),
                 controller: draft.notes,
                 hint: l10n.notesHint,
-                height: 133,
+                height: 104,
                 maxLength: 150,
                 footnote: l10n.maxCharacters(150),
                 hasError: error != null,
@@ -165,7 +165,7 @@ class _IecVisitOutcomeStepState extends State<IecVisitOutcomeStep> {
   Widget _photoCard(IecLocalizations l10n) {
     final photo = widget.draft.photo;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.neutral50,
         borderRadius: BorderRadius.circular(12),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -23,109 +24,111 @@ class RecentCollectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final statusStyle = _styleFor(item.status);
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
+    return StatusAccent(
+      // Pending amber, verified green, rejected red: as its chip.
+      color: statusStyle.foreground,
+      radius: 12,
+      child: Material(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
 
-            borderRadius: BorderRadius.circular(12),
-            border: item.status == RecentCollectionStatus.pending
-                ? Border.all(color: AppColors.primary500)
-                : null,
-            boxShadow: [HomeStyles.cardShadow],
-          ),
-          child: Stack(
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.title,
-                      style: AppTextStyles.semiboldH7_18.copyWith(
-                        color: AppColors.neutral900,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [HomeStyles.cardShadow],
+            ),
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.title,
+                        style: AppTextStyles.semiboldH7_18.copyWith(
+                          color: AppColors.neutral900,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        // color: AppColors.cool100,
-                        borderRadius: BorderRadius.circular(12),
+                      const SizedBox(height: 8),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          // color: AppColors.cool100,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Wrap(
+                          spacing: 16,
+                          runSpacing: 8,
+                          children: [
+                            _CollectionMetric(
+                              icon: CollectionAssets.receipt,
+                              value: item.receiptNumber,
+                            ),
+                            _CollectionMetric(
+                              icon: CollectionAssets.weight,
+                              value: item.weight,
+                            ),
+                          ],
+                        ),
                       ),
-                      child: Wrap(
-                        spacing: 16,
-                        runSpacing: 8,
-                        children: [
-                          _CollectionMetric(
-                            icon: CollectionAssets.receipt,
-                            value: item.receiptNumber,
-                          ),
-                          _CollectionMetric(
-                            icon: CollectionAssets.weight,
-                            value: item.weight,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      constraints: const BoxConstraints(maxWidth: 260),
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: statusStyle.background,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SvgPicture.asset(
-                            statusStyle.icon,
-                            width: 20,
-                            height: 20,
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              item.statusLabel,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.semiboldH10_12.copyWith(
-                                color: statusStyle.foreground,
+                      const SizedBox(height: 12),
+                      Container(
+                        constraints: const BoxConstraints(maxWidth: 260),
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: statusStyle.background,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SvgPicture.asset(
+                              statusStyle.icon,
+                              width: 20,
+                              height: 20,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                item.statusLabel,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.semiboldH10_12.copyWith(
+                                  color: statusStyle.foreground,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              Positioned(
-                top: 0,
-                right: 0,
-                child: SvgPicture.asset(
-                  CollectionAssets.openDetails,
-                  width: 12,
-                  height: 12,
-                  colorFilter: ColorFilter.mode(
-                    item.status == RecentCollectionStatus.pending
-                        ? AppColors.primary500
-                        : AppColors.cool400,
-                    BlendMode.srcIn,
+                    ],
                   ),
                 ),
-              ),
-            ],
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: SvgPicture.asset(
+                    CollectionAssets.openDetails,
+                    width: 12,
+                    height: 12,
+                    colorFilter: ColorFilter.mode(
+                      item.status == RecentCollectionStatus.pending
+                          ? AppColors.primary500
+                          : AppColors.cool400,
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

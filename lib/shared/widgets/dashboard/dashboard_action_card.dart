@@ -31,7 +31,12 @@ class DashboardActionCard extends StatelessWidget {
     required this.description,
     required this.actions,
     this.iconBackground = AppColors.secondary100,
+    this.compact = false,
   }) : assert(actions.length > 0);
+
+  /// One row: icon, title and description, and the button beside them
+  /// (single action only).
+  final bool compact;
 
   /// SVG asset key.
   final String icon;
@@ -43,6 +48,52 @@ class DashboardActionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final single = actions.length == 1;
+    if (compact && single) {
+      final action = actions.first;
+      return DashboardCard(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            DashboardIconBox(icon: icon, background: iconBackground),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: AppTextStyles.semiboldH8_16.copyWith(
+                      color: AppColors.neutral950,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.mediumSH9_12.copyWith(
+                      color: AppColors.neutral700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 156),
+              child: DashboardButton(
+                key: action.key,
+                label: action.label,
+                onPressed: action.onPressed,
+                variant: action.variant,
+                height: 44,
+                radius: 10,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return DashboardCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

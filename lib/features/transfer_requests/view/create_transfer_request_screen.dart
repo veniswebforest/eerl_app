@@ -20,6 +20,7 @@ import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import '../model/create_transfer_request_view.dart';
 import '../widgets/transfer_material_card.dart';
 import '../widgets/transfer_request_success_dialog.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class CreateTransferRequestScreen extends StatefulWidget {
   const CreateTransferRequestScreen({
@@ -159,7 +160,7 @@ class _CreateTransferRequestScreenState
       top: false,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: Column(
             children: [
               Expanded(

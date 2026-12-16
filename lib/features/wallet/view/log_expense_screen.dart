@@ -26,6 +26,7 @@ import 'package:eerl_app/shared/widgets/app_screen_header.dart';
 import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/shared/widgets/in_app_camera_screen.dart';
 import 'package:go_router/go_router.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 typedef ExpenseSaver =
     Future<String> Function({
@@ -306,7 +307,9 @@ class _LogExpenseScreenState extends State<LogExpenseScreen> {
             children: [
               Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 600),
+                  constraints: const BoxConstraints(
+                    maxWidth: AppLayout.pageMaxWidth,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

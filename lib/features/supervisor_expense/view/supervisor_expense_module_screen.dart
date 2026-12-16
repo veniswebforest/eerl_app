@@ -2,6 +2,7 @@ import 'package:eerl_app/core/utils/input_formatters.dart';
 import 'package:eerl_app/core/utils/input_validators.dart';
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
@@ -23,6 +24,7 @@ import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/shared/widgets/app_top_notification.dart';
 import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 enum _ExpensePage {
   list,
@@ -352,7 +354,7 @@ class _ExpenseListScreenState extends State<_ExpenseListScreen> {
         bottom: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: RefreshIndicator(
               key: const Key('supervisor-expense-refresh'),
               onRefresh: _loadData,
@@ -637,7 +639,7 @@ class _CategoryRequestsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
@@ -783,7 +785,7 @@ class _ExpenseDetailScreenState extends State<_ExpenseDetailScreen> {
         bottom: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: FutureBuilder<ExpenseModel?>(
               future: _expense,
               builder: (context, snapshot) {
@@ -861,6 +863,12 @@ class _ExpenseDetailContent extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         ExpenseDetailCard(
+          // Pending amber, approved green, rejected red: as its chip.
+          accent: switch (status) {
+            SupervisorExpenseStatus.pending => StatusAccentColors.pending,
+            SupervisorExpenseStatus.approved => StatusAccentColors.done,
+            SupervisorExpenseStatus.rejected => StatusAccentColors.rejected,
+          },
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1056,7 +1064,9 @@ class _CashRequestDetailScreen extends StatelessWidget {
             Expanded(
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 600),
+                  constraints: const BoxConstraints(
+                    maxWidth: AppLayout.pageMaxWidth,
+                  ),
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(
                       20,
@@ -1072,6 +1082,15 @@ class _CashRequestDetailScreen extends StatelessWidget {
                       ExpenseReferenceCard(reference: reference),
                       const SizedBox(height: 16),
                       ExpenseDetailCard(
+                        // Pending amber, approved green, rejected red: as its chip.
+                        accent: switch (status) {
+                          SupervisorExpenseStatus.pending =>
+                            StatusAccentColors.pending,
+                          SupervisorExpenseStatus.approved =>
+                            StatusAccentColors.done,
+                          SupervisorExpenseStatus.rejected =>
+                            StatusAccentColors.rejected,
+                        },
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -1182,7 +1201,9 @@ class _CashRequestDetailScreen extends StatelessWidget {
             if (pending)
               Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 600),
+                  constraints: const BoxConstraints(
+                    maxWidth: AppLayout.pageMaxWidth,
+                  ),
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
                       20,
@@ -1358,7 +1379,7 @@ class _RejectExpenseScreenState extends State<_RejectExpenseScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
               child: Column(

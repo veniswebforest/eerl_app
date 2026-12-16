@@ -28,7 +28,8 @@ class DashboardSummaryItem {
   final VoidCallback onTap;
 }
 
-/// Two tiles per row; tiles of one row share the taller height.
+/// Two tiles per row (four on a tablet); tiles of one row share the taller
+/// height.
 class DashboardSummaryGrid extends StatelessWidget {
   const DashboardSummaryGrid({super.key, required this.items});
 
@@ -36,26 +37,33 @@ class DashboardSummaryGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        for (var i = 0; i < items.length; i += 2) ...[
-          if (i > 0) const SizedBox(height: 8),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: _SummaryTile(items[i])),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: i + 1 < items.length
-                      ? _SummaryTile(items[i + 1])
-                      : const SizedBox.shrink(),
+    // Two to a row on a phone; on a tablet's full width, four.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final perRow = constraints.maxWidth >= 600 ? 4 : 2;
+        return Column(
+          children: [
+            for (var i = 0; i < items.length; i += perRow) ...[
+              if (i > 0) const SizedBox(height: 8),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var j = i; j < i + perRow; j++) ...[
+                      if (j > i) const SizedBox(width: 8),
+                      Expanded(
+                        child: j < items.length
+                            ? _SummaryTile(items[j])
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
                 ),
-              ],
-            ),
-          ),
-        ],
-      ],
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

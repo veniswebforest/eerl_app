@@ -18,7 +18,11 @@ class DashboardListCard extends StatelessWidget {
     required this.detail,
     required this.footer,
     required this.onTap,
+    this.accent,
   });
+
+  /// The status colour, as a strip down the left edge.
+  final Color? accent;
 
   final String title;
 
@@ -41,6 +45,7 @@ class DashboardListCard extends StatelessWidget {
       radius: 12,
       padding: const EdgeInsets.all(14),
       onTap: onTap,
+      accent: accent,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

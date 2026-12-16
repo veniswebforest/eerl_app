@@ -15,6 +15,7 @@ import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/shared/widgets/in_app_camera_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class SupervisorResolveRequestScreen extends StatefulWidget {
   const SupervisorResolveRequestScreen({
@@ -141,7 +142,7 @@ class _SupervisorResolveRequestScreenState
         top: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: Column(
               children: [
                 Expanded(

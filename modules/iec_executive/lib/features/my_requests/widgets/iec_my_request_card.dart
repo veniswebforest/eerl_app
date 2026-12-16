@@ -50,7 +50,13 @@ class IecMyRequestCard extends StatelessWidget {
 
     return DashboardCard(
       radius: 12,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      // Waiting amber, approved green, declined red: as its chip.
+      accent: switch (request.status) {
+        IecRequestStatus.waiting => AppColors.pendingDeep,
+        IecRequestStatus.approved => AppColors.primary500,
+        IecRequestStatus.declined => AppColors.rejectedDeep,
+      },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

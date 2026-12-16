@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -29,84 +30,89 @@ class CollectionDraftCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.neutral50,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [HomeStyles.cardShadow],
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  pendingLabel,
-                  style: AppTextStyles.mediumSH8_14.copyWith(
-                    color: AppColors.yellow600,
+    return StatusAccent(
+      // A draft waits to be submitted: amber.
+      color: StatusAccentColors.pending,
+      radius: 12,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.neutral50,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [HomeStyles.cardShadow],
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    pendingLabel,
+                    style: AppTextStyles.mediumSH8_14.copyWith(
+                      color: AppColors.yellow600,
+                    ),
                   ),
                 ),
-              ),
-              Text(
-                _date(item.updatedAt),
-                style: AppTextStyles.mediumSH9_12.copyWith(
-                  color: AppColors.neutral950,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.cool100,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
                 Text(
-                  item.channel,
-                  style: AppTextStyles.mediumSH7_16.copyWith(
+                  _date(item.updatedAt),
+                  style: AppTextStyles.mediumSH9_12.copyWith(
                     color: AppColors.neutral950,
                   ),
                 ),
-                const SizedBox(height: 10),
-                _DraftInfo(
-                  icon: RecordsAssets.weight,
-                  text: item.formattedQuantity,
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.cool100,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.channel,
+                    style: AppTextStyles.mediumSH7_16.copyWith(
+                      color: AppColors.neutral950,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  _DraftInfo(
+                    icon: RecordsAssets.weight,
+                    text: item.formattedQuantity,
+                  ),
+                  const SizedBox(height: 8),
+                  _DraftInfo(
+                    icon: RecordsAssets.items,
+                    text: '${item.itemCount} items',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _Button(
+                    label: discardLabel,
+                    color: AppColors.red500,
+                    onTap: onDiscard,
+                  ),
                 ),
-                const SizedBox(height: 8),
-                _DraftInfo(
-                  icon: RecordsAssets.items,
-                  text: '${item.itemCount} items',
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _Button(
+                    label: continueLabel,
+                    color: AppColors.primary500,
+                    onTap: onContinue,
+                  ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _Button(
-                  label: discardLabel,
-                  color: AppColors.red500,
-                  onTap: onDiscard,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _Button(
-                  label: continueLabel,
-                  color: AppColors.primary500,
-                  onTap: onContinue,
-                ),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

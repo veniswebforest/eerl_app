@@ -10,6 +10,7 @@ import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/router/app_routes.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/utils/input_validators.dart';
+import '../widgets/auth_responsive_body.dart';
 import '../widgets/email_input.dart';
 import '../widgets/mobile_input.dart';
 import '../widgets/primary_button.dart';
@@ -142,10 +143,7 @@ class _LoginScreenState extends State<LoginScreen>
               opacity: _fadeIn,
               child: SlideTransition(
                 position: _slideUp,
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
+                child: AuthResponsiveBody(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -65,94 +66,99 @@ class LookAtStopCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap ?? () {},
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        stop.name,
-                        style: DriverTextStyles.semibold16.copyWith(
-                          fontSize: 15,
-                          height: 1.37,
-                          color: DriverColors.neutral950,
+      // Missed red, cancelled purple, 0 kg slate: a strip on the left.
+      child: ModuleStatusAccent(
+        color: style.tagFg,
+        radius: 11,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap ?? () {},
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          stop.name,
+                          style: DriverTextStyles.semibold16.copyWith(
+                            fontSize: 15,
+                            height: 1.37,
+                            color: DriverColors.neutral950,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    SvgPicture.asset(
-                      '$_icons/chevron.svg',
-                      package: _package,
-                      width: 20,
-                      height: 20,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  l10n.lookAtFirstLine(stop),
-                  style: DriverTextStyles.medium12.copyWith(
-                    color: DriverColors.neutral900,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  l10n.lookAtDetail(stop),
-                  style: DriverTextStyles.medium12.copyWith(
-                    color: DriverColors.mutedText,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
+                      const SizedBox(width: 8),
+                      SvgPicture.asset(
+                        '$_icons/chevron.svg',
+                        package: _package,
+                        width: 20,
+                        height: 20,
                       ),
-                      decoration: BoxDecoration(
-                        color: style.tagBg,
-                        borderRadius: BorderRadius.circular(48),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SvgPicture.asset(
-                            style.icon,
-                            package: _package,
-                            width: 14,
-                            height: 14,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            l10n.outcomeTabLabel(outcome),
-                            style: DriverTextStyles.semibold12.copyWith(
-                              color: style.tagFg,
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.lookAtFirstLine(stop),
+                    style: DriverTextStyles.medium12.copyWith(
+                      color: DriverColors.neutral900,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.lookAtDetail(stop),
+                    style: DriverTextStyles.medium12.copyWith(
+                      color: DriverColors.mutedText,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: style.tagBg,
+                          borderRadius: BorderRadius.circular(48),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SvgPicture.asset(
+                              style.icon,
+                              package: _package,
+                              width: 14,
+                              height: 14,
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        l10n.lookAtReason(stop.reason),
-                        style: DriverTextStyles.medium12.copyWith(
-                          color: DriverColors.neutral700,
+                            const SizedBox(width: 4),
+                            Text(
+                              l10n.outcomeTabLabel(outcome),
+                              style: DriverTextStyles.semibold12.copyWith(
+                                color: style.tagFg,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          l10n.lookAtReason(stop.reason),
+                          style: DriverTextStyles.medium12.copyWith(
+                            color: DriverColors.neutral700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

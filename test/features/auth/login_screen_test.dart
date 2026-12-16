@@ -59,4 +59,37 @@ void main() {
     expect(find.text('Enter Your Mobile Number'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  for (final size in const [Size(820, 1180), Size(1180, 820), Size(844, 390)]) {
+    testWidgets('login fits a ${size.width.toInt()}x${size.height.toInt()} '
+        'screen', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final authProvider = AuthProvider();
+      addTearDown(authProvider.dispose);
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: authProvider,
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: LoginScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final tablet = size.shortestSide >= 600;
+      // A tablet shows the form in a centred card; a phone lying down
+      // keeps the phone layout. Either way the form is at most 480 wide.
+      expect(
+        find.byKey(const Key('auth-tablet-layout')),
+        tablet ? findsOneWidget : findsNothing,
+      );
+      final button = tester.getRect(find.text('Continue'));
+      expect((button.center.dx - size.width / 2).abs(), lessThan(1));
+      expect(tester.getSize(find.byType(TextField)).width, lessThan(480));
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

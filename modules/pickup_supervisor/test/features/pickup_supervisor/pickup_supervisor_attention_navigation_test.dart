@@ -65,13 +65,13 @@ void main() {
     expect(find.text('GJ-05-BX-1234'), findsOneWidget);
   });
 
-  testWidgets('view sources quick action opens the sources screen', (
+  testWidgets('unassigned sources module opens the sources screen', (
     tester,
   ) async {
     await pumpHome(tester);
 
     final viewSources = find.byKey(
-      const Key('supervisor-quick-action-View sources'),
+      const Key('supervisor-module-unassigned-sources'),
     );
     await tester.scrollUntilVisible(
       viewSources,

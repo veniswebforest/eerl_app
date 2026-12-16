@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -36,9 +37,11 @@ class DriverSurfaceCard extends StatelessWidget {
   const DriverSurfaceCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(12),
     this.radius = 16,
     this.shadowBlurRadius = 5,
+    this.accent,
+    this.color = DriverColors.surface,
   });
 
   final Widget child;
@@ -46,11 +49,18 @@ class DriverSurfaceCard extends StatelessWidget {
   final double radius;
   final double shadowBlurRadius;
 
+  /// The status colour, as a strip down the left edge.
+  final Color? accent;
+
+  /// The card's fill; a light status tint where it helps.
+  final Color color;
+
   @override
   Widget build(BuildContext context) {
+    final content = Padding(padding: padding, child: child);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: DriverColors.surface,
+        color: color,
         borderRadius: BorderRadius.circular(radius),
         boxShadow: [
           BoxShadow(
@@ -60,7 +70,9 @@ class DriverSurfaceCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Padding(padding: padding, child: child),
+      child: accent == null
+          ? content
+          : ModuleStatusAccent(color: accent!, radius: radius, child: content),
     );
   }
 }

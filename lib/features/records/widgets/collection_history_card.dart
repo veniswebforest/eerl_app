@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -36,74 +37,80 @@ class CollectionHistoryCard extends StatelessWidget {
         ? AppColors.primary50
         : AppColors.yellow50;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: pending ? Border.all(color: AppColors.primary400) : null,
-          boxShadow: [HomeStyles.cardShadow],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    item.channel,
-                    style: AppTextStyles.semiboldH7_18.copyWith(
-                      color: AppColors.neutral900,
+    return StatusAccent(
+      // Pending amber, verified green, rejected red: as its status.
+      color: statusColor,
+      radius: 12,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [HomeStyles.cardShadow],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      item.channel,
+                      style: AppTextStyles.semiboldH8_16.copyWith(
+                        color: AppColors.neutral900,
+                      ),
                     ),
                   ),
-                ),
-                SvgPicture.asset(
-                  RecordsAssets.openDetails,
-                  width: 14,
-                  height: 14,
-                  colorFilter: ColorFilter.mode(
-                    pending ? AppColors.primary500 : AppColors.cool400,
-                    BlendMode.srcIn,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.cool100,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  _Info(
-                    icon: RecordsAssets.receipt,
-                    text: item.slipNumber ?? item.id,
-                  ),
-                  const SizedBox(width: 16),
-                  _Info(
-                    icon: RecordsAssets.weight,
-                    text: item.formattedQuantity,
+                  SvgPicture.asset(
+                    RecordsAssets.openDetails,
+                    width: 14,
+                    height: 14,
+                    colorFilter: ColorFilter.mode(
+                      pending ? AppColors.primary500 : AppColors.cool400,
+                      BlendMode.srcIn,
+                    ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-              decoration: BoxDecoration(
-                color: statusBackground,
-                borderRadius: BorderRadius.circular(6),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.cool100,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    _Info(
+                      icon: RecordsAssets.receipt,
+                      text: item.slipNumber ?? item.id,
+                    ),
+                    const SizedBox(width: 16),
+                    _Info(
+                      icon: RecordsAssets.weight,
+                      text: item.formattedQuantity,
+                    ),
+                  ],
+                ),
               ),
-              child: Text(
-                statusLabel,
-                style: AppTextStyles.mediumSH9_12.copyWith(color: statusColor),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                decoration: BoxDecoration(
+                  color: statusBackground,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  statusLabel,
+                  style: AppTextStyles.mediumSH9_12.copyWith(
+                    color: statusColor,
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

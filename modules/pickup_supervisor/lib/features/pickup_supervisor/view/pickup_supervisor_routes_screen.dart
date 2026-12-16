@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/driver/data/driver_live_data.dart';
@@ -237,7 +238,7 @@ class _PickupSupervisorRoutesScreenState
                       padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
                       child: _RoutesHeader(l10n: l10n),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: _RoutesSearch(
@@ -248,7 +249,7 @@ class _PickupSupervisorRoutesScreenState
                     if (noRoutes)
                       Expanded(child: _EmptyRoutes(l10n: l10n))
                     else ...[
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                       _RouteFilters(
                         l10n: l10n,
                         // The chips count the routes shown (live or design).
@@ -259,7 +260,7 @@ class _PickupSupervisorRoutesScreenState
                         onSelected: (value) =>
                             setState(() => _selectedFilter = value),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                       Expanded(
                         // A filter or search with no match keeps the
                         // filters, with the same empty picture.
@@ -276,7 +277,7 @@ class _PickupSupervisorRoutesScreenState
                                 ),
                                 itemCount: routes.length,
                                 separatorBuilder: (_, _) =>
-                                    const SizedBox(height: 16),
+                                    const SizedBox(height: 12),
                                 itemBuilder: (_, index) => _RouteCard(
                                   route: routes[index],
                                   highlighted: routes[index].highlighted,
@@ -531,9 +532,6 @@ class _RouteCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: highlighted
-              ? Border.all(color: DriverColors.primary500, width: 1.5)
-              : null,
           boxShadow: const [
             BoxShadow(
               color: Color(0x1F000000),
@@ -542,114 +540,117 @@ class _RouteCard extends StatelessWidget {
             ),
           ],
         ),
-        child: Material(
-          type: MaterialType.transparency,
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
+        // The strip on the left is the trip status colour.
+        child: ModuleStatusAccent(
+          color: _routeStatusColor(route.status),
+          child: Material(
+            type: MaterialType.transparency,
             borderRadius: BorderRadius.circular(12),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          route.title,
-                          style: DriverTextStyles.semibold16.copyWith(
-                            color: DriverColors.neutral950,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            route.title,
+                            style: DriverTextStyles.semibold16.copyWith(
+                              color: DriverColors.neutral950,
+                            ),
                           ),
                         ),
-                      ),
-                      SvgPicture.asset(
-                        highlighted
-                            ? 'assets/icons/supervisor/flags/arrow_muted.svg'
-                            : 'assets/icons/supervisor/flags/arrow_green.svg',
-                        package: _assetPackage,
-                        width: 14,
-                        height: 14,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      _RouteTag(
-                        text: route.vehicleType,
-                        icon: route.isContract
-                            ? 'assets/icons/trips_plan/contract_vehicle.svg'
-                            : 'assets/icons/trips_plan/own_vehicle.svg',
-                        background: route.isContract
-                            ? DriverColors.pink100
-                            : DriverColors.secondary100,
-                        foreground: route.isContract
-                            ? DriverColors.pink600
-                            : DriverColors.blue600,
-                      ),
-                      if (route.secondaryTag != null)
-                        _RouteTag(
-                          text: route.secondaryTag!,
-                          icon: route.driverNotUsingApp
-                              ? '$_iconRoot/driver_app.svg'
-                              : null,
-                          background: route.driverNotUsingApp
-                              ? DriverColors.red100
-                              : DriverColors.cool100,
-                          foreground: route.driverNotUsingApp
-                              ? DriverColors.red600
-                              : DriverColors.neutral700,
+                        const SizedBox(width: 8),
+                        // The status sits beside the name.
+                        _StatusChip(
+                          status: route.status,
+                          text: route.statusText,
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const _DashedDivider(),
-                  const SizedBox(height: 12),
-                  _RouteInfoRow(
-                    icon: disabled
-                        ? '$_iconRoot/truck_disabled.svg'
-                        : '$_iconRoot/truck.svg',
-                    text: route.vehicleNumber,
-                  ),
-                  const SizedBox(height: 9),
-                  _RouteInfoRow(
-                    icon: disabled
-                        ? '$_iconRoot/time_disabled.svg'
-                        : 'assets/icons/route_detail/clock.svg',
-                    text: route.time,
-                  ),
-                  const SizedBox(height: 9),
-                  _RouteInfoRow(
-                    icon: disabled
-                        ? '$_iconRoot/status_disabled.svg'
-                        : '$_iconRoot/status.svg',
-                    child: _StatusChip(
-                      status: route.status,
-                      text: route.statusText,
+                        const SizedBox(width: 8),
+                        SvgPicture.asset(
+                          'assets/icons/supervisor/flags/arrow_green.svg',
+                          package: _assetPackage,
+                          width: 14,
+                          height: 14,
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: LinearProgressIndicator(
-                      minHeight: 5,
-                      value: route.progress,
-                      backgroundColor: DriverColors.cool200,
-                      color: DriverColors.primary500,
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        _RouteTag(
+                          text: route.vehicleType,
+                          icon: route.isContract
+                              ? 'assets/icons/trips_plan/contract_vehicle.svg'
+                              : 'assets/icons/trips_plan/own_vehicle.svg',
+                          background: route.isContract
+                              ? DriverColors.pink100
+                              : DriverColors.secondary100,
+                          foreground: route.isContract
+                              ? DriverColors.pink600
+                              : DriverColors.blue600,
+                        ),
+                        if (route.secondaryTag != null)
+                          _RouteTag(
+                            text: route.secondaryTag!,
+                            icon: route.driverNotUsingApp
+                                ? '$_iconRoot/driver_app.svg'
+                                : null,
+                            background: route.driverNotUsingApp
+                                ? DriverColors.red100
+                                : DriverColors.cool100,
+                            foreground: route.driverNotUsingApp
+                                ? DriverColors.red600
+                                : DriverColors.neutral700,
+                          ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
-                    route.progressText,
-                    style: DriverTextStyles.medium12.copyWith(
-                      color: DriverColors.neutral500,
+                    const SizedBox(height: 8),
+                    // Vehicle and time share one line (they wrap if long).
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 6,
+                      children: [
+                        _RouteInfoRow(
+                          icon: disabled
+                              ? '$_iconRoot/truck_disabled.svg'
+                              : '$_iconRoot/truck.svg',
+                          text: route.vehicleNumber,
+                        ),
+                        _RouteInfoRow(
+                          icon: disabled
+                              ? '$_iconRoot/time_disabled.svg'
+                              : 'assets/icons/route_detail/clock.svg',
+                          text: route.time,
+                        ),
+                      ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 10),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                        minHeight: 5,
+                        value: route.progress,
+                        backgroundColor: DriverColors.cool200,
+                        color: DriverColors.primary500,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      route.progressText,
+                      style: DriverTextStyles.medium12.copyWith(
+                        color: DriverColors.neutral500,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -709,38 +710,37 @@ class _RouteTag extends StatelessWidget {
 }
 
 class _RouteInfoRow extends StatelessWidget {
-  const _RouteInfoRow({required this.icon, this.text, this.child});
+  const _RouteInfoRow({required this.icon, required this.text});
 
   final String icon;
-  final String? text;
-  final Widget? child;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
+    // A small icon and its text, sized to its content so two fit a line.
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 30,
-          height: 30,
-          padding: const EdgeInsets.all(5),
+          width: 24,
+          height: 24,
+          padding: const EdgeInsets.all(4),
           decoration: const BoxDecoration(
             color: DriverColors.cool100,
             shape: BoxShape.circle,
           ),
           child: SvgPicture.asset(icon, package: _assetPackage),
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child:
-              child ??
-              Text(
-                text!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: DriverTextStyles.medium14.copyWith(
-                  color: DriverColors.neutral700,
-                ),
-              ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: DriverTextStyles.medium13.copyWith(
+              color: DriverColors.neutral700,
+            ),
+          ),
         ),
       ],
     );
@@ -780,32 +780,6 @@ class _StatusChip extends StatelessWidget {
           style: DriverTextStyles.semibold12.copyWith(color: foreground),
         ),
       ),
-    );
-  }
-}
-
-class _DashedDivider extends StatelessWidget {
-  const _DashedDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const dashWidth = 5.0;
-        const gap = 4.0;
-        final count = (constraints.maxWidth / (dashWidth + gap)).floor();
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(
-            count,
-            (_) => const SizedBox(
-              width: dashWidth,
-              height: 1,
-              child: ColoredBox(color: DriverColors.cool400),
-            ),
-          ),
-        );
-      },
     );
   }
 }
@@ -927,6 +901,14 @@ class _SavedRouteBanner extends StatelessWidget {
 }
 
 enum _RouteStatus { onRoute, planned, approved, switchedOff }
+
+/// A route's status colour, shared by its chip and its card's strip.
+Color _routeStatusColor(_RouteStatus status) => switch (status) {
+  _RouteStatus.onRoute => DriverColors.blue600,
+  _RouteStatus.planned => DriverColors.purple600,
+  _RouteStatus.approved => DriverColors.primary800,
+  _RouteStatus.switchedOff => DriverColors.neutral700,
+};
 
 /// The route cards from SQLite, each with its trip today (outbound doc,
 /// Pickup Supervisor screens · Your Routes).

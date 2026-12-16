@@ -13,6 +13,7 @@ import 'package:pickup_supervisor/features/collection_report/widgets/collection_
 import 'package:pickup_supervisor/features/collection_report/widgets/collection_report_widgets.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 
 /// PS-M01 Collection report. Opens from Home › View full report, the
 /// Collected tile, or Pick dates › Apply. The period pills switch the figures.
@@ -140,7 +141,9 @@ class _CollectionReportViewState extends State<_CollectionReportView> {
         bottom: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(
+              maxWidth: DriverLayout.pageMaxWidth,
+            ),
             child: ListView(
               key: const Key('collection-report-scroll'),
               padding: EdgeInsets.fromLTRB(
@@ -209,6 +212,14 @@ class _CollectionReportViewState extends State<_CollectionReportView> {
                         title: l10n.outcomeLabel(s.outcome),
                         subtitle: l10n.namesMore(s),
                         value: l10n.number(s.count),
+                        // Missed red, cancelled purple, 0 kg slate: as the
+                        // totals above.
+                        accent: switch (s.outcome) {
+                          LookAtOutcome.missed => DriverColors.red600,
+                          LookAtOutcome.cancelledBySource =>
+                            DriverColors.purple600,
+                          LookAtOutcome.zeroKg => DriverColors.slate600,
+                        },
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (_) => StopsToLookAtScreen(

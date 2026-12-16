@@ -96,8 +96,9 @@ class _IecMyVisitsScreenState extends State<IecMyVisitsScreen> {
           selectedIndex: _tab,
           onSelected: (i) => setState(() => _tab = i),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 12),
         DashboardActionCard(
+          compact: true,
           icon: IecAssets.logVisit,
           title: l10n.logVisit,
           description: l10n.logVisitCardDescription,
@@ -109,7 +110,7 @@ class _IecMyVisitsScreenState extends State<IecMyVisitsScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         // No data at all, or none under this filter or search.
         if (shown.isEmpty)
           _empty(l10n)

@@ -75,7 +75,7 @@ class RagpickerInformationCard extends StatelessWidget {
     ];
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: _cardDecoration(12),
       child: Column(
         children: [
@@ -148,7 +148,7 @@ class RagpickerProofCard extends StatelessWidget {
     final photos = _effectivePhotos;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: _cardDecoration(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

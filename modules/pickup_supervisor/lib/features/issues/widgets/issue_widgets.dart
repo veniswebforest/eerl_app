@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/widgets/module_text_fields.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -31,6 +32,14 @@ extension IssueText on DriverLocalizations {
 }
 
 /// Open (red), Escalated (amber) or Resolved (green) pill.
+/// An issue's status colour: open red, escalated amber, resolved green. The
+/// chip text and the list card's left strip use it.
+Color issueStatusColor(IssueStatus status) => switch (status) {
+  IssueStatus.open => DriverColors.red600,
+  IssueStatus.escalated => DriverColors.escalatedText,
+  IssueStatus.resolved => DriverColors.resolvedText,
+};
+
 class IssueStatusChip extends StatelessWidget {
   const IssueStatusChip({super.key, required this.status});
 
@@ -92,6 +101,7 @@ class IssueListCard extends StatelessWidget {
     final open = issue.status == IssueStatus.open;
     return Material(
       color: DriverColors.neutral50,
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: const BorderSide(color: DriverColors.cool400),
@@ -103,7 +113,7 @@ class IssueListCard extends StatelessWidget {
         child: Stack(
           children: [
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -163,9 +173,17 @@ class IssueListCard extends StatelessWidget {
               top: 15,
               right: 15,
               child: _svg(
-                open ? '$_flags/arrow_green.svg' : '$_flags/arrow_muted.svg',
+                '$_flags/arrow_muted.svg',
                 12,
               ),
+            ),
+            // The status colour as a strip down the left edge.
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: 4,
+              child: ColoredBox(color: issueStatusColor(issue.status)),
             ),
           ],
         ),
@@ -201,39 +219,44 @@ class IssueVehicleCard extends StatelessWidget {
   final SupervisorIssue issue;
 
   @override
-  Widget build(BuildContext context) => IssueSurface(
-    padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
-    child: Row(
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: DriverColors.primary100,
-            borderRadius: BorderRadius.circular(8),
+  Widget build(BuildContext context) => ModuleStatusStrip(
+    // Open red, escalated amber, resolved green.
+    color: issueStatusColor(issue.status),
+    radius: 12,
+    child: IssueSurface(
+      padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: DriverColors.primary100,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: _svg('$_attention/truck.svg', 24),
           ),
-          child: _svg('$_attention/truck.svg', 24),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                issue.vehicle,
-                style: DriverTextStyles.semibold16.copyWith(
-                  color: DriverColors.neutral900,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  issue.vehicle,
+                  style: DriverTextStyles.semibold16.copyWith(
+                    color: DriverColors.neutral900,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              IssueRaisedText(time: issue.raisedAt),
-            ],
+                const SizedBox(height: 2),
+                IssueRaisedText(time: issue.raisedAt),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(width: 10),
-        IssueStatusChip(status: issue.status),
-      ],
+          const SizedBox(width: 10),
+          IssueStatusChip(status: issue.status),
+        ],
+      ),
     ),
   );
 }

@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/local_database/app_database.dart';
 import 'package:eerl_app/core/router/app_route_data.dart';
 import 'package:eerl_app/core/router/app_routes.dart';
 import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
@@ -43,3 +44,29 @@ String homeLocationForRole(DashboardUserRole role) => switch (role) {
   DashboardUserRole.iecAgent => AppRoutes.iecExecutiveHome,
   _ => AppRoutes.home,
 };
+
+/// Opens the role switcher from the home of [current] and goes to the role
+/// picked there. [onFixedRole] lets the Collection home change between its
+/// own roles in place; without it every role opens its own home.
+Future<void> switchRoleFrom(
+  BuildContext context,
+  DashboardUserRole current, {
+  void Function(DashboardUserRole role)? onFixedRole,
+}) async {
+  final role = await context.push<DashboardUserRole>(
+    AppRoutes.roleSwitcher,
+    extra: current,
+  );
+  if (!context.mounted || role == null || role == current) return;
+  await AppDatabase.instance.setSyncMeta('active_role', role.syncMetaKey);
+  if (!context.mounted) return;
+  final outbound =
+      role == DashboardUserRole.driver ||
+      role == DashboardUserRole.pickupSupervisor ||
+      role == DashboardUserRole.iecAgent;
+  if (!outbound && onFixedRole != null) {
+    onFixedRole(role);
+    return;
+  }
+  goToRoleHome(context, role);
+}

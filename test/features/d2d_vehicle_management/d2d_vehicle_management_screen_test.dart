@@ -70,9 +70,10 @@ void main() {
     expect(find.byKey(const Key('d2d-add-vehicle-button')), findsOneWidget);
     expect(find.byKey(const Key('d2d-vehicle-empty-state')), findsNothing);
 
+    // Compact card (16 Dec): 88 px tall instead of the Figma 98.
     expect(
       tester.getSize(find.byKey(const ValueKey('d2d-vehicle-GJ-05-BX-1234'))),
-      const Size(335, 98),
+      const Size(335, 88),
     );
   });
 

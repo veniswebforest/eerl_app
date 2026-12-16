@@ -41,7 +41,8 @@ class OnlineStatusBanner extends StatelessWidget {
               height: 40,
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: isOffline ? AppColors.red50 : AppColors.primary50,
+                color: (isOffline ? AppColors.red600 : AppColors.primary500)
+                    .withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
               child: isOffline

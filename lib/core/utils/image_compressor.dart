@@ -31,7 +31,7 @@ class ImageCompressor {
   static const int _qualityStep = 10;
   static const double _resizeStep = 0.85;
 
-  /// Must run during app startup on Android. The system is allowed to kill the
+  /// Must run during app startup; it only reads lost data on Android. The system is allowed to kill the
   /// Flutter process while the external camera activity is in front. In that
   /// case image_picker persists the result and exposes it through
   /// retrieveLostData() in the new process.
@@ -54,6 +54,9 @@ class ImageCompressor {
         await _clearRecoveredPreferences(preferences);
       }
 
+      // Only Android can lose a photo while the camera is open: iOS
+      // (iPhone, iPad) has no retrieveLostData and throws.
+      if (!Platform.isAndroid) return;
       final pendingId = preferences.getString(_pendingRecoveryIdKey);
       final lostData = await (picker ?? ImagePicker())
           .retrieveLostData()

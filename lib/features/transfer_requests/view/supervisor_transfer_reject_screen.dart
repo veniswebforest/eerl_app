@@ -7,6 +7,7 @@ import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/core/utils/input_formatters.dart';
 import 'package:eerl_app/core/utils/input_validators.dart';
 import 'package:eerl_app/shared/widgets/custom_app_bar.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 typedef TransferRejection = ({List<String> reasons, String? remarks});
 typedef TransferRejectConfirmHandler =
@@ -80,36 +81,39 @@ class _SupervisorTransferRejectScreenState
       titleStyle: AppTextStyles.semiboldH6_20,
       backButtonRadius: 12,
     ),
-    bottomNavigationBar: SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
-        child: SizedBox(
-          height: 52,
-          child: ElevatedButton(
-            key: const Key('supervisor-transfer-confirm-rejection'),
-            onPressed: _selected.isEmpty || _remarksError != null || _submitting
-                ? null
-                : _confirm,
-            style: ElevatedButton.styleFrom(
-              elevation: 0,
-              disabledBackgroundColor: AppColors.red200,
-              backgroundColor: AppColors.red500,
-              foregroundColor: AppColors.neutral50,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+    bottomNavigationBar: AppLayout.centered(
+      SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
+          child: SizedBox(
+            height: 52,
+            child: ElevatedButton(
+              key: const Key('supervisor-transfer-confirm-rejection'),
+              onPressed:
+                  _selected.isEmpty || _remarksError != null || _submitting
+                  ? null
+                  : _confirm,
+              style: ElevatedButton.styleFrom(
+                elevation: 0,
+                disabledBackgroundColor: AppColors.red200,
+                backgroundColor: AppColors.red500,
+                foregroundColor: AppColors.neutral50,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
+              child: _submitting
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(
+                      context.l10n.uiConfirmRejection,
+                      style: AppTextStyles.boldH7_16,
+                    ),
             ),
-            child: _submitting
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(
-                    context.l10n.uiConfirmRejection,
-                    style: AppTextStyles.boldH7_16,
-                  ),
           ),
         ),
       ),
@@ -118,7 +122,7 @@ class _SupervisorTransferRejectScreenState
       top: false,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
             children: [

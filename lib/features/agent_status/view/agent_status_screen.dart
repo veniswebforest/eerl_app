@@ -7,6 +7,7 @@ import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
 import 'package:eerl_app/shared/widgets/app_square_back_button.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class AgentStatusScreen extends StatefulWidget {
   const AgentStatusScreen({super.key});
@@ -47,7 +48,7 @@ class _AgentStatusScreenState extends State<AgentStatusScreen> {
       bottom: false,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: ListenableBuilder(
             listenable: _controller,
             builder: (context, _) {

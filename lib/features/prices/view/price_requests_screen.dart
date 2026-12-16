@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
@@ -159,138 +160,143 @@ class PriceRequestListCard extends StatelessWidget {
         ? l10n.priceRequestReasonValue(request.rejectionReason!)
         : null;
 
-    return Material(
-      color: AppColors.neutral50,
-      elevation: 3,
-      shadowColor: Colors.black.withValues(alpha: .18),
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
+    return StatusAccent(
+      // Waiting amber, approved green, rejected red: as its chip.
+      color: statusColor,
+      radius: 12,
+      child: Material(
+        color: AppColors.neutral50,
+        elevation: 3,
+        shadowColor: Colors.black.withValues(alpha: .18),
         borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Stack(
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.priceRequestItemCentre(itemName, centreName),
-                    style: AppTextStyles.boldH8_14.copyWith(
-                      color: AppColors.neutral950,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Stack(
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.priceRequestItemCentre(itemName, centreName),
+                      style: AppTextStyles.boldH8_14.copyWith(
+                        color: AppColors.neutral950,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.cool100,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.priceRequestChange(
-                            _rate(request.currentRate),
-                            _rate(request.requestedRate),
-                            _percent(
-                              request.currentRate,
-                              request.requestedRate,
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.cool100,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.priceRequestChange(
+                              _rate(request.currentRate),
+                              _rate(request.requestedRate),
+                              _percent(
+                                request.currentRate,
+                                request.requestedRate,
+                              ),
+                            ),
+                            style: AppTextStyles.semiboldH9_14.copyWith(
+                              color: AppColors.neutral950,
                             ),
                           ),
-                          style: AppTextStyles.semiboldH9_14.copyWith(
-                            color: AppColors.neutral950,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          request.reason,
-                          style: AppTextStyles.mediumSH8_14.copyWith(
-                            color: AppColors.neutral600,
-                          ),
-                        ),
-                        if (decidedNote != null) ...[
                           const SizedBox(height: 4),
                           Text(
-                            decidedNote,
+                            request.reason,
                             style: AppTextStyles.mediumSH8_14.copyWith(
-                              color: isApproved
-                                  ? AppColors.primary500
-                                  : AppColors.red500,
+                              color: AppColors.neutral600,
                             ),
                           ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Flexible(
-                        flex: 3,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: statusBackground,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SvgPicture.asset(
-                                '$pricesAssetPath/$statusIcon',
-                                width: 18,
-                                height: 18,
+                          if (decidedNote != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              decidedNote,
+                              style: AppTextStyles.mediumSH8_14.copyWith(
+                                color: isApproved
+                                    ? AppColors.primary500
+                                    : AppColors.red500,
                               ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  statusText,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.mediumSH8_14.copyWith(
-                                    color: statusColor,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Flexible(
+                          flex: 3,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: statusBackground,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SvgPicture.asset(
+                                  '$pricesAssetPath/$statusIcon',
+                                  width: 18,
+                                  height: 18,
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    statusText,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.mediumSH8_14.copyWith(
+                                      color: statusColor,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          _time(context, request.raisedAt),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.end,
-                          style: const TextStyle(
-                            fontFamily: AppTextStyles.fontFamily,
-                            fontSize: 12,
-                            color: AppColors.neutral400,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 2,
+                          child: Text(
+                            _time(context, request.raisedAt),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                            style: const TextStyle(
+                              fontFamily: AppTextStyles.fontFamily,
+                              fontSize: 12,
+                              color: AppColors.neutral400,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              PositionedDirectional(
-                end: 0,
-                top: 0,
-                child: SvgPicture.asset(
-                  '$pricesAssetPath/open_request.svg',
-                  width: 14,
-                  height: 14,
+                      ],
+                    ),
+                  ],
                 ),
-              ),
-            ],
+                PositionedDirectional(
+                  end: 0,
+                  top: 0,
+                  child: SvgPicture.asset(
+                    '$pricesAssetPath/open_request.svg',
+                    width: 14,
+                    height: 14,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -17,6 +17,7 @@ import 'package:eerl_app/shared/widgets/app_mobile_number_field.dart';
 import 'package:eerl_app/shared/widgets/app_top_notification.dart';
 import '../model/supervisor_mrf_people_view.dart';
 import '../widgets/supervisor_mrf_people_assets.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 typedef SupervisorMrfTeamData = ({
   List<CenterModel> centers,
@@ -396,7 +397,7 @@ class _SupervisorMrfPeopleScreenState extends State<SupervisorMrfPeopleScreen> {
         bottom: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: Column(
               children: [
                 Expanded(
@@ -495,7 +496,7 @@ class _SupervisorMrfPeopleScreenState extends State<SupervisorMrfPeopleScreen> {
         bottom: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: Column(
               children: [
                 Expanded(
@@ -621,7 +622,7 @@ class _SupervisorMrfPeopleScreenState extends State<SupervisorMrfPeopleScreen> {
         bottom: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: Column(
               children: [
                 Expanded(
@@ -1466,7 +1467,7 @@ class _DetailsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(12),
     decoration: _cardDecoration(12),
     child: Column(
       children: [
@@ -1518,7 +1519,7 @@ class _LaborDetailsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(12),
     decoration: _cardDecoration(12),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,

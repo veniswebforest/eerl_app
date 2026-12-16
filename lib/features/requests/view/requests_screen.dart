@@ -14,6 +14,7 @@ import 'package:eerl_app/shared/widgets/custom_app_bar.dart';
 import '../model/request_list_item.dart';
 import '../widgets/request_list_card.dart';
 import '../widgets/request_segmented_control.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 enum RequestsViewMode { populated, empty }
 
@@ -85,7 +86,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
       top: false,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: ListenableBuilder(
             listenable: _controller,
             builder: (context, _) {

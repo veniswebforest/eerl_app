@@ -17,6 +17,7 @@ import 'package:eerl_app/shared/widgets/custom_app_bar.dart';
 import 'package:go_router/go_router.dart';
 import '../widgets/empty_notifications_view.dart';
 import '../widgets/notification_list_card.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({
@@ -77,7 +78,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       top: false,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: ListenableBuilder(
             listenable: _controller,
             builder: (context, _) {

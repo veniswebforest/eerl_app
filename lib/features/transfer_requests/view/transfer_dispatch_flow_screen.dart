@@ -26,6 +26,7 @@ import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
 import 'package:eerl_app/shared/widgets/in_app_camera_screen.dart';
 import '../widgets/transfer_dispatch_date_time_picker.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class TransferDispatchFlowScreen extends StatefulWidget {
   const TransferDispatchFlowScreen({
@@ -245,7 +246,9 @@ class _TransferDispatchFlowScreenState
           top: false,
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
+              constraints: const BoxConstraints(
+                maxWidth: AppLayout.pageMaxWidth,
+              ),
               child: _loadingDraft
                   ? const Center(child: CircularProgressIndicator())
                   : _dispatchForm(),
@@ -779,10 +782,10 @@ class _PhotoField extends StatelessWidget {
           onTap: photos.length < 5 ? onCapture : null,
           borderRadius: BorderRadius.circular(10),
           child: Container(
-            height: 80,
+            height: 56,
             width: double.infinity,
             color: photos.length < 5 ? AppColors.primary50 : AppColors.cool100,
-            child: Column(
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 SvgPicture.asset(
@@ -796,7 +799,7 @@ class _PhotoField extends StatelessWidget {
                     BlendMode.srcIn,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(width: 8),
                 Text(
                   context.l10n.collectionCapturePhoto,
                   style: AppTextStyles.semiboldH9_14.copyWith(

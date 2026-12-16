@@ -18,6 +18,7 @@ import 'package:pickup_supervisor/features/route_detail/view/route_detail_screen
 import 'package:pickup_supervisor/features/route_detail/widgets/route_detail_stop_widgets.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 
 /// PS-M04 Move stops: send some stops of a planned trip to another Planned
 /// trip of the same day and warehouse. Pops with the names of the moved
@@ -188,7 +189,9 @@ class _MoveStopsViewState extends State<_MoveStopsView> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(
+              maxWidth: DriverLayout.pageMaxWidth,
+            ),
             child: ListView(
               key: const Key('move-stops-scroll'),
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),

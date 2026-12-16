@@ -10,6 +10,7 @@ import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import '../widgets/configurable_material_tile.dart';
 import '../widgets/material_segmented_control.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 enum _MaterialCollectionType { d2d, mrfStation, ramp }
 
@@ -102,140 +103,143 @@ class _ConfigureMaterialScreenState extends State<ConfigureMaterialScreen> {
     backgroundColor: AppColors.backgroundColor,
     body: SafeArea(
       bottom: false,
-      child: Column(
-        children: [
-          Expanded(
-            child: CustomScrollView(
-              slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
-                  sliver: SliverList.list(
-                    children: [
-                      _BackButton(
-                        onTap: () => Navigator.of(context).maybePop(),
-                      ),
-                      const SizedBox(height: 24),
-                      Text(
-                        context.l10n.configureMaterialsTitle,
-                        style: AppTextStyles.semiboldH6_20,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        context.l10n.configureMaterialsSubtitle,
-                        style: AppTextStyles.mediumSH8_14.copyWith(
-                          color: AppColors.neutral600,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      MaterialSegmentedControl(
-                        plasticLabel: context.l10n.configurePlasticCount(
-                          _plasticItems.length,
-                        ),
-                        nonPlasticLabel: context.l10n.configureNonPlasticCount(
-                          _nonPlasticItems.length,
-                        ),
-                        showPlastic: _showPlastic,
-                        onChanged: (value) =>
-                            setState(() => _showPlastic = value),
-                      ),
-                      const SizedBox(height: 24),
-                      _requiredLabel(context.l10n.collectionTypeLabel),
-                      const SizedBox(height: 8),
-                      _TypeSelector(
-                        open: _typeDropdownOpen,
-                        label: _typeDropdownOpen
-                            ? context.l10n.collectionSelectType
-                            : _typeLabel,
-                        icon: _typeDropdownOpen ? null : _typeIcon,
-                        onTap: () => setState(
-                          () => _typeDropdownOpen = !_typeDropdownOpen,
-                        ),
-                      ),
-                      if (_typeDropdownOpen)
-                        _TypeDropdown(
-                          selected: _collectionType,
-                          types: _availableTypes,
-                          onSelected: (type) {
-                            setState(() {
-                              _collectionType = type;
-                            });
-                            _loadItems();
-                          },
-                        ),
-                      SizedBox(height: _typeDropdownOpen ? 10 : 24),
-                    ],
-                  ),
-                ),
-                if (_loading)
-                  const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (_error != null)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(
-                      child: TextButton(
-                        onPressed: _loadItems,
-                        child: Text(context.l10n.uiRetry),
-                      ),
-                    ),
-                  )
-                else
+      child: AppLayout.centered(
+        Column(
+          children: [
+            Expanded(
+              child: CustomScrollView(
+                slivers: [
                   SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    sliver: SliverReorderableList(
-                      itemCount: _visibleItems.length,
-                      onReorderItem: _reorder,
-                      itemBuilder: (context, index) {
-                        final item = _visibleItems[index];
-                        return Padding(
-                          key: ValueKey(
-                            '${_showPlastic ? 'p' : 'n'}-${item.id}',
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+                    sliver: SliverList.list(
+                      children: [
+                        _BackButton(
+                          onTap: () => Navigator.of(context).maybePop(),
+                        ),
+                        const SizedBox(height: 24),
+                        Text(
+                          context.l10n.configureMaterialsTitle,
+                          style: AppTextStyles.semiboldH6_20,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          context.l10n.configureMaterialsSubtitle,
+                          style: AppTextStyles.mediumSH8_14.copyWith(
+                            color: AppColors.neutral600,
                           ),
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: ConfigurableMaterialTile(
-                            color: item.colour,
-                            index: index,
-                            // Local name first; the items-table name under it.
-                            // Without a local name, the item name is the title.
-                            label: item.displayName,
-                            subtitle: _hasLocalName(item) ? item.name : null,
-                            selected: item.isSelected == true,
-                            onSelected: (selected) =>
-                                _toggleItem(index, selected),
+                        ),
+                        const SizedBox(height: 24),
+                        MaterialSegmentedControl(
+                          plasticLabel: context.l10n.configurePlasticCount(
+                            _plasticItems.length,
                           ),
-                        );
-                      },
+                          nonPlasticLabel: context.l10n
+                              .configureNonPlasticCount(
+                                _nonPlasticItems.length,
+                              ),
+                          showPlastic: _showPlastic,
+                          onChanged: (value) =>
+                              setState(() => _showPlastic = value),
+                        ),
+                        const SizedBox(height: 24),
+                        _requiredLabel(context.l10n.collectionTypeLabel),
+                        const SizedBox(height: 8),
+                        _TypeSelector(
+                          open: _typeDropdownOpen,
+                          label: _typeDropdownOpen
+                              ? context.l10n.collectionSelectType
+                              : _typeLabel,
+                          icon: _typeDropdownOpen ? null : _typeIcon,
+                          onTap: () => setState(
+                            () => _typeDropdownOpen = !_typeDropdownOpen,
+                          ),
+                        ),
+                        if (_typeDropdownOpen)
+                          _TypeDropdown(
+                            selected: _collectionType,
+                            types: _availableTypes,
+                            onSelected: (type) {
+                              setState(() {
+                                _collectionType = type;
+                              });
+                              _loadItems();
+                            },
+                          ),
+                        SizedBox(height: _typeDropdownOpen ? 10 : 24),
+                      ],
                     ),
                   ),
-                const SliverToBoxAdapter(child: SizedBox(height: 12)),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
-            child: SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: ElevatedButton(
-                key: const Key('configure-material-save'),
-                onPressed: _hasChanges && !_saving ? _saveOrder : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary500,
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: AppColors.neutral400,
-                  disabledForegroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  textStyle: AppTextStyles.semiboldH9_14,
-                ),
-                child: Text(context.l10n.configureSaveOrder),
+                  if (_loading)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (_error != null)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: TextButton(
+                          onPressed: _loadItems,
+                          child: Text(context.l10n.uiRetry),
+                        ),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      sliver: SliverReorderableList(
+                        itemCount: _visibleItems.length,
+                        onReorderItem: _reorder,
+                        itemBuilder: (context, index) {
+                          final item = _visibleItems[index];
+                          return Padding(
+                            key: ValueKey(
+                              '${_showPlastic ? 'p' : 'n'}-${item.id}',
+                            ),
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: ConfigurableMaterialTile(
+                              color: item.colour,
+                              index: index,
+                              // Local name first; the items-table name under it.
+                              // Without a local name, the item name is the title.
+                              label: item.displayName,
+                              subtitle: _hasLocalName(item) ? item.name : null,
+                              selected: item.isSelected == true,
+                              onSelected: (selected) =>
+                                  _toggleItem(index, selected),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                ],
               ),
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+              child: SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  key: const Key('configure-material-save'),
+                  onPressed: _hasChanges && !_saving ? _saveOrder : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary500,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: AppColors.neutral400,
+                    disabledForegroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    textStyle: AppTextStyles.semiboldH9_14,
+                  ),
+                  child: Text(context.l10n.configureSaveOrder),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );

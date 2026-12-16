@@ -337,7 +337,7 @@ class _RemarksField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 134,
+      height: 104,
       child: Stack(
         children: [
           TextField(

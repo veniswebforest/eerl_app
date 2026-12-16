@@ -106,54 +106,75 @@ class _Note extends StatelessWidget {
       IecNoteKind.due => (IecAssets.noteDue, AppColors.pendingLight),
       IecNoteKind.rejected => (IecAssets.noteRejected, AppColors.rejectedLight),
     };
+    // A slim bar in the note's colour: done green, due amber, rejected red,
+    // offline grey.
+    final bar = switch (note.kind) {
+      IecNoteKind.offline => AppColors.neutral400,
+      IecNoteKind.done => AppColors.primary500,
+      IecNoteKind.due => AppColors.pendingDeep,
+      IecNoteKind.rejected => AppColors.rejectedDeep,
+    };
     return InkWell(
       onTap: note.target == IecNoteTarget.none
           ? null
           : () => Navigator.of(context).pop(note.target),
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: background,
-                borderRadius: BorderRadius.circular(10),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                width: 3,
+                margin: const EdgeInsets.only(right: 10),
+                decoration: BoxDecoration(
+                  color: bar,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-              child: SvgPicture.asset(icon),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    note.title,
-                    style: AppTextStyles.mediumSH7_16.copyWith(
-                      color: AppColors.neutral950,
-                    ),
+              Align(
+                alignment: Alignment.topCenter,
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: background,
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    note.message,
-                    style: AppTextStyles.mediumSH8_14.copyWith(
-                      color: AppColors.neutral600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    note.time,
-                    style: AppTextStyles.semiboldH10_12.copyWith(
-                      color: AppColors.primary500,
-                    ),
-                  ),
-                ],
+                  child: SvgPicture.asset(icon),
+                ),
               ),
-            ),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      note.title,
+                      style: AppTextStyles.mediumSH7_16.copyWith(
+                        color: AppColors.neutral950,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      note.message,
+                      style: AppTextStyles.mediumSH8_14.copyWith(
+                        color: AppColors.neutral600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      note.time,
+                      style: AppTextStyles.semiboldH10_12.copyWith(
+                        color: AppColors.primary500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

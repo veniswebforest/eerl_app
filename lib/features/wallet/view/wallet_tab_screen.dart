@@ -16,6 +16,7 @@ import '../widgets/wallet_action_card.dart';
 import '../widgets/wallet_balance_card.dart';
 import '../widgets/wallet_claims_empty_state.dart';
 import '../widgets/wallet_screen_header.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class WalletTabScreen extends StatefulWidget {
   const WalletTabScreen({super.key});
@@ -85,7 +86,9 @@ class _WalletTabScreenState extends State<WalletTabScreen> {
               children: [
                 Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 600),
+                    constraints: const BoxConstraints(
+                      maxWidth: AppLayout.pageMaxWidth,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [

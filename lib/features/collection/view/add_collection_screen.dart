@@ -36,6 +36,7 @@ import '../widgets/add_new_ragpicker_bottom_sheet.dart';
 import '../widgets/mrf_details_form.dart';
 import '../widgets/ramp_details_form.dart';
 import 'package:go_router/go_router.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class AddCollectionScreen extends StatefulWidget {
   const AddCollectionScreen({
@@ -428,7 +429,9 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 600),
+                  constraints: const BoxConstraints(
+                    maxWidth: AppLayout.pageMaxWidth,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -461,9 +464,11 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
-            child: _bottomButtons(context),
+          AppLayout.centered(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+              child: _bottomButtons(context),
+            ),
           ),
         ],
       ),
@@ -2110,7 +2115,7 @@ class _ReviewDetailCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(12),
@@ -2154,7 +2159,7 @@ class _ReviewItemsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(12),
@@ -2193,7 +2198,7 @@ class _ReviewPhotoCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     key: cardKey,
     width: double.infinity,
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(12),
@@ -2449,7 +2454,7 @@ class _ReviewTotalsCard extends StatelessWidget {
     final hasPieces = collectionTotals.hasPieces || verifiedTotals.hasPieces;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),

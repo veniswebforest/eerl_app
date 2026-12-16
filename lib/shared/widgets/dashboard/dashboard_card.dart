@@ -13,10 +13,11 @@ class DashboardCard extends StatelessWidget {
   const DashboardCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(12),
     this.radius = 16,
     this.onTap,
     this.color = AppColors.neutral50,
+    this.accent,
   });
 
   final Widget child;
@@ -24,6 +25,10 @@ class DashboardCard extends StatelessWidget {
   final double radius;
   final VoidCallback? onTap;
   final Color color;
+
+  /// A status colour, drawn as a 4 px strip down the left edge so a list
+  /// can be read at a glance (waiting amber, approved green …).
+  final Color? accent;
 
   @override
   Widget build(BuildContext context) {
@@ -37,9 +42,21 @@ class DashboardCard extends StatelessWidget {
         color: color,
         borderRadius: borderRadius,
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(padding: padding, child: child),
+        child: Stack(
+          children: [
+            InkWell(
+              onTap: onTap,
+              child: Padding(padding: padding, child: child),
+            ),
+            if (accent != null)
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 4,
+                child: ExcludeSemantics(child: ColoredBox(color: accent!)),
+              ),
+          ],
         ),
       ),
     );

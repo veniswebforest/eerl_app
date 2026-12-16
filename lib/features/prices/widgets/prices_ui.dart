@@ -6,6 +6,7 @@ import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/prices/model/price_ui_models.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 const pricesAssetPath = 'assets/icons/prices';
 
@@ -29,7 +30,7 @@ class PricesPageFrame extends StatelessWidget {
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
             child: Column(

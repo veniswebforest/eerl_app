@@ -12,6 +12,7 @@ import 'package:eerl_app/features/supervisor_tasks/widgets/supervisor_task_heade
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class SupervisorAgentRequestsScreen extends StatefulWidget {
   const SupervisorAgentRequestsScreen({
@@ -77,7 +78,7 @@ class _SupervisorAgentRequestsScreenState
       top: false,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: Column(
             children: [
               Padding(

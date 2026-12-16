@@ -45,6 +45,8 @@
 	<string>Bluetooth access is used to communicate with weighing scales and thermal printers.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Photo library access is used to select collection photos.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Photo library access is used to save collection slips and photos you choose to keep.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Please authenticate to access the app.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

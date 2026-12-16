@@ -24,6 +24,7 @@ import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
 import 'package:eerl_app/shared/widgets/in_app_camera_screen.dart';
 import 'package:eerl_app/shared/widgets/supervisor_avatar.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 enum RaiseRequestViewMode { empty, filled }
 
@@ -177,7 +178,7 @@ class _RaiseRequestScreenState extends State<RaiseRequestScreen> {
       top: false,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: Column(
             children: [
               Expanded(
@@ -324,9 +325,9 @@ class _RaiseRequestScreenState extends State<RaiseRequestScreen> {
                           onTap: _photoPaths.length < 2 ? _capturePhoto : null,
                           borderRadius: BorderRadius.circular(8),
                           child: SizedBox(
-                            height: 80,
+                            height: 56,
                             width: double.infinity,
-                            child: Column(
+                            child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 SvgPicture.asset(
@@ -340,7 +341,7 @@ class _RaiseRequestScreenState extends State<RaiseRequestScreen> {
                                     BlendMode.srcIn,
                                   ),
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(width: 8),
                                 Text(
                                   context.l10n.requestCapturePhoto,
                                   style: AppTextStyles.mediumSH8_14.copyWith(

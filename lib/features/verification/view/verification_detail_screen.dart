@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -23,6 +24,7 @@ import 'package:eerl_app/features/verification/view/reject_collection_screen.dar
 import 'package:eerl_app/shared/widgets/app_screen_header.dart';
 import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class VerificationDetailScreen extends StatefulWidget {
   const VerificationDetailScreen({
@@ -178,7 +180,7 @@ class _Content extends StatelessWidget {
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -362,20 +364,25 @@ class _Banner extends StatelessWidget {
   final Color background;
   final IconData icon;
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: background,
-      border: Border.all(color: color.withValues(alpha: 0.45)),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Row(
-      children: [
-        Icon(icon, color: color, size: 22),
-        const SizedBox(width: 8),
-        Text(text, style: AppTextStyles.boldH8_14.copyWith(color: color)),
-      ],
+  Widget build(BuildContext context) => StatusAccent(
+    // The status colour as a strip down the left edge.
+    color: color,
+    radius: 10,
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: background,
+        border: Border.all(color: color.withValues(alpha: 0.45)),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 22),
+          const SizedBox(width: 8),
+          Text(text, style: AppTextStyles.boldH8_14.copyWith(color: color)),
+        ],
+      ),
     ),
   );
 }

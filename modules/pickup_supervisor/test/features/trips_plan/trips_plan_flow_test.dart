@@ -59,7 +59,8 @@ void main() {
     );
     expect(find.text('3 of 8 collected'), findsOneWidget);
     expect(find.text('740 kg'), findsOneWidget);
-    expect(find.text('Call driver'), findsWidgets);
+    // Call driver is a round button beside each trip's name.
+    expect(find.byTooltip('Call driver'), findsWidgets);
     await tester.drag(
       find.byKey(const Key('trips-plan-scroll')),
       const Offset(0, -1200),
@@ -223,7 +224,8 @@ void main() {
       await pumpPlan(tester, locale: Locale(entry.key));
       expect(find.text(entry.value[0]), findsOneWidget);
       expect(find.text(entry.value[1]), findsOneWidget);
-      expect(find.text(entry.value[2]), findsWidgets);
+      // Call driver is a round button: its name is the tooltip.
+      expect(find.byTooltip(entry.value[2]), findsWidgets);
     });
   }
 

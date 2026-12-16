@@ -121,7 +121,7 @@ class _IecNotInterestedScreenState extends State<IecNotInterestedScreen> {
           child: DashboardTextArea(
             controller: _note,
             hint: l10n.notesHint,
-            height: 133,
+            height: 104,
             maxLength: 150,
             footnote: l10n.maxCharacters(150),
           ),

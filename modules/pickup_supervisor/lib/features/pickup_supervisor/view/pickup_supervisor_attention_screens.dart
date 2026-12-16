@@ -1,6 +1,7 @@
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:pickup_supervisor/core/widgets/module_empty_state.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/data/requests_live_data.dart';
@@ -714,22 +715,33 @@ class _Surface extends StatelessWidget {
   const _Surface({
     required this.child,
     this.padding = const EdgeInsets.all(14),
+    this.accent,
   });
 
   final Widget child;
   final EdgeInsets padding;
 
+  /// The status colour, as a strip down the left edge.
+  final Color? accent;
+
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: padding,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         boxShadow: _shadow,
       ),
-      child: child,
+      child: accent == null
+          ? Padding(padding: padding, child: child)
+          : ModuleStatusAccent(
+              color: accent!,
+              child: Padding(
+                padding: padding.copyWith(left: padding.left + 2),
+                child: child,
+              ),
+            ),
     );
   }
 }
@@ -781,7 +793,9 @@ class _MyRequestCard extends StatelessWidget {
       ),
     };
     return _Surface(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
+      // Waiting amber, approved green, declined red: as its chip.
+      accent: config.$3,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

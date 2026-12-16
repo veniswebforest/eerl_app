@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/shared/widgets/app_message_banner.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 enum AppTopNotificationTone { success, error, info }
 
@@ -163,7 +164,9 @@ class _AppTopNotificationEntryState extends State<_AppTopNotificationEntry>
         top: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(
+              maxWidth: AppLayout.popupMaxWidth,
+            ),
             child: SlideTransition(
               position: _slide,
               child: FadeTransition(

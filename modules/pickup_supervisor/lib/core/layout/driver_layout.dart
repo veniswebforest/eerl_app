@@ -1,13 +1,14 @@
+import 'package:flutter/widgets.dart';
+
 import 'dart:math' as math;
 
 /// How wide a Driver page's content is, for the space the screen gives it.
 ///
 /// The Driver screens were designed for phones. On a phone the page is the
 /// phone's width (never wider than 480, as before). On an iPad or a tablet
-/// the page grows with the screen, so cards, buttons and forms use the room
-/// instead of sitting in a narrow strip with wide empty sides: up to 720
-/// standing (portrait) and 840 lying down (landscape). The page stays
-/// centred, and the background fills the whole screen.
+/// the page uses the full width standing up (portrait) and stops at
+/// [pageMaxWidth], centred, lying down (landscape), so cards, buttons and
+/// forms do not stretch across the whole screen.
 abstract final class DriverLayout {
   /// From this width the screen is treated as a tablet.
   static const tabletFrom = 600.0;
@@ -15,18 +16,32 @@ abstract final class DriverLayout {
   /// Page width on a phone, as the screens were designed.
   static const phoneMax = 480.0;
 
-  /// Page width on a tablet standing up, and on a wide one lying down.
-  static const tabletMax = 720.0;
-  static const wideMax = 840.0;
-
-  /// From this width a tablet gets [wideMax].
-  static const wideFrom = 1000.0;
-
   static double pageWidth(double available) {
-    if (available >= wideFrom) return wideMax;
-    if (available >= tabletFrom) return math.min(available, tabletMax);
+    if (available >= tabletFrom) return math.min(available, pageMaxWidth);
     return math.min(available, phoneMax);
   }
 
+  /// How wide any module page (Driver or Pickup Supervisor) may grow: the
+  /// full width of a tablet standing up, centred at this width lying down.
+  /// Phones are narrower, so they look as before. One place to change it.
+  static const double pageMaxWidth = 840;
+
+  /// Sheets from the bottom stop at this width on a tablet, centred.
+  static const double sheetMaxWidth = 640;
+
+  /// Dialogs and toasts stop at this width on a tablet.
+  static const double popupMaxWidth = 560;
+
   static bool isTablet(double available) => available >= tabletFrom;
+
+  /// Centres [child] at the page width: a header or a bottom button bar then
+  /// lines up with the page under it on a tablet lying down.
+  static Widget centered(Widget child, {double maxWidth = pageMaxWidth}) =>
+      Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: child,
+        ),
+      );
 }

@@ -6,6 +6,7 @@ import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/supervisor_requests/widgets/supervisor_request_assets.dart';
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 class SupervisorAgentRequestCard extends StatelessWidget {
@@ -21,141 +22,148 @@ class SupervisorAgentRequestCard extends StatelessWidget {
   final bool showClosedTimestamp;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: [HomeStyles.cardShadow],
-    ),
-    child: Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        key: ValueKey('supervisor-agent-request-${item.id}'),
-        onTap: onTap,
+  Widget build(BuildContext context) => StatusAccent(
+    // Awaiting response amber, resolved green.
+    color: const {'OPEN', 'PENDING'}.contains(item.status.toUpperCase())
+        ? StatusAccentColors.pending
+        : StatusAccentColors.done,
+    radius: 12,
+    child: Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    backgroundColor: AppColors.primary100,
-                    child: Text(
-                      (item.createdByName ?? '').isEmpty
-                          ? '?'
-                          : item.createdByName!.substring(0, 1).toUpperCase(),
+        boxShadow: [HomeStyles.cardShadow],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          key: ValueKey('supervisor-agent-request-${item.id}'),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      backgroundColor: AppColors.primary100,
+                      child: Text(
+                        (item.createdByName ?? '').isEmpty
+                            ? '?'
+                            : item.createdByName!.substring(0, 1).toUpperCase(),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      item.createdByName ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.boldH8_14.copyWith(
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        item.createdByName ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.boldH8_14.copyWith(
+                          color: AppColors.neutral950,
+                        ),
+                      ),
+                    ),
+                    SvgPicture.asset(
+                      SupervisorRequestAssets.openDetails,
+                      key: const Key('supervisor-request-open-icon'),
+                      width: 12,
+                      height: 12,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n.uiVerifyCollection,
+                      style: AppTextStyles.semiboldH9_14.copyWith(
                         color: AppColors.neutral950,
                       ),
                     ),
-                  ),
-                  SvgPicture.asset(
-                    SupervisorRequestAssets.openDetails,
-                    key: const Key('supervisor-request-open-icon'),
-                    width: 12,
-                    height: 12,
+                    const SizedBox(height: 6),
+                    Text(
+                      item.body,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.mediumSH8_14.copyWith(
+                        color: AppColors.neutral700,
+                      ),
+                    ),
+                  ],
+                ),
+                if (item.photoUrls.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      SvgPicture.asset(
+                        SupervisorRequestAssets.attachment,
+                        width: 20,
+                        height: 20,
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          context.l10n.taskPhotoAttached(item.photoUrls.length),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.mediumSH8_14.copyWith(
+                            color: AppColors.cool700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-              ),
-              const SizedBox(height: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.l10n.uiVerifyCollection,
-                    style: AppTextStyles.semiboldH9_14.copyWith(
-                      color: AppColors.neutral950,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    item.body,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.mediumSH8_14.copyWith(
-                      color: AppColors.neutral700,
-                    ),
+                if (item.followUpAt != null) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.schedule_rounded,
+                        size: 18,
+                        color: AppColors.neutral600,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          context.l10n.requestFollowupBy(
+                            _formatFollowUp(item.followUpAt!),
+                          ),
+                          style: AppTextStyles.mediumSH9_12.copyWith(
+                            color: AppColors.neutral700,
+                          ),
+                        ),
+                      ),
+                      if (item.overdue) const _OverdueChip(),
+                    ],
                   ),
                 ],
-              ),
-              if (item.photoUrls.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    SvgPicture.asset(
-                      SupervisorRequestAssets.attachment,
-                      width: 20,
-                      height: 20,
-                    ),
-                    const SizedBox(width: 4),
+                    Flexible(child: _RequestStatusChip(status: item.status)),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        context.l10n.taskPhotoAttached(item.photoUrls.length),
+                        _formatListTime(),
+                        key: ValueKey('supervisor-request-time-${item.id}'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.mediumSH8_14.copyWith(
-                          color: AppColors.cool700,
+                        textAlign: TextAlign.end,
+                        style: AppTextStyles.semiboldH10_12.copyWith(
+                          color: AppColors.neutral400,
                         ),
                       ),
                     ),
                   ],
                 ),
               ],
-              if (item.followUpAt != null) ...[
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.schedule_rounded,
-                      size: 18,
-                      color: AppColors.neutral600,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        context.l10n.requestFollowupBy(
-                          _formatFollowUp(item.followUpAt!),
-                        ),
-                        style: AppTextStyles.mediumSH9_12.copyWith(
-                          color: AppColors.neutral700,
-                        ),
-                      ),
-                    ),
-                    if (item.overdue) const _OverdueChip(),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Flexible(child: _RequestStatusChip(status: item.status)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      _formatListTime(),
-                      key: ValueKey('supervisor-request-time-${item.id}'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: AppTextStyles.semiboldH10_12.copyWith(
-                        color: AppColors.neutral400,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         ),
       ),

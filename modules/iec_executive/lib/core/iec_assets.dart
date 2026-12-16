@@ -21,6 +21,7 @@ abstract final class IecAssets {
   static const pickupPoints = '$_home/pickup_points.svg';
   static const askApproval = '$_home/ask_approval.svg';
   static const logVisit = '$_home/log_visit.svg';
+  static const myRequests = '$_home/my_requests.svg';
   static const registerSource = '$_home/register_source.svg';
 
   static const drawerAvatar =

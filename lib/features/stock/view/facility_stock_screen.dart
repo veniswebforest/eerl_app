@@ -14,6 +14,7 @@ import 'package:eerl_app/features/local_data/presentation/local_query_controller
 import '../../profile/widgets/profile_assets.dart';
 import '../model/stock_item.dart';
 import '../widgets/stock_stage_card.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class FacilityStockScreen extends StatefulWidget {
   const FacilityStockScreen({super.key});
@@ -77,7 +78,7 @@ class _FacilityStockScreenState extends State<FacilityStockScreen> {
       bottom: false,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: ListenableBuilder(
             listenable: _controller,
             builder: (context, _) {

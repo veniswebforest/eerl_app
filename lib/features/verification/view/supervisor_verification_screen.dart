@@ -14,6 +14,7 @@ import '../model/verification_entry.dart';
 import '../widgets/verification_entry_card.dart';
 import '../widgets/verification_filter_chips.dart';
 import '../widgets/verification_segmented_control.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class SupervisorVerificationScreen extends StatefulWidget {
   const SupervisorVerificationScreen({
@@ -92,7 +93,7 @@ class _SupervisorVerificationScreenState
       bottom: false,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: ListenableBuilder(
             listenable: _controller,
             builder: (context, _) {

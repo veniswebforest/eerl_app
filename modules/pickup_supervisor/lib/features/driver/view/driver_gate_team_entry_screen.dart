@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
@@ -287,54 +288,59 @@ class _GateStopCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: DriverColors.surface,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: DriverColors.cool300,
-              borderRadius: BorderRadius.circular(8),
+    return ModuleStatusStrip(
+      // At the gate: slate, as on the stop detail.
+      color: DriverColors.neutral800,
+      radius: 12,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: DriverColors.surface,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: DriverColors.cool300,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: SvgPicture.asset('$_assets/gate.svg', package: _package),
             ),
-            child: SvgPicture.asset('$_assets/gate.svg', package: _package),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  target == null
-                      ? l10n.shreeSaiStopSeven
-                      : '${target!.sourceName} · '
-                            '${l10n.stopPosition(target!.stopOrder, target!.totalStops)}',
-                  key: const Key('driver-gate-stop-title'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DriverTextStyles.semibold16.copyWith(
-                    color: DriverColors.neutral950,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    target == null
+                        ? l10n.shreeSaiStopSeven
+                        : '${target!.sourceName} · '
+                              '${l10n.stopPosition(target!.stopOrder, target!.totalStops)}',
+                    key: const Key('driver-gate-stop-title'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DriverTextStyles.semibold16.copyWith(
+                      color: DriverColors.neutral950,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  l10n.gateTeamEntryMessage,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: DriverTextStyles.medium12.copyWith(
-                    color: DriverColors.neutral700,
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.gateTeamEntryMessage,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: DriverTextStyles.medium12.copyWith(
+                      color: DriverColors.neutral700,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

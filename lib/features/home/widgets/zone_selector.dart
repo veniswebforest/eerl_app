@@ -21,7 +21,12 @@ class ZoneSelector extends StatefulWidget {
     this.selectorKey = const Key('home-zone-selector'),
     this.optionsKey = const Key('home-zone-options'),
     this.optionKeyPrefix = 'home-zone-option',
+    this.embedded = false,
   });
+
+  /// Drawn flat as a row inside another card (the Home role card) instead
+  /// of as its own bordered box; the list still opens underneath.
+  final bool embedded;
 
   final ValueChanged<bool>? onExpandedChanged;
   final ValueChanged<int>? onSelected;
@@ -106,23 +111,29 @@ class _ZoneSelectorState extends State<ZoneSelector> {
           InkWell(
             key: widget.selectorKey,
             onTap: _toggleDropdown,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: widget.embedded
+                ? const BorderRadius.vertical(bottom: Radius.circular(16))
+                : BorderRadius.circular(10),
             child: Container(
-              constraints: const BoxConstraints(minHeight: 60),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                color: AppColors.neutral50,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.primary500),
+              constraints: BoxConstraints(minHeight: widget.embedded ? 48 : 60),
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.embedded ? 12 : 16,
               ),
+              decoration: widget.embedded
+                  ? null
+                  : BoxDecoration(
+                      color: AppColors.neutral50,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.primary500),
+                    ),
               child: Row(
                 children: [
                   Container(
-                    width: 40,
-                    height: 40,
-                    padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(
-                      color: AppColors.primary50,
+                    width: widget.embedded ? 32 : 40,
+                    height: widget.embedded ? 32 : 40,
+                    padding: EdgeInsets.all(widget.embedded ? 6 : 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary500.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
                     child: SvgPicture.asset(HomeAssets.zone),
@@ -153,8 +164,13 @@ class _ZoneSelectorState extends State<ZoneSelector> {
             ),
           ),
           if (_isExpanded) ...[
-            const SizedBox(height: 4),
-            _buildOptions(safeCenterLabels, centers),
+            SizedBox(height: widget.embedded ? 0 : 4),
+            Padding(
+              padding: widget.embedded
+                  ? const EdgeInsets.fromLTRB(8, 0, 8, 8)
+                  : EdgeInsets.zero,
+              child: _buildOptions(safeCenterLabels, centers),
+            ),
           ],
         ],
       ),
@@ -198,7 +214,9 @@ class _ZoneSelectorState extends State<ZoneSelector> {
                 }
                 widget.onSelected?.call(index);
               },
-              child: Padding(
+              // At least 44 px tall so each centre is easy to tap.
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 44),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 8,

@@ -6,6 +6,7 @@ import 'package:eerl_app/features/supervisor_tasks/widgets/supervisor_task_heade
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:flutter/material.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class SupervisorCompletedRequestScreen extends StatelessWidget {
   const SupervisorCompletedRequestScreen({super.key, required this.request});
@@ -21,7 +22,7 @@ class SupervisorCompletedRequestScreen extends StatelessWidget {
       top: false,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
             children: [

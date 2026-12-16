@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:pickup_supervisor/core/widgets/module_empty_state.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -260,71 +261,79 @@ class _PointCard extends StatelessWidget {
         ),
       ),
     );
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
-      elevation: 0,
-      child: InkWell(
-        onTap: onTap,
+    return ModuleStatusStrip(
+      // Paused purple, unassigned amber, on a route green: as its tags.
+      color: point.paused
+          ? DriverColors.purple600
+          : point.routeName == null
+          ? DriverColors.yellow600
+          : DriverColors.primary500,
+      child: Material(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x1F000000),
-                blurRadius: 5,
-                offset: Offset(0, 2),
-              ),
-            ],
-            color: Colors.white,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${point.name} · '
-                '${point.mixed ? l10n.sourcesMixed : l10n.sourcesSorted}',
-                style: DriverTextStyles.semibold16.copyWith(
-                  color: DriverColors.neutral950,
+        elevation: 0,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x1F000000),
+                  blurRadius: 5,
+                  offset: Offset(0, 2),
                 ),
-              ),
-              if (point.area.isNotEmpty || point.address.isNotEmpty)
-                line(point.address.isNotEmpty ? point.address : point.area),
-              if (point.schedule.isNotEmpty) line(point.schedule),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  ?category == null
-                      ? null
-                      : tag(
-                          category!,
-                          DriverColors.cool100,
-                          DriverColors.neutral700,
-                        ),
-                  point.routeName == null
-                      ? tag(
-                          l10n.sourcesUnassignedStatus,
-                          DriverColors.yellow50,
-                          DriverColors.yellow600,
-                        )
-                      : tag(
-                          point.routeName!,
-                          DriverColors.primary50,
-                          DriverColors.primary500,
-                        ),
-                  if (point.paused)
-                    tag(
-                      l10n.rdLegendPaused,
-                      DriverColors.purple50,
-                      DriverColors.purple600,
-                    ),
-                ],
-              ),
-            ],
+              ],
+              color: Colors.white,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${point.name} · '
+                  '${point.mixed ? l10n.sourcesMixed : l10n.sourcesSorted}',
+                  style: DriverTextStyles.semibold16.copyWith(
+                    color: DriverColors.neutral950,
+                  ),
+                ),
+                if (point.area.isNotEmpty || point.address.isNotEmpty)
+                  line(point.address.isNotEmpty ? point.address : point.area),
+                if (point.schedule.isNotEmpty) line(point.schedule),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    ?category == null
+                        ? null
+                        : tag(
+                            category!,
+                            DriverColors.cool100,
+                            DriverColors.neutral700,
+                          ),
+                    point.routeName == null
+                        ? tag(
+                            l10n.sourcesUnassignedStatus,
+                            DriverColors.yellow50,
+                            DriverColors.yellow600,
+                          )
+                        : tag(
+                            point.routeName!,
+                            DriverColors.primary50,
+                            DriverColors.primary500,
+                          ),
+                    if (point.paused)
+                      tag(
+                        l10n.rdLegendPaused,
+                        DriverColors.purple50,
+                        DriverColors.purple600,
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

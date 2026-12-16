@@ -22,6 +22,7 @@ import '../widgets/records_segmented_control.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class RecordsTabScreen extends StatefulWidget {
   const RecordsTabScreen({
@@ -99,7 +100,9 @@ class _RecordsTabScreenState extends State<RecordsTabScreen> {
                 ),
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 600),
+                    constraints: const BoxConstraints(
+                      maxWidth: AppLayout.pageMaxWidth,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [

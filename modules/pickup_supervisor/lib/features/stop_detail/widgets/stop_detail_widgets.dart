@@ -1,6 +1,7 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -210,32 +211,37 @@ class StopOutcomeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = stopOutcomeStyle(tone);
-    return Container(
-      key: Key('stop-outcome-${tone.name}'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: style.bg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: style.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              stopDetailIcon(style.icon, 24),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: DriverTextStyles.bold16.copyWith(color: style.fg),
+    return ModuleStatusStrip(
+      // The outcome colour as a strip down the left edge.
+      color: style.fg,
+      radius: 12,
+      child: Container(
+        key: Key('stop-outcome-${tone.name}'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: style.bg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: style.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                stopDetailIcon(style.icon, 24),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: DriverTextStyles.bold16.copyWith(color: style.fg),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          for (final child in children) ...[SizedBox(height: gap), child],
-        ],
+              ],
+            ),
+            for (final child in children) ...[SizedBox(height: gap), child],
+          ],
+        ),
       ),
     );
   }
@@ -677,7 +683,7 @@ class StopCollectedItemsCard extends StatelessWidget {
     return Container(
       key: const Key('stop-collected-items'),
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: _whiteCard(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -688,69 +694,79 @@ class StopCollectedItemsCard extends StatelessWidget {
               color: DriverColors.neutral600,
             ),
           ),
-          for (final it in items) ...[
-            const SizedBox(height: 16),
+          // One row per material: picture, name, and the amount on the
+          // right; its photos (if any) underneath.
+          for (final (i, it) in items.indexed) ...[
+            if (i > 0)
+              const Divider(
+                height: 17,
+                thickness: 1,
+                color: DriverColors.cool200,
+              )
+            else
+              const SizedBox(height: 10),
             Row(
               children: [
                 image(it.$4, 40, 40),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Text(
-                    it.$6 ? '${it.$1}  •  ${it.$2}' : it.$1,
-                    style:
-                        (it.$6
-                                ? DriverTextStyles.semibold14
-                                : DriverTextStyles.bold14)
-                            .copyWith(color: DriverColors.cool950),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        it.$6 ? '${it.$1}  •  ${it.$2}' : it.$1,
+                        style:
+                            (it.$6
+                                    ? DriverTextStyles.semibold14
+                                    : DriverTextStyles.bold14)
+                                .copyWith(color: DriverColors.cool950),
+                      ),
+                      Text(
+                        collectedLabel,
+                        style: DriverTextStyles.medium12.copyWith(
+                          color: DriverColors.neutral600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  constraints: const BoxConstraints(minHeight: 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: DriverColors.cool200,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        it.$2,
+                        style: DriverTextStyles.semibold14.copyWith(
+                          color: DriverColors.neutral950,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        it.$3,
+                        style: DriverTextStyles.regular14.copyWith(
+                          color: DriverColors.neutral950,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            Text(
-              collectedLabel,
-              style: DriverTextStyles.medium14.copyWith(
-                color: DriverColors.neutral950,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              height: 44,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(
-                color: DriverColors.cool200,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Text(
-                    it.$2,
-                    style: DriverTextStyles.semibold16.copyWith(
-                      color: DriverColors.neutral950,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    it.$3,
-                    style: DriverTextStyles.regular14.copyWith(
-                      color: DriverColors.neutral950,
-                    ),
-                  ),
-                ],
-              ),
-            ),
             if (it.$5.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              const ModuleDashedLine(color: DriverColors.cool400),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Wrap(
-                spacing: 12,
-                runSpacing: 12,
+                spacing: 8,
+                runSpacing: 8,
                 children: [for (final photo in it.$5) image(photo, 109, 70)],
               ),
             ],
-            const SizedBox(height: 16),
-            const Divider(height: 1, thickness: 1, color: DriverColors.cool600),
           ],
         ],
       ),

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
@@ -249,6 +250,8 @@ class _NextStopCard extends StatelessWidget {
     final l10n = DriverLocalizations.of(context);
     return _SuccessInfoCard(
       background: DriverColors.cool100,
+      // The next stop is still to collect: amber.
+      accent: DriverColors.yellow700,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -306,6 +309,8 @@ class _TripDoneCard extends StatelessWidget {
     return _SuccessInfoCard(
       background: DriverColors.primary50,
       border: DriverColors.summaryBorder,
+      // Every stop done: green.
+      accent: DriverColors.primary500,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -355,15 +360,19 @@ class _SuccessInfoCard extends StatelessWidget {
     required this.background,
     required this.child,
     this.border,
+    this.accent,
   });
 
   final Color background;
   final Color? border;
   final Widget child;
 
+  /// The status colour, as a strip down the left edge.
+  final Color? accent;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final card = Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -373,6 +382,9 @@ class _SuccessInfoCard extends StatelessWidget {
       ),
       child: child,
     );
+    return accent == null
+        ? card
+        : ModuleStatusAccent(color: accent!, child: card);
   }
 }
 

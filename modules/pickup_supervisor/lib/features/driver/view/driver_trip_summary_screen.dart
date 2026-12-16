@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
@@ -666,6 +667,8 @@ class _TripStatusCard extends StatelessWidget {
         : l10n.morningTripWindow;
 
     return _SurfaceCard(
+      // Waiting amber, all done / received green: as its chip.
+      accent: chipColor,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1153,6 +1156,26 @@ class _NotCollectedStop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A slim bar in the status colour (0 kg slate, cancelled purple).
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            width: 3,
+            decoration: BoxDecoration(
+              color: foreground,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: _body()),
+        ],
+      ),
+    );
+  }
+
+  Widget _body() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1297,15 +1320,18 @@ class _ComparisonCard extends StatelessWidget {
 }
 
 class _SurfaceCard extends StatelessWidget {
-  const _SurfaceCard({super.key, required this.child});
+  const _SurfaceCard({super.key, required this.child, this.accent});
 
   final Widget child;
 
+  /// The status colour, as a strip down the left edge.
+  final Color? accent;
+
   @override
   Widget build(BuildContext context) {
+    final content = Padding(padding: const EdgeInsets.all(12), child: child);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: DriverColors.surface,
         borderRadius: BorderRadius.circular(12),
@@ -1317,7 +1343,9 @@ class _SurfaceCard extends StatelessWidget {
           ),
         ],
       ),
-      child: child,
+      child: accent == null
+          ? content
+          : ModuleStatusAccent(color: accent!, child: content),
     );
   }
 }

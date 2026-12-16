@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -9,16 +10,24 @@ import '../model/expense_claim_detail_status.dart';
 import 'wallet_assets.dart';
 
 class ExpenseDetailCard extends StatelessWidget {
-  const ExpenseDetailCard({super.key, required this.child, this.border});
+  const ExpenseDetailCard({
+    super.key,
+    required this.child,
+    this.border,
+    this.accent,
+  });
 
   final Widget child;
   final Color? border;
 
+  /// The status colour, as a strip down the left edge.
+  final Color? accent;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final card = Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -27,6 +36,7 @@ class ExpenseDetailCard extends StatelessWidget {
       ),
       child: child,
     );
+    return accent == null ? card : StatusAccent(color: accent!, child: card);
   }
 }
 

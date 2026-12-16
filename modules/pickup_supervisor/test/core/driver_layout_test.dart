@@ -9,10 +9,10 @@ void main() {
     expect(DriverLayout.isTablet(430), isFalse);
   });
 
-  test('an iPad uses its width, centred', () {
+  test('an iPad uses its width standing up, 840 centred lying down', () {
     expect(DriverLayout.isTablet(744), isTrue);
-    expect(DriverLayout.pageWidth(744), 720); // iPad mini standing
-    expect(DriverLayout.pageWidth(820), 720); // iPad Air standing
+    expect(DriverLayout.pageWidth(744), 744); // iPad mini standing
+    expect(DriverLayout.pageWidth(820), 820); // iPad Air standing
     expect(DriverLayout.pageWidth(1180), 840); // iPad Air lying down
     expect(DriverLayout.pageWidth(1366), 840); // iPad Pro 13 lying down
   });

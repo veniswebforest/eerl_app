@@ -12,7 +12,7 @@ import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
 import 'package:eerl_app/core/utils/collection_quantity_formatter.dart';
 
-/// 2×2 grid summary section showing today's collection stats.
+/// One-row summary section showing today's collection stats.
 class TodaysSummary extends StatefulWidget {
   const TodaysSummary({super.key, this.onWalletTap});
 
@@ -136,68 +136,59 @@ class _TodaysSummaryState extends State<TodaysSummary> {
               alignment: Alignment.topCenter,
               child: _isSummaryVisible
                   ? Padding(
-                      padding: const EdgeInsets.only(top: 16),
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final columns = constraints.maxWidth < 320 ? 1 : 2;
-                          final cardWidth =
-                              (constraints.maxWidth - (columns - 1) * 8) /
-                              columns;
-
-                          return Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children:
-                                [
-                                      SummaryCard(
-                                        iconAsset: HomeAssets.collected,
-                                        iconColor: AppColors.orchid,
-                                        iconBg: AppColors.orchidLight,
-                                        label: context.l10n.collectedToday,
-                                        value: collectedValue,
-                                        valueColor: AppColors.orchid,
-                                      ),
-                                      SummaryCard(
-                                        iconAsset: HomeAssets.verified,
-                                        iconColor: AppColors.primary500,
-                                        iconBg: AppColors.primary100,
-                                        label: context.l10n.verifiedEntries,
-                                        value:
-                                            '${summary?.verifiedEntries ?? 0}',
-                                        valueColor: AppColors.primary500,
-                                      ),
-                                      SummaryCard(
-                                        iconAsset: HomeAssets.transfer,
-                                        iconColor: AppColors.purple,
-                                        iconBg: AppColors.purpleLight,
-                                        label: context.l10n.transferRequests,
-                                        value:
-                                            '${summary?.transferRequests ?? 0}',
-                                        valueColor: AppColors.purple,
-                                      ),
-                                      SummaryCard(
-                                        key: const Key(
-                                          'home-wallet-summary-card',
-                                        ),
-                                        iconAsset: HomeAssets.wallet,
-                                        iconColor: AppColors.secondary500,
-                                        iconBg: AppColors.secondary100,
-                                        label: context.l10n.walletBalance,
-                                        value: context.l10n.walletAmount(
-                                          (wallet?.balanceNow ?? 0)
-                                              .toStringAsFixed(2),
-                                        ),
-                                        valueColor: AppColors.secondary500,
-                                        onTap: widget.onWalletTap,
-                                      ),
-                                    ]
-                                    .map(
-                                      (card) => SizedBox(
-                                        width: cardWidth,
-                                        child: card,
-                                      ),
-                                    )
-                                    .toList(),
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Builder(
+                        builder: (context) {
+                          final cards = [
+                            SummaryCard(
+                              iconAsset: HomeAssets.collected,
+                              iconColor: AppColors.orchid,
+                              iconBg: AppColors.orchidLight,
+                              label: context.l10n.collectedToday,
+                              value: collectedValue,
+                              valueColor: AppColors.orchid,
+                            ),
+                            SummaryCard(
+                              iconAsset: HomeAssets.verified,
+                              iconColor: AppColors.primary500,
+                              iconBg: AppColors.primary100,
+                              label: context.l10n.verifiedEntries,
+                              value: '${summary?.verifiedEntries ?? 0}',
+                              valueColor: AppColors.primary500,
+                            ),
+                            SummaryCard(
+                              iconAsset: HomeAssets.transfer,
+                              iconColor: AppColors.secondary500,
+                              iconBg: AppColors.secondary100,
+                              label: context.l10n.transferRequests,
+                              value: '${summary?.transferRequests ?? 0}',
+                              valueColor: AppColors.secondary500,
+                            ),
+                            SummaryCard(
+                              key: const Key('home-wallet-summary-card'),
+                              iconAsset: HomeAssets.wallet,
+                              iconColor: AppColors.primary500,
+                              iconBg: AppColors.primary100,
+                              label: context.l10n.walletBalance,
+                              value: context.l10n.walletAmount(
+                                (wallet?.balanceNow ?? 0).toStringAsFixed(2),
+                              ),
+                              valueColor: AppColors.primary500,
+                              onTap: widget.onWalletTap,
+                            ),
+                          ];
+                          // The four figures in one row; IntrinsicHeight
+                          // evens their heights.
+                          return IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (final (i, card) in cards.indexed) ...[
+                                  if (i > 0) const SizedBox(width: 8),
+                                  Expanded(child: card),
+                                ],
+                              ],
+                            ),
                           );
                         },
                       ),
@@ -236,65 +227,65 @@ class SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         boxShadow: [HomeStyles.cardShadow],
       ),
       child: Material(
         color: AppColors.neutral50,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: SizedBox(
-            height: 125,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: iconBg,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: SvgPicture.asset(iconAsset, width: 24, height: 24),
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
+            child: Column(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    // A light tint of the icon's own colour.
+                    color: iconColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    // height: 38,
-                    child: Align(
-                      alignment: Alignment.topLeft,
-                      child: Text(
-                        label,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.semiboldH9_14.copyWith(
-                          color: AppColors.neutral900,
-                        ),
+                  child: SvgPicture.asset(
+                    iconAsset,
+                    width: 20,
+                    height: 20,
+                    colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                // Kg + pieces and rupees can be long: they shrink to fit. The
+                // line keeps its full height, so the labels stay level.
+                SizedBox(
+                  width: double.infinity,
+                  height: 20,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      value,
+                      maxLines: 1,
+                      style: AppTextStyles.boldH7_16.copyWith(
+                        color: valueColor,
                       ),
                     ),
                   ),
-                  const Spacer(),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        value,
-                        maxLines: 1,
-                        style: AppTextStyles.semiboldH7_18.copyWith(
-                          color: valueColor,
-                        ),
-                      ),
-                    ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 3,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.mediumSH9_12.copyWith(
+                    color: AppColors.neutral900,
+                    height: 1.2,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

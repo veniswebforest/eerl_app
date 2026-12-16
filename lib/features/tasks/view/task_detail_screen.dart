@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 
 import 'package:eerl_app/core/utils/input_validators.dart';
 import 'package:eerl_app/core/utils/input_formatters.dart';
@@ -24,6 +25,7 @@ import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/tasks/model/task_list_item.dart';
 import '../widgets/task_information_card.dart';
 import '../widgets/task_photo_grid.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 typedef TaskDetailLoader = Future<TaskModel?> Function(String taskId);
 
@@ -183,7 +185,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       top: false,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: Column(
             children: [
               Expanded(
@@ -432,47 +434,56 @@ class _TaskStatusRow extends StatelessWidget {
   final TaskModel task;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: [HomeStyles.cardShadow],
-    ),
-    child: Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        if (isCancelledTaskStatus(task.status))
-          _DetailChip(
-            icon: Icons.cancel_outlined,
-            label: context.l10n.supervisorTaskCancelled,
-            color: AppColors.red600,
-            background: AppColors.red50,
-          )
-        else if (isClosedTaskStatus(task.status))
-          _DetailChip(
-            icon: Icons.check_circle_outline_rounded,
-            label: _completedLabel(context),
-            color: AppColors.primary600,
-            background: AppColors.primary50,
-          )
-        else ...[
-          _DetailChip(
-            icon: Icons.calendar_today_outlined,
-            label: _dueLabel(context),
-            color: AppColors.purple,
-            background: const Color(0xFFF1EDFF),
-          ),
-          _DetailChip(
-            icon: Icons.schedule_rounded,
-            label: _priorityLabel(context),
-            color: _priorityColor,
-            background: _priorityBackground,
-          ),
+  Widget build(BuildContext context) => StatusAccent(
+    // Open amber, completed green, cancelled red.
+    color: isCancelledTaskStatus(task.status)
+        ? StatusAccentColors.rejected
+        : isClosedTaskStatus(task.status)
+        ? StatusAccentColors.done
+        : StatusAccentColors.pending,
+    radius: 12,
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [HomeStyles.cardShadow],
+      ),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          if (isCancelledTaskStatus(task.status))
+            _DetailChip(
+              icon: Icons.cancel_outlined,
+              label: context.l10n.supervisorTaskCancelled,
+              color: AppColors.red600,
+              background: AppColors.red50,
+            )
+          else if (isClosedTaskStatus(task.status))
+            _DetailChip(
+              icon: Icons.check_circle_outline_rounded,
+              label: _completedLabel(context),
+              color: AppColors.primary600,
+              background: AppColors.primary50,
+            )
+          else ...[
+            _DetailChip(
+              icon: Icons.calendar_today_outlined,
+              label: _dueLabel(context),
+              color: AppColors.purple,
+              background: const Color(0xFFF1EDFF),
+            ),
+            _DetailChip(
+              icon: Icons.schedule_rounded,
+              label: _priorityLabel(context),
+              color: _priorityColor,
+              background: _priorityBackground,
+            ),
+          ],
         ],
-      ],
+      ),
     ),
   );
 
@@ -541,7 +552,7 @@ class _ReadOnlyDescription extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     height: 123,
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: AppColors.cool100,
       border: Border.all(color: AppColors.cool400),
@@ -706,14 +717,14 @@ class _CaptureProof extends StatelessWidget {
         padding: EdgeInsets.zero,
       ),
       child: Container(
-        height: 82,
+        height: 56,
         width: double.infinity,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: enabled ? AppColors.primary50 : AppColors.cool100,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Column(
+        child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             SvgPicture.asset(
@@ -725,7 +736,7 @@ class _CaptureProof extends StatelessWidget {
                 BlendMode.srcIn,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(width: 8),
             Text(
               context.l10n.capturePhoto,
               style: AppTextStyles.mediumSH8_14.copyWith(

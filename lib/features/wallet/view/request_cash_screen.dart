@@ -17,6 +17,7 @@ import '../widgets/request_cash_field.dart';
 import '../widgets/request_cash_reason_selector.dart';
 import '../widgets/request_cash_success_dialog.dart';
 import '../widgets/wallet_screen_header.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class RequestCashScreen extends StatefulWidget {
   const RequestCashScreen({super.key});
@@ -81,7 +82,9 @@ class _RequestCashScreenState extends State<RequestCashScreen> {
                 children: [
                   Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 600),
+                      constraints: const BoxConstraints(
+                        maxWidth: AppLayout.pageMaxWidth,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -243,7 +246,7 @@ class _SubmitArea extends StatelessWidget {
     top: false,
     child: Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640),
+        constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
           child: Column(

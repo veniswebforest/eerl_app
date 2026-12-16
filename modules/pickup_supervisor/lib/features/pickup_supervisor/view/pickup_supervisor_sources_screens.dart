@@ -1,5 +1,6 @@
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/utils/map_launcher.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_add_route_flow.dart';
@@ -11,6 +12,7 @@ import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/model/pickup_supervisor_bottom_nav_item.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/widgets/pickup_supervisor_bottom_navigation.dart';
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 
 const _iconRoot = 'assets/icons/supervisor/sources';
 const _imageRoot = 'assets/images/supervisor/sources';
@@ -202,7 +204,7 @@ class _PickupSupervisorSourcesScreenState
                               ),
                               itemCount: visibleItems.length,
                               separatorBuilder: (_, _) =>
-                                  const SizedBox(height: 16),
+                                  const SizedBox(height: 12),
                               itemBuilder: (_, index) => _SourceCard(
                                 item: visibleItems[index],
                                 highlighted: index == 0,
@@ -309,27 +311,29 @@ class PickupSupervisorSourceDetailScreen extends StatelessWidget {
               ),
             ),
           ),
-          bottomNavigationBar: SafeArea(
-            minimum: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-            child: FilledButton(
-              key: const Key('source-add-to-route'),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      PickupSupervisorAssignSourceRouteScreen(source: live),
+          bottomNavigationBar: DriverLayout.centered(
+            SafeArea(
+              minimum: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              child: FilledButton(
+                key: const Key('source-add-to-route'),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        PickupSupervisorAssignSourceRouteScreen(source: live),
+                  ),
                 ),
-              ),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-                backgroundColor: DriverColors.primary500,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  backgroundColor: DriverColors.primary500,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
-              ),
-              child: Text(
-                l10n.sourcesAddToRoute,
-                style: DriverTextStyles.bold16.copyWith(color: Colors.white),
+                child: Text(
+                  l10n.sourcesAddToRoute,
+                  style: DriverTextStyles.bold16.copyWith(color: Colors.white),
+                ),
               ),
             ),
           ),
@@ -476,58 +480,61 @@ class _PickupSupervisorAssignSourceRouteScreenState
               ),
             ),
           ),
-          bottomNavigationBar: SafeArea(
-            minimum: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.push<bool>(
-                      context,
-                      MaterialPageRoute<bool>(
-                        builder: (_) => const PickupSupervisorAddRouteScreen(),
+          bottomNavigationBar: DriverLayout.centered(
+            SafeArea(
+              minimum: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.push<bool>(
+                        context,
+                        MaterialPageRoute<bool>(
+                          builder: (_) =>
+                              const PickupSupervisorAddRouteScreen(),
+                        ),
                       ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                      foregroundColor: DriverColors.primary500,
-                      side: const BorderSide(color: DriverColors.primary500),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        foregroundColor: DriverColors.primary500,
+                        side: const BorderSide(color: DriverColors.primary500),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      l10n.sourcesAddNew,
-                      style: DriverTextStyles.bold16,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton(
-                    key: const Key('source-assign-anyway'),
-                    onPressed: live == null
-                        ? () => _showSuccess(context, l10n)
-                        : (_saving || live.isEmpty)
-                        ? null
-                        : () => _assign(context, l10n, live[_selectedRoute]),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                      backgroundColor: DriverColors.primary500,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: EdgeInsetsGeometry.symmetric(horizontal: 2),
-                    ),
-                    child: Text(
-                      l10n.sourcesAssignAnyway,
-                      style: DriverTextStyles.bold16.copyWith(
-                        color: Colors.white,
+                      child: Text(
+                        l10n.sourcesAddNew,
+                        style: DriverTextStyles.bold16,
                       ),
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      key: const Key('source-assign-anyway'),
+                      onPressed: live == null
+                          ? () => _showSuccess(context, l10n)
+                          : (_saving || live.isEmpty)
+                          ? null
+                          : () => _assign(context, l10n, live[_selectedRoute]),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        backgroundColor: DriverColors.primary500,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        padding: EdgeInsetsGeometry.symmetric(horizontal: 2),
+                      ),
+                      child: Text(
+                        l10n.sourcesAssignAnyway,
+                        style: DriverTextStyles.bold16.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -815,90 +822,95 @@ class _SourceCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Container(
-          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: Colors.white,
 
-            border: Border.all(
-              color: highlighted ? DriverColors.primary500 : Colors.transparent,
-            ),
             borderRadius: BorderRadius.circular(12),
             boxShadow: _shadow,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+          // Amber strip: the source waits for a route (Unassigned).
+          child: ModuleStatusAccent(
+            color: DriverColors.yellow700,
+            radius: 11,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Text(
-                      item.title,
-                      style: DriverTextStyles.semibold18.copyWith(
-                        color: DriverColors.neutral900,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item.title,
+                          style: DriverTextStyles.semibold18.copyWith(
+                            color: DriverColors.neutral900,
+                          ),
+                        ),
                       ),
+                      SvgPicture.asset(
+                        'assets/icons/supervisor/flags/arrow_muted.svg',
+                        package: _assetPackage,
+                        width: 13,
+                        height: 13,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: DriverColors.cool100,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      children: [
+                        _SourceInfoRow(
+                          asset: 'assets/icons/supervisor/home/trip.svg',
+                          value: item.address,
+                        ),
+                        const SizedBox(height: 4),
+                        _SourceInfoRow(
+                          asset: '$_iconRoot/clock.svg',
+                          value: item.schedule,
+                        ),
+                      ],
                     ),
                   ),
-                  SvgPicture.asset(
-                    highlighted
-                        ? 'assets/icons/supervisor/flags/arrow_green.svg'
-                        : 'assets/icons/supervisor/flags/arrow_muted.svg',
-                    package: _assetPackage,
-                    width: 13,
-                    height: 13,
+                  const SizedBox(height: 8),
+                  Container(
+                    height: 32,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    decoration: BoxDecoration(
+                      color: DriverColors.yellow50,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SvgPicture.asset(
+                          '$_iconRoot/unassigned.svg',
+                          package: _assetPackage,
+                          width: 20,
+                          height: 20,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          l10n.sourcesUnassignedStatus,
+                          style: DriverTextStyles.semibold12.copyWith(
+                            color: DriverColors.amber800,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: DriverColors.cool100,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  children: [
-                    _SourceInfoRow(
-                      asset: 'assets/icons/supervisor/home/trip.svg',
-                      value: item.address,
-                    ),
-                    const SizedBox(height: 8),
-                    _SourceInfoRow(
-                      asset: '$_iconRoot/clock.svg',
-                      value: item.schedule,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              Container(
-                height: 32,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  color: DriverColors.yellow50,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SvgPicture.asset(
-                      '$_iconRoot/unassigned.svg',
-                      package: _assetPackage,
-                      width: 20,
-                      height: 20,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      l10n.sourcesUnassignedStatus,
-                      style: DriverTextStyles.semibold12.copyWith(
-                        color: DriverColors.yellow600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -919,7 +931,7 @@ class _SourceInfoRow extends StatelessWidget {
         Container(
           width: 30,
           height: 30,
-          padding: const EdgeInsets.all(5),
+          padding: const EdgeInsets.all(4),
           decoration: const BoxDecoration(
             color: Colors.white,
             shape: BoxShape.circle,
@@ -932,7 +944,7 @@ class _SourceInfoRow extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: DriverTextStyles.medium14.copyWith(
+            style: DriverTextStyles.medium13.copyWith(
               color: DriverColors.neutral700,
             ),
           ),

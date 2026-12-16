@@ -52,6 +52,18 @@ class IecLeadCard extends StatelessWidget {
             AppColors.tagGreyDeep,
           );
 
+    // Closed red, follow-up due amber, interested green, needs a follow-up
+    // amber, not interested red, a new lead blue.
+    final accent = lead.closed
+        ? AppColors.rejectedDeep
+        : due
+        ? AppColors.pendingDeep
+        : switch (lead.state) {
+            IecLeadState.interested => AppColors.primary500,
+            IecLeadState.needsFollowUp => AppColors.pendingDeep,
+            IecLeadState.notInterested => AppColors.rejectedDeep,
+            IecLeadState.newLead => AppColors.secondary500,
+          };
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
@@ -67,77 +79,87 @@ class IecLeadCard extends StatelessWidget {
         color: AppColors.neutral50,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: due
-              ? const BorderSide(color: AppColors.primary500)
-              : BorderSide.none,
+          side: BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        child: Stack(
+          children: [
+            InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: Text(
-                        lead.name,
-                        style: AppTextStyles.semiboldH7_18.copyWith(
-                          color: AppColors.neutral900,
-                        ),
-                      ),
-                    ),
-                    SvgPicture.asset(
-                      due ? IecAssets.openArrowGreen : IecAssets.openArrow,
-                      width: 12,
-                      height: 12,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.neutral100,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _line(
-                        IecAssets.visitLocation,
-                        '${lead.street}, ${lead.area}',
-                      ),
-                      const SizedBox(height: 8),
-                      _line(
-                        IecAssets.visitDate,
-                        '${day.format(lead.visitedOn)} · $state',
-                      ),
-                      if (chip != null) ...[
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: background,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
                           child: Text(
-                            chip,
-                            style: AppTextStyles.semiboldH10_12.copyWith(
-                              color: foreground,
+                            lead.name,
+                            style: AppTextStyles.semiboldH8_16.copyWith(
+                              color: AppColors.neutral900,
                             ),
                           ),
                         ),
+                        SvgPicture.asset(
+                          IecAssets.openArrow,
+                          width: 12,
+                          height: 12,
+                        ),
                       ],
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.neutral100,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _line(
+                            IecAssets.visitLocation,
+                            '${lead.street}, ${lead.area}',
+                          ),
+                          const SizedBox(height: 8),
+                          _line(
+                            IecAssets.visitDate,
+                            '${day.format(lead.visitedOn)} · $state',
+                          ),
+                          if (chip != null) ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: background,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                chip,
+                                style: AppTextStyles.semiboldH10_12.copyWith(
+                                  color: foreground,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
+            // The lead's state colour as a strip down the left edge.
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: 4,
+              child: ExcludeSemantics(child: ColoredBox(color: accent)),
+            ),
+          ],
         ),
       ),
     );

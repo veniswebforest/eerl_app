@@ -72,8 +72,9 @@ class _IecMyRegistrationsScreenState extends State<IecMyRegistrationsScreen> {
           selectedIndex: _tab,
           onSelected: (i) => setState(() => _tab = i),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 12),
         DashboardActionCard(
+          compact: true,
           icon: IecAssets.logVisit,
           title: l10n.registerSourceButton,
           description: l10n.registerSourceDescription,
@@ -85,7 +86,7 @@ class _IecMyRegistrationsScreenState extends State<IecMyRegistrationsScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         // No data at all, or none under this filter or search.
         if (shown.isEmpty)
           IecEmptyBlock(
@@ -125,6 +126,9 @@ class _Card extends StatelessWidget {
       IecRegistrationStatus.draft => l10n.savedOnDay(date),
     };
     return DashboardCard(
+      // Waiting amber, approved green, rejected red, draft grey.
+      accent: iecRegistrationStatusColor(registration.status),
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
       radius: 12,
       onTap: onTap,
       child: Column(
@@ -136,7 +140,7 @@ class _Card extends StatelessWidget {
               Expanded(
                 child: Text(
                   registration.name,
-                  style: AppTextStyles.semiboldH7_18.copyWith(
+                  style: AppTextStyles.semiboldH8_16.copyWith(
                     color: AppColors.neutral900,
                   ),
                 ),
@@ -146,7 +150,7 @@ class _Card extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
               color: AppColors.neutral100,
               borderRadius: BorderRadius.circular(12),

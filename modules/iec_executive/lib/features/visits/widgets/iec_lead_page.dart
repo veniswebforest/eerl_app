@@ -2,6 +2,7 @@ import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/app_square_back_button.dart';
 import 'package:flutter/material.dart';
+import 'package:iec_executive/core/iec_layout.dart';
 
 /// Frame of the lead screens: back button and title, the content, then the
 /// buttons.
@@ -31,7 +32,7 @@ class IecLeadPage extends StatelessWidget {
         ),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
+            constraints: const BoxConstraints(maxWidth: IecLayout.pageMaxWidth),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

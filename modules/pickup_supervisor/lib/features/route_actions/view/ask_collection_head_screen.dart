@@ -19,6 +19,7 @@ import 'package:pickup_supervisor/features/route_actions/widgets/route_actions_w
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_attention_screens.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 
 /// PS-M01 Ask the Collection Head: a vehicle, labour or pickup point request.
 /// Opens from the trip sheet, Home and the drawer; nothing changes until the
@@ -356,7 +357,9 @@ class _AskViewState extends State<_AskView> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(
+              maxWidth: DriverLayout.pageMaxWidth,
+            ),
             child: ListView(
               key: const Key('ask-head-scroll'),
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -81,112 +82,117 @@ class DriverLabourPersonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: DriverColors.neutral50,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [driverLabourCardShadow],
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
+    return ModuleStatusStrip(
+      // Active green, inactive red.
+      color: inactive ? DriverColors.red600 : DriverColors.primary500,
+      radius: 16,
+      child: Container(
+        decoration: BoxDecoration(
+          color: DriverColors.neutral50,
           borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Stack(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 32, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DriverTextStyles.semibold18.copyWith(
-                        color: inactive
-                            ? DriverColors.neutral500
-                            : DriverColors.neutral950,
-                      ),
-                    ),
-                    if (code != null) ...[
-                      const SizedBox(height: 4),
+          boxShadow: const [driverLabourCardShadow],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 32, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        code!,
-                        style: DriverTextStyles.medium12.copyWith(
-                          color: DriverColors.neutral600,
-                        ),
-                      ),
-                    ],
-                    if (warehouse != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        warehouse!,
+                        name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: DriverTextStyles.medium12.copyWith(
-                          color: DriverColors.neutral700,
+                        style: DriverTextStyles.semibold16.copyWith(
+                          color: inactive
+                              ? DriverColors.neutral500
+                              : DriverColors.neutral950,
                         ),
                       ),
-                    ],
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        GestureDetector(
-                          key: Key('driver-labour-call-$name'),
-                          behavior: HitTestBehavior.opaque,
-                          // Active people: the phone icon opens the dialer.
-                          onTap: inactive
-                              ? null
-                              : () => ContactLauncher.call(context, phone),
-                          child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: inactive
-                                  ? DriverColors.red50
-                                  : DriverColors.primary100,
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                            child: SvgPicture.asset(
-                              inactive
-                                  ? DriverLabourAssets.deactivate
-                                  : DriverLabourAssets.phone,
-                              package: DriverLabourAssets.package,
-                              width: 20,
-                              height: 20,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            phone,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: DriverTextStyles.medium14.copyWith(
-                              color: inactive
-                                  ? DriverColors.neutral600
-                                  : DriverColors.neutral700,
-                            ),
+                      if (code != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          code!,
+                          style: DriverTextStyles.medium12.copyWith(
+                            color: DriverColors.neutral600,
                           ),
                         ),
                       ],
-                    ),
-                  ],
+                      if (warehouse != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          warehouse!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: DriverTextStyles.medium12.copyWith(
+                            color: DriverColors.neutral700,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          GestureDetector(
+                            key: Key('driver-labour-call-$name'),
+                            behavior: HitTestBehavior.opaque,
+                            // Active people: the phone icon opens the dialer.
+                            onTap: inactive
+                                ? null
+                                : () => ContactLauncher.call(context, phone),
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: inactive
+                                    ? DriverColors.red50
+                                    : DriverColors.primary100,
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                              child: SvgPicture.asset(
+                                inactive
+                                    ? DriverLabourAssets.deactivate
+                                    : DriverLabourAssets.phone,
+                                package: DriverLabourAssets.package,
+                                width: 20,
+                                height: 20,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              phone,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: DriverTextStyles.medium14.copyWith(
+                                color: inactive
+                                    ? DriverColors.neutral600
+                                    : DriverColors.neutral700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Positioned(
-                top: 12,
-                right: 12,
-                child: SvgPicture.asset(
-                  DriverLabourAssets.arrowUpRight,
-                  package: DriverLabourAssets.package,
-                  width: 14,
-                  height: 14,
+                Positioned(
+                  top: 12,
+                  right: 12,
+                  child: SvgPicture.asset(
+                    DriverLabourAssets.arrowUpRight,
+                    package: DriverLabourAssets.package,
+                    width: 14,
+                    height: 14,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

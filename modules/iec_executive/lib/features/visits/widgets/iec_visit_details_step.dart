@@ -221,7 +221,7 @@ class _IecVisitDetailsStepState extends State<IecVisitDetailsStep> {
                 key: const Key('iec-visit-address'),
                 controller: draft.address,
                 hint: l10n.addressHint,
-                height: 133,
+                height: 104,
                 maxLength: 150,
                 footnote: l10n.maxCharacters(150),
                 hasError: error != null,

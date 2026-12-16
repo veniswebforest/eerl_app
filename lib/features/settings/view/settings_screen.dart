@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/providers/theme_provider.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 /// Settings screen — allows users to switch theme and language.
 ///
@@ -18,7 +19,10 @@ class SettingsScreen extends StatelessWidget {
     final themeProvider = context.watch<ThemeProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.settingsTitle)),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(kToolbarHeight),
+        child: AppLayout.centered(AppBar(title: Text(l10n.settingsTitle))),
+      ),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         children: [

@@ -14,6 +14,9 @@ import 'package:iec_executive/features/home/widgets/iec_quick_actions.dart';
 import 'package:iec_executive/features/home/widgets/iec_todays_summary.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 import 'package:intl/intl.dart';
+import 'package:iec_executive/core/iec_layout.dart';
+import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
+import 'package:eerl_app/features/role_switcher/widgets/active_role_switch_card.dart';
 
 /// IEC-M01 Home. The working day and the first day are the same screen with
 /// different [data].
@@ -44,7 +47,7 @@ class IecHomeScreen extends StatelessWidget {
   final VoidCallback onSync;
 
   /// Keeps the cards readable on tablets and in landscape.
-  static const _maxContentWidth = 560.0;
+  static const _maxContentWidth = IecLayout.pageMaxWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +84,10 @@ class IecHomeScreen extends StatelessWidget {
                         notificationLabel: l10n.notifications,
                         onNotificationTap: () => IecBellScope.ring(context),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
+                      const ActiveRoleSwitchCard(
+                        role: DashboardUserRole.iecAgent,
+                      ),
                       DashboardSyncCard(
                         icon: IecAssets.online,
                         title: l10n.onlineStatus,
@@ -91,10 +97,31 @@ class IecHomeScreen extends StatelessWidget {
                         actionLabel: l10n.syncNow,
                         onAction: onSync,
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
                       IecTodaysSummary(data: data, onOpenTab: onOpenTab),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                child: _centered(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      IecQuickActions(
+                        data: data,
+                        onOpenInbox: onOpenInbox,
+                        onOpenPickupPoints: onOpenPickupPoints,
+                        onNewRequest: onNewRequest,
+                        onOpenRequests: onOpenRequests,
+                        onLogVisit: onLogVisit,
+                        onRegisterSource: onRegisterSource,
+                      ),
+                      // The Collection Head is called now and then, so the
+                      // contact sits below the everyday actions.
                       if (head != null) ...[
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 16),
                         DashboardContactCard(
                           caption: l10n.collectionHead,
                           name: head.name,
@@ -105,20 +132,6 @@ class IecHomeScreen extends StatelessWidget {
                         ),
                       ],
                     ],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                child: _centered(
-                  IecQuickActions(
-                    data: data,
-                    onOpenInbox: onOpenInbox,
-                    onOpenPickupPoints: onOpenPickupPoints,
-                    onNewRequest: onNewRequest,
-                    onOpenRequests: onOpenRequests,
-                    onLogVisit: onLogVisit,
-                    onRegisterSource: onRegisterSource,
                   ),
                 ),
               ),

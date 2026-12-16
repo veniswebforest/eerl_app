@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -131,135 +132,145 @@ class RouteDetailHeaderCard extends StatelessWidget {
       if (summary.monthly > 0) l10n.tpMonthly(summary.monthly),
       if (summary.onCall > 0) l10n.tpOnCall(summary.onCall),
     ].join(' · ');
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: DriverColors.neutral50,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1F000000),
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  summary.name,
-                  style: DriverTextStyles.bold16.copyWith(
-                    color: DriverColors.neutral900,
-                  ),
-                ),
-              ),
-              Container(
-                height: 30,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: statusBg,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  statusLabel,
-                  key: const Key('route-detail-status'),
-                  style: DriverTextStyles.semibold14.copyWith(color: statusFg),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              ModuleTag(
-                label: summary.contractVehicle
-                    ? l10n.tpContractVehicle
-                    : l10n.tpOwnVehicle,
-                tone: summary.contractVehicle
-                    ? ModuleTagTone.pink
-                    : ModuleTagTone.blue,
-                iconAsset: summary.contractVehicle
-                    ? RouteDetailAssets.contractVehicle
-                    : RouteDetailAssets.ownVehicle,
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  frequencies,
-                  style: DriverTextStyles.medium12.copyWith(
-                    color: DriverColors.neutral700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (alert != null) ...[const SizedBox(height: 12), alert!],
-          if (change != null) ...[
-            const SizedBox(height: 12),
-            ModuleInfoNote(
-              key: const Key('route-detail-changed'),
-              icon: RouteDetailAssets.changed,
-              title: l10n.tpChangedForToday,
-              message:
-                  change!.message ??
-                  (state == TripState.onRoute
-                      ? l10n.rdChangedTomorrow(change!.driver, change!.replaces)
-                      : l10n.rdChangedOnlyTrip(
-                          change!.driver,
-                          change!.replaces,
-                        )),
+    return ModuleStatusStrip(
+      // The trip status colour as a strip down the left edge.
+      color: statusFg,
+      radius: 12,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: DriverColors.neutral50,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1F000000),
+              blurRadius: 4,
+              offset: Offset(0, 2),
             ),
           ],
-          const SizedBox(height: 12),
-          const _GreenDivider(),
-          const SizedBox(height: 12),
-          _InfoRow(RouteDetailAssets.plate, summary.plate),
-          const SizedBox(height: 6),
-          _InfoRow(
-            RouteDetailAssets.clock,
-            summary.shift == RouteShift.evening
-                ? l10n.rdShiftEvening(summary.shiftTime)
-                : l10n.rdShift(summary.shiftTime),
-          ),
-          if (showStarted && summary.startedAt != null) ...[
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    summary.name,
+                    style: DriverTextStyles.bold16.copyWith(
+                      color: DriverColors.neutral900,
+                    ),
+                  ),
+                ),
+                Container(
+                  height: 30,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: statusBg,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    statusLabel,
+                    key: const Key('route-detail-status'),
+                    style: DriverTextStyles.semibold14.copyWith(
+                      color: statusFg,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                ModuleTag(
+                  label: summary.contractVehicle
+                      ? l10n.tpContractVehicle
+                      : l10n.tpOwnVehicle,
+                  tone: summary.contractVehicle
+                      ? ModuleTagTone.pink
+                      : ModuleTagTone.blue,
+                  iconAsset: summary.contractVehicle
+                      ? RouteDetailAssets.contractVehicle
+                      : RouteDetailAssets.ownVehicle,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    frequencies,
+                    style: DriverTextStyles.medium12.copyWith(
+                      color: DriverColors.neutral700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (alert != null) ...[const SizedBox(height: 12), alert!],
+            if (change != null) ...[
+              const SizedBox(height: 12),
+              ModuleInfoNote(
+                key: const Key('route-detail-changed'),
+                icon: RouteDetailAssets.changed,
+                title: l10n.tpChangedForToday,
+                message:
+                    change!.message ??
+                    (state == TripState.onRoute
+                        ? l10n.rdChangedTomorrow(
+                            change!.driver,
+                            change!.replaces,
+                          )
+                        : l10n.rdChangedOnlyTrip(
+                            change!.driver,
+                            change!.replaces,
+                          )),
+              ),
+            ],
+            const SizedBox(height: 12),
+            const _GreenDivider(),
+            const SizedBox(height: 12),
+            _InfoRow(RouteDetailAssets.plate, summary.plate),
             const SizedBox(height: 6),
             _InfoRow(
               RouteDetailAssets.clock,
-              l10n.rdStarted(summary.startedAt!),
+              summary.shift == RouteShift.evening
+                  ? l10n.rdShiftEvening(summary.shiftTime)
+                  : l10n.rdShift(summary.shiftTime),
             ),
+            if (showStarted && summary.startedAt != null) ...[
+              const SizedBox(height: 6),
+              _InfoRow(
+                RouteDetailAssets.clock,
+                l10n.rdStarted(summary.startedAt!),
+              ),
+            ],
+            const SizedBox(height: 6),
+            _InfoRow(RouteDetailAssets.sources, sources),
+            const SizedBox(height: 6),
+            _InfoRow(RouteDetailAssets.warehouse, summary.warehouse),
+            const SizedBox(height: 6),
+            _InfoRow(
+              RouteDetailAssets.driver,
+              change == null || !change!.driverChanged
+                  ? l10n.rdDriverLine(summary.driverName, summary.driverPhone)
+                  : l10n.rdDriverLine(
+                      change!.driver,
+                      state == TripState.onRoute
+                          ? l10n.rdTodayForPerson(change!.replaces)
+                          : l10n.rdForPerson(change!.replaces),
+                    ),
+            ),
+            const SizedBox(height: 6),
+            _InfoRow(
+              RouteDetailAssets.labour,
+              l10n.rdLabourLine(
+                summary.hasLabour ? summary.labourName : l10n.rdLabourNone,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const _GreenDivider(),
           ],
-          const SizedBox(height: 6),
-          _InfoRow(RouteDetailAssets.sources, sources),
-          const SizedBox(height: 6),
-          _InfoRow(RouteDetailAssets.warehouse, summary.warehouse),
-          const SizedBox(height: 6),
-          _InfoRow(
-            RouteDetailAssets.driver,
-            change == null || !change!.driverChanged
-                ? l10n.rdDriverLine(summary.driverName, summary.driverPhone)
-                : l10n.rdDriverLine(
-                    change!.driver,
-                    state == TripState.onRoute
-                        ? l10n.rdTodayForPerson(change!.replaces)
-                        : l10n.rdForPerson(change!.replaces),
-                  ),
-          ),
-          const SizedBox(height: 6),
-          _InfoRow(
-            RouteDetailAssets.labour,
-            l10n.rdLabourLine(
-              summary.hasLabour ? summary.labourName : l10n.rdLabourNone,
-            ),
-          ),
-          const SizedBox(height: 12),
-          const _GreenDivider(),
-        ],
+        ),
       ),
     );
   }

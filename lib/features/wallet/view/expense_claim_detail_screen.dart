@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
@@ -12,6 +13,7 @@ import '../model/expense_claim_detail_status.dart';
 import '../widgets/expense_detail_cards.dart';
 import '../widgets/wallet_screen_header.dart';
 import 'package:eerl_app/shared/widgets/app_screen_header.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class ExpenseClaimDetailScreen extends StatefulWidget {
   const ExpenseClaimDetailScreen({
@@ -85,7 +87,9 @@ class _ExpenseClaimDetailScreenState extends State<ExpenseClaimDetailScreen> {
           children: [
             Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 600),
+                constraints: const BoxConstraints(
+                  maxWidth: AppLayout.pageMaxWidth,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -103,6 +107,15 @@ class _ExpenseClaimDetailScreenState extends State<ExpenseClaimDetailScreen> {
                     ),
                     const SizedBox(height: 16),
                     ExpenseDetailCard(
+                      // Pending amber, verified green, rejected red.
+                      accent: switch (widget.status) {
+                        ExpenseClaimDetailStatus.pending =>
+                          StatusAccentColors.pending,
+                        ExpenseClaimDetailStatus.verified =>
+                          StatusAccentColors.done,
+                        ExpenseClaimDetailStatus.rejected =>
+                          StatusAccentColors.rejected,
+                      },
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -214,7 +227,7 @@ class _RejectReasonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: AppColors.neutral50,
       border: Border.all(color: AppColors.red500),

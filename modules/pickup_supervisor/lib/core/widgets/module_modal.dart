@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 
 const _barrierColor = Color(0x99000000);
 
@@ -87,29 +88,35 @@ Future<T?> showModuleSheet<T>(
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
         ),
-        child: Material(
-          color: DriverColors.neutral50,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(20, showHandle ? 12 : 24, 20, 28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (showHandle) ...[
-                    Container(
-                      width: 48,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: DriverColors.sheetHandle,
-                        borderRadius: BorderRadius.circular(4),
+        child: ConstrainedBox(
+          // Phone-sized on a tablet, centred at the bottom.
+          constraints: const BoxConstraints(
+            maxWidth: DriverLayout.sheetMaxWidth,
+          ),
+          child: Material(
+            color: DriverColors.neutral50,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(20, showHandle ? 12 : 24, 20, 28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (showHandle) ...[
+                      Container(
+                        width: 48,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: DriverColors.sheetHandle,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
+                      const SizedBox(height: 12),
+                    ],
+                    builder(sheetContext),
                   ],
-                  builder(sheetContext),
-                ],
+                ),
               ),
             ),
           ),

@@ -2451,5 +2451,13 @@
     "placeholders": {
       "number": {"type": "String"}
     }
-  }
+  },
+  "collectionDetailTitle": "Collection Details",
+  "collectionDetailInfo": "Collection info",
+  "collectionDetailWeightSummary": "Weight summary",
+  "collectionDetailCollected": "Collected",
+  "collectionDetailNotVerified": "Not verified yet",
+  "collectionDetailUnit": "Unit",
+  "collectionDetailItemCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@collectionDetailItemCount": {"placeholders": {"count": {"type": "int"}}}
 }

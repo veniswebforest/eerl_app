@@ -8,6 +8,7 @@ import 'package:iec_executive/features/my_requests/widgets/iec_my_request_card.d
 import 'package:iec_executive/features/my_requests/widgets/iec_my_requests_empty.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 import 'package:pickup_supervisor/core/widgets/module_toast.dart';
+import 'package:iec_executive/core/iec_layout.dart';
 
 /// IEC-M01 My Requests. Opens from Home › My requests, the side drawer and
 /// "Request sent"; back returns there.
@@ -100,7 +101,7 @@ class _IecMyRequestsScreenState extends State<IecMyRequestsScreen> {
       backgroundColor: AppColors.backgroundColor,
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: IecLayout.pageMaxWidth),
           child: CustomScrollView(
             slivers: [
               SliverPadding(

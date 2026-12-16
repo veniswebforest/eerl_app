@@ -173,7 +173,7 @@ class IecRegistrationScreen extends StatelessWidget {
         if (r.rejectionReason != null) ...[
           const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: AppColors.rejectedLight.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(12),
@@ -192,6 +192,9 @@ class IecRegistrationScreen extends StatelessWidget {
         const SizedBox(height: 16),
         DashboardCard(
           radius: 12,
+          // Waiting amber, approved green, rejected red, draft grey.
+          accent: iecRegistrationStatusColor(status),
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -223,7 +226,7 @@ class IecRegistrationScreen extends StatelessWidget {
                 ),
               ],
               for (final (label, value) in rows) ...[
-                const Divider(height: 25, color: AppColors.cool400),
+                const Divider(height: 17, color: AppColors.cool400),
                 Text(label, style: strong),
                 const SizedBox(height: 6),
                 Text(value, style: regular),

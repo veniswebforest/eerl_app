@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -120,46 +121,54 @@ class _CorrectionRequestSentView extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 16),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: DriverColors.cool100,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    l10n.whatHappensNext,
-                                    style: DriverTextStyles.semibold12.copyWith(
-                                      color: DriverColors.primary500,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    summary == null
-                                        ? l10n.supervisorChecksPhotos
-                                        : (supervisorName ?? '').trim().isEmpty
-                                        ? l10n.liveSupervisorChecksPhotosNoName
-                                        : l10n.liveSupervisorChecksPhotos(
-                                            supervisorName!.trim(),
+                            ModuleStatusAccent(
+                              // Waits for the supervisor: amber.
+                              color: DriverColors.yellow700,
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: DriverColors.cool100,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      l10n.whatHappensNext,
+                                      style: DriverTextStyles.semibold12
+                                          .copyWith(
+                                            color: DriverColors.primary500,
                                           ),
-                                    style: DriverTextStyles.semibold16.copyWith(
-                                      color: DriverColors.neutral950,
                                     ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  _NextStep(
-                                    asset: '$_homeAssets/pin.svg',
-                                    text: l10n.correctionRequestedUntil,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  _NextStep(
-                                    asset: '$_homeAssets/contact.svg',
-                                    text: l10n.correctionNotification,
-                                  ),
-                                ],
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      summary == null
+                                          ? l10n.supervisorChecksPhotos
+                                          : (supervisorName ?? '')
+                                                .trim()
+                                                .isEmpty
+                                          ? l10n.liveSupervisorChecksPhotosNoName
+                                          : l10n.liveSupervisorChecksPhotos(
+                                              supervisorName!.trim(),
+                                            ),
+                                      style: DriverTextStyles.semibold16
+                                          .copyWith(
+                                            color: DriverColors.neutral950,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    _NextStep(
+                                      asset: '$_homeAssets/pin.svg',
+                                      text: l10n.correctionRequestedUntil,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    _NextStep(
+                                      asset: '$_homeAssets/contact.svg',
+                                      text: l10n.correctionNotification,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                             const SizedBox(height: 16),

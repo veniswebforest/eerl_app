@@ -119,7 +119,7 @@ class D2dCollectionPhotosStep extends StatelessWidget {
         Container(
           key: const Key('d2d-payment-mode'),
           width: double.infinity,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),

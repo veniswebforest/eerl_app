@@ -252,7 +252,21 @@ class IecLeadDetailScreen extends StatelessWidget {
               ),
             ],
       children: [
-        _Card(title: l10n.leadDetailsTitle, rows: rows),
+        _Card(
+          title: l10n.leadDetailsTitle,
+          rows: rows,
+          // Closed red, follow-up due amber, otherwise its state colour.
+          accent: lead.closed
+              ? AppColors.rejectedDeep
+              : due
+              ? AppColors.pendingDeep
+              : switch (lead.state) {
+                  IecLeadState.interested => AppColors.primary500,
+                  IecLeadState.needsFollowUp => AppColors.pendingDeep,
+                  IecLeadState.notInterested => AppColors.rejectedDeep,
+                  IecLeadState.newLead => AppColors.secondary500,
+                },
+        ),
         // A closed lead shows its last visit in the details above.
         if (!lead.closed) ...[
           const SizedBox(height: 24),
@@ -260,45 +274,63 @@ class IecLeadDetailScreen extends StatelessWidget {
             title: l10n.visitsTitle,
             rows: [
               for (final visit in lead.visits)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${day(visit.date)} · '
-                      '${iecLeadStateLabel(l10n, visit.state)}',
-                      style: strong,
-                    ),
-                    if (visit.note.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(visit.note, style: regular),
-                    ],
-                    if (visit.photo != null) ...[
-                      const SizedBox(height: 6),
-                      IecVisitPhoto(
-                        photo: visit.photo!,
-                        width: 143.5,
-                        height: 92,
-                      ),
-                    ] else if (visit.photoAsset != null) ...[
-                      const SizedBox(height: 6),
-                      GestureDetector(
-                        key: const Key('iec-visit-photo-thumb'),
-                        onTap: () => AppImagePreviewDialog.show(
-                          context,
-                          imageProvider: AssetImage(visit.photoAsset!),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: Image.asset(
-                            visit.photoAsset!,
-                            width: 143.5,
-                            height: 92,
-                            fit: BoxFit.cover,
-                          ),
+                // Each visit carries a slim bar in its outcome colour.
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        width: 3,
+                        decoration: BoxDecoration(
+                          color: _stateColor(visit.state),
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${day(visit.date)} · '
+                              '${iecLeadStateLabel(l10n, visit.state)}',
+                              style: strong,
+                            ),
+                            if (visit.note.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Text(visit.note, style: regular),
+                            ],
+                            if (visit.photo != null) ...[
+                              const SizedBox(height: 6),
+                              IecVisitPhoto(
+                                photo: visit.photo!,
+                                width: 143.5,
+                                height: 92,
+                              ),
+                            ] else if (visit.photoAsset != null) ...[
+                              const SizedBox(height: 6),
+                              GestureDetector(
+                                key: const Key('iec-visit-photo-thumb'),
+                                onTap: () => AppImagePreviewDialog.show(
+                                  context,
+                                  imageProvider: AssetImage(visit.photoAsset!),
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(6),
+                                  child: Image.asset(
+                                    visit.photoAsset!,
+                                    width: 143.5,
+                                    height: 92,
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ],
-                  ],
+                  ),
                 ),
             ],
           ),
@@ -308,28 +340,40 @@ class IecLeadDetailScreen extends StatelessWidget {
   }
 }
 
+/// Interested green, follow-up amber, not interested red, new blue.
+Color _stateColor(IecLeadState state) => switch (state) {
+  IecLeadState.interested => AppColors.primary500,
+  IecLeadState.needsFollowUp => AppColors.pendingDeep,
+  IecLeadState.notInterested => AppColors.rejectedDeep,
+  IecLeadState.newLead => AppColors.secondary500,
+};
+
 /// A titled card whose rows are parted by thin lines.
 class _Card extends StatelessWidget {
-  const _Card({required this.title, required this.rows});
+  const _Card({required this.title, required this.rows, this.accent});
+
+  /// The lead's status colour, as a strip down the left edge.
+  final Color? accent;
 
   final String title;
   final List<Widget> rows;
 
   @override
   Widget build(BuildContext context) => DashboardCard(
+    accent: accent,
     radius: 12,
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           title,
-          style: AppTextStyles.semiboldH7_18.copyWith(
+          style: AppTextStyles.semiboldH8_16.copyWith(
             color: AppColors.neutral950,
           ),
         ),
         for (final row in rows) ...[
-          const Divider(height: 25, thickness: 1, color: AppColors.cool400),
+          const Divider(height: 17, thickness: 1, color: AppColors.cool400),
           row,
         ],
       ],

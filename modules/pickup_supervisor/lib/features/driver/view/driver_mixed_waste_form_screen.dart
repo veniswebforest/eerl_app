@@ -141,23 +141,25 @@ class _MixedWasteFormViewState extends State<_MixedWasteFormView>
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: DriverColors.background,
-        bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(20, 8, 20, 10),
-          child: DriverFormButton(
-            label: l10n.savePickup,
-            // The weight is required and must be more than 0.
-            enabled:
-                !_saving &&
-                _photos.isNotEmpty &&
-                (double.tryParse(_weightController.text.trim()) ?? 0) > 0,
-            onPressed: widget.target != null
-                ? () => _saveLive(widget.target!)
-                : () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          const DriverPickupSuccessScreen(isLastStop: true),
+        bottomNavigationBar: DriverLayout.centered(
+          SafeArea(
+            minimum: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+            child: DriverFormButton(
+              label: l10n.savePickup,
+              // The weight is required and must be more than 0.
+              enabled:
+                  !_saving &&
+                  _photos.isNotEmpty &&
+                  (double.tryParse(_weightController.text.trim()) ?? 0) > 0,
+              onPressed: widget.target != null
+                  ? () => _saveLive(widget.target!)
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            const DriverPickupSuccessScreen(isLastStop: true),
+                      ),
                     ),
-                  ),
+            ),
           ),
         ),
         body: LayoutBuilder(

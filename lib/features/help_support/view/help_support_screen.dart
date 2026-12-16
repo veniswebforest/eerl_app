@@ -11,6 +11,7 @@ import '../model/help_faq_item.dart';
 import '../widgets/help_faq_list.dart';
 import '../widgets/help_support_assets.dart';
 import '../widgets/support_contact_card.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class HelpSupportScreen extends StatefulWidget {
   const HelpSupportScreen({super.key});
@@ -66,7 +67,9 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           children: [
             Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 600),
+                constraints: const BoxConstraints(
+                  maxWidth: AppLayout.pageMaxWidth,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

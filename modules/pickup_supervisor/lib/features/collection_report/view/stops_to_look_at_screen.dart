@@ -17,6 +17,7 @@ import 'package:pickup_supervisor/features/route_detail/model/route_detail_model
 import 'package:pickup_supervisor/features/stop_detail/view/stop_detail_screen.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 
 /// PS-M01 Stops to look at: Missed, Cancelled and 0 kg pickup points for a
 /// period. Opens from the home tiles and from the report's last section; the
@@ -109,7 +110,9 @@ class _StopsToLookAtViewState extends State<_StopsToLookAtView> {
         bottom: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(
+              maxWidth: DriverLayout.pageMaxWidth,
+            ),
             child: ListView(
               padding: EdgeInsets.fromLTRB(
                 20,

@@ -21,6 +21,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 enum AssignSupervisorTaskViewMode { empty, filled }
 
@@ -172,7 +173,7 @@ class _AssignSupervisorTaskScreenState
         top: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
@@ -1447,9 +1448,9 @@ class _PhotoCapture extends StatelessWidget {
         onTap: enabled ? onTap : null,
         borderRadius: BorderRadius.circular(8),
         child: SizedBox(
-          height: 80,
+          height: 56,
           width: double.infinity,
-          child: Column(
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               SvgPicture.asset(
@@ -1457,7 +1458,7 @@ class _PhotoCapture extends StatelessWidget {
                 width: 24,
                 height: 24,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(width: 8),
               Text(
                 context.l10n.supervisorTaskCapturePhoto,
                 style: AppTextStyles.mediumSH8_14.copyWith(

@@ -13,6 +13,7 @@ import 'package:iec_executive/features/pickup_points/model/iec_pickup_point.dart
 import 'package:iec_executive/features/pickup_points/widgets/iec_pickup_point_card.dart';
 import 'package:iec_executive/features/pickup_points/widgets/iec_pickup_points_empty.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
+import 'package:iec_executive/core/iec_layout.dart';
 
 /// IEC-M03 My Pickup Points. Opens from Home › See my pickup points and the
 /// side drawer; back returns there.
@@ -85,7 +86,7 @@ class _IecPickupPointsScreenState extends State<IecPickupPointsScreen> {
       backgroundColor: AppColors.backgroundColor,
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: IecLayout.pageMaxWidth),
           // The header scrolls with the list.
           child: CustomScrollView(
             slivers: [

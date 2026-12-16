@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -82,89 +83,99 @@ class ApprovalRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasActions = declineLabel != null && approveLabel != null;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: DriverColors.neutral50,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: const [
-          BoxShadow(
-            color: DriverColors.shadow,
-            blurRadius: 5,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: DriverTextStyles.semibold16.copyWith(
-                    color: DriverColors.neutral950,
-                    height: 1.37,
-                  ),
-                ),
-              ),
-              if (tag != null) ...[const SizedBox(width: 8), tag!],
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            source,
-            style: DriverTextStyles.medium14.copyWith(
-              color: DriverColors.neutral900,
-              height: 1.37,
+    return ModuleStatusStrip(
+      // To approve amber; approved green, declined red: as its tag.
+      color: switch (tag) {
+        ApprovalStatusTag(status: ApprovalStatus.approved) =>
+          DriverColors.primary500,
+        ApprovalStatusTag() => DriverColors.red600,
+        _ => hasActions ? DriverColors.yellow700 : null,
+      },
+      radius: 12,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: DriverColors.neutral50,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: const [
+            BoxShadow(
+              color: DriverColors.shadow,
+              blurRadius: 5,
+              offset: Offset(0, 2),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            detail,
-            style: DriverTextStyles.medium12.copyWith(
-              color: DriverColors.neutral600,
-              height: 16 / 12,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            time,
-            style: DriverTextStyles.medium12.copyWith(
-              color: DriverColors.mutedText,
-              height: 16 / 12,
-            ),
-          ),
-          if (hasActions) ...[
-            const SizedBox(height: 6),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Row(
               children: [
                 Expanded(
-                  child: ModuleButton(
-                    key: const Key('approval-decline'),
-                    label: declineLabel!,
-                    variant: ModuleButtonVariant.outline,
-                    height: 44,
-                    radius: 10,
-                    onPressed: onDecline,
+                  child: Text(
+                    title,
+                    style: DriverTextStyles.semibold16.copyWith(
+                      color: DriverColors.neutral950,
+                      height: 1.37,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ModuleButton(
-                    key: const Key('approval-approve'),
-                    label: approveLabel!,
-                    height: 44,
-                    radius: 10,
-                    onPressed: onApprove,
-                  ),
-                ),
+                if (tag != null) ...[const SizedBox(width: 8), tag!],
               ],
             ),
+            const SizedBox(height: 6),
+            Text(
+              source,
+              style: DriverTextStyles.medium14.copyWith(
+                color: DriverColors.neutral900,
+                height: 1.37,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              detail,
+              style: DriverTextStyles.medium12.copyWith(
+                color: DriverColors.neutral600,
+                height: 16 / 12,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              time,
+              style: DriverTextStyles.medium12.copyWith(
+                color: DriverColors.mutedText,
+                height: 16 / 12,
+              ),
+            ),
+            if (hasActions) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: ModuleButton(
+                      key: const Key('approval-decline'),
+                      label: declineLabel!,
+                      variant: ModuleButtonVariant.outline,
+                      height: 44,
+                      radius: 10,
+                      onPressed: onDecline,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ModuleButton(
+                      key: const Key('approval-approve'),
+                      label: approveLabel!,
+                      height: 44,
+                      radius: 10,
+                      onPressed: onApprove,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

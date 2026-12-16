@@ -19,6 +19,7 @@ import '../widgets/d2d_vehicle_card.dart';
 import '../widgets/d2d_vehicle_details_card.dart';
 import '../widgets/d2d_vehicle_form.dart';
 import '../widgets/d2d_vehicle_segmented_control.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class D2dVehicleManagementScreen extends StatefulWidget {
   const D2dVehicleManagementScreen({
@@ -281,7 +282,7 @@ class _D2dVehicleManagementScreenState
         bottom: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: Column(
               children: [
                 Expanded(
@@ -415,7 +416,7 @@ class _D2dVehicleManagementScreenState
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

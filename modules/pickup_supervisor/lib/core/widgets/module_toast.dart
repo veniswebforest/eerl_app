@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 
 const _successTick = 'assets/icons/supervisor/add_route/success_tick.svg';
 const _errorMark = 'assets/icons/driver_labour/toast_error_mark.svg';
@@ -136,7 +137,7 @@ class _ToastEntryState extends State<_ToastEntry>
     right: 20,
     child: Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 600),
+        constraints: const BoxConstraints(maxWidth: DriverLayout.popupMaxWidth),
         child: SlideTransition(
           position: _slide,
           child: FadeTransition(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
@@ -10,6 +11,7 @@ import 'package:eerl_app/features/wallet/widgets/cash_request_detail_status_chip
 import 'package:eerl_app/features/wallet/widgets/expense_detail_cards.dart';
 import 'package:eerl_app/features/wallet/widgets/wallet_screen_header.dart';
 import 'package:eerl_app/shared/widgets/app_screen_header.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class CashRequestDetailScreen extends StatelessWidget {
   const CashRequestDetailScreen({
@@ -50,7 +52,9 @@ class CashRequestDetailScreen extends StatelessWidget {
           children: [
             Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 600),
+                constraints: const BoxConstraints(
+                  maxWidth: AppLayout.pageMaxWidth,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -63,6 +67,15 @@ class CashRequestDetailScreen extends StatelessWidget {
                     ExpenseReferenceCard(reference: reference),
                     const SizedBox(height: 16),
                     ExpenseDetailCard(
+                      // Pending amber, approved green, rejected red.
+                      accent: switch (status) {
+                        CashRequestDetailStatus.pending =>
+                          StatusAccentColors.pending,
+                        CashRequestDetailStatus.approved =>
+                          StatusAccentColors.done,
+                        CashRequestDetailStatus.rejected =>
+                          StatusAccentColors.rejected,
+                      },
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

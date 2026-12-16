@@ -342,6 +342,7 @@ class ReportRow extends StatelessWidget {
     required this.value,
     this.tag,
     this.onTap,
+    this.accent,
   });
 
   final String title;
@@ -349,6 +350,9 @@ class ReportRow extends StatelessWidget {
   final String value;
   final Widget? tag;
   final VoidCallback? onTap;
+
+  /// The outcome colour, as a slim bar before the title.
+  final Color? accent;
 
   @override
   Widget build(BuildContext context) => InkWell(
@@ -360,6 +364,17 @@ class ReportRow extends StatelessWidget {
       ),
       child: Row(
         children: [
+          if (accent != null) ...[
+            Container(
+              width: 3,
+              height: 32,
+              decoration: BoxDecoration(
+                color: accent,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

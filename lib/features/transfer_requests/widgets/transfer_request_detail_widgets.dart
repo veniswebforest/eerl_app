@@ -15,7 +15,7 @@ class TransferDetailCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: padding ?? const EdgeInsets.all(16),
+    padding: padding ?? const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: AppColors.neutral50,
       borderRadius: BorderRadius.circular(12),

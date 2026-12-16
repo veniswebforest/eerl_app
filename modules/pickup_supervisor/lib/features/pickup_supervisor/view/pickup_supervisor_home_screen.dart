@@ -27,12 +27,15 @@ import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervi
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_pickup_points_screen.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_sources_screens.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/model/pickup_supervisor_bottom_nav_item.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/model/pickup_supervisor_tab_request.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/widgets/pickup_supervisor_bottom_navigation.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/widgets/pickup_supervisor_home_drawer.dart';
 import 'package:pickup_supervisor/features/route_actions/view/ask_collection_head_screen.dart';
 import 'package:pickup_supervisor/features/driver_labour/view/driver_labour_directory_screen.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_routes_screen.dart';
 import 'package:pickup_supervisor/features/profile/view/pickup_supervisor_profile_screens.dart';
+import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
+import 'package:eerl_app/features/role_switcher/widgets/active_role_switch_card.dart';
 
 const _assetRoot = 'assets/icons/supervisor/home';
 const _assetPackage = 'pickup_supervisor';
@@ -133,20 +136,19 @@ class _PickupSupervisorHomePage extends StatefulWidget {
 class _PickupSupervisorHomePageState extends State<_PickupSupervisorHomePage> {
   late bool _summaryExpanded = widget.initialSummaryExpanded;
 
-  /// "View sources" opens the Sources tab inside the dashboard shell, or the
-  /// sources screen on its own when the home is shown standalone.
-  void _openSources() {
-    final select = widget.onNavigationSelected;
-    if (select != null) {
-      select(1);
+  /// Sources, Extra pickups and Routes are bottom-bar tabs inside the
+  /// dashboard shell; on a standalone Home they open as their own screens.
+  void _openTab(String pageKey, Widget standalone, {int sourcesTab = 0}) {
+    if (widget.onNavigationSelected != null) {
+      PickupSupervisorTabRequest.request.value = PickupSupervisorTabRequest(
+        pageKey,
+        sourcesTab: sourcesTab,
+      );
       return;
     }
     Navigator.push(
       context,
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            const PickupSupervisorSourcesScreen(showBottomNavigation: false),
-      ),
+      MaterialPageRoute<void>(builder: (_) => standalone),
     );
   }
 
@@ -253,6 +255,7 @@ class _PickupSupervisorHomePageState extends State<_PickupSupervisorHomePage> {
                     session: session,
                     summaryExpanded: _summaryExpanded,
                     onMenuPressed: widget.onMenuPressed,
+                    onOpenTab: _openTab,
                     onToggleSummary: () =>
                         setState(() => _summaryExpanded = !_summaryExpanded),
                   ),
@@ -266,40 +269,10 @@ class _PickupSupervisorHomePageState extends State<_PickupSupervisorHomePage> {
                   ),
                   sliver: SliverList.list(
                     children: [
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
                       _TripsCard(l10n: l10n, live: live),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
                       _PickupPointsCard(l10n: l10n, live: live),
-                      const SizedBox(height: 24),
-                      Text(
-                        l10n.supervisorQuickActions,
-                        style: DriverTextStyles.semibold18.copyWith(
-                          color: DriverColors.neutral950,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      _QuickActionCard(
-                        icon: '$_assetRoot/unassigned.svg',
-                        iconBackground: DriverColors.secondary100,
-                        title: l10n.supervisorUnassignedSources,
-                        subtitle: l10n.supervisorManageUnassigned,
-                        button: l10n.supervisorViewSource,
-                        badge: live != null ? '${live.unassignedSources}' : '5',
-                        onPressed: _openSources,
-                      ),
-                      const SizedBox(height: 16),
-                      _QuickActionCard(
-                        icon: '$_assetRoot/ask_head.svg',
-                        iconBackground: DriverColors.red100,
-                        title: l10n.supervisorAskCollectionHead,
-                        subtitle: l10n.supervisorAskCollectionHeadSubtitle,
-                        button: l10n.supervisorNewRequest,
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const AskCollectionHeadScreen(),
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -326,6 +299,7 @@ class _HeaderArea extends StatelessWidget {
     required this.summaryExpanded,
     required this.onToggleSummary,
     required this.onMenuPressed,
+    required this.onOpenTab,
     this.live,
     this.session,
   });
@@ -336,13 +310,14 @@ class _HeaderArea extends StatelessWidget {
   final bool summaryExpanded;
   final VoidCallback onToggleSummary;
   final VoidCallback? onMenuPressed;
+  final _OpenTab onOpenTab;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.fromLTRB(
         20,
-        MediaQuery.paddingOf(context).top + 24,
+        MediaQuery.paddingOf(context).top + 16,
         20,
         0,
       ),
@@ -366,7 +341,8 @@ class _HeaderArea extends StatelessWidget {
             onMenuPressed: onMenuPressed,
             subtitle: live == null ? null : _liveSubtitle(context, live!),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
+          const ActiveRoleSwitchCard(role: DashboardUserRole.pickupSupervisor),
           _OnlineCard(
             l10n: l10n,
             unsent: live?.unsent,
@@ -374,9 +350,11 @@ class _HeaderArea extends StatelessWidget {
                 ? null
                 : () => session!.syncNow(waitForRefresh: false),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 12),
           _AttentionCard(l10n: l10n, live: live),
-          const SizedBox(height: 24),
+          const SizedBox(height: 12),
+          _ModuleGrid(l10n: l10n, live: live, onOpenTab: onOpenTab),
+          const SizedBox(height: 20),
           Row(
             children: [
               Expanded(
@@ -509,34 +487,39 @@ class _OnlineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // One slim strip: status and what is waiting, with Sync now beside it.
     return _SurfaceCard(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
       child: Row(
         children: [
           const _IconTile(
             asset: 'assets/icons/driver/home_v2/online.svg',
             background: DriverColors.primary50,
+            size: 32,
+            iconSize: 20,
             rounded: true,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   l10n.supervisorOnline,
-                  style: DriverTextStyles.semibold16.copyWith(
+                  style: DriverTextStyles.semibold14.copyWith(
                     color: DriverColors.primary500,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 2),
                 Text(
                   unsent == null
                       ? l10n.supervisorLastSynced
                       : unsent == 0
                       ? l10n.liveAllSent
                       : l10n.liveNotSent(unsent!),
-                  style: DriverTextStyles.medium14.copyWith(
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: DriverTextStyles.medium12.copyWith(
                     color: DriverColors.neutral600,
                   ),
                 ),
@@ -619,8 +602,9 @@ class _AttentionCard extends StatelessWidget {
       ),
     ];
 
+    // The four counts sit in one row so the whole picture is seen at once.
     return _SurfaceCard(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -628,26 +612,24 @@ class _AttentionCard extends StatelessWidget {
             icon: '$_assetRoot/attention.svg',
             title: l10n.supervisorNeedsAttention,
           ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.supervisorAttentionSubtitle,
-            style: DriverTextStyles.medium14.copyWith(
-              color: DriverColors.neutral700,
-            ),
-          ),
-          const SizedBox(height: 16),
-          _StatTileGrid(
-            tiles: [
-              for (final item in items)
-                _StatTile(
-                  key: Key('supervisor-attention-${item.label}'),
-                  label: item.label,
-                  value: item.value,
-                  asset: item.asset,
-                  iconBackground: item.background,
-                  valueColor: item.valueColor,
-                  onTap: item.onTap,
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (i, item) in items.indexed) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: _CountTile(
+                    key: Key('supervisor-attention-${item.label}'),
+                    label: item.label,
+                    value: item.value,
+                    asset: item.asset,
+                    background: item.background,
+                    valueColor: item.valueColor,
+                    onTap: item.onTap,
+                  ),
                 ),
+              ],
             ],
           ),
         ],
@@ -672,111 +654,6 @@ class _AttentionData {
   final Color background;
   final Color valueColor;
   final VoidCallback? onTap;
-}
-
-/// Compact stat tile shared by "Needs your attention" and the collection
-/// summary outcomes. It draws its own shadow outside the tile, so it must not
-/// be placed inside a clipping grid.
-class _StatTile extends StatelessWidget {
-  const _StatTile({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.asset,
-    required this.iconBackground,
-    required this.valueColor,
-    this.onTap,
-  });
-
-  final String label;
-  final String value;
-  final String asset;
-  final Color iconBackground;
-  final Color valueColor;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: _cardShadow,
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Row(
-              children: [
-                _IconTile(
-                  asset: asset,
-                  background: iconBackground,
-                  size: 32,
-                  iconSize: 20,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: DriverTextStyles.medium12.copyWith(
-                          color: DriverColors.neutral900,
-                        ),
-                      ),
-                      Text(
-                        value,
-                        style: DriverTextStyles.semibold18.copyWith(
-                          color: valueColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Two-column tile layout without clipping (a GridView would cut the shadows).
-/// An odd last tile spans the full width, as in the Figma summary.
-class _StatTileGrid extends StatelessWidget {
-  const _StatTileGrid({required this.tiles});
-
-  final List<Widget> tiles;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        for (var i = 0; i < tiles.length; i += 2) ...[
-          if (i > 0) const SizedBox(height: 8),
-          if (i + 1 < tiles.length)
-            Row(
-              children: [
-                Expanded(child: tiles[i]),
-                const SizedBox(width: 8),
-                Expanded(child: tiles[i + 1]),
-              ],
-            )
-          else
-            tiles[i],
-        ],
-      ],
-    );
-  }
 }
 
 /// Collection summary on the home screen. The period pills switch the mock
@@ -999,18 +876,25 @@ class _CollectionSummaryState extends State<_CollectionSummary> {
           ),
         ),
         const SizedBox(height: 8),
-        _StatTileGrid(
-          tiles: [
-            for (final item in outcomes)
-              _StatTile(
-                key: Key('supervisor-outcome-${item.asset.split('/').last}'),
-                label: item.label,
-                value: item.value,
-                asset: item.asset,
-                iconBackground: item.background,
-                valueColor: item.color,
-                onTap: item.onTap,
+        // The five outcomes in one row, like "Needs your attention".
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, item) in outcomes.indexed) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Expanded(
+                child: _CountTile(
+                  key: Key('supervisor-outcome-${item.asset.split('/').last}'),
+                  label: item.label,
+                  value: item.value,
+                  asset: item.asset,
+                  background: item.background,
+                  valueColor: item.color,
+                  onTap: item.onTap,
+                  oneLineLabel: true,
+                ),
               ),
+            ],
           ],
         ),
         const SizedBox(height: 16),
@@ -1140,7 +1024,7 @@ class _TripsCard extends StatelessWidget {
               button: l10n.supervisorCallDriver,
             ),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           FilledButton(
             key: const Key('supervisor-see-trips-plan'),
             onPressed: () => Navigator.push(
@@ -1148,10 +1032,10 @@ class _TripsCard extends StatelessWidget {
               MaterialPageRoute<void>(builder: (_) => const TripsPlanScreen()),
             ),
             style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
+              minimumSize: const Size.fromHeight(46),
               backgroundColor: DriverColors.primary500,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
               ),
             ),
             child: Text(
@@ -1223,21 +1107,53 @@ class _TripTile extends StatelessWidget {
                   Expanded(
                     child: Text(
                       title,
-                      style: DriverTextStyles.semibold16.copyWith(
+                      style: DriverTextStyles.semibold14.copyWith(
                         color: DriverColors.primary800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  // Call driver sits beside the name to keep the tile short.
+                  Tooltip(
+                    message: button,
+                    child: Material(
+                      color: Colors.white,
+                      shape: const CircleBorder(
+                        side: BorderSide(color: DriverColors.primary500),
+                      ),
+                      child: InkWell(
+                        key: Key('supervisor-call-driver-$title'),
+                        customBorder: const CircleBorder(),
+                        onTap: tripId == null
+                            ? () {}
+                            : () => ContactLauncher.call(context, phone),
+                        child: Semantics(
+                          button: true,
+                          label: button,
+                          child: const SizedBox(
+                            width: 44,
+                            height: 44,
+                            child: Center(
+                              child: _Svg(
+                                '$_assetRoot/phone_green.svg',
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               Text(
                 progress,
-                style: DriverTextStyles.regular14.copyWith(
+                style: DriverTextStyles.regular12.copyWith(
                   color: DriverColors.neutral700,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
@@ -1259,24 +1175,6 @@ class _TripTile extends StatelessWidget {
                         : DriverColors.slate600,
                   ),
                 ],
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                key: Key('supervisor-call-driver-$title'),
-                onPressed: tripId == null
-                    ? () {}
-                    : () => ContactLauncher.call(context, phone),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(44),
-                  backgroundColor: Colors.white,
-                  foregroundColor: DriverColors.primary500,
-                  side: const BorderSide(color: DriverColors.primary500),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                icon: const _Svg('$_assetRoot/phone_green.svg', size: 20),
-                label: Text(button, style: DriverTextStyles.bold16),
               ),
             ],
           ),
@@ -1506,95 +1404,305 @@ class _ProgressRow extends StatelessWidget {
   }
 }
 
-class _QuickActionCard extends StatelessWidget {
-  const _QuickActionCard({
-    required this.icon,
-    required this.iconBackground,
-    required this.title,
-    required this.subtitle,
-    required this.button,
-    this.badge,
-    this.onPressed,
+typedef _OpenTab =
+    void Function(String pageKey, Widget standalone, {int sourcesTab});
+
+/// One count in "Needs your attention": icon, number and a short label,
+/// stacked so four fit side by side.
+class _CountTile extends StatelessWidget {
+  const _CountTile({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.asset,
+    required this.background,
+    required this.valueColor,
+    this.onTap,
+    this.oneLineLabel = false,
   });
 
-  final String icon;
-  final Color iconBackground;
-  final String title;
-  final String subtitle;
-  final String button;
-  final String? badge;
-  final VoidCallback? onPressed;
+  final String label;
+  final String value;
+  final String asset;
+  final Color background;
+  final Color valueColor;
+  final VoidCallback? onTap;
+
+  /// Five to a row: the label shrinks to one line instead of breaking a word.
+  final bool oneLineLabel;
 
   @override
   Widget build(BuildContext context) {
+    final labelStyle = DriverTextStyles.medium12.copyWith(
+      color: DriverColors.neutral900,
+      height: 1.2,
+    );
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 88),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _Svg(asset, size: 20),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: DriverTextStyles.bold20.copyWith(color: valueColor),
+                ),
+                if (oneLineLabel)
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label, maxLines: 1, style: labelStyle),
+                  )
+                else
+                  Text(
+                    label,
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: labelStyle,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ModuleData {
+  const _ModuleData(
+    this.keyName,
+    this.label,
+    this.icon,
+    this.color,
+    this.onTap, {
+    this.badge,
+  });
+
+  final String keyName;
+  final String label;
+  final String icon;
+
+  /// The module's colour: the icon is drawn in it, on a light tint of it.
+  final Color color;
+  final VoidCallback onTap;
+  final int? badge;
+}
+
+/// The supervisor's main modules on Home, so the daily work is one tap
+/// away instead of inside the drawer: four to a row, icon above the name.
+class _ModuleGrid extends StatelessWidget {
+  const _ModuleGrid({required this.l10n, required this.onOpenTab, this.live});
+
+  final DriverLocalizations l10n;
+  final SupervisorHomeLive? live;
+  final _OpenTab onOpenTab;
+
+  static const _drawerIcons = 'assets/icons/supervisor/drawer';
+
+  @override
+  Widget build(BuildContext context) {
+    void push(Widget screen) => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => screen));
+    final modules = [
+      _ModuleData(
+        'unassigned-sources',
+        l10n.supervisorDrawerUnassignedSources,
+        '$_drawerIcons/unassigned_sources.svg',
+        DriverColors.secondary500,
+        () => onOpenTab(
+          'sources',
+          const PickupSupervisorSourcesScreen(showBottomNavigation: false),
+        ),
+        badge: live?.unassignedSources ?? 5,
+      ),
+      _ModuleData(
+        'extra-pickup',
+        l10n.supervisorDrawerExtraPickupRequests,
+        '$_drawerIcons/extra_pickup.svg',
+        DriverColors.yellow700,
+        () => onOpenTab(
+          'sources',
+          PickupSupervisorSourcesScreen(
+            showBottomNavigation: false,
+            selectedTab: ValueNotifier<int>(1),
+          ),
+          sourcesTab: 1,
+        ),
+      ),
+      _ModuleData(
+        'routes',
+        l10n.supervisorDrawerRoutes,
+        '$_drawerIcons/routes.svg',
+        DriverColors.primary500,
+        () => onOpenTab(
+          'routes',
+          const PickupSupervisorRoutesScreen(showBottomNavigation: false),
+        ),
+      ),
+      _ModuleData(
+        'trips-plan',
+        l10n.tpTitle,
+        '$_assetRoot/trip.svg',
+        DriverColors.slate600,
+        () => push(const TripsPlanScreen()),
+      ),
+      _ModuleData(
+        'drivers-labour',
+        l10n.supervisorDrawerDriversLabour,
+        '$_drawerIcons/drivers_labour.svg',
+        DriverColors.purple600,
+        () => push(const DriverLabourDirectoryScreen()),
+      ),
+      _ModuleData(
+        'cash-payments',
+        l10n.supervisorDrawerCashPayments,
+        '$_drawerIcons/cash_payments.svg',
+        DriverColors.orange,
+        () => push(const CashPaymentsScreen()),
+      ),
+      _ModuleData(
+        'pickup-points',
+        l10n.supervisorPickupPoints,
+        '$_assetRoot/pin.svg',
+        DriverColors.pink600,
+        () => push(const PickupSupervisorPickupPointsScreen()),
+      ),
+      _ModuleData(
+        'ask-head',
+        l10n.supervisorAskCollectionHead,
+        '$_assetRoot/ask_head.svg',
+        DriverColors.red600,
+        () => push(const AskCollectionHeadScreen()),
+      ),
+    ];
+
     return _SurfaceCard(
-      padding: const EdgeInsets.all(16),
-      child: Stack(
-        clipBehavior: Clip.none,
+      key: const Key('supervisor-module-grid'),
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              l10n.supervisorQuickActions,
+              style: DriverTextStyles.semibold16.copyWith(
+                color: DriverColors.neutral950,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          // Four to a row on a phone; on a tablet's full width, eight.
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final perRow = constraints.maxWidth >= 700 ? 8 : 4;
+              return Column(
                 children: [
-                  _IconTile(asset: icon, background: iconBackground),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: DriverTextStyles.semibold18.copyWith(
-                        color: DriverColors.neutral950,
+                  for (var i = 0; i < modules.length; i += perRow)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var j = i; j < i + perRow; j++)
+                          Expanded(
+                            child: j < modules.length
+                                ? _ModuleTile(data: modules[j])
+                                : const SizedBox.shrink(),
+                          ),
+                      ],
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ModuleTile extends StatelessWidget {
+  const _ModuleTile({required this.data});
+
+  final _ModuleData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final badge = data.badge;
+    return Semantics(
+      button: true,
+      label: data.label,
+      excludeSemantics: true,
+      child: InkWell(
+        key: Key('supervisor-module-${data.keyName}'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: data.onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(2, 6, 2, 8),
+          child: Column(
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: data.color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: _Svg(data.icon, size: 24, color: data.color),
+                  ),
+                  if (badge != null && badge > 0)
+                    Positioned(
+                      right: -6,
+                      top: -6,
+                      child: Container(
+                        constraints: const BoxConstraints(minWidth: 20),
+                        height: 20,
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: DriverColors.yellow600,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.white, width: 1.5),
+                        ),
+                        child: Text(
+                          badge > 99 ? '99+' : '$badge',
+                          style: DriverTextStyles.semibold12.copyWith(
+                            color: Colors.white,
+                            height: 1,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
-                subtitle,
-                style: DriverTextStyles.medium14.copyWith(
-                  color: DriverColors.neutral700,
-                ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                key: Key('supervisor-quick-action-$button'),
-                onPressed: onPressed ?? () {},
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  backgroundColor: DriverColors.primary500,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: Text(
-                  button,
-                  style: DriverTextStyles.bold16.copyWith(color: Colors.white),
+                data.label,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: DriverTextStyles.medium12.copyWith(
+                  color: DriverColors.neutral900,
+                  height: 1.2,
                 ),
               ),
             ],
           ),
-          if (badge != null)
-            Positioned(
-              right: -4,
-              top: -4,
-              child: Container(
-                width: 28,
-                height: 28,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: DriverColors.yellow600,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  badge!,
-                  style: DriverTextStyles.semibold16.copyWith(
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }
@@ -1610,12 +1718,17 @@ class _CardHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        _IconTile(asset: icon, background: DriverColors.primary100),
+        _IconTile(
+          asset: icon,
+          background: DriverColors.primary100,
+          size: 32,
+          iconSize: 20,
+        ),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             title,
-            style: DriverTextStyles.semibold18.copyWith(
+            style: DriverTextStyles.semibold16.copyWith(
               color: DriverColors.neutral950,
             ),
           ),
@@ -1656,7 +1769,7 @@ class _IconTile extends StatelessWidget {
 }
 
 class _SurfaceCard extends StatelessWidget {
-  const _SurfaceCard({required this.child, required this.padding});
+  const _SurfaceCard({super.key, required this.child, required this.padding});
 
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -1677,17 +1790,26 @@ class _SurfaceCard extends StatelessWidget {
 }
 
 class _Svg extends StatelessWidget {
-  const _Svg(this.asset, {required this.size});
+  const _Svg(this.asset, {required this.size, this.color});
 
   final String asset;
   final double size;
+
+  /// Draws the whole icon in this colour when given.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: size,
       height: size,
-      child: SvgPicture.asset(asset, package: _assetPackage),
+      child: SvgPicture.asset(
+        asset,
+        package: _assetPackage,
+        colorFilter: color == null
+            ? null
+            : ColorFilter.mode(color!, BlendMode.srcIn),
+      ),
     );
   }
 }

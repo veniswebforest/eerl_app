@@ -1,5 +1,6 @@
 import 'package:eerl_app/features/home/widgets/home_assets.dart';
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -22,66 +23,74 @@ class TransferRequestCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.neutral50,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: highlighted ? AppColors.primary500 : AppColors.cool100,
+  Widget build(BuildContext context) => StatusAccent(
+    // Pending amber, approved green, dispatched blue, rejected red.
+    color: switch (item.status) {
+      TransferRequestStatus.pending => StatusAccentColors.pending,
+      TransferRequestStatus.approved => StatusAccentColors.done,
+      TransferRequestStatus.dispatch => StatusAccentColors.moving,
+      TransferRequestStatus.rejected => StatusAccentColors.rejected,
+    },
+    radius: 10,
+    child: GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.neutral50,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppColors.cool100),
+          boxShadow: [HomeStyles.cardShadow],
         ),
-        boxShadow: [HomeStyles.cardShadow],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  item.id,
-                  style: AppTextStyles.semiboldH9_14.copyWith(
-                    color: AppColors.neutral900,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    item.id,
+                    style: AppTextStyles.semiboldH9_14.copyWith(
+                      color: AppColors.neutral900,
+                    ),
                   ),
                 ),
-              ),
-              SvgPicture.asset(
-                'assets/icons/wallet/open_details.svg',
-                width: 18,
-                height: 18,
-                colorFilter: ColorFilter.mode(
-                  highlighted ? AppColors.primary500 : AppColors.neutral400,
-                  BlendMode.srcIn,
+                SvgPicture.asset(
+                  'assets/icons/wallet/open_details.svg',
+                  width: 18,
+                  height: 18,
+                  colorFilter: ColorFilter.mode(
+                    AppColors.neutral400,
+                    BlendMode.srcIn,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _DetailRow(icon: HomeAssets.location, label: item.destination),
-          const SizedBox(height: 10),
-          _DetailRow(
-            icon: 'assets/icons/home/collection_weight.svg',
-            label: context.l10n.transferTotalWeight(item.totalWeight),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [
-              _DetailRow(
-                icon: 'assets/icons/records/clock.svg',
-                label: context.l10n.transferDateTime(item.date, item.time),
-                style: AppTextStyles.semiboldH10_12.copyWith(
-                  color: AppColors.primary800,
+              ],
+            ),
+            const SizedBox(height: 12),
+            _DetailRow(icon: HomeAssets.location, label: item.destination),
+            const SizedBox(height: 10),
+            _DetailRow(
+              icon: 'assets/icons/home/collection_weight.svg',
+              label: context.l10n.transferTotalWeight(item.totalWeight),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.start,
+              children: [
+                _DetailRow(
+                  icon: 'assets/icons/records/clock.svg',
+                  label: context.l10n.transferDateTime(item.date, item.time),
+                  style: AppTextStyles.semiboldH10_12.copyWith(
+                    color: AppColors.primary800,
+                  ),
+                  compact: true,
                 ),
-                compact: true,
-              ),
-              const SizedBox(width: 12),
-              _TransferStatus(status: item.status),
-            ],
-          ),
-        ],
+                const SizedBox(width: 12),
+                _TransferStatus(status: item.status),
+              ],
+            ),
+          ],
+        ),
       ),
     ),
   );

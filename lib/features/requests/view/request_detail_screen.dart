@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
@@ -14,6 +15,7 @@ import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:eerl_app/shared/widgets/custom_app_bar.dart';
 
 import '../widgets/request_detail_section_card.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 typedef RequestDetailLoader = Future<RequestModel?> Function(String requestId);
 typedef RequestPhotoLoader = Future<List<String>> Function(String requestId);
@@ -79,7 +81,9 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
           final isClosed = _isClosed(request.status);
           return Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
+              constraints: const BoxConstraints(
+                maxWidth: AppLayout.pageMaxWidth,
+              ),
               child: ListView(
                 key: const Key('request-detail-scroll'),
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -127,47 +131,52 @@ class _RequestDetailStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final foreground = closed ? AppColors.primary500 : AppColors.yellow600;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [HomeStyles.cardShadow],
-      ),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Container(
-          height: 32,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          decoration: BoxDecoration(
-            color: closed ? AppColors.primary50 : AppColors.yellow50,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SvgPicture.asset(
-                closed
-                    ? 'assets/icons/supervisor_requests/completed.svg'
-                    : 'assets/icons/records/status_pending.svg',
-                width: 20,
-                height: 20,
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
+    return StatusAccent(
+      // Awaiting response amber, answered green.
+      color: foreground,
+      radius: 12,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [HomeStyles.cardShadow],
+        ),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Container(
+            height: 32,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: BoxDecoration(
+              color: closed ? AppColors.primary50 : AppColors.yellow50,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SvgPicture.asset(
                   closed
-                      ? _completedLabel(context, request.answeredAt)
-                      : context.l10n.requestAwaitingResponse,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.semiboldH10_12.copyWith(
-                    color: foreground,
+                      ? 'assets/icons/supervisor_requests/completed.svg'
+                      : 'assets/icons/records/status_pending.svg',
+                  width: 20,
+                  height: 20,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    closed
+                        ? _completedLabel(context, request.answeredAt)
+                        : context.l10n.requestAwaitingResponse,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.semiboldH10_12.copyWith(
+                      color: foreground,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -380,7 +389,7 @@ class _ResolvedDescription extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     constraints: const BoxConstraints(minHeight: 114),
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: AppColors.cool100,
       border: Border.all(color: AppColors.cool400),

@@ -1,5 +1,6 @@
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:eerl_app/core/theme/app_colors.dart';
@@ -41,130 +42,134 @@ class SupervisorCategoryRequestCard extends StatelessWidget {
       ),
     };
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [HomeStyles.cardShadow],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          key: cardKey ?? ValueKey('category-request-${item.status.name}'),
-          onTap: onTap,
+    return StatusAccent(
+      // Pending amber, resolved green, rejected red: as its chip.
+      color: foreground,
+      radius: 12,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 20,
-                      backgroundColor: AppColors.primary50,
-                      child: Text(
-                        item.agent.trim().isEmpty
-                            ? '?'
-                            : item.agent.trim()[0].toUpperCase(),
-                        style: AppTextStyles.semiboldH8_16.copyWith(
-                          color: AppColors.primary500,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: item.agent,
-                              style: AppTextStyles.semiboldH9_14,
-                            ),
-                            TextSpan(
-                              text: ' (${item.facility})',
-                              style: AppTextStyles.semiboldH9_14,
-                            ),
-                          ],
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    SvgPicture.asset(
-                      WalletAssets.openDetails,
-                      width: 24,
-                      height: 24,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    // color: AppColors.cool100,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          boxShadow: [HomeStyles.cardShadow],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            key: cardKey ?? ValueKey('category-request-${item.status.name}'),
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Text(item.category, style: AppTextStyles.mediumSH8_14),
-                      const SizedBox(height: 4),
+                      CircleAvatar(
+                        radius: 20,
+                        backgroundColor: AppColors.primary50,
+                        child: Text(
+                          item.agent.trim().isEmpty
+                              ? '?'
+                              : item.agent.trim()[0].toUpperCase(),
+                          style: AppTextStyles.semiboldH8_16.copyWith(
+                            color: AppColors.primary500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: item.agent,
+                                style: AppTextStyles.semiboldH9_14,
+                              ),
+                              TextSpan(
+                                text: ' (${item.facility})',
+                                style: AppTextStyles.semiboldH9_14,
+                              ),
+                            ],
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      SvgPicture.asset(
+                        WalletAssets.openDetails,
+                        width: 24,
+                        height: 24,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      // color: AppColors.cool100,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(item.category, style: AppTextStyles.mediumSH8_14),
+                        const SizedBox(height: 4),
+                        Text(
+                          item.description,
+                          style: AppTextStyles.regularB8_12.copyWith(
+                            color: AppColors.neutral600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Container(
+                            height: 32,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            decoration: BoxDecoration(
+                              color: background,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SvgPicture.asset(icon, width: 20, height: 20),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    statusLabel,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.semiboldH10_12
+                                        .copyWith(color: foreground),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       Text(
-                        item.description,
+                        item.date,
+                        maxLines: 1,
                         style: AppTextStyles.regularB8_12.copyWith(
-                          color: AppColors.neutral600,
+                          color: AppColors.neutral400,
                         ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Container(
-                          height: 32,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          decoration: BoxDecoration(
-                            color: background,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SvgPicture.asset(icon, width: 20, height: 20),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  statusLabel,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.semiboldH10_12.copyWith(
-                                    color: foreground,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      item.date,
-                      maxLines: 1,
-                      style: AppTextStyles.regularB8_12.copyWith(
-                        color: AppColors.neutral400,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

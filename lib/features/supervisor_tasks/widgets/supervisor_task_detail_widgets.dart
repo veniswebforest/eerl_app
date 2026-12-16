@@ -6,6 +6,7 @@ import 'package:eerl_app/features/supervisor_tasks/widgets/supervisor_task_asset
 import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -38,42 +39,47 @@ class SupervisorTaskStatusCard extends StatelessWidget {
       ),
     };
 
-    return Container(
-      key: const Key('supervisor-task-detail-status'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [HomeStyles.cardShadow],
-      ),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Container(
-          height: 32,
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(8)),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SvgPicture.asset(
-                asset,
-                colorFilter: ColorFilter.mode(foreground, BlendMode.srcIn),
-                width: 20,
-                height: 20,
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label ?? defaultLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.semiboldH10_12.copyWith(
-                    color: foreground,
+    return StatusAccent(
+      // In progress amber, completed green, cancelled red.
+      color: foreground,
+      radius: 12,
+      child: Container(
+        key: const Key('supervisor-task-detail-status'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [HomeStyles.cardShadow],
+        ),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Container(
+            height: 32,
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(8)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SvgPicture.asset(
+                  asset,
+                  colorFilter: ColorFilter.mode(foreground, BlendMode.srcIn),
+                  width: 20,
+                  height: 20,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label ?? defaultLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.semiboldH10_12.copyWith(
+                      color: foreground,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -104,7 +110,7 @@ class SupervisorTaskDetailCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: emphasized ? Colors.white : AppColors.cool200,
         borderRadius: BorderRadius.circular(12),

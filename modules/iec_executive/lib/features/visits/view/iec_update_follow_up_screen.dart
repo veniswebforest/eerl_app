@@ -154,7 +154,7 @@ class _IecUpdateFollowUpScreenState extends State<IecUpdateFollowUpScreen> {
       children: [
         DashboardCard(
           radius: 12,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           color: AppColors.primary50,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -205,7 +205,7 @@ class _IecUpdateFollowUpScreenState extends State<IecUpdateFollowUpScreen> {
             key: const Key('iec-follow-up-note'),
             controller: _note,
             hint: l10n.notesHint,
-            height: 133,
+            height: 104,
             maxLength: 150,
             footnote: l10n.maxCharacters(150),
             hasError: _noteMissing,

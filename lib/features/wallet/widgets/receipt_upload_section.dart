@@ -36,7 +36,7 @@ class ReceiptUploadSection extends StatelessWidget {
           onTap: receiptPaths.length < 2 ? onCapture : null,
           borderRadius: BorderRadius.circular(8),
           child: Container(
-            height: 115,
+            height: 56,
             width: double.infinity,
             decoration: BoxDecoration(
               color: hasReceipts ? AppColors.cool100 : AppColors.primary50,
@@ -46,7 +46,7 @@ class ReceiptUploadSection extends StatelessWidget {
               foregroundPainter: _DashedBorderPainter(
                 color: hasReceipts ? AppColors.cool400 : AppColors.primary500,
               ),
-              child: Column(
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   SvgPicture.asset(
@@ -58,7 +58,7 @@ class ReceiptUploadSection extends StatelessWidget {
                       BlendMode.srcIn,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(width: 8),
                   Text(
                     captureLabel,
                     style: AppTextStyles.semiboldH9_14.copyWith(

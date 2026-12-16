@@ -5063,4 +5063,33 @@ class AppLocalizationsGu extends AppLocalizations {
   String dialerCannotOpen(String number) {
     return '$number માટે ડાયલર ખોલી શકાયું નથી';
   }
+
+  @override
+  String get collectionDetailTitle => 'સંગ્રહ વિગતો';
+
+  @override
+  String get collectionDetailInfo => 'સંગ્રહ માહિતી';
+
+  @override
+  String get collectionDetailWeightSummary => 'વજન સારાંશ';
+
+  @override
+  String get collectionDetailCollected => 'એકત્ર';
+
+  @override
+  String get collectionDetailNotVerified => 'હજી ચકાસાયેલ નથી';
+
+  @override
+  String get collectionDetailUnit => 'એકમ';
+
+  @override
+  String collectionDetailItemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count આઇટમ',
+      one: '1 આઇટમ',
+    );
+    return '$_temp0';
+  }
 }

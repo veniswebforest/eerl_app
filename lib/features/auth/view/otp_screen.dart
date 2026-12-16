@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/router/role_home_navigation.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import '../widgets/auth_responsive_body.dart';
 import '../widgets/otp_input.dart';
 import '../widgets/primary_button.dart';
 
@@ -225,134 +226,125 @@ class _OtpScreenState extends State<OtpScreen>
           opacity: _fadeIn,
           child: SlideTransition(
             position: _slideUp,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 28),
-              child: Column(
-                children: [
-                  // ── Scrollable Content ──────────────────────────
-                  Expanded(
-                    child: SingleChildScrollView(
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          const SizedBox(height: 48),
-
-                          Text(
-                            l10n.otpTitle,
-                            style: AppTextStyles.boldH5_24.copyWith(
-                              color: context.palette.primary900,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            l10n.otpDescription(_maskedPhone),
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.regularB7_14.copyWith(
-                              color: context.palette.neutral950,
-                            ),
-                          ),
-
-                          const SizedBox(height: 32),
-
-                          // OTP Input
-                          OtpInput(
-                            hasError: hasError,
-                            isVerified: isVerified,
-                            onCompleted: _onOtpCompleted,
-                            onChanged: _onOtpChanged,
-                            initialOtp: authProvider.otp,
-                          ),
-
-                          // Error Message
-                          if (hasError)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 16),
-                              child: Text(
-                                l10n.invalidOtp,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: context.palette.error,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          const SizedBox(height: 32),
-                        ],
-                      ),
+            child: AuthResponsiveBody(
+              phonePadding: const EdgeInsets.symmetric(horizontal: 28),
+              footer: Padding(
+                padding: EdgeInsets.only(
+                  top: AuthResponsiveBody.isTablet(context) ? 8 : 0,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PrimaryButton(
+                      label: l10n.verifyBtn,
+                      isEnabled:
+                          isOtpComplete &&
+                          !isLoading &&
+                          !isVerified &&
+                          !hasError,
+                      isLoading: isLoading && !isResending,
+                      onPressed: _onVerify,
                     ),
-                  ),
-
-                  // ── Bottom Section ───────────────────────────────
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 24, top: 12),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        PrimaryButton(
-                          label: l10n.verifyBtn,
-                          isEnabled:
-                              isOtpComplete &&
-                              !isLoading &&
-                              !isVerified &&
-                              !hasError,
-                          isLoading: isLoading && !isResending,
-                          onPressed: _onVerify,
+                    const SizedBox(height: 16),
+                    if (isVerified)
+                      Text(
+                        l10n.otpExpiresIn('01:13'),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: context.palette.primary,
                         ),
-                        const SizedBox(height: 16),
-                        if (isVerified)
+                      )
+                    else
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
                           Text(
-                            l10n.otpExpiresIn('01:13'),
+                            l10n.didntGetOtp,
                             style: TextStyle(
                               fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: context.palette.primary,
+                              color: isDark
+                                  ? AppColors.neutral400
+                                  : AppColors.neutral600,
                             ),
-                          )
-                        else
-                          Wrap(
-                            alignment: WrapAlignment.center,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                l10n.didntGetOtp,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: isDark
-                                      ? AppColors.neutral400
-                                      : AppColors.neutral600,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              InkWell(
-                                key: const Key('otp-resend-button'),
-                                onTap: resendSeconds == 0 && !isLoading
-                                    ? _onResend
-                                    : null,
-                                borderRadius: BorderRadius.circular(6),
-                                child: Text(
-                                  resendSeconds > 0
-                                      ? l10n.resendOtpCountdown(
-                                          l10n.resendOtp,
-                                          resendSeconds,
-                                        )
-                                      : l10n.resendOtp,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: resendSeconds > 0
-                                        ? AppColors.neutral300
-                                        : context.palette.primary,
-                                  ),
-                                ),
-                              ),
-                            ],
                           ),
-                      ],
+                          const SizedBox(width: 4),
+                          InkWell(
+                            key: const Key('otp-resend-button'),
+                            onTap: resendSeconds == 0 && !isLoading
+                                ? _onResend
+                                : null,
+                            borderRadius: BorderRadius.circular(6),
+                            child: Text(
+                              resendSeconds > 0
+                                  ? l10n.resendOtpCountdown(
+                                      l10n.resendOtp,
+                                      resendSeconds,
+                                    )
+                                  : l10n.resendOtp,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: resendSeconds > 0
+                                    ? AppColors.neutral300
+                                    : context.palette.primary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    height: AuthResponsiveBody.isTablet(context) ? 0 : 48,
+                  ),
+
+                  Text(
+                    l10n.otpTitle,
+                    style: AppTextStyles.boldH5_24.copyWith(
+                      color: context.palette.primary900,
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.otpDescription(_maskedPhone),
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.regularB7_14.copyWith(
+                      color: context.palette.neutral950,
+                    ),
+                  ),
+
+                  const SizedBox(height: 32),
+
+                  // OTP Input
+                  OtpInput(
+                    hasError: hasError,
+                    isVerified: isVerified,
+                    onCompleted: _onOtpCompleted,
+                    onChanged: _onOtpChanged,
+                    initialOtp: authProvider.otp,
+                  ),
+
+                  // Error Message
+                  if (hasError)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: Text(
+                        l10n.invalidOtp,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: context.palette.error,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 32),
                 ],
               ),
             ),

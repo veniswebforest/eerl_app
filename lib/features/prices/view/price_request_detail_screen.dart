@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
@@ -75,7 +76,7 @@ class _RequestDetailsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final unit = request.unitCode ?? 'KG';
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.neutral50,
         borderRadius: BorderRadius.circular(12),
@@ -220,32 +221,40 @@ class _BorderedStatusCard extends StatelessWidget {
   final List<String> children;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: background,
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: color),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: AppTextStyles.semiboldH8_16.copyWith(color: color)),
-        if (children.length > 1) ...[
-          const SizedBox(height: 12),
-          const Divider(height: 1, color: AppColors.cool400),
-        ],
-        for (final child in children) ...[
-          const SizedBox(height: 12),
+  Widget build(BuildContext context) => StatusAccent(
+    // The status colour as a strip down the left edge.
+    color: color,
+    radius: 12,
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Text(
-            child,
-            style: AppTextStyles.mediumSH8_14.copyWith(
-              color: AppColors.neutral600,
-            ),
+            title,
+            style: AppTextStyles.semiboldH8_16.copyWith(color: color),
           ),
+          if (children.length > 1) ...[
+            const SizedBox(height: 12),
+            const Divider(height: 1, color: AppColors.cool400),
+          ],
+          for (final child in children) ...[
+            const SizedBox(height: 12),
+            Text(
+              child,
+              style: AppTextStyles.mediumSH8_14.copyWith(
+                color: AppColors.neutral600,
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     ),
   );
 }

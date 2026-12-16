@@ -9,6 +9,7 @@ import 'package:iec_executive/core/iec_bell_scope.dart';
 import 'package:iec_executive/features/profile/model/iec_profile.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 import 'package:intl/intl.dart';
+import 'package:iec_executive/core/iec_layout.dart';
 
 /// IEC-M04 Profile, the fourth tab.
 class IecProfileScreen extends StatelessWidget {
@@ -67,7 +68,7 @@ class IecProfileScreen extends StatelessWidget {
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: IecLayout.pageMaxWidth),
           child: ListView(
             padding: EdgeInsets.fromLTRB(
               20,
@@ -116,43 +117,52 @@ class IecProfileScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
+              // One compact row: photo, then the name and the role under it.
               DashboardCard(
-                radius: 24,
-                child: Column(
+                radius: 16,
+                padding: const EdgeInsets.all(12),
+                child: Row(
                   children: [
-                    const SizedBox(height: 2),
                     ClipOval(
                       child: Image.asset(
                         IecAssets.drawerAvatar,
-                        width: 120,
-                        height: 120,
+                        width: 64,
+                        height: 64,
                         fit: BoxFit.cover,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      profile.name,
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.semiboldH6_20.copyWith(
-                        color: AppColors.neutral950,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary100,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        l10n.iecExecutiveRole,
-                        style: AppTextStyles.semiboldH9_14.copyWith(
-                          color: AppColors.primary500,
-                        ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            profile.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.semiboldH7_18.copyWith(
+                              color: AppColors.neutral950,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary100,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              l10n.iecExecutiveRole,
+                              style: AppTextStyles.semiboldH10_12.copyWith(
+                                color: AppColors.primary500,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

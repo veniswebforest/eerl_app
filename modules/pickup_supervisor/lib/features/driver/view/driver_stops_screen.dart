@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
@@ -583,13 +584,12 @@ class _FullStopCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
+    // A stop still to collect: amber strip (Pending); the next stop keeps
+    // its green outline, the later ones a light amber fill.
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: DriverColors.surface,
+        color: isNext ? DriverColors.surface : DriverColors.yellow50,
         borderRadius: BorderRadius.circular(12),
-        border: isNext
-            ? Border.all(color: DriverColors.primary500, width: 2)
-            : null,
         boxShadow: const [
           BoxShadow(
             color: DriverColors.shadow,
@@ -598,128 +598,99 @@ class _FullStopCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: DriverTextStyles.semibold18.copyWith(
-                      color: DriverColors.neutral900,
+      child: ModuleStatusAccent(
+        color: DriverColors.yellow700,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: DriverTextStyles.semibold16.copyWith(
+                        color: DriverColors.neutral900,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  position,
-                  style: DriverTextStyles.medium12.copyWith(
-                    color: DriverColors.neutral500,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: DriverColors.cool100,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                children: [
-                  _InfoLine(asset: '$_homeAssets/pin.svg', text: location),
-                  const SizedBox(height: 8),
-                  _InfoLine(
-                    asset: '$_homeAssets/schedule.svg',
-                    text: schedule,
-                    regular: true,
-                  ),
-                  const SizedBox(height: 8),
-                  _InfoLine(
-                    asset: '$_homeAssets/contact.svg',
-                    text: contact,
-                    strong: true,
+                  const SizedBox(width: 8),
+                  Text(
+                    position,
+                    style: DriverTextStyles.medium12.copyWith(
+                      color: DriverColors.neutral500,
+                    ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                if (isNext)
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: DriverColors.cool100,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  children: [
+                    _InfoLine(asset: '$_homeAssets/pin.svg', text: location),
+                    const SizedBox(height: 8),
+                    _InfoLine(
+                      asset: '$_homeAssets/schedule.svg',
+                      text: schedule,
+                      regular: true,
+                    ),
+                    const SizedBox(height: 8),
+                    _InfoLine(
+                      asset: '$_homeAssets/contact.svg',
+                      text: contact,
+                      strong: true,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  if (isNext)
+                    _Chip(
+                      label: l10n.nextStop,
+                      background: DriverColors.primary500,
+                      foreground: DriverColors.surface,
+                    ),
                   _Chip(
-                    label: l10n.nextStop,
-                    background: DriverColors.primary500,
-                    foreground: DriverColors.surface,
+                    label: l10n.pendingStatus,
+                    background: DriverColors.yellow50,
+                    foreground: DriverColors.yellow700,
+                    asset: '$_homeAssets/chip_clock.svg',
                   ),
-                _Chip(
-                  label: l10n.pendingStatus,
-                  background: DriverColors.yellow50,
-                  foreground: DriverColors.yellow700,
-                  asset: '$_homeAssets/chip_clock.svg',
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                SizedBox(
-                  width: 100,
-                  height: 44,
-                  child: OutlinedButton.icon(
-                    onPressed: () => ContactLauncher.call(context, phone),
-                    icon: SvgPicture.asset(
-                      '$_homeAssets/phone_green.svg',
-                      package: _package,
-                      width: 20,
-                      height: 20,
-                    ),
-                    label: Text(l10n.call),
-                    style: OutlinedButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      foregroundColor: DriverColors.primary500,
-                      side: const BorderSide(color: DriverColors.primary500),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      textStyle: DriverTextStyles.bold16,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: SizedBox(
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  SizedBox(
+                    width: 100,
                     height: 44,
-                    child: FilledButton.icon(
-                      key: isNext ? const Key('driver-enter-collection') : null,
-                      onPressed: isNext ? onTap : null,
-                      icon: isNext
-                          ? SvgPicture.asset(
-                              '$_homeAssets/pencil.svg',
-                              package: _package,
-                              width: 20,
-                              height: 20,
-                            )
-                          : null,
-                      label: Text(
-                        isNext
-                            ? l10n.enterCollection
-                            : l10n.opensAfterStop(lockedAfterStop ?? 6),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                    child: OutlinedButton.icon(
+                      onPressed: () => ContactLauncher.call(context, phone),
+                      icon: SvgPicture.asset(
+                        '$_homeAssets/phone_green.svg',
+                        package: _package,
+                        width: 20,
+                        height: 20,
                       ),
-                      style: FilledButton.styleFrom(
-                        padding: EdgeInsetsGeometry.symmetric(horizontal: 4),
-                        backgroundColor: DriverColors.primary500,
-                        disabledBackgroundColor: DriverColors.cool300,
-                        disabledForegroundColor: DriverColors.neutral800,
+                      label: Text(l10n.call),
+                      style: OutlinedButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        foregroundColor: DriverColors.primary500,
+                        side: const BorderSide(color: DriverColors.primary500),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -727,19 +698,56 @@ class _FullStopCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SizedBox(
+                      height: 44,
+                      child: FilledButton.icon(
+                        key: isNext
+                            ? const Key('driver-enter-collection')
+                            : null,
+                        onPressed: isNext ? onTap : null,
+                        icon: isNext
+                            ? SvgPicture.asset(
+                                '$_homeAssets/pencil.svg',
+                                package: _package,
+                                width: 20,
+                                height: 20,
+                              )
+                            : null,
+                        label: Text(
+                          isNext
+                              ? l10n.enterCollection
+                              : l10n.opensAfterStop(lockedAfterStop ?? 6),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        style: FilledButton.styleFrom(
+                          padding: EdgeInsetsGeometry.symmetric(horizontal: 4),
+                          backgroundColor: DriverColors.primary500,
+                          disabledBackgroundColor: DriverColors.cool300,
+                          disabledForegroundColor: DriverColors.neutral800,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          textStyle: DriverTextStyles.bold16,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (!isNext) ...[
+                const SizedBox(height: 8),
+                Text(
+                  l10n.unlockAfterStop(lockedAfterStop ?? 6),
+                  style: DriverTextStyles.medium12.copyWith(
+                    color: DriverColors.neutral800,
+                  ),
                 ),
               ],
-            ),
-            if (!isNext) ...[
-              const SizedBox(height: 8),
-              Text(
-                l10n.unlockAfterStop(lockedAfterStop ?? 6),
-                style: DriverTextStyles.medium12.copyWith(
-                  color: DriverColors.neutral800,
-                ),
-              ),
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -877,72 +885,82 @@ class _DoneStopCard extends StatelessWidget {
         : type == _DoneType.zero
         ? '$_homeAssets/scale.svg'
         : '$_homeAssets/cancelled.svg';
+    // Collected green, 0 kg slate, cancelled purple: a strip in the status
+    // colour and a light tint of it.
+    final tint = type == _DoneType.collected
+        ? DriverColors.primary50
+        : type == _DoneType.zero
+        ? DriverColors.cool100
+        : DriverColors.stopCancelledBackground;
     return Material(
-      color: DriverColors.surface,
+      color: tint,
       borderRadius: BorderRadius.circular(12),
       shadowColor: DriverColors.shadow,
       elevation: 2,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DriverTextStyles.semibold16.copyWith(
-                        color: DriverColors.neutral900,
+      child: ModuleStatusAccent(
+        color: foreground,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DriverTextStyles.semibold16.copyWith(
+                          color: DriverColors.neutral900,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    position,
-                    style: DriverTextStyles.medium12.copyWith(
-                      color: DriverColors.neutral500,
+                    const SizedBox(width: 8),
+                    Text(
+                      position,
+                      style: DriverTextStyles.medium12.copyWith(
+                        color: DriverColors.neutral500,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Flexible(
-                    child: _Chip(
-                      label: status,
-                      background: background,
-                      foreground: foreground,
-                      asset: asset,
-                      constrained: true,
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Flexible(
+                      child: _Chip(
+                        label: status,
+                        background: background,
+                        foreground: foreground,
+                        asset: asset,
+                        constrained: true,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style:
-                          (type == _DoneType.collected
-                                  ? DriverTextStyles.bold16
-                                  : DriverTextStyles.medium12)
-                              .copyWith(
-                                color: type == _DoneType.collected
-                                    ? DriverColors.neutral950
-                                    : DriverColors.neutral700,
-                              ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style:
+                            (type == _DoneType.collected
+                                    ? DriverTextStyles.bold16
+                                    : DriverTextStyles.medium12)
+                                .copyWith(
+                                  color: type == _DoneType.collected
+                                      ? DriverColors.neutral950
+                                      : DriverColors.neutral700,
+                                ),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

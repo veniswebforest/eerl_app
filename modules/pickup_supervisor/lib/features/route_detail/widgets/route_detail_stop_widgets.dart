@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:intl/intl.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -82,6 +83,7 @@ class RouteDetailFilterChips extends StatelessWidget {
             label: _label(l10n, filter),
             count: counts[filter] ?? 0,
             selected: filter == selected,
+            color: routeStopFilterColor(filter),
             onTap: () => onChanged(filter),
           ),
       ],
@@ -96,12 +98,16 @@ class _FilterChip extends StatelessWidget {
     required this.count,
     required this.selected,
     required this.onTap,
+    this.color,
   });
 
   final String label;
   final int count;
   final bool selected;
   final VoidCallback onTap;
+
+  /// The status colour: a dot before the name and the count's colour.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -120,6 +126,12 @@ class _FilterChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (color != null) ...[
+                ModuleStatusDot(
+                  color: selected ? DriverColors.neutral50 : color!,
+                ),
+                const SizedBox(width: 5),
+              ],
               Text(
                 label,
                 style: DriverTextStyles.semibold12.copyWith(
@@ -134,7 +146,7 @@ class _FilterChip extends StatelessWidget {
                 style: DriverTextStyles.bold12.copyWith(
                   color: selected
                       ? DriverColors.neutral50
-                      : DriverColors.neutral400,
+                      : color ?? DriverColors.neutral400,
                 ),
               ),
             ],
@@ -189,6 +201,18 @@ _StatusStyle _statusStyle(StopStatus status) => switch (status) {
     DriverColors.red100,
     DriverColors.red600,
   ),
+};
+
+/// The colour of a stop filter: the same as the cards it shows (none for
+/// All).
+Color? routeStopFilterColor(StopFilter filter) => switch (filter) {
+  StopFilter.all => null,
+  StopFilter.collected => _statusStyle(StopStatus.collected).foreground,
+  StopFilter.pending => _statusStyle(StopStatus.pending).foreground,
+  StopFilter.zeroKg => _statusStyle(StopStatus.zeroKg).foreground,
+  StopFilter.missed => _statusStyle(StopStatus.missed).foreground,
+  StopFilter.cancelled => _statusStyle(StopStatus.cancelledBySource).foreground,
+  StopFilter.inactive => _statusStyle(StopStatus.inactive).foreground,
 };
 
 String routeStopStatusLabel(DriverLocalizations l10n, StopStatus status) =>
@@ -265,7 +289,10 @@ class RouteDetailStopCard extends StatelessWidget {
         DriverColors.missedCardBorder,
         1.0,
       ),
-      _ => (DriverColors.neutral50, null, 0.0),
+      // Collected and pending get a light tint of their colour too, so
+      // every status reads at a glance.
+      StopStatus.collected => (DriverColors.primary50, null, 0.0),
+      StopStatus.pending => (DriverColors.yellow50, null, 0.0),
     };
     final style = _statusStyle(status);
     final frequency = stop.frequency;
@@ -281,123 +308,136 @@ class RouteDetailStopCard extends StatelessWidget {
               : Border.all(color: border, width: borderWidth),
           boxShadow: const [_cardShadow],
         ),
-        child: Material(
-          type: MaterialType.transparency,
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
+        // The strip on the left is the status colour (upcoming visits are
+        // not a status yet, so they have none).
+        child: ModuleStatusAccent(
+          color: _showsVisits ? Colors.transparent : style.foreground,
+          radius: 12,
+          child: Material(
+            type: MaterialType.transparency,
             borderRadius: BorderRadius.circular(12),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          routeStopTitle(l10n, stop),
-                          style: DriverTextStyles.semibold16.copyWith(
-                            color: DriverColors.neutral900,
-                          ),
-                        ),
-                      ),
-                      if (frequency != null) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: DriverColors.slate50,
-                            borderRadius: BorderRadius.circular(48),
-                          ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
                           child: Text(
-                            routeStopFrequencyLabel(l10n, frequency),
-                            style: DriverTextStyles.semibold12.copyWith(
-                              color: DriverColors.neutral700,
+                            routeStopTitle(l10n, stop),
+                            style: DriverTextStyles.semibold16.copyWith(
+                              color: DriverColors.neutral900,
                             ),
                           ),
                         ),
+                        if (frequency != null) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: DriverColors.slate50,
+                              borderRadius: BorderRadius.circular(48),
+                            ),
+                            child: Text(
+                              routeStopFrequencyLabel(l10n, frequency),
+                              style: DriverTextStyles.semibold12.copyWith(
+                                color: DriverColors.neutral700,
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(width: 8),
+                        routeDetailIcon(RouteDetailAssets.cardArrow, 20),
                       ],
-                      const SizedBox(width: 8),
-                      routeDetailIcon(RouteDetailAssets.cardArrow, 20),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  _DetailsBox(
-                    white: special && status != StopStatus.nextStop,
-                    rows: [
-                      (RouteDetailAssets.pin, stop.address),
-                      (
-                        RouteDetailAssets.schedule,
-                        routeStopScheduleText(l10n, stop.schedule),
+                    ),
+                    const SizedBox(height: 8),
+                    _DetailsBox(
+                      white: special && status != StopStatus.nextStop,
+                      rows: [
+                        (RouteDetailAssets.pin, stop.address),
+                        (
+                          RouteDetailAssets.schedule,
+                          routeStopScheduleText(l10n, stop.schedule),
+                        ),
+                      ],
+                    ),
+                    if (_showsVisits) ...[
+                      const SizedBox(height: 8),
+                      _RecordTag(
+                        label: stop.nextVisits != null
+                            ? l10n.rdNextVisits(stop.nextVisits!)
+                            : l10n.rdEveryDayVisits('${stop.visitsThisWeek}'),
+                        tone: _TagTone.grey,
+                      ),
+                    ] else ...[
+                      const SizedBox(height: 8),
+                      // Status and amount share a line; on a narrow phone
+                      // with a long status the amount moves underneath.
+                      SizedBox(
+                        width: double.infinity,
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            RouteStatusChip(
+                              icon: style.icon,
+                              label: routeStopStatusLabel(l10n, status),
+                              background: style.background,
+                              foreground: style.foreground,
+                            ),
+                            _Trailing(stop: stop),
+                          ],
+                        ),
                       ),
                     ],
-                  ),
-                  if (_showsVisits) ...[
-                    const SizedBox(height: 10),
-                    _RecordTag(
-                      label: stop.nextVisits != null
-                          ? l10n.rdNextVisits(stop.nextVisits!)
-                          : l10n.rdEveryDayVisits('${stop.visitsThisWeek}'),
-                      tone: _TagTone.grey,
-                    ),
-                  ] else ...[
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        RouteStatusChip(
-                          icon: style.icon,
-                          label: routeStopStatusLabel(l10n, status),
-                          background: style.background,
-                          foreground: style.foreground,
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(child: _Trailing(stop: stop)),
-                      ],
-                    ),
+                    if (_hasRecord) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (stop.collectedAt != null)
+                            _RecordTag(
+                              icon: RouteDetailAssets.tagClock,
+                              label: l10n.rdTagCollectedAt(stop.collectedAt!),
+                            ),
+                          if (stop.visitedAt != null)
+                            _RecordTag(
+                              icon: RouteDetailAssets.tagClock,
+                              label: l10n.rdTagVisitedAt(stop.visitedAt!),
+                            ),
+                          if (stop.hasDriverNote)
+                            _RecordTag(
+                              icon: RouteDetailAssets.tagNote,
+                              label: l10n.rdTagNoteFromDriver,
+                              tone: _TagTone.blue,
+                            ),
+                          if (stop.voiceNote != null)
+                            _RecordTag(
+                              icon: RouteDetailAssets.tagVoice,
+                              label: l10n.rdTagVoiceNote(stop.voiceNote!),
+                              tone: _TagTone.blue,
+                            ),
+                          if (stop.gateEntryAt != null)
+                            _RecordTag(
+                              icon: RouteDetailAssets.tagGate,
+                              label: l10n.rdTagGate(stop.gateEntryAt!),
+                              tone: _TagTone.amber,
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
-                  if (_hasRecord) ...[
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        if (stop.collectedAt != null)
-                          _RecordTag(
-                            icon: RouteDetailAssets.tagClock,
-                            label: l10n.rdTagCollectedAt(stop.collectedAt!),
-                          ),
-                        if (stop.visitedAt != null)
-                          _RecordTag(
-                            icon: RouteDetailAssets.tagClock,
-                            label: l10n.rdTagVisitedAt(stop.visitedAt!),
-                          ),
-                        if (stop.hasDriverNote)
-                          _RecordTag(
-                            icon: RouteDetailAssets.tagNote,
-                            label: l10n.rdTagNoteFromDriver,
-                            tone: _TagTone.blue,
-                          ),
-                        if (stop.voiceNote != null)
-                          _RecordTag(
-                            icon: RouteDetailAssets.tagVoice,
-                            label: l10n.rdTagVoiceNote(stop.voiceNote!),
-                            tone: _TagTone.blue,
-                          ),
-                        if (stop.gateEntryAt != null)
-                          _RecordTag(
-                            icon: RouteDetailAssets.tagGate,
-                            label: l10n.rdTagGate(stop.gateEntryAt!),
-                            tone: _TagTone.amber,
-                          ),
-                      ],
-                    ),
-                  ],
-                ],
+                ),
               ),
             ),
           ),
@@ -466,7 +506,7 @@ class _DetailsBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
         color: white ? DriverColors.neutral50 : DriverColors.cool100,
         borderRadius: BorderRadius.circular(12),
@@ -474,11 +514,11 @@ class _DetailsBox extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) const SizedBox(height: 6),
+            if (i > 0) const SizedBox(height: 4),
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(5),
+                  padding: const EdgeInsets.all(4),
                   decoration: const BoxDecoration(
                     color: DriverColors.neutral50,
                     shape: BoxShape.circle,
@@ -491,7 +531,7 @@ class _DetailsBox extends StatelessWidget {
                     rows[i].$2,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: DriverTextStyles.medium14.copyWith(
+                    style: DriverTextStyles.medium13.copyWith(
                       color: DriverColors.neutral700,
                     ),
                   ),
@@ -541,9 +581,14 @@ class RouteStatusChip extends StatelessWidget {
         children: [
           routeDetailIcon(icon, large ? 20 : 14),
           const SizedBox(width: 6),
-          Text(
-            label,
-            style: DriverTextStyles.semibold12.copyWith(color: foreground),
+          // A long status wraps inside the chip instead of running off it.
+          Flexible(
+            child: Text(
+              label,
+              maxLines: large ? 1 : 2,
+              overflow: TextOverflow.ellipsis,
+              style: DriverTextStyles.semibold12.copyWith(color: foreground),
+            ),
           ),
         ],
       ),

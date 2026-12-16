@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -15,15 +14,13 @@ import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
 import 'package:eerl_app/features/bootstrap/service/item_image_cache_service.dart';
-import 'package:eerl_app/shared/widgets/app_message_banner.dart';
 import 'package:eerl_app/shared/widgets/app_screen_header.dart';
 import 'package:eerl_app/shared/widgets/app_snackbar.dart';
-import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
 import '../widgets/collection_detail_assets.dart';
-import '../widgets/collection_detail_cards.dart';
-import '../widgets/collection_material_card.dart';
+import '../widgets/collection_detail_sections.dart';
 import '../model/collection_detail_status.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class CollectionDetailScreen extends StatefulWidget {
   const CollectionDetailScreen({super.key, this.collectionId, this.status});
@@ -98,8 +95,42 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
     CollectionModel collection,
     List<CollectionItemModel> items,
   ) {
+    final l10n = context.l10n;
     final isDraft = collection.status.toUpperCase() == 'DRAFT';
-    return SingleChildScrollView(
+    final rejected = collection.status.toUpperCase() == 'REJECTED';
+    final totalPrice = collection.showPrice
+        ? collection.totalAmount ??
+              items.fold<double>(0, (sum, item) => sum + (item.amount ?? 0))
+        : null;
+    final quantities = <String, double>{};
+    for (final item in items) {
+      final unit = detailUnit(item.unitCode);
+      quantities[unit] = (quantities[unit] ?? 0) + item.qty;
+    }
+    String? text(String? value) =>
+        value?.trim().isNotEmpty == true ? value!.trim() : null;
+    final documentNumber = collection.documentNumber(
+      l10n.collectionDetailDocumentPending,
+    );
+    final info = <(String, String)>[
+      (l10n.collectionDetailSlipNumber, collection.slipNumber ?? collection.id),
+      if (documentNumber != null)
+        (l10n.collectionDetailDocumentNumber, documentNumber),
+      (
+        l10n.collectionGivenBy,
+        text(collection.givenByName) ?? l10n.verificationDetailGivenByValue,
+      ),
+      if (text(collection.vehiclePlateNumber) case final plate?)
+        (l10n.verificationDetailVehicleNumber, plate),
+      (l10n.collectionDetailAgent, collection.agentName),
+      if (text(collection.paidBy) case final paidBy?)
+        (l10n.verificationDetailPaymentType, paidBy),
+      if (text(collection.handedOverBy) case final labour?
+          when labour != text(collection.givenByName))
+        (l10n.collectionReceiptLabor.replaceAll(':', '').trim(), labour),
+    ];
+
+    final scroll = SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
         20,
         AppScreenHeaderMetrics.topInset,
@@ -108,11 +139,13 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppScreenHeader(
+                title: l10n.collectionDetailTitle,
+                subtitle: collection.slipNumber ?? collection.id,
                 leading: InkWell(
                   key: const Key('collection-detail-back'),
                   onTap: () => Navigator.of(context).maybePop(),
@@ -129,172 +162,146 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
-              if (!isDraft) _StatusBanner(status: collection.status),
-              if (collection.status.toUpperCase() == 'REJECTED' &&
-                  collection.rejectionReason != null) ...[
-                const SizedBox(height: 10),
-                _RejectReasonCard(
-                  reason: collection.rejectionReason!,
-                  remarks: collection.rejectionRemarks,
+              const SizedBox(height: 16),
+              if (!isDraft) ...[
+                DetailStatusCard(
+                  status: collection.status,
+                  reason: rejected ? collection.rejectionReason : null,
+                  remarks: rejected ? collection.rejectionRemarks : null,
                 ),
+                const SizedBox(height: 12),
               ],
-              SizedBox(height: isDraft ? 0 : 20),
-              CollectionDetailInfoCard(
-                label: context.l10n.collectionDetailSlipNumber,
-                value: collection.slipNumber ?? collection.id,
+              DetailSummaryCard(
+                channel: collection.channel,
+                dateTime: _date(collection.collectedAt ?? collection.updatedAt),
+                itemCount: items.length,
+                quantities: quantities,
+                totalPrice: totalPrice,
               ),
-              if (collection.documentNumber(
-                    context.l10n.collectionDetailDocumentPending,
-                  )
-                  case final documentNumber?) ...[
-                const SizedBox(height: 10),
-                CollectionDetailInfoCard(
-                  label: context.l10n.collectionDetailDocumentNumber,
-                  value: documentNumber,
-                ),
-              ],
-              const SizedBox(height: 10),
-              CollectionDetailInfoCard(
-                label: context.l10n.collectionDetailDateTime,
-                value: _date(collection.collectedAt ?? collection.updatedAt),
-              ),
-              const SizedBox(height: 10),
-              CollectionDetailInfoCard(
-                label: context.l10n.collectionDetailType,
-                value: collection.channel,
-                icon: SvgPicture.asset(
-                  CollectionDetailAssets.collectionType,
-                  width: 20,
-                  height: 20,
-                ),
-              ),
-              const SizedBox(height: 10),
-              CollectionDetailInfoCard(
-                label: context.l10n.collectionGivenBy,
-                value: collection.givenByName?.trim().isNotEmpty == true
-                    ? collection.givenByName!
-                    : context.l10n.verificationDetailGivenByValue,
-              ),
-              if (collection.vehiclePlateNumber?.trim().isNotEmpty == true) ...[
-                const SizedBox(height: 10),
-                CollectionDetailInfoCard(
-                  label: context.l10n.verificationDetailVehicleNumber,
-                  value: collection.vehiclePlateNumber!.trim(),
-                ),
-              ],
-              const SizedBox(height: 10),
-              CollectionDetailInfoCard(
-                label: context.l10n.collectionDetailAgent,
-                value: collection.agentName,
-              ),
-              if (collection.paidBy?.trim().isNotEmpty == true) ...[
-                const SizedBox(height: 10),
-                CollectionDetailInfoCard(
-                  label: context.l10n.verificationDetailPaymentType,
-                  value: collection.paidBy!.trim(),
-                ),
-              ],
-              if (collection.handedOverBy?.trim().isNotEmpty == true &&
-                  collection.handedOverBy!.trim() !=
-                      collection.givenByName?.trim()) ...[
-                const SizedBox(height: 10),
-                CollectionDetailInfoCard(
-                  label: context.l10n.collectionReceiptLabor,
-                  value: collection.handedOverBy!.trim(),
-                ),
-              ],
-              if (collection.handoverPhotoUrls.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                _VehiclePhotoCard(
-                  paths: collection.handoverPhotoUrls,
-                  onPhotoTap: _openImagePreview,
-                ),
-              ],
               const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.neutral50,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [HomeStyles.cardShadow],
-                ),
+              DetailSection(
+                title: l10n.collectionDetailInfo,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      context.l10n.collectionDetailReceivedItems,
-                      style: AppTextStyles.mediumSH8_14.copyWith(
-                        color: AppColors.neutral600,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    if (items.isEmpty)
-                      Text(context.l10n.dashboardEmptyMessage)
-                    else
-                      for (var i = 0; i < items.length; i++) ...[
-                        CollectionMaterialCard(
-                          item: items[i],
-                          thumbnailPath:
-                              items[i].itemImageUrl?.trim().isNotEmpty == true
-                              ? items[i].itemImageUrl
-                              : _fallbackThumbnail(i),
-                          matchSummaryDesign: true,
-                          collectionWeightLabel:
-                              context.l10n.verificationDetailCollected,
-                          verifiedWeightLabel:
-                              context.l10n.verificationDetailVerified,
-                          rateLabel: context.l10n.collectionDetailRate,
-                          totalLabel:
-                              context.l10n.collectionDetailMaterialTotal,
-                          onPhotoTap: _openImagePreview,
+                    DetailInfoGrid(entries: info),
+                    if (collection.handoverPhotoUrls.isNotEmpty) ...[
+                      const Divider(height: 24, color: AppColors.cool200),
+                      Text(
+                        l10n.uiVehiclePhoto,
+                        style: AppTextStyles.mediumSH9_12.copyWith(
+                          color: AppColors.neutral500,
                         ),
-                        if (i != items.length - 1)
-                          const Divider(height: 26, color: AppColors.cool400),
-                      ],
+                      ),
+                      const SizedBox(height: 6),
+                      DetailPhotoStrip(
+                        key: const Key('collection-vehicle-photo'),
+                        paths: collection.handoverPhotoUrls,
+                        onPhotoTap: _openImagePreview,
+                      ),
+                    ],
                   ],
                 ),
               ),
               const SizedBox(height: 12),
-              _UnitSummaryCard(
-                items: items,
-                totalPrice: collection.showPrice
-                    ? collection.totalAmount ??
-                          items.fold<double>(
-                            0,
-                            (sum, item) => sum + (item.amount ?? 0),
-                          )
-                    : null,
+              DetailSection(
+                title: l10n.collectionDetailReceivedItems,
+                trailing: Text(
+                  l10n.collectionDetailItemCount(items.length),
+                  style: AppTextStyles.mediumSH9_12.copyWith(
+                    color: AppColors.neutral500,
+                  ),
+                ),
+                child: items.isEmpty
+                    ? Text(l10n.dashboardEmptyMessage)
+                    : LayoutBuilder(
+                        builder: (context, constraints) {
+                          // Two items side by side on a wide tablet.
+                          final twoUp = constraints.maxWidth >= 720;
+                          final width = twoUp
+                              ? (constraints.maxWidth - 12) / 2
+                              : constraints.maxWidth;
+                          return Wrap(
+                            spacing: 12,
+                            runSpacing: 10,
+                            children: [
+                              for (var i = 0; i < items.length; i++)
+                                SizedBox(
+                                  width: width,
+                                  child: DetailItemTile(
+                                    item: items[i],
+                                    thumbnail:
+                                        text(items[i].itemImageUrl) ??
+                                        _fallbackThumbnail(i),
+                                    showPrice: collection.showPrice,
+                                    onPhotoTap: _openImagePreview,
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
               ),
-              const SizedBox(height: 16),
-              if (isDraft) ...[
-                _DraftActions(
+              const SizedBox(height: 12),
+              DetailSection(
+                title: l10n.collectionDetailWeightSummary,
+                child: DetailWeightTable(items: items, totalPrice: totalPrice),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    // The action stays at the bottom, always within reach.
+    return Column(
+      children: [
+        Expanded(child: scroll),
+        Container(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          decoration: const BoxDecoration(
+            color: AppColors.neutral50,
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x14000000),
+                blurRadius: 12,
+                offset: Offset(0, -2),
+              ),
+            ],
+          ),
+          child: isDraft
+              ? _DraftActions(
                   onSave: () => _save(collection, items, submit: false),
                   onSubmit: () => _save(collection, items, submit: true),
-                ),
-              ],
-              if (!isDraft)
-                SizedBox(
+                )
+              : SizedBox(
                   width: double.infinity,
-                  height: 56,
+                  height: 52,
                   child: ElevatedButton.icon(
                     key: const Key('collection-detail-preview-slip'),
                     onPressed: () => context.push<void>(
                       AppRoutes.collectionReceipt,
                       extra: collection.id,
                     ),
+                    style: ElevatedButton.styleFrom(
+                      elevation: 0,
+                      backgroundColor: AppColors.primary500,
+                      foregroundColor: AppColors.neutral50,
+                      textStyle: AppTextStyles.boldH7_16,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
                     icon: SvgPicture.asset(
                       CollectionDetailAssets.preview,
-                      width: 24,
-                      height: 24,
+                      width: 22,
+                      height: 22,
                     ),
-                    label: Text(context.l10n.collectionDetailPreviewSlip),
+                    label: Text(l10n.collectionDetailPreviewSlip),
                   ),
                 ),
-            ],
-          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -440,166 +447,6 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
   }
 }
 
-class _VehiclePhotoCard extends StatelessWidget {
-  const _VehiclePhotoCard({required this.paths, required this.onPhotoTap});
-  final List<String> paths;
-  final ValueChanged<String> onPhotoTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final path = paths.first;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: _detailCardDecoration,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.l10n.verificationDetailVehiclePhoto,
-            style: AppTextStyles.semiboldH8_16.copyWith(
-              color: AppColors.cool600,
-            ),
-          ),
-          const SizedBox(height: 10),
-          GestureDetector(
-            key: const Key('collection-vehicle-photo'),
-            behavior: HitTestBehavior.opaque,
-            onTap: () => onPhotoTap(path),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: SizedBox(
-                width: 109,
-                height: 70,
-                child: CachedAppImage(source: path, fit: BoxFit.cover),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _UnitSummaryCard extends StatelessWidget {
-  const _UnitSummaryCard({required this.items, required this.totalPrice});
-  final List<CollectionItemModel> items;
-  final double? totalPrice;
-
-  @override
-  Widget build(BuildContext context) {
-    final grouped = <String, ({double collected, double verified})>{};
-    for (final item in items) {
-      final unit =
-          (item.unitCode?.trim().isNotEmpty == true ? item.unitCode! : 'KG')
-              .toUpperCase();
-      final current = grouped[unit] ?? (collected: 0.0, verified: 0.0);
-      grouped[unit] = (
-        collected: current.collected + item.qty,
-        verified: current.verified + (item.verifiedQty ?? item.qty),
-      );
-    }
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: _detailCardDecoration,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final entry in grouped.entries) ...[
-            Text(
-              entry.key == 'PCS'
-                  ? context.l10n.collectionReceiptPcsBlock
-                  : '${entry.key} ${context.l10n.collectionReceiptKgBlock.split(' ').last}',
-              style: AppTextStyles.boldH8_14.copyWith(
-                color: AppColors.neutral950,
-              ),
-            ),
-            const SizedBox(height: 10),
-            _SummaryLine(
-              label: context.l10n.collectionReceiptCollectedTotal,
-              value: '${_quantity(entry.value.collected)} ${entry.key}',
-            ),
-            const SizedBox(height: 7),
-            _SummaryLine(
-              label: context.l10n.collectionReceiptVerifiedTotal,
-              value: '${_quantity(entry.value.verified)} ${entry.key}',
-            ),
-            const SizedBox(height: 7),
-            _SummaryLine(
-              label: context.l10n.collectionReceiptDifference,
-              value:
-                  '${_quantity(entry.value.verified - entry.value.collected)} ${entry.key}',
-              muted: true,
-            ),
-            if (entry.key != grouped.keys.last)
-              const Divider(height: 24, color: AppColors.primary800),
-          ],
-          const Divider(height: 26, color: AppColors.primary800),
-          _SummaryLine(
-            label: context.l10n.collectionDetailTotalPrice,
-            value: totalPrice == null
-                ? '-'
-                : '₹${NumberFormat('#,##0.00').format(totalPrice)}',
-            highlighted: true,
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _quantity(double value) =>
-      value == value.roundToDouble() && value.abs() < 100
-      ? value.toStringAsFixed(0)
-      : value.toStringAsFixed(2);
-}
-
-class _SummaryLine extends StatelessWidget {
-  const _SummaryLine({
-    required this.label,
-    required this.value,
-    this.muted = false,
-    this.highlighted = false,
-  });
-  final String label;
-  final String value;
-  final bool muted;
-  final bool highlighted;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: Text(
-          label,
-          style:
-              (highlighted
-                      ? AppTextStyles.boldH6_20
-                      : AppTextStyles.mediumSH9_12)
-                  .copyWith(
-                    color: highlighted
-                        ? AppColors.primary500
-                        : muted
-                        ? AppColors.neutral500
-                        : AppColors.neutral950,
-                  ),
-        ),
-      ),
-      Text(
-        value,
-        style: (highlighted ? AppTextStyles.boldH6_20 : AppTextStyles.boldH8_14)
-            .copyWith(
-              color: highlighted
-                  ? AppColors.primary500
-                  : muted
-                  ? AppColors.neutral500
-                  : AppColors.neutral950,
-            ),
-      ),
-    ],
-  );
-}
-
 class _DraftActions extends StatelessWidget {
   const _DraftActions({required this.onSave, required this.onSubmit});
   final VoidCallback onSave;
@@ -645,86 +492,5 @@ class _DraftActions extends StatelessWidget {
         ),
       ),
     ],
-  );
-}
-
-const _detailCardDecoration = BoxDecoration(
-  color: AppColors.neutral50,
-  borderRadius: BorderRadius.all(Radius.circular(12)),
-  boxShadow: [HomeStyles.cardShadow],
-);
-
-class _StatusBanner extends StatelessWidget {
-  const _StatusBanner({required this.status});
-  final String status;
-  @override
-  Widget build(BuildContext context) {
-    final normalized = status.toUpperCase();
-    final rejected = normalized == 'REJECTED';
-    final approved = const {'VERIFIED', 'APPROVED'}.contains(normalized);
-    final color = rejected
-        ? AppColors.red600
-        : approved
-        ? AppColors.primary500
-        : AppColors.yellow600;
-    final background = rejected
-        ? AppColors.red50
-        : approved
-        ? AppColors.primary50
-        : AppColors.yellow50;
-    final title = rejected
-        ? context.l10n.verificationRejected
-        : approved
-        ? context.l10n.collectionDetailApproved
-        : context.l10n.collectionDetailPending;
-    return AppMessageBanner(
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      borderRadius: 12,
-      title: title,
-      color: color,
-      backgroundColor: background,
-      titleStyle: AppTextStyles.semiboldH9_14.copyWith(color: color),
-      icon: SvgPicture.asset(
-        CollectionDetailAssets.statusPending,
-        width: 20,
-        height: 20,
-        colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-      ),
-    );
-  }
-}
-
-class _RejectReasonCard extends StatelessWidget {
-  const _RejectReasonCard({required this.reason, this.remarks});
-  final String reason;
-  final String? remarks;
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: AppColors.neutral50,
-      borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: AppColors.red500),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          context.l10n.collectionDetailReasonForReject,
-          style: AppTextStyles.semiboldH7_18,
-        ),
-        const SizedBox(height: 8),
-        Text(reason, style: AppTextStyles.mediumSH8_14),
-        if (remarks?.trim().isNotEmpty == true) ...[
-          const SizedBox(height: 8),
-          Text(
-            '${context.l10n.expenseRejectRemarksLabel} : ${remarks!.trim()}',
-            style: AppTextStyles.mediumSH8_14,
-          ),
-        ],
-      ],
-    ),
   );
 }

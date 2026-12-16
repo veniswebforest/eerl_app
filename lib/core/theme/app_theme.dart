@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
 import 'app_dimensions.dart';
+import 'app_layout.dart';
 import 'app_text_styles.dart';
 
 /// Provides complete [ThemeData] instances for light and dark modes.
@@ -152,6 +153,11 @@ class AppTheme {
 
       // ── Dialog ──────────────────────────────────────────────────
       dialogTheme: DialogThemeData(
+        // Phone-sized on a tablet instead of stretching across the screen.
+        constraints: const BoxConstraints(
+          minWidth: 280,
+          maxWidth: AppLayout.popupMaxWidth,
+        ),
         backgroundColor: AppColors.surfaceLight,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -401,6 +407,11 @@ class AppTheme {
 
       // ── Dialog ──────────────────────────────────────────────────
       dialogTheme: DialogThemeData(
+        // Phone-sized on a tablet instead of stretching across the screen.
+        constraints: const BoxConstraints(
+          minWidth: 280,
+          maxWidth: AppLayout.popupMaxWidth,
+        ),
         backgroundColor: AppColors.surfaceDark,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

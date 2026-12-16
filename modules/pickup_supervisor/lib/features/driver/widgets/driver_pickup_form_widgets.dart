@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/forms/module_input_rules.dart';
@@ -30,78 +31,85 @@ class DriverPickupStopSummary extends StatelessWidget {
     final accent = locationMatched
         ? DriverColors.primary500
         : DriverColors.yellow700;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: DriverColors.surface,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      // A long location label (a mismatch, or Gujarati / Hindi) used to push
-      // the row past the card: the pill takes at most half the screen and
-      // cuts off. (Screen width, not a LayoutBuilder: the mixed form lays
-      // this card out inside an IntrinsicHeight.)
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DriverTextStyles.semibold16.copyWith(
-                    color: DriverColors.neutral950,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DriverTextStyles.medium12.copyWith(
-                    color: DriverColors.neutral500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            constraints: BoxConstraints(
-              maxWidth: MediaQuery.sizeOf(context).width * .5,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: locationMatched
-                  ? DriverColors.primary50
-                  : const Color(0xFFFFF4DF),
-              borderRadius: BorderRadius.circular(48),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SvgPicture.asset(
-                  'assets/icons/driver/pickup_success_v2/pin.svg',
-                  package: driverAssetPackage,
-                  width: 14,
-                  height: 14,
-                  colorFilter: ColorFilter.mode(accent, BlendMode.srcIn),
-                ),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    locationLabel,
+    return ModuleStatusStrip(
+      // Location matched green, a mismatch amber: as its pill.
+      color: accent,
+      radius: 12,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: DriverColors.surface,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        // A long location label (a mismatch, or Gujarati / Hindi) used to push
+        // the row past the card: the pill takes at most half the screen and
+        // cuts off. (Screen width, not a LayoutBuilder: the mixed form lays
+        // this card out inside an IntrinsicHeight.)
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: DriverTextStyles.semibold12.copyWith(color: accent),
+                    style: DriverTextStyles.semibold16.copyWith(
+                      color: DriverColors.neutral950,
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DriverTextStyles.medium12.copyWith(
+                      color: DriverColors.neutral500,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: 8),
+            Container(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width * .5,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: locationMatched
+                    ? DriverColors.primary50
+                    : const Color(0xFFFFF4DF),
+                borderRadius: BorderRadius.circular(48),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SvgPicture.asset(
+                    'assets/icons/driver/pickup_success_v2/pin.svg',
+                    package: driverAssetPackage,
+                    width: 14,
+                    height: 14,
+                    colorFilter: ColorFilter.mode(accent, BlendMode.srcIn),
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      locationLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DriverTextStyles.semibold12.copyWith(
+                        color: accent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -375,12 +383,14 @@ class DriverCaptureArea extends StatelessWidget {
         ),
         child: Container(
           width: double.infinity,
-          height: 82,
+          // Compact: the icon beside the label, 56 px tall.
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: active ? DriverColors.primary50 : DriverColors.cool100,
             borderRadius: BorderRadius.circular(active ? 10 : 8),
           ),
-          child: Column(
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               SvgPicture.asset(
@@ -389,18 +399,22 @@ class DriverCaptureArea extends StatelessWidget {
                 width: iconSize,
                 height: iconSize,
               ),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                style:
-                    (active
-                            ? DriverTextStyles.semibold14
-                            : DriverTextStyles.medium14)
-                        .copyWith(
-                          color: active
-                              ? DriverColors.neutral900
-                              : DriverColors.neutral400,
-                        ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style:
+                      (active
+                              ? DriverTextStyles.semibold14
+                              : DriverTextStyles.medium14)
+                          .copyWith(
+                            color: active
+                                ? DriverColors.neutral900
+                                : DriverColors.neutral400,
+                          ),
+                ),
               ),
             ],
           ),

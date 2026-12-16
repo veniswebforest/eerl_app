@@ -10,6 +10,7 @@ import 'package:iec_executive/features/inbox/model/iec_inbox_data.dart';
 import 'package:iec_executive/features/inbox/widgets/iec_inbox_empty.dart';
 import 'package:iec_executive/features/inbox/widgets/iec_inbox_request_card.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
+import 'package:iec_executive/core/iec_layout.dart';
 
 /// IEC-M05 Inbox. Opens from Home › Open Inbox and the side drawer; back
 /// returns there.
@@ -57,7 +58,7 @@ class _IecInboxScreenState extends State<IecInboxScreen> {
         ),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
+            constraints: const BoxConstraints(maxWidth: IecLayout.pageMaxWidth),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

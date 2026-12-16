@@ -8,6 +8,7 @@ import '../widgets/end_day_activity_card.dart';
 import '../widgets/end_day_assets.dart';
 import '../widgets/supervisor_end_day_activity_card.dart';
 import '../widgets/supervisor_end_day_confirm_dialog.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class SupervisorEndMyDayView extends StatelessWidget {
   const SupervisorEndMyDayView({super.key});
@@ -56,7 +57,7 @@ class SupervisorEndMyDayView extends StatelessWidget {
         top: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: LayoutBuilder(
               builder: (context, constraints) => SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),

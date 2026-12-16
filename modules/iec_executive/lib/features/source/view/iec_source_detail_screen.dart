@@ -124,7 +124,9 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
             gap,
             DashboardCard(
               radius: 12,
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+              // Active pickup point: a green strip, as its chip.
+              accent: AppColors.primary500,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -249,37 +251,51 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
                 for (final row in _waiting)
                   InkWell(
                     onTap: () => _openRequest(row),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                row.requestIndex == 0
-                                    ? l10n.requestScheduleChange
-                                    : l10n.personSection,
-                                style: _strong,
-                              ),
-                              const SizedBox(height: 2),
-                              Text(row.detail, style: _grey),
-                            ],
+                    // A slim amber bar: the request waits for you.
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Container(
+                            width: 3,
+                            margin: const EdgeInsets.only(right: 8),
+                            decoration: BoxDecoration(
+                              color: AppColors.amberDeep,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        DashboardStatusChip(
-                          label: l10n.statusWaiting,
-                          icon: IecAssets.waiting,
-                          background: AppColors.amberLight,
-                          foreground: AppColors.amberDeep,
-                        ),
-                        const SizedBox(width: 8),
-                        SvgPicture.asset(
-                          IecAssets.listChevron,
-                          width: 18,
-                          height: 18,
-                        ),
-                      ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  row.requestIndex == 0
+                                      ? l10n.requestScheduleChange
+                                      : l10n.personSection,
+                                  style: _strong,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(row.detail, style: _grey),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Center(
+                            child: DashboardStatusChip(
+                              label: l10n.statusWaiting,
+                              icon: IecAssets.waiting,
+                              background: AppColors.amberLight,
+                              foreground: AppColors.amberDeep,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          SvgPicture.asset(
+                            IecAssets.listChevron,
+                            width: 18,
+                            height: 18,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
               ],
@@ -485,40 +501,55 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
         row.state == IecPickupState.skipped ||
         row.state == IecPickupState.zeroKg ||
         row.state == IecPickupState.missed;
-    return Row(
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              DateFormat('EEE d MMM', locale).format(row.date),
-              style: _strong,
+    // A slim bar in the status colour, as on the other status lists.
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            width: 3,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(2),
             ),
-            const SizedBox(height: 4),
-            DashboardStatusChip(
-              label: label,
-              icon: icon,
-              background: background,
-              foreground: color,
-            ),
-          ],
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            row.detail,
-            textAlign: TextAlign.end,
-            style: reason
-                ? AppTextStyles.mediumSH9_12.copyWith(
-                    color: AppColors.neutral700,
-                  )
-                : AppTextStyles.boldH7_16.copyWith(
-                    fontSize: 14,
-                    color: AppColors.neutral950,
-                  ),
           ),
-        ),
-      ],
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                DateFormat('EEE d MMM', locale).format(row.date),
+                style: _strong,
+              ),
+              const SizedBox(height: 4),
+              DashboardStatusChip(
+                label: label,
+                icon: icon,
+                background: background,
+                foreground: color,
+              ),
+            ],
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                row.detail,
+                textAlign: TextAlign.end,
+                style: reason
+                    ? AppTextStyles.mediumSH9_12.copyWith(
+                        color: AppColors.neutral700,
+                      )
+                    : AppTextStyles.boldH7_16.copyWith(
+                        fontSize: 14,
+                        color: AppColors.neutral950,
+                      ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

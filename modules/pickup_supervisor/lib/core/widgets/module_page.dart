@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 
 /// Shared page frame for module screens: Figma background, safe area, 20px
 /// side padding and an optional pinned [bottom] area (action buttons).
@@ -17,7 +18,9 @@ class ModulePage extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(
+              maxWidth: DriverLayout.pageMaxWidth,
+            ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
               child: Column(

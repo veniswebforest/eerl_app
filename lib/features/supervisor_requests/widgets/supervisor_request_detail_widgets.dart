@@ -9,6 +9,7 @@ import 'package:eerl_app/features/supervisor_requests/widgets/supervisor_request
 import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -26,52 +27,59 @@ class SupervisorRequestStatusCard extends StatelessWidget {
   final String? time;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: [HomeStyles.cardShadow],
-    ),
-    child: Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: Container(
-        height: 32,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        decoration: BoxDecoration(
-          color: completed ? AppColors.primary50 : AppColors.yellow50,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SvgPicture.asset(
-              completed
-                  ? SupervisorRequestAssets.completed
-                  : SupervisorRequestAssets.awaiting,
-              key: ValueKey(
+  Widget build(BuildContext context) => StatusAccent(
+    // Awaiting response amber, completed green.
+    color: completed ? StatusAccentColors.done : StatusAccentColors.pending,
+    radius: 12,
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [HomeStyles.cardShadow],
+      ),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Container(
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          decoration: BoxDecoration(
+            color: completed ? AppColors.primary50 : AppColors.yellow50,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SvgPicture.asset(
                 completed
-                    ? 'supervisor-request-completed-icon'
-                    : 'supervisor-request-awaiting-icon',
+                    ? SupervisorRequestAssets.completed
+                    : SupervisorRequestAssets.awaiting,
+                key: ValueKey(
+                  completed
+                      ? 'supervisor-request-completed-icon'
+                      : 'supervisor-request-awaiting-icon',
+                ),
+                width: 20,
+                height: 20,
               ),
-              width: 20,
-              height: 20,
-            ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                completed
-                    ? _completedLabel(context, time)
-                    : context.l10n.requestAwaitingResponse,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.semiboldH10_12.copyWith(
-                  color: completed ? AppColors.primary500 : AppColors.yellow600,
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  completed
+                      ? _completedLabel(context, time)
+                      : context.l10n.requestAwaitingResponse,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.semiboldH10_12.copyWith(
+                    color: completed
+                        ? AppColors.primary500
+                        : AppColors.yellow600,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),
@@ -117,7 +125,7 @@ class SupervisorRequestInfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: muted ? AppColors.cool200 : Colors.white,
       borderRadius: BorderRadius.circular(12),
@@ -309,7 +317,7 @@ class SupervisorRequestReadOnlyDescription extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: 133,
     width: double.infinity,
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: AppColors.cool100,
       border: Border.all(color: AppColors.cool400),

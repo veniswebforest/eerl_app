@@ -33,6 +33,7 @@ import 'package:eerl_app/features/auth/data/auth_session_storage.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, this.isSupervisor = false});
@@ -192,12 +193,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 profile: profile,
                 roleName: roleName,
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 16),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 600),
+                    constraints: const BoxConstraints(
+                      maxWidth: AppLayout.pageMaxWidth,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -243,7 +246,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 14),
                         _SectionTitle(l10n.profileActions),
                         const SizedBox(height: 12),
                         ProfileActionCard(
@@ -269,7 +272,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         const SizedBox(height: 12),
                         const _AppLockToggleCard(),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 14),
                         _SectionTitle(l10n.profileAccount),
                         const SizedBox(height: 12),
                         ProfileActionCard(
@@ -326,7 +329,7 @@ class _ProfileHeader extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: Column(
             children: [
               AppScreenHeader(
@@ -346,96 +349,65 @@ class _ProfileHeader extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
+              // One compact row: photo, then the name and the role under it.
               Container(
-                height: 232,
                 width: double.infinity,
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: AppColors.neutral50,
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(16),
                   boxShadow: [HomeStyles.cardShadow],
                 ),
-                child: Stack(
-                  alignment: Alignment.center,
+                child: Row(
                   children: [
-                    const Positioned(
-                      right: 18,
-                      top: -12,
-                      child: _DecorationMark(),
+                    CircleAvatar(
+                      radius: 32,
+                      backgroundColor: AppColors.primary100,
+                      child: profile?.userPhotoUrl?.isNotEmpty == true
+                          ? ClipOval(
+                              child: CachedAppImage(
+                                source: profile!.userPhotoUrl,
+                                width: 64,
+                                height: 64,
+                                fit: BoxFit.cover,
+                                placeholder: Center(child: _initial()),
+                              ),
+                            )
+                          : _initial(),
                     ),
-                    const Positioned(
-                      left: -13,
-                      bottom: 20,
-                      child: _DecorationMark(),
-                    ),
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        CircleAvatar(
-                          radius: 60,
-                          backgroundColor: AppColors.primary100,
-                          child: profile?.userPhotoUrl?.isNotEmpty == true
-                              ? ClipOval(
-                                  child: CachedAppImage(
-                                    source: profile!.userPhotoUrl,
-                                    width: 120,
-                                    height: 120,
-                                    fit: BoxFit.cover,
-                                    placeholder: Center(
-                                      child: Text(
-                                        (profile!.userName?.isNotEmpty == true
-                                                ? profile!.userName![0]
-                                                : '?')
-                                            .toUpperCase(),
-                                        style: AppTextStyles.boldH5_24.copyWith(
-                                          color: AppColors.primary500,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                )
-                              : Text(
-                                  (profile?.userName?.isNotEmpty == true
-                                          ? profile!.userName![0]
-                                          : '?')
-                                      .toUpperCase(),
-                                  style: AppTextStyles.boldH5_24.copyWith(
-                                    color: AppColors.primary500,
-                                  ),
-                                ),
-                        ),
-                        const SizedBox(height: 8),
-                        Padding(
-                          // A long name wraps in the middle, under the photo.
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
-                          child: Text(
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
                             profile?.userName ?? '',
-                            style: AppTextStyles.semiboldH6_20.copyWith(
+                            style: AppTextStyles.semiboldH7_18.copyWith(
                               color: AppColors.neutral950,
                             ),
-                            textAlign: TextAlign.center,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary100,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            roleName,
-                            style: AppTextStyles.boldH8_14.copyWith(
-                              color: AppColors.primary400,
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary100,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              roleName,
+                              style: AppTextStyles.boldH9_12.copyWith(
+                                color: AppColors.primary400,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -446,43 +418,12 @@ class _ProfileHeader extends StatelessWidget {
       ),
     );
   }
-}
 
-class _DecorationMark extends StatelessWidget {
-  const _DecorationMark();
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 62,
-    height: 72,
-    child: Stack(
-      children: [
-        Positioned(
-          left: 5,
-          bottom: 4,
-          child: Container(
-            width: 28,
-            height: 28,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.primary200),
-            ),
-          ),
-        ),
-        Positioned(
-          right: 2,
-          top: 0,
-          child: Container(
-            width: 8,
-            height: 38,
-            decoration: BoxDecoration(
-              color: AppColors.primary200,
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-        ),
-      ],
-    ),
+  /// The first letter of the name, when there is no photo.
+  Widget _initial() => Text(
+    (profile?.userName?.isNotEmpty == true ? profile!.userName![0] : '?')
+        .toUpperCase(),
+    style: AppTextStyles.boldH5_24.copyWith(color: AppColors.primary500),
   );
 }
 

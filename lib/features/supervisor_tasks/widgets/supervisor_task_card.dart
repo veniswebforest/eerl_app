@@ -4,6 +4,7 @@ import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/core/utils/ist_date_time.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../home/widgets/home_styles.dart';
@@ -29,131 +30,140 @@ class SupervisorTaskCard extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: [HomeStyles.cardShadow],
-    ),
-    child: Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        key: ValueKey('supervisor-task-${item.id}'),
-        onTap: onTap,
+  Widget build(BuildContext context) => StatusAccent(
+    // Pending amber, resolved green, cancelled red: as its chip.
+    color: switch (item.status.trim().toUpperCase()) {
+      'PENDING' => StatusAccentColors.pending,
+      'COMPLETED' || 'CLOSED' => StatusAccentColors.done,
+      _ => StatusAccentColors.rejected,
+    },
+    radius: 12,
+    child: Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  ClipOval(
-                    child: Image.asset(
-                      SupervisorTaskAssets.agentPhoto,
-                      width: 40,
-                      height: 40,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      item.assignedToName ?? item.assignedTo,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.boldH8_14.copyWith(
-                        color: AppColors.neutral950,
-                      ),
-                    ),
-                  ),
-                  SvgPicture.asset(
-                    SupervisorTaskAssets.openDetails,
-                    width: 10,
-                    height: 10,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.cool100,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        boxShadow: [HomeStyles.cardShadow],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          key: ValueKey('supervisor-task-${item.id}'),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      item.title,
-                      style: AppTextStyles.semiboldH9_14.copyWith(
-                        color: AppColors.neutral950,
+                    ClipOval(
+                      child: Image.asset(
+                        SupervisorTaskAssets.agentPhoto,
+                        width: 40,
+                        height: 40,
+                        fit: BoxFit.cover,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      item.description ?? '',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.mediumSH8_14.copyWith(
-                        color: AppColors.neutral700,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        item.assignedToName ?? item.assignedTo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.boldH8_14.copyWith(
+                          color: AppColors.neutral950,
+                        ),
                       ),
+                    ),
+                    SvgPicture.asset(
+                      SupervisorTaskAssets.openDetails,
+                      width: 10,
+                      height: 10,
                     ),
                   ],
                 ),
-              ),
-              if (_displayPhotos.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.cool100,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.title,
+                        style: AppTextStyles.semiboldH9_14.copyWith(
+                          color: AppColors.neutral950,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        item.description ?? '',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.mediumSH8_14.copyWith(
+                          color: AppColors.neutral700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_displayPhotos.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      SvgPicture.asset(
+                        SupervisorTaskAssets.attachment,
+                        width: 20,
+                        height: 20,
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          context.l10n.taskPhotoAttached(_displayPhotos.length),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.mediumSH8_14.copyWith(
+                            color: AppColors.cool700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    SvgPicture.asset(
-                      SupervisorTaskAssets.attachment,
-                      width: 20,
-                      height: 20,
+                    Flexible(
+                      flex: 3,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: _TaskStatusChip(status: item.status),
+                      ),
                     ),
-                    const SizedBox(width: 4),
-                    Expanded(
+                    const SizedBox(width: 8),
+                    Flexible(
+                      flex: 2,
                       child: Text(
-                        context.l10n.taskPhotoAttached(_displayPhotos.length),
+                        _time(),
+                        key: ValueKey('supervisor-task-time-${item.id}'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.mediumSH8_14.copyWith(
-                          color: AppColors.cool700,
+                        textAlign: TextAlign.end,
+                        style: AppTextStyles.semiboldH10_12.copyWith(
+                          color: AppColors.neutral400,
                         ),
                       ),
                     ),
                   ],
                 ),
               ],
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Flexible(
-                    flex: 3,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: _TaskStatusChip(status: item.status),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    flex: 2,
-                    child: Text(
-                      _time(),
-                      key: ValueKey('supervisor-task-time-${item.id}'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: AppTextStyles.semiboldH10_12.copyWith(
-                        color: AppColors.neutral400,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         ),
       ),

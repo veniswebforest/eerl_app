@@ -20,6 +20,7 @@ import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/features/driver/service/driver_photo_capture.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 
 const _iconRoot = 'assets/icons/supervisor/add_route';
 const _assetPackage = 'pickup_supervisor';
@@ -939,9 +940,11 @@ class _FlowScaffold extends StatelessWidget {
           child: child,
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 10),
-        child: bottom,
+      bottomNavigationBar: DriverLayout.centered(
+        SafeArea(
+          minimum: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+          child: bottom,
+        ),
       ),
     );
   }

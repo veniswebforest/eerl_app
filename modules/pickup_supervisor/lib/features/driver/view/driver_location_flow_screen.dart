@@ -4,6 +4,7 @@ import 'dart:ui';
 
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -432,6 +433,7 @@ class _NearbyStopsPopup extends StatelessWidget {
             selected: selectedStop == 0,
             title: l10n.stopCardTitle(l10n.shreeSaiDairy, l10n.mixedMaterial),
             subtitle: l10n.distanceStopSeven,
+            accent: DriverColors.yellow700,
             onTap: () => onSelected(0),
           ),
           const SizedBox(height: 8),
@@ -443,6 +445,7 @@ class _NearbyStopsPopup extends StatelessWidget {
               l10n.mixedMaterial,
             ),
             subtitle: l10n.distanceAlreadyCollected,
+            accent: DriverColors.primary500,
             onTap: () => onSelected(1),
           ),
           const SizedBox(height: 24),
@@ -535,12 +538,16 @@ class _StopOption extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    required this.accent,
   });
 
   final bool selected;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+
+  /// The stop's status colour: still to collect amber, collected green.
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
@@ -555,43 +562,46 @@ class _StopOption extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              SvgPicture.asset(
-                selected
-                    ? '$_locationIcons/radio_selected.svg'
-                    : '$_locationIcons/radio.svg',
-                package: _package,
-                width: 20,
-                height: 20,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DriverTextStyles.semibold14.copyWith(
-                        color: DriverColors.neutral950,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DriverTextStyles.medium12.copyWith(
-                        color: DriverColors.neutral600,
-                      ),
-                    ),
-                  ],
+        child: ModuleStatusAccent(
+          color: accent,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+            child: Row(
+              children: [
+                SvgPicture.asset(
+                  selected
+                      ? '$_locationIcons/radio_selected.svg'
+                      : '$_locationIcons/radio.svg',
+                  package: _package,
+                  width: 20,
+                  height: 20,
                 ),
-              ),
-            ],
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DriverTextStyles.semibold14.copyWith(
+                          color: DriverColors.neutral950,
+                        ),
+                      ),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DriverTextStyles.medium12.copyWith(
+                          color: DriverColors.neutral600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -751,7 +761,7 @@ class _CollectedBackdropCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: DriverColors.surface,
         border: Border.all(color: DriverColors.primary500),

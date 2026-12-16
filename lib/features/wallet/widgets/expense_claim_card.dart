@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -30,98 +31,102 @@ class ExpenseClaimCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = _statusStyle(status);
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
+    return StatusAccent(
+      // Pending amber, verified green, flagged red: as its chip.
+      color: style.foreground,
+      radius: 12,
+      child: Material(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [HomeStyles.cardShadow],
-          ),
-          child: Stack(
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AppTextStyles.semiboldH8_16.copyWith(
-                        color: AppColors.neutral950,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      date,
-                      style: AppTextStyles.mediumSH8_14.copyWith(
-                        color: AppColors.neutral800,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          amount,
-                          style: AppTextStyles.semiboldH7_18.copyWith(
-                            color: style.foreground,
-                          ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [HomeStyles.cardShadow],
+            ),
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: AppTextStyles.semiboldH8_16.copyWith(
+                          color: AppColors.neutral950,
                         ),
-                        Container(
-                          constraints: BoxConstraints(
-                            maxWidth: MediaQuery.sizeOf(context).width - 104,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        date,
+                        style: AppTextStyles.mediumSH8_14.copyWith(
+                          color: AppColors.neutral800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            amount,
+                            style: AppTextStyles.semiboldH8_16.copyWith(
+                              color: style.foreground,
+                            ),
                           ),
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: style.background,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SvgPicture.asset(
-                                style.icon,
-                                width: 20,
-                                height: 20,
-                              ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  statusLabel,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.semiboldH10_12.copyWith(
-                                    color: style.foreground,
+                          Container(
+                            constraints: BoxConstraints(
+                              maxWidth: MediaQuery.sizeOf(context).width - 104,
+                            ),
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: style.background,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SvgPicture.asset(
+                                  style.icon,
+                                  width: 20,
+                                  height: 20,
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    statusLabel,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.semiboldH10_12
+                                        .copyWith(color: style.foreground),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Positioned(
-                right: 0,
-                top: 0,
-                child: SvgPicture.asset(
-                  WalletAssets.openDetails,
-                  width: 24,
-                  height: 24,
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  child: SvgPicture.asset(
+                    WalletAssets.openDetails,
+                    width: 24,
+                    height: 24,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

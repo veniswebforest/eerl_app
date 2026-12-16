@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -176,38 +177,48 @@ class PointsToPayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
+    // One row: who is owed what, and See who to pay beside it.
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
       decoration: _card(border: DriverColors.primary500, radius: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(
-            l10n.cpPointsToPay,
-            style: DriverTextStyles.semibold18.copyWith(
-              color: DriverColors.neutral950,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            // Figma Cash & Payments · Empty: nobody owed, no button.
-            count == 0
-                ? l10n.liveNobodyOwed
-                : l10n.cpPointsOwed(count, moduleRupees(owed)),
-            key: const Key('cash-points-owed-line'),
-            style: DriverTextStyles.medium14.copyWith(
-              color: DriverColors.neutral600,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.cpPointsToPay,
+                  style: DriverTextStyles.semibold16.copyWith(
+                    color: DriverColors.neutral950,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  // Figma Cash & Payments · Empty: nobody owed, no button.
+                  count == 0
+                      ? l10n.liveNobodyOwed
+                      : l10n.cpPointsOwed(count, moduleRupees(owed)),
+                  key: const Key('cash-points-owed-line'),
+                  style: DriverTextStyles.medium12.copyWith(
+                    color: DriverColors.neutral600,
+                  ),
+                ),
+              ],
             ),
           ),
           if (count > 0) ...[
-            const SizedBox(height: 16),
-            ModuleButton(
-              key: const Key('cash-see-who-to-pay'),
-              label: l10n.cpSeeWhoToPay,
-              height: 52,
-              radius: 14,
-              onPressed: onTap,
+            const SizedBox(width: 10),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 140),
+              child: ModuleButton(
+                key: const Key('cash-see-who-to-pay'),
+                label: l10n.cpSeeWhoToPay,
+                height: 44,
+                radius: 10,
+                onPressed: onTap,
+              ),
             ),
           ],
         ],
@@ -317,6 +328,7 @@ class CashActivityCard extends StatelessWidget {
     required this.amountColor,
     required this.tag,
     this.note,
+    this.accent,
   });
 
   final String title;
@@ -326,51 +338,58 @@ class CashActivityCard extends StatelessWidget {
   final Color amountColor;
   final Widget tag;
 
+  /// The status colour, as a strip down the left edge.
+  final Color? accent;
+
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(16),
-    decoration: _card(),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: DriverTextStyles.semibold16.copyWith(
-            color: DriverColors.neutral950,
+  Widget build(BuildContext context) => ModuleStatusStrip(
+    color: accent,
+    radius: 12,
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      decoration: _card(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: DriverTextStyles.semibold16.copyWith(
+              color: DriverColors.neutral950,
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          when,
-          style: DriverTextStyles.medium14.copyWith(
-            color: DriverColors.neutral800,
-          ),
-        ),
-        if (note != null) ...[
           const SizedBox(height: 8),
           Text(
-            note!,
-            style: DriverTextStyles.medium12.copyWith(
-              fontSize: 13,
-              color: DriverColors.neutral600,
+            when,
+            style: DriverTextStyles.medium14.copyWith(
+              color: DriverColors.neutral800,
             ),
           ),
-        ],
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
+          if (note != null) ...[
+            const SizedBox(height: 8),
             Text(
-              amount,
-              style: DriverTextStyles.semibold18.copyWith(color: amountColor),
+              note!,
+              style: DriverTextStyles.medium12.copyWith(
+                fontSize: 13,
+                color: DriverColors.neutral600,
+              ),
             ),
-            tag,
           ],
-        ),
-      ],
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                amount,
+                style: DriverTextStyles.semibold18.copyWith(color: amountColor),
+              ),
+              tag,
+            ],
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -386,58 +405,63 @@ class PointToPayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
     final owed = moduleRupees(point.owed);
-    return DecoratedBox(
-      decoration: _card(),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
+    return ModuleStatusStrip(
+      // Due today amber, due later slate.
+      color: point.dueToday ? DriverColors.yellow700 : DriverColors.slate600,
+      radius: 12,
+      child: DecoratedBox(
+        decoration: _card(),
+        child: Material(
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l10n.cpPointTitle(point.name, point.type),
-                        style: DriverTextStyles.semibold16.copyWith(
-                          color: DriverColors.neutral950,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.cpPointTitle(point.name, point.type),
+                          style: DriverTextStyles.semibold16.copyWith(
+                            color: DriverColors.neutral950,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    _DueTag(
-                      label: point.dueToday
-                          ? l10n.cpFilterDueToday
-                          : l10n.cpDueOn(point.due),
-                      today: point.dueToday,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  payTerms(l10n, point),
-                  style: DriverTextStyles.medium12.copyWith(
-                    fontSize: 13,
-                    color: DriverColors.neutral700,
+                      const SizedBox(width: 8),
+                      _DueTag(
+                        label: point.dueToday
+                            ? l10n.cpFilterDueToday
+                            : l10n.cpDueOn(point.due),
+                        today: point.dueToday,
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  point.lastPaid == null
-                      ? l10n.cpOwed(owed)
-                      : l10n.cpOwedLastPaid(owed, point.lastPaid!),
-                  style: DriverTextStyles.medium12.copyWith(
-                    fontSize: 13,
-                    color: DriverColors.neutral500,
+                  const SizedBox(height: 6),
+                  Text(
+                    payTerms(l10n, point),
+                    style: DriverTextStyles.medium12.copyWith(
+                      fontSize: 13,
+                      color: DriverColors.neutral700,
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  Text(
+                    point.lastPaid == null
+                        ? l10n.cpOwed(owed)
+                        : l10n.cpOwedLastPaid(owed, point.lastPaid!),
+                    style: DriverTextStyles.medium12.copyWith(
+                      fontSize: 13,
+                      color: DriverColors.neutral500,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

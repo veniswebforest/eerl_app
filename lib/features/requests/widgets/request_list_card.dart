@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -18,115 +19,127 @@ class RequestListCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: AppColors.cool100),
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: [HomeStyles.cardShadow],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              SupervisorAvatar(
-                key: const Key('request-supervisor-photo'),
-                name: item.supervisorName,
-                photoUrl: item.supervisorPhotoUrl,
-                size: 40,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  _supervisorName,
-                  // textAlign: TextAlign.center,
-                  style: AppTextStyles.semiboldH9_14.copyWith(
-                    color: AppColors.neutral950,
+  Widget build(BuildContext context) => StatusAccent(
+    // Awaiting response amber, answered green.
+    color:
+        const {
+          'ANSWERED',
+          'RESOLVED',
+          'CLOSED',
+        }.contains(item.status.toUpperCase())
+        ? StatusAccentColors.done
+        : StatusAccentColors.pending,
+    radius: 10,
+    child: GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: AppColors.cool100),
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: [HomeStyles.cardShadow],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                SupervisorAvatar(
+                  key: const Key('request-supervisor-photo'),
+                  name: item.supervisorName,
+                  photoUrl: item.supervisorPhotoUrl,
+                  size: 40,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    _supervisorName,
+                    // textAlign: TextAlign.center,
+                    style: AppTextStyles.semiboldH9_14.copyWith(
+                      color: AppColors.neutral950,
+                    ),
                   ),
                 ),
+                SvgPicture.asset(
+                  'assets/icons/wallet/open_details.svg',
+                  width: 18,
+                  height: 18,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.cool100,
+                borderRadius: BorderRadius.circular(8),
               ),
-              SvgPicture.asset(
-                'assets/icons/wallet/open_details.svg',
-                width: 18,
-                height: 18,
+              child: Text(
+                item.body,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.regularB8_12.copyWith(
+                  color: AppColors.neutral700,
+                ),
               ),
+            ),
+            const SizedBox(height: 10),
+            if (item.followUpAt != null) ...[
+              Row(
+                children: [
+                  const Icon(
+                    Icons.schedule_rounded,
+                    size: 17,
+                    color: AppColors.neutral600,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      context.l10n.requestFollowupBy(
+                        _formatFollowUp(item.followUpAt!),
+                      ),
+                      style: AppTextStyles.regularB8_12.copyWith(
+                        color: AppColors.neutral600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
             ],
-          ),
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.cool100,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              item.body,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.regularB8_12.copyWith(
-                color: AppColors.neutral700,
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          if (item.followUpAt != null) ...[
             Row(
               children: [
                 const Icon(
-                  Icons.schedule_rounded,
+                  Icons.attach_file_rounded,
                   size: 17,
                   color: AppColors.neutral600,
                 ),
                 const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    context.l10n.requestFollowupBy(
-                      _formatFollowUp(item.followUpAt!),
-                    ),
-                    style: AppTextStyles.regularB8_12.copyWith(
-                      color: AppColors.neutral600,
-                    ),
+                Text(
+                  context.l10n.requestPhotoAttached,
+                  style: AppTextStyles.regularB8_12.copyWith(
+                    color: AppColors.neutral600,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(child: _RequestStatusChip(status: item.status)),
+                const SizedBox(width: 8),
+                Text(
+                  _formatTime(item.createdAt),
+                  style: AppTextStyles.regularB8_12.copyWith(
+                    color: AppColors.neutral500,
+                  ),
+                ),
+              ],
+            ),
           ],
-          Row(
-            children: [
-              const Icon(
-                Icons.attach_file_rounded,
-                size: 17,
-                color: AppColors.neutral600,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                context.l10n.requestPhotoAttached,
-                style: AppTextStyles.regularB8_12.copyWith(
-                  color: AppColors.neutral600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(child: _RequestStatusChip(status: item.status)),
-              const SizedBox(width: 8),
-              Text(
-                _formatTime(item.createdAt),
-                style: AppTextStyles.regularB8_12.copyWith(
-                  color: AppColors.neutral500,
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     ),
   );

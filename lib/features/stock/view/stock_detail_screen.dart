@@ -12,6 +12,7 @@ import 'package:eerl_app/features/records/widgets/collection_detail_assets.dart'
 import 'package:eerl_app/shared/widgets/app_screen_header.dart';
 import '../model/stock_item.dart';
 import '../widgets/stock_material_card.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class StockDetailScreen extends StatefulWidget {
   const StockDetailScreen({
@@ -106,7 +107,7 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: ListenableBuilder(
             listenable: _controller,
             builder: (context, _) {

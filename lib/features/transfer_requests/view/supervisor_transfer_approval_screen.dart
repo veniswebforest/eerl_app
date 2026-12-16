@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 typedef _ApprovalOptions = ({
   List<TransferVehicleModel> vehicles,
@@ -409,36 +410,38 @@ class _SupervisorTransferApprovalScreenState
     ],
   );
 
-  Widget _bottomButton() => SafeArea(
-    top: false,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-      child: ElevatedButton(
-        key: Key(
-          _step == _ApprovalStep.vehicle
-              ? 'supervisor-transfer-continue'
-              : 'supervisor-transfer-confirm',
-        ),
-        onPressed: _step == _ApprovalStep.vehicle
-            ? (_vehicleReady
-                  ? () => setState(() => _step = _ApprovalStep.destination)
-                  : null)
-            : (_canSubmit ? _submit : null),
-        style: ElevatedButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
-          elevation: 0,
-          disabledBackgroundColor: AppColors.neutral400,
-          backgroundColor: AppColors.primary500,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+  Widget _bottomButton() => AppLayout.centered(
+    SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+        child: ElevatedButton(
+          key: Key(
+            _step == _ApprovalStep.vehicle
+                ? 'supervisor-transfer-continue'
+                : 'supervisor-transfer-confirm',
           ),
-        ),
-        child: Text(
-          _step == _ApprovalStep.vehicle
-              ? context.l10n.transferContinuePlain
-              : context.l10n.supervisorTransferConfirm,
-          style: AppTextStyles.boldH7_16,
+          onPressed: _step == _ApprovalStep.vehicle
+              ? (_vehicleReady
+                    ? () => setState(() => _step = _ApprovalStep.destination)
+                    : null)
+              : (_canSubmit ? _submit : null),
+          style: ElevatedButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+            elevation: 0,
+            disabledBackgroundColor: AppColors.neutral400,
+            backgroundColor: AppColors.primary500,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          child: Text(
+            _step == _ApprovalStep.vehicle
+                ? context.l10n.transferContinuePlain
+                : context.l10n.supervisorTransferConfirm,
+            style: AppTextStyles.boldH7_16,
+          ),
         ),
       ),
     ),
@@ -474,11 +477,16 @@ class _SupervisorTransferApprovalScreenState
           ),
           Align(
             alignment: Alignment.bottomCenter,
-            child: _VehicleSelectionSheet(
-              vehicles: vehicles,
-              onVehicleSelected: (vehicle) =>
-                  Navigator.pop(dialogContext, vehicle),
-              onOtherSelected: () => Navigator.pop(dialogContext, true),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppLayout.sheetMaxWidth,
+              ),
+              child: _VehicleSelectionSheet(
+                vehicles: vehicles,
+                onVehicleSelected: (vehicle) =>
+                    Navigator.pop(dialogContext, vehicle),
+                onOtherSelected: () => Navigator.pop(dialogContext, true),
+              ),
             ),
           ),
         ],

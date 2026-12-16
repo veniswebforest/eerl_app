@@ -9,6 +9,7 @@ import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
 import 'home_assets.dart';
+import 'home_module_grid.dart';
 import 'home_styles.dart';
 
 /// Agent Quick Actions section matching the AG-M01 home-screen design.
@@ -17,11 +18,25 @@ class QuickActions extends StatefulWidget {
     super.key,
     required this.onTasksTap,
     required this.onLogExpenseTap,
+    this.onTransfersTap,
+    this.onRequestsTap,
+    this.onReceiptsTap,
+    this.onRagpickersTap,
+    this.onMaterialsTap,
+    this.onEndMyDayTap,
     this.taskLoader,
   });
 
   final Future<void> Function() onTasksTap;
   final VoidCallback onLogExpenseTap;
+
+  /// More main modules for the grid; a tile shows only when it has a tap.
+  final VoidCallback? onTransfersTap;
+  final VoidCallback? onRequestsTap;
+  final VoidCallback? onReceiptsTap;
+  final VoidCallback? onRagpickersTap;
+  final VoidCallback? onMaterialsTap;
+  final VoidCallback? onEndMyDayTap;
   final Future<List<TaskModel>> Function()? taskLoader;
 
   @override
@@ -63,11 +78,15 @@ class _QuickActionsState extends State<QuickActions> {
 
   @override
   Widget build(BuildContext context) {
+    const icons = 'assets/icons/home';
+    const supervisorIcons = 'assets/icons/home/supervisor/drawer';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(context.l10n.quickActions, style: HomeStyles.sectionTitle),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
+        // The agent's main modules, four to a row, the same grid as the
+        // supervisor's: pending tasks carry their count as a badge.
         ListenableBuilder(
           listenable: _tasksController,
           builder: (context, _) {
@@ -79,32 +98,75 @@ class _QuickActionsState extends State<QuickActions> {
                   }.contains(task.status.trim().toUpperCase()),
                 )
                 .length;
-            return QuickActionCard(
-              key: const Key('home-pending-task-card'),
-              iconAsset: HomeAssets.pendingTaskHourglass,
-              iconColor: AppColors.yellow600,
-              iconBg: AppColors.yellow50,
-              title: context.l10n.homePendingTask,
-              subtitle: context.l10n.homePendingTaskSubtitle,
-              buttonLabel: context.l10n.viewTask,
-              badge: pendingCount?.toString(),
-              badgeKey: const Key('agent-pending-task-count'),
-              height: 166,
-              onTap: _openTasks,
+            return HomeModuleGrid(
+              modules: [
+                HomeModuleData(
+                  key: const Key('home-pending-task-card'),
+                  label: context.l10n.myTasks,
+                  icon: HomeAssets.pendingTaskHourglass,
+                  color: AppColors.orange,
+                  badge: pendingCount,
+                  badgeKey: const Key('agent-pending-task-count'),
+                  onTap: _openTasks,
+                ),
+                HomeModuleData(
+                  key: const Key('home-wallet-expense-card'),
+                  label: context.l10n.walletLogExpense,
+                  icon: HomeAssets.walletExpense,
+                  color: AppColors.primary500,
+                  onTap: widget.onLogExpenseTap,
+                ),
+                if (widget.onTransfersTap != null)
+                  HomeModuleData(
+                    key: const Key('home-transfers-card'),
+                    label: context.l10n.transferRequests,
+                    icon: '$icons/drawer_transfer_requests.svg',
+                    color: AppColors.secondary500,
+                    onTap: widget.onTransfersTap!,
+                  ),
+                if (widget.onRequestsTap != null)
+                  HomeModuleData(
+                    key: const Key('home-requests-card'),
+                    label: context.l10n.drawerRequests,
+                    icon: '$supervisorIcons/tasks_requests.svg',
+                    color: AppColors.yellow600,
+                    onTap: widget.onRequestsTap!,
+                  ),
+                if (widget.onReceiptsTap != null)
+                  HomeModuleData(
+                    key: const Key('home-receipts-card'),
+                    label: context.l10n.drawerReceipts,
+                    icon: '$icons/drawer_receipts.svg',
+                    color: AppColors.purple,
+                    onTap: widget.onReceiptsTap!,
+                  ),
+                if (widget.onRagpickersTap != null)
+                  HomeModuleData(
+                    key: const Key('home-ragpickers-card'),
+                    label: context.l10n.drawerRagpickerDirectory,
+                    icon: '$supervisorIcons/ragpicker.svg',
+                    color: AppColors.primary500,
+                    onTap: widget.onRagpickersTap!,
+                  ),
+                if (widget.onMaterialsTap != null)
+                  HomeModuleData(
+                    key: const Key('home-materials-card'),
+                    label: context.l10n.drawerConfigureMaterials,
+                    icon: '$icons/drawer_material_list.svg',
+                    color: AppColors.orchid,
+                    onTap: widget.onMaterialsTap!,
+                  ),
+                if (widget.onEndMyDayTap != null)
+                  HomeModuleData(
+                    key: const Key('home-end-my-day-button'),
+                    label: context.l10n.endMyDay,
+                    icon: HomeAssets.dayClosure,
+                    color: AppColors.secondary500,
+                    onTap: widget.onEndMyDayTap!,
+                  ),
+              ],
             );
           },
-        ),
-        const SizedBox(height: 16),
-        QuickActionCard(
-          key: const Key('home-wallet-expense-card'),
-          iconAsset: HomeAssets.walletExpense,
-          iconColor: AppColors.secondary500,
-          iconBg: AppColors.secondary100,
-          title: context.l10n.walletLogExpense,
-          subtitle: context.l10n.trackFieldSpending,
-          buttonLabel: context.l10n.logExpense,
-          height: 166,
-          onTap: widget.onLogExpenseTap,
         ),
       ],
     );

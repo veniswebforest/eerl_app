@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
@@ -21,136 +22,145 @@ class TaskListCard extends StatelessWidget {
       : item.photoUrls;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(12),
-    child: InkWell(
-      onTap: onTap,
+  Widget build(BuildContext context) => StatusAccent(
+    // Open amber, completed green, cancelled red.
+    color: _isCancelled
+        ? StatusAccentColors.rejected
+        : _isClosed
+        ? StatusAccentColors.done
+        : StatusAccentColors.pending,
+    radius: 12,
+    child: Material(
+      color: Colors.white,
       borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: AppColors.cool100),
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [HomeStyles.cardShadow],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                ClipOval(
-                  child: Image.asset(
-                    'assets/images/profile_rahul_patel.png',
-                    width: 40,
-                    height: 40,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    item.assignedByName ?? item.assignedBy,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.semiboldH9_14.copyWith(
-                      color: AppColors.neutral950,
-                    ),
-                  ),
-                ),
-                SvgPicture.asset(
-                  'assets/icons/wallet/open_details.svg',
-                  width: 20,
-                  height: 20,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                // color: AppColors.cool100,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                item.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.regularB7_14.copyWith(
-                  color: AppColors.neutral600,
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            if (_displayPhotos.isNotEmpty) ...[
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(color: AppColors.cool100),
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [HomeStyles.cardShadow],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Row(
                 children: [
-                  const Icon(
-                    Icons.attach_file_rounded,
-                    size: 18,
+                  ClipOval(
+                    child: Image.asset(
+                      'assets/images/profile_rahul_patel.png',
+                      width: 40,
+                      height: 40,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      item.assignedByName ?? item.assignedBy,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.semiboldH9_14.copyWith(
+                        color: AppColors.neutral950,
+                      ),
+                    ),
+                  ),
+                  SvgPicture.asset(
+                    'assets/icons/wallet/open_details.svg',
+                    width: 20,
+                    height: 20,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  // color: AppColors.cool100,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  item.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.regularB7_14.copyWith(
                     color: AppColors.neutral600,
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    context.l10n.taskPhotoAttached(_displayPhotos.length),
-                    style: AppTextStyles.regularB8_12.copyWith(
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (_displayPhotos.isNotEmpty) ...[
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.attach_file_rounded,
+                      size: 18,
                       color: AppColors.neutral600,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      context.l10n.taskPhotoAttached(_displayPhotos.length),
+                      style: AppTextStyles.regularB8_12.copyWith(
+                        color: AppColors.neutral600,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+              ],
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: _isClosed
+                        ? Align(
+                            alignment: Alignment.centerLeft,
+                            child: _StatusChip(
+                              icon: _isCancelled
+                                  ? Icons.cancel_outlined
+                                  : Icons.check_circle_outline_rounded,
+                              label: _scheduleLabel(context),
+                              foreground: _isCancelled
+                                  ? AppColors.red600
+                                  : AppColors.primary500,
+                              background: _isCancelled
+                                  ? AppColors.red50
+                                  : AppColors.primary50,
+                            ),
+                          )
+                        : Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              _StatusChip(
+                                icon: Icons.calendar_today_outlined,
+                                label: _scheduleLabel(context),
+                                foreground: const Color(0xFF6644DD),
+                                background: const Color(0xFFF1EDFF),
+                              ),
+                              _priorityChip(context),
+                            ],
+                          ),
+                  ),
+                  const SizedBox(width: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      _timeLabel(),
+                      key: Key('task-time-${item.id}'),
+                      style: AppTextStyles.regularB8_12.copyWith(
+                        color: AppColors.neutral600,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
             ],
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: _isClosed
-                      ? Align(
-                          alignment: Alignment.centerLeft,
-                          child: _StatusChip(
-                            icon: _isCancelled
-                                ? Icons.cancel_outlined
-                                : Icons.check_circle_outline_rounded,
-                            label: _scheduleLabel(context),
-                            foreground: _isCancelled
-                                ? AppColors.red600
-                                : AppColors.primary500,
-                            background: _isCancelled
-                                ? AppColors.red50
-                                : AppColors.primary50,
-                          ),
-                        )
-                      : Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            _StatusChip(
-                              icon: Icons.calendar_today_outlined,
-                              label: _scheduleLabel(context),
-                              foreground: const Color(0xFF6644DD),
-                              background: const Color(0xFFF1EDFF),
-                            ),
-                            _priorityChip(context),
-                          ],
-                        ),
-                ),
-                const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    _timeLabel(),
-                    key: Key('task-time-${item.id}'),
-                    style: AppTextStyles.regularB8_12.copyWith(
-                      color: AppColors.neutral600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     ),

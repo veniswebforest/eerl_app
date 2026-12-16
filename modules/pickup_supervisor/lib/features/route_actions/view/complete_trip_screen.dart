@@ -12,6 +12,7 @@ import 'package:pickup_supervisor/features/route_actions/model/route_actions_moc
 import 'package:pickup_supervisor/features/route_actions/widgets/route_actions_widgets.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 
 /// PS-M04 Complete trip for the driver: the supervisor finishes a trip the
 /// driver can't finish in the app. Opens from "Driver not using app" and
@@ -54,7 +55,9 @@ class CompleteTripScreen extends StatelessWidget {
           body: SafeArea(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 600),
+                constraints: const BoxConstraints(
+                  maxWidth: DriverLayout.pageMaxWidth,
+                ),
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
                   children: [
@@ -133,7 +136,9 @@ class _LiveCompleteTripState extends State<_LiveCompleteTrip> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(
+              maxWidth: DriverLayout.pageMaxWidth,
+            ),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
               children: [

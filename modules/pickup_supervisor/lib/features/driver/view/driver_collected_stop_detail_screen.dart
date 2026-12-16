@@ -184,6 +184,8 @@ class _CollectionStatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
     return DriverSurfaceCard(
+      // Collected: a green strip, as its chip.
+      accent: DriverColors.primary500,
       radius: 12,
       child: Column(
         children: [

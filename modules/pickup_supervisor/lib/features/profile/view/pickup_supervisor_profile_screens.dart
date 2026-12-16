@@ -11,6 +11,7 @@ import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 
 const _package = 'pickup_supervisor';
 const _drawerImages = 'assets/images/supervisor/drawer';
@@ -154,15 +155,15 @@ class _PickupSupervisorProfileScreenState
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               _ProfileHero(l10n: l10n, live: live),
-              const SizedBox(height: 28),
+              const SizedBox(height: 16),
               _SectionTitle(l10n.profileAccountInformation),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               _InfoCard(l10n: l10n, live: live),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
               _SectionTitle(l10n.profileActions),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               _ActionRow(
                 key: const Key('profile-sync-data'),
                 iconAsset: '$_profileIcons/sync_data.svg',
@@ -170,9 +171,9 @@ class _PickupSupervisorProfileScreenState
                 subtitle: l10n.profileSyncDataSubtitle,
                 onTap: _showSync,
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               _SectionTitle(l10n.profileAccount),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               _ActionRow(
                 key: const Key('profile-logout'),
                 iconAsset: '$_profileIcons/logout.svg',
@@ -262,14 +263,14 @@ class _ProfileHero extends StatelessWidget {
       style: DriverTextStyles.bold24.copyWith(color: DriverColors.primary500),
     );
     return CircleAvatar(
-      radius: 60,
+      radius: 32,
       backgroundColor: DriverColors.primary100,
       child: (live.photoUrl?.isNotEmpty ?? false)
           ? ClipOval(
               child: CachedAppImage(
                 source: live.photoUrl,
-                width: 120,
-                height: 120,
+                width: 64,
+                height: 64,
                 placeholder: Center(child: initial),
               ),
             )
@@ -279,12 +280,13 @@ class _ProfileHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // One compact row: photo, then the name and the role under it.
     return Container(
       width: double.infinity,
-      height: 232,
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: DriverColors.neutral50,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: const [
           BoxShadow(
             color: Color(0x1A000000),
@@ -293,47 +295,39 @@ class _ProfileHero extends StatelessWidget {
           ),
         ],
       ),
-      child: Stack(
-        alignment: Alignment.center,
+      child: Row(
         children: [
-          const Positioned(right: 18, top: -12, child: _DecorationMark()),
-          const Positioned(left: -13, bottom: 20, child: _DecorationMark()),
-          Center(
+          if (live != null)
+            _livePhoto(live!)
+          else
+            ClipOval(
+              child: Image.asset(
+                '$_drawerImages/kiran_shah.png',
+                package: _package,
+                width: 64,
+                height: 64,
+                fit: BoxFit.cover,
+              ),
+            ),
+          const SizedBox(width: 12),
+          Expanded(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (live != null)
-                  _livePhoto(live!)
-                else
-                  ClipOval(
-                    child: Image.asset(
-                      '$_drawerImages/kiran_shah.png',
-                      package: _package,
-                      width: 120,
-                      height: 120,
-                      fit: BoxFit.cover,
-                    ),
+                Text(
+                  live?.name ?? l10n.profileUserName,
+                  key: const Key('supervisor-profile-name'),
+                  style: DriverTextStyles.semibold18.copyWith(
+                    color: DriverColors.neutral950,
                   ),
-                const SizedBox(height: 8),
-                Padding(
-                  // A long name wraps in the middle, under the photo.
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Text(
-                    live?.name ?? l10n.profileUserName,
-                    key: const Key('supervisor-profile-name'),
-                    style: DriverTextStyles.semibold20.copyWith(
-                      color: DriverColors.neutral950,
-                    ),
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 7,
+                    horizontal: 12,
+                    vertical: 4,
                   ),
                   decoration: BoxDecoration(
                     color: DriverColors.primary100,
@@ -341,7 +335,7 @@ class _ProfileHero extends StatelessWidget {
                   ),
                   child: Text(
                     live?.roleName ?? l10n.profileRole,
-                    style: DriverTextStyles.bold14.copyWith(
+                    style: DriverTextStyles.bold12.copyWith(
                       color: DriverColors.primary400,
                     ),
                   ),
@@ -353,44 +347,6 @@ class _ProfileHero extends StatelessWidget {
       ),
     );
   }
-}
-
-class _DecorationMark extends StatelessWidget {
-  const _DecorationMark();
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 62,
-    height: 72,
-    child: Stack(
-      children: [
-        Positioned(
-          left: 5,
-          bottom: 4,
-          child: Container(
-            width: 28,
-            height: 28,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: DriverColors.primary200),
-            ),
-          ),
-        ),
-        Positioned(
-          right: 2,
-          top: 0,
-          child: Container(
-            width: 8,
-            height: 38,
-            decoration: BoxDecoration(
-              color: DriverColors.primary200,
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 class _SectionTitle extends StatelessWidget {
@@ -1471,35 +1427,37 @@ class _ProfileAppBar extends StatelessWidget implements PreferredSizeWidget {
   Size get preferredSize => const Size.fromHeight(64);
 
   @override
-  Widget build(BuildContext context) => AppBar(
-    backgroundColor: DriverColors.neutral50,
-    surfaceTintColor: Colors.transparent,
-    elevation: 0,
-    leadingWidth: 68,
-    leading: Padding(
-      padding: const EdgeInsets.only(left: 20),
-      child: Material(
-        color: DriverColors.primary500,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: () => Navigator.maybePop(context),
+  Widget build(BuildContext context) => DriverLayout.centered(
+    AppBar(
+      backgroundColor: DriverColors.neutral50,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      leadingWidth: 68,
+      leading: Padding(
+        padding: const EdgeInsets.only(left: 20),
+        child: Material(
+          color: DriverColors.primary500,
           borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: SvgPicture.asset(
-              '$_helpIcons/back.svg',
-              package: _package,
-              width: 20,
-              height: 20,
+          child: InkWell(
+            onTap: () => Navigator.maybePop(context),
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: SvgPicture.asset(
+                '$_helpIcons/back.svg',
+                package: _package,
+                width: 20,
+                height: 20,
+              ),
             ),
           ),
         ),
       ),
-    ),
-    title: Text(
-      title,
-      style: DriverTextStyles.semibold20.copyWith(
-        color: DriverColors.neutral950,
+      title: Text(
+        title,
+        style: DriverTextStyles.semibold20.copyWith(
+          color: DriverColors.neutral950,
+        ),
       ),
     ),
   );

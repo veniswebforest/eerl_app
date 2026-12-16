@@ -1,6 +1,7 @@
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:pickup_supervisor/features/driver/data/driver_live_data.dart'
     show formatShiftRange;
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
@@ -18,6 +19,7 @@ import 'package:pickup_supervisor/features/route_actions/widgets/route_actions_w
 import 'package:pickup_supervisor/features/route_detail/model/route_detail_models.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 
 /// PS-M04 Change for this trip: swap the driver or labour on one planned
 /// trip. The route keeps its own team. Pops with the [TripTeamChange].
@@ -381,7 +383,9 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(
+              maxWidth: DriverLayout.pageMaxWidth,
+            ),
             child: ListView(
               key: const Key('change-team-scroll'),
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
@@ -534,62 +538,67 @@ class _OnRouteCard extends StatelessWidget {
         ),
       ],
     );
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: DriverColors.neutral50,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: const [
-          BoxShadow(
-            color: DriverColors.shadow,
-            blurRadius: 5,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.ctOnRoute,
-            style: DriverTextStyles.semibold14.copyWith(
-              color: DriverColors.neutral600,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(child: person(l10n.ctDriver, driver)),
-              if (absent) ...[
-                const SizedBox(width: 8),
-                ModuleTag(label: l10n.ctAbsent, tone: ModuleTagTone.red),
-              ],
-            ],
-          ),
-          const SizedBox(height: 10),
-          person(l10n.ctLabour, labour),
-          if (vehicle != null) ...[
-            const SizedBox(height: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.ctVehicle,
-                  style: DriverTextStyles.medium12.copyWith(
-                    color: DriverColors.neutral400,
-                  ),
-                ),
-                Text(
-                  vehicle!,
-                  style: DriverTextStyles.semibold14.copyWith(
-                    color: DriverColors.neutral950,
-                  ),
-                ),
-              ],
+    return ModuleStatusStrip(
+      // The route's driver is absent: red, as the tag.
+      color: absent ? DriverColors.red600 : null,
+      radius: 12,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: DriverColors.neutral50,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: const [
+            BoxShadow(
+              color: DriverColors.shadow,
+              blurRadius: 5,
+              offset: Offset(0, 2),
             ),
           ],
-        ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.ctOnRoute,
+              style: DriverTextStyles.semibold14.copyWith(
+                color: DriverColors.neutral600,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(child: person(l10n.ctDriver, driver)),
+                if (absent) ...[
+                  const SizedBox(width: 8),
+                  ModuleTag(label: l10n.ctAbsent, tone: ModuleTagTone.red),
+                ],
+              ],
+            ),
+            const SizedBox(height: 10),
+            person(l10n.ctLabour, labour),
+            if (vehicle != null) ...[
+              const SizedBox(height: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.ctVehicle,
+                    style: DriverTextStyles.medium12.copyWith(
+                      color: DriverColors.neutral400,
+                    ),
+                  ),
+                  Text(
+                    vehicle!,
+                    style: DriverTextStyles.semibold14.copyWith(
+                      color: DriverColors.neutral950,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

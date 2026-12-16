@@ -22,7 +22,7 @@ class D2dVehicleDetailsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: AppColors.cool50,
       borderRadius: BorderRadius.circular(12),

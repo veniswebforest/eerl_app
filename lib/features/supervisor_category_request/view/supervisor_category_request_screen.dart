@@ -2,6 +2,7 @@ import 'package:eerl_app/core/utils/input_formatters.dart';
 import 'package:eerl_app/core/utils/input_validators.dart';
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
@@ -18,6 +19,7 @@ import 'package:eerl_app/features/wallet/widgets/wallet_screen_header.dart';
 import 'package:eerl_app/shared/widgets/app_screen_header.dart';
 import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/shared/widgets/app_top_notification.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 enum _CategoryRequestPage { list, detail, reject }
 
@@ -284,7 +286,7 @@ class _CategoryRequestListScreenState
         bottom: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: listContent(topPadding: AppScreenHeaderMetrics.topInset),
           ),
         ),
@@ -466,7 +468,9 @@ class _CategoryRequestDetailScreen extends StatelessWidget {
             Expanded(
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 600),
+                  constraints: const BoxConstraints(
+                    maxWidth: AppLayout.pageMaxWidth,
+                  ),
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(
                       20,
@@ -480,6 +484,15 @@ class _CategoryRequestDetailScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 24),
                       ExpenseDetailCard(
+                        // Pending amber, resolved green, rejected red: as its chip.
+                        accent: switch (status) {
+                          SupervisorCategoryRequestStatus.pending =>
+                            StatusAccentColors.pending,
+                          SupervisorCategoryRequestStatus.resolved =>
+                            StatusAccentColors.done,
+                          SupervisorCategoryRequestStatus.rejected =>
+                            StatusAccentColors.rejected,
+                        },
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -606,7 +619,9 @@ class _CategoryRequestDetailScreen extends StatelessWidget {
             if (pending)
               Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 600),
+                  constraints: const BoxConstraints(
+                    maxWidth: AppLayout.pageMaxWidth,
+                  ),
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
                       20,
@@ -783,7 +798,7 @@ class _CategoryRequestRejectScreenState
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
               child: Column(

@@ -22,6 +22,7 @@ import 'core/router/app_router.dart';
 import 'core/router/app_routes.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/image_compressor.dart';
+import 'core/utils/orientation_policy.dart';
 import 'features/auth/data/auth_session_storage.dart';
 import 'features/auth/presentation/auth_provider.dart';
 import 'features/bootstrap/service/bootstrap_sync_service.dart';
@@ -85,10 +86,8 @@ void main() async {
     }
   });
 
-  SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
+  // Phones stay portrait; iPad and Android tablets may turn.
+  OrientationPolicy.applyFromFirstView();
   await Future.wait([
     themeProvider.loadTheme(),
     localeProvider.loadLocale(),
@@ -166,6 +165,7 @@ class _EerlAppState extends State<EerlApp> with WidgetsBindingObserver {
       builder: (context, child) {
         // Dates (month and day names) follow the chosen language too.
         Intl.defaultLocale = Localizations.localeOf(context).languageCode;
+        OrientationPolicy.apply(MediaQuery.sizeOf(context));
         return DriverPhotoCaptureScope(
           // Driver / Pickup Supervisor photos: this app's in-app camera,
           // compression and recovery.

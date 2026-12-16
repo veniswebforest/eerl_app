@@ -63,6 +63,74 @@ void main() {
     );
     expect(find.text('12'), findsNothing);
   });
+
+  testWidgets('main modules sit four to a row and open their screens', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final opened = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SupervisorQuickActions(
+              taskLoader: () async => const [],
+              expenseLoader: () async => const [],
+              onAssignTaskTap: () async => opened.add('assign'),
+              onAgentsStatusTap: () => opened.add('agents'),
+              onCheckStockTap: () => opened.add('stock'),
+              onApprovalsTap: () async => opened.add('approvals'),
+              onVerificationTap: () => opened.add('verification'),
+              onTransfersTap: () => opened.add('transfers'),
+              onRequestsTap: () => opened.add('requests'),
+              onMrfPeopleTap: () => opened.add('mrf'),
+              onRagpickersTap: () => opened.add('ragpickers'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    const keys = [
+      'supervisor-verification-card',
+      'supervisor-check-stock-card',
+      'supervisor-approvals-card',
+      'supervisor-transfers-card',
+      'supervisor-agents-status-card',
+      'supervisor-requests-card',
+      'supervisor-mrf-people-card',
+      'supervisor-ragpickers-card',
+    ];
+    final tops = [
+      for (final key in keys) tester.getTopLeft(find.byKey(Key(key))).dy,
+    ];
+    expect(tops.sublist(0, 4).toSet(), hasLength(1));
+    expect(tops.sublist(4).toSet(), hasLength(1));
+    expect(tops[4], greaterThan(tops[0]));
+
+    for (final key in keys) {
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byKey(const Key('supervisor-assign-task-button')));
+    await tester.pumpAndSettle();
+    expect(opened, [
+      'verification',
+      'stock',
+      'approvals',
+      'transfers',
+      'agents',
+      'requests',
+      'mrf',
+      'ragpickers',
+      'assign',
+    ]);
+  });
 }
 
 TaskModel _task(String id, String status) => TaskModel(

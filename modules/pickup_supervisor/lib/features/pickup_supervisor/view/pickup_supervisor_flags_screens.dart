@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:intl/intl.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_sources_screens.dart';
 import 'package:pickup_supervisor/features/profile/view/pickup_supervisor_profile_screens.dart';
@@ -15,6 +16,7 @@ import 'package:pickup_supervisor/features/pickup_supervisor/model/pickup_superv
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_routes_screen.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 
 export 'package:pickup_supervisor/features/pickup_supervisor/model/pickup_supervisor_flags.dart'
     show PickupSupervisorFlagDetailType;
@@ -235,7 +237,9 @@ class _FlagsViewState extends State<_FlagsView> {
         bottom: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(
+              maxWidth: DriverLayout.pageMaxWidth,
+            ),
             child: Column(
               children: [
                 Padding(
@@ -461,78 +465,83 @@ class _FlagTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, tile) = flag.icon;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: _shadow,
-      ),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          key: Key('supervisor-flag-${flag.type.name}'),
-          onTap: onTap,
+    return ModuleStatusStrip(
+      // An open flag needs your attention: amber.
+      color: DriverColors.yellow700,
+      radius: 12,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          child: Stack(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: tile,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: SvgPicture.asset(
-                        '$_assetRoot/$icon.svg',
-                        package: _assetPackage,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              flag.name,
-                              style: DriverTextStyles.semibold16.copyWith(
-                                color: DriverColors.neutral900,
-                                height: 20 / 16,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              flag.summary,
-                              style: DriverTextStyles.medium14.copyWith(
-                                color: DriverColors.neutral700,
-                                height: 20 / 14,
-                              ),
-                            ),
-                          ],
+          boxShadow: _shadow,
+        ),
+        child: Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            key: Key('supervisor-flag-${flag.type.name}'),
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: tile,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: SvgPicture.asset(
+                          '$_assetRoot/$icon.svg',
+                          package: _assetPackage,
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                flag.name,
+                                style: DriverTextStyles.semibold16.copyWith(
+                                  color: DriverColors.neutral900,
+                                  height: 20 / 16,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                flag.summary,
+                                style: DriverTextStyles.medium14.copyWith(
+                                  color: DriverColors.neutral700,
+                                  height: 20 / 14,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Positioned(
-                top: 15,
-                right: 15,
-                child: SvgPicture.asset(
-                  '$_assetRoot/arrow_muted.svg',
-                  package: _assetPackage,
-                  width: 12,
-                  height: 12,
+                Positioned(
+                  top: 15,
+                  right: 15,
+                  child: SvgPicture.asset(
+                    '$_assetRoot/arrow_muted.svg',
+                    package: _assetPackage,
+                    width: 12,
+                    height: 12,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

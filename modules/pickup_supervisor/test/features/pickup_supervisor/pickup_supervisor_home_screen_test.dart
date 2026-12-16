@@ -91,6 +91,50 @@ void main() {
     expect(selectedIndex, 3);
   });
 
+  testWidgets('home shows the main modules, four to a row', (tester) async {
+    _setDesignSize(tester, height: 812);
+    await tester.pumpWidget(
+      const MaterialApp(home: PickupSupervisorHomeScreen()),
+    );
+    await tester.pumpAndSettle();
+
+    const modules = [
+      'unassigned-sources',
+      'extra-pickup',
+      'routes',
+      'trips-plan',
+      'drivers-labour',
+      'cash-payments',
+      'pickup-points',
+      'ask-head',
+    ];
+    for (final name in modules) {
+      expect(find.byKey(Key('supervisor-module-$name')), findsOneWidget);
+    }
+    // First row of four share a line; the fifth starts the next row.
+    final first = tester.getTopLeft(
+      find.byKey(const Key('supervisor-module-unassigned-sources')),
+    );
+    final fourth = tester.getTopLeft(
+      find.byKey(const Key('supervisor-module-trips-plan')),
+    );
+    final fifth = tester.getTopLeft(
+      find.byKey(const Key('supervisor-module-drivers-labour')),
+    );
+    expect(fourth.dy, first.dy);
+    expect(fifth.dy, greaterThan(first.dy));
+
+    // The module grid is visible without scrolling on an 812 px phone.
+    final grid = tester.getRect(
+      find.byKey(const Key('supervisor-module-grid')),
+    );
+    expect(grid.bottom, lessThan(812));
+
+    await tester.tap(find.byKey(const Key('supervisor-module-cash-payments')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('supervisor-home-screen')), findsNothing);
+  });
+
   testWidgets('menu icon opens the pickup supervisor drawer', (tester) async {
     _setDesignSize(tester, height: 812);
     await tester.pumpWidget(
@@ -102,13 +146,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('supervisor-home-drawer')), findsOneWidget);
-    expect(find.text('Kiran Shah'), findsOneWidget);
-    expect(find.text('Pickup Supervisor'), findsOneWidget);
-    expect(find.text('Unassigned sources'), findsOneWidget);
-    expect(find.text('Drivers and labour'), findsOneWidget);
-    expect(find.text('Cash & payments'), findsOneWidget);
-    expect(find.text('Logout'), findsOneWidget);
-    expect(find.text('Powered by Eco Vision'), findsOneWidget);
+    expect(inDrawer('Kiran Shah'), findsOneWidget);
+    expect(inDrawer('Pickup Supervisor'), findsOneWidget);
+    expect(inDrawer('Unassigned sources'), findsOneWidget);
+    expect(inDrawer('Drivers and labour'), findsOneWidget);
+    expect(inDrawer('Cash & payments'), findsOneWidget);
+    expect(inDrawer('Logout'), findsOneWidget);
+    expect(inDrawer('Powered by Eco Vision'), findsOneWidget);
 
     await tester.tap(
       find.byKey(const Key('supervisor-drawer-unassigned-sources')),
@@ -130,11 +174,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('supervisor-home-drawer')), findsOneWidget);
-    expect(find.text('Extra pickup requests'), findsOneWidget);
-    expect(find.text('Help & Support'), findsOneWidget);
-    expect(find.text('Logout'), findsOneWidget);
+    expect(inDrawer('Extra pickup requests'), findsOneWidget);
+    expect(inDrawer('Help & Support'), findsOneWidget);
+    expect(inDrawer('Logout'), findsOneWidget);
   });
 }
+
+/// Drawer labels also appear on Home's module grid: look inside the drawer.
+Finder inDrawer(String text) => find.descendant(
+  of: find.byKey(const Key('supervisor-home-drawer')),
+  matching: find.text(text),
+);
 
 void _setDesignSize(WidgetTester tester, {double height = 900}) {
   tester.view.physicalSize = Size(375, height);

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
@@ -19,6 +20,7 @@ import '../widgets/transfer_request_detail_widgets.dart';
 import 'supervisor_transfer_approval_screen.dart';
 import 'supervisor_transfer_reject_screen.dart';
 import 'transfer_dispatch_flow_screen.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 typedef TransferRequestDetailData = ({
   TransferModel? transfer,
@@ -291,45 +293,47 @@ class _TransferRequestDetailContent extends StatelessWidget {
               isSupervisor &&
               (transfer?.status.toUpperCase() == 'REQUESTED' ||
                   transfer?.status.toUpperCase() == 'PENDING')
-          ? SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        key: const Key('supervisor-transfer-reject'),
-                        onPressed: onReject,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(52),
-                          foregroundColor: AppColors.red600,
-                          side: const BorderSide(color: AppColors.red600),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+          ? AppLayout.centered(
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          key: const Key('supervisor-transfer-reject'),
+                          onPressed: onReject,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(52),
+                            foregroundColor: AppColors.red600,
+                            side: const BorderSide(color: AppColors.red600),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
+                          child: Text(context.l10n.supervisorTransferReject),
                         ),
-                        child: Text(context.l10n.supervisorTransferReject),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ElevatedButton(
-                        key: const Key('supervisor-transfer-approve'),
-                        onPressed: onApprove,
-                        style: ElevatedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(52),
-                          elevation: 0,
-                          backgroundColor: AppColors.primary500,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton(
+                          key: const Key('supervisor-transfer-approve'),
+                          onPressed: onApprove,
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(52),
+                            elevation: 0,
+                            backgroundColor: AppColors.primary500,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
+                          child: Text(context.l10n.supervisorTransferApprove),
                         ),
-                        child: Text(context.l10n.supervisorTransferApprove),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             )
@@ -364,7 +368,7 @@ class _TransferRequestDetailContent extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: Stack(
               children: [
                 ListView(
@@ -500,7 +504,7 @@ class _RejectReasonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: AppColors.neutral50,
       border: Border.all(color: AppColors.red500),
@@ -640,105 +644,110 @@ class _InformationCard extends StatelessWidget {
             'assets/icons/records/status_pending.svg',
           );
 
-    return TransferDetailCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.l10n.transferRequestInformation,
-            style: AppTextStyles.semiboldH7_18.copyWith(
-              color: AppColors.neutral950,
+    return StatusAccent(
+      // The request status colour as a strip down the left edge.
+      color: color,
+      radius: 12,
+      child: TransferDetailCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              context.l10n.transferRequestInformation,
+              style: AppTextStyles.semiboldH7_18.copyWith(
+                color: AppColors.neutral950,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          const Divider(height: 1, color: AppColors.cool300),
-          const SizedBox(height: 12),
-          TransferDetailRow(
-            label: context.l10n.transferDetailFromLocation,
-            values: [
-              transfer?.centerName ??
-                  (transfer == null
-                      ? context.l10n.transferDetailFromLocationValue
-                      : '-'),
-            ],
-            showDivider: !isSupervisor || isRejected,
-          ),
-          if (!(isSupervisor && isRejected)) ...[
-            // The design spaces From and To by 12px when no divider sits between.
-            if (isSupervisor && !isRejected) const SizedBox(height: 8),
+            const SizedBox(height: 8),
+            const Divider(height: 1, color: AppColors.cool300),
+            const SizedBox(height: 12),
             TransferDetailRow(
-              label: context.l10n.transferDetailToLocation,
+              label: context.l10n.transferDetailFromLocation,
               values: [
-                transfer?.destinationName ??
-                    transfer?.destinationId ??
+                transfer?.centerName ??
                     (transfer == null
-                        ? context.l10n.transferDetailToLocationValue
+                        ? context.l10n.transferDetailFromLocationValue
                         : '-'),
               ],
+              showDivider: !isSupervisor || isRejected,
             ),
-          ],
-          TransferDetailRow(
-            label: context.l10n.transferDetailAvailableStock,
-            values: [
-              transfer == null
-                  ? context.l10n.transferDetailAvailableStockValue
-                  : '${availableStock.toStringAsFixed(2)} KG',
+            if (!(isSupervisor && isRejected)) ...[
+              // The design spaces From and To by 12px when no divider sits between.
+              if (isSupervisor && !isRejected) const SizedBox(height: 8),
+              TransferDetailRow(
+                label: context.l10n.transferDetailToLocation,
+                values: [
+                  transfer?.destinationName ??
+                      transfer?.destinationId ??
+                      (transfer == null
+                          ? context.l10n.transferDetailToLocationValue
+                          : '-'),
+                ],
+              ),
             ],
-            showDivider: !isSupervisor || isCompleted,
-          ),
-          if (isSupervisor && !isCompleted)
             TransferDetailRow(
-              label: context.l10n.supervisorTransferFreeToSend,
-              values: ['${freeToSend.toStringAsFixed(2)} KG'],
-            ),
-          TransferDetailRow(
-            label: context.l10n.transferDetailDateTime,
-            values: [
-              transfer == null
-                  ? context.l10n.transferDetailDateTimeValue
-                  : _formatRequestDate(transfer!.requestedAt),
-            ],
-          ),
-          TransferDetailRow(
-            label: context.l10n.transferDetailRequestedBy,
-            values: [
-              transfer?.requestedByName ??
-                  (transfer == null
-                      ? context.l10n.transferDetailRequestedByValue
-                      : '-'),
-            ],
-            showDivider: showEstimatedExpense,
-          ),
-          if (showEstimatedExpense)
-            TransferDetailRow(
-              label: isSupervisor
-                  ? 'Estimated trip cost'
-                  : context.l10n.transferDetailEstimatedExpense,
+              label: context.l10n.transferDetailAvailableStock,
               values: [
                 transfer == null
-                    ? context.l10n.transferDetailEstimatedExpenseValue
-                    : (transfer?.estimatedExpense == null
-                          ? '-'
-                          : '₹ ${transfer!.estimatedExpense! % 1 == 0 ? transfer!.estimatedExpense!.toStringAsFixed(0) : transfer!.estimatedExpense!.toStringAsFixed(2)}'),
+                    ? context.l10n.transferDetailAvailableStockValue
+                    : '${availableStock.toStringAsFixed(2)} KG',
+              ],
+              showDivider: !isSupervisor || isCompleted,
+            ),
+            if (isSupervisor && !isCompleted)
+              TransferDetailRow(
+                label: context.l10n.supervisorTransferFreeToSend,
+                values: ['${freeToSend.toStringAsFixed(2)} KG'],
+              ),
+            TransferDetailRow(
+              label: context.l10n.transferDetailDateTime,
+              values: [
+                transfer == null
+                    ? context.l10n.transferDetailDateTimeValue
+                    : _formatRequestDate(transfer!.requestedAt),
               ],
             ),
-          Text(
-            context.l10n.transferDetailRequestStatus,
-            style: AppTextStyles.semiboldH9_14.copyWith(
-              color: AppColors.neutral950,
+            TransferDetailRow(
+              label: context.l10n.transferDetailRequestedBy,
+              values: [
+                transfer?.requestedByName ??
+                    (transfer == null
+                        ? context.l10n.transferDetailRequestedByValue
+                        : '-'),
+              ],
+              showDivider: showEstimatedExpense,
             ),
-          ),
-          const SizedBox(height: 8),
-          TransferStatusChip(
-            label: status,
-            color: color,
-            background: background,
-            icon: icon,
-            iconWidth: isRejected ? 18.1671 : 20,
-            iconHeight: isRejected ? 16.5 : 20,
-            borderRadius: isRejected ? 12 : 8,
-          ),
-        ],
+            if (showEstimatedExpense)
+              TransferDetailRow(
+                label: isSupervisor
+                    ? 'Estimated trip cost'
+                    : context.l10n.transferDetailEstimatedExpense,
+                values: [
+                  transfer == null
+                      ? context.l10n.transferDetailEstimatedExpenseValue
+                      : (transfer?.estimatedExpense == null
+                            ? '-'
+                            : '₹ ${transfer!.estimatedExpense! % 1 == 0 ? transfer!.estimatedExpense!.toStringAsFixed(0) : transfer!.estimatedExpense!.toStringAsFixed(2)}'),
+                ],
+              ),
+            Text(
+              context.l10n.transferDetailRequestStatus,
+              style: AppTextStyles.semiboldH9_14.copyWith(
+                color: AppColors.neutral950,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TransferStatusChip(
+              label: status,
+              color: color,
+              background: background,
+              icon: icon,
+              iconWidth: isRejected ? 18.1671 : 20,
+              iconHeight: isRejected ? 16.5 : 20,
+              borderRadius: isRejected ? 12 : 8,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1081,7 +1090,7 @@ class _SupervisorEvidenceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: AppColors.cool200,
       borderRadius: BorderRadius.circular(12),
@@ -1127,7 +1136,7 @@ class _SupervisorVehiclePhotoCard extends StatelessWidget {
       };
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppColors.cool200,
           borderRadius: BorderRadius.circular(12),

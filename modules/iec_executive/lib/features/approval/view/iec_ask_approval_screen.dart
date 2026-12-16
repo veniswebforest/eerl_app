@@ -11,6 +11,7 @@ import 'package:iec_executive/features/approval/model/iec_approval_request.dart'
 import 'package:iec_executive/features/approval/widgets/iec_request_sent_popup.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 import 'package:intl/intl.dart';
+import 'package:iec_executive/core/iec_layout.dart';
 
 /// IEC-M01 Ask for Approval. Opens from Home › New request; back returns
 /// there. Pops true when the executive asks to see their requests.
@@ -137,7 +138,7 @@ class _IecAskApprovalScreenState extends State<IecAskApprovalScreen> {
         ),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
+            constraints: const BoxConstraints(maxWidth: IecLayout.pageMaxWidth),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

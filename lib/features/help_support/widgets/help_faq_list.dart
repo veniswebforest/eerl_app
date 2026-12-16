@@ -22,7 +22,7 @@ class HelpFaqList extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.neutral50,
         border: Border.all(color: AppColors.cool400),

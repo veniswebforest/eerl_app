@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
@@ -24,6 +25,8 @@ import 'package:pickup_supervisor/features/driver/view/driver_trip_summary_scree
 import 'package:pickup_supervisor/features/driver/widgets/driver_dashboard_widgets.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
+import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
+import 'package:eerl_app/features/role_switcher/widgets/active_role_switch_card.dart';
 
 const _assetRoot = 'assets/icons/driver/home_v2';
 const _assetPackage = 'pickup_supervisor';
@@ -177,6 +180,10 @@ class _DriverHomePageState extends State<_DriverHomePage> {
                           ),
                           sliver: SliverList.list(
                             children: [
+                              const ActiveRoleSwitchCard(
+                                role: DashboardUserRole.driver,
+                                bottomSpacing: 16,
+                              ),
                               _TripsSection(
                                 viewMode: _mode,
                                 onStartTrip: _startTrip,
@@ -185,13 +192,13 @@ class _DriverHomePageState extends State<_DriverHomePage> {
                                     ? null
                                     : (id) => _startLiveTrip(session, id),
                               ),
-                              const SizedBox(height: 24),
+                              const SizedBox(height: 20),
                               DriverSectionTitle(
                                 title: DriverLocalizations.of(
                                   context,
                                 ).quickAction,
                               ),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 10),
                               _IssueCard(tripId: live?.current?.id),
                             ],
                           ),
@@ -259,7 +266,7 @@ class _DashboardHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
     return Container(
-      padding: EdgeInsets.fromLTRB(20 + side, topInset + 18, 20 + side, 20),
+      padding: EdgeInsets.fromLTRB(20 + side, topInset + 16, 20 + side, 16),
       decoration: const BoxDecoration(
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
         gradient: LinearGradient(
@@ -307,14 +314,14 @@ class _DashboardHeader extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           _PickupSupervisorCard(
             name: live == null
                 ? null
                 : (live!.supervisorName ?? l10n.liveNoSupervisor),
             phone: live?.supervisorPhone,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           _OnlineCard(
             synced: live != null
                 ? live!.unsent == 0
@@ -325,7 +332,7 @@ class _DashboardHeader extends StatelessWidget {
                 : () => session!.syncNow(waitForRefresh: false),
             checkNetwork: live != null,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           _SummarySection(
             live: live,
             viewMode: viewMode,
@@ -400,65 +407,56 @@ class _PickupSupervisorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
+    // One row: who the supervisor is, with Call and Message beside them.
     return DriverSurfaceCard(
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+      child: Row(
         children: [
-          Row(
-            children: [
-              const _IconTile(
-                asset: '$_assetRoot/supervisor_user.svg',
-                background: DriverColors.primary50,
-                iconSize: 22,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name ?? l10n.supervisorName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DriverTextStyles.semibold16.copyWith(
-                        color: DriverColors.neutral950,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.yourPickupSupervisor,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DriverTextStyles.medium12.copyWith(
-                        color: DriverColors.neutral700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          const _IconTile(
+            asset: '$_assetRoot/supervisor_user.svg',
+            background: DriverColors.primary50,
+            size: 36,
+            iconSize: 20,
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _ContactButton(
-                  key: const Key('driver-supervisor-call'),
-                  label: l10n.call,
-                  icon: '$_assetRoot/phone_white.svg',
-                  filled: true,
-                  onPressed: () => ContactLauncher.call(context, phone),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name ?? l10n.supervisorName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DriverTextStyles.semibold16.copyWith(
+                    color: DriverColors.neutral950,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _ContactButton(
-                  key: const Key('driver-supervisor-message'),
-                  label: l10n.message,
-                  icon: '$_assetRoot/message_green.svg',
-                  onPressed: () => ContactLauncher.message(context, phone),
+                const SizedBox(height: 2),
+                Text(
+                  l10n.yourPickupSupervisor,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DriverTextStyles.medium12.copyWith(
+                    color: DriverColors.neutral700,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          _ContactButton(
+            key: const Key('driver-supervisor-call'),
+            label: l10n.call,
+            icon: '$_assetRoot/phone_white.svg',
+            filled: true,
+            onPressed: () => ContactLauncher.call(context, phone),
+          ),
+          const SizedBox(width: 8),
+          _ContactButton(
+            key: const Key('driver-supervisor-message'),
+            label: l10n.message,
+            icon: '$_assetRoot/message_green.svg',
+            onPressed: () => ContactLauncher.message(context, phone),
           ),
         ],
       ),
@@ -482,25 +480,27 @@ class _ContactButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 44,
-      child: OutlinedButton.icon(
-        onPressed: onPressed ?? () {},
-        icon: _ExactSvg(asset: icon, size: 20),
-        label: Text(label),
-        style: OutlinedButton.styleFrom(
-          padding: EdgeInsets.zero,
-          backgroundColor: filled
-              ? DriverColors.primary500
-              : DriverColors.surface,
-          foregroundColor: filled
-              ? DriverColors.surface
-              : DriverColors.primary500,
-          side: const BorderSide(color: DriverColors.primary500),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+    // A round 44 px button; the name is read out and shown on long press.
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: Material(
+          color: filled ? DriverColors.primary500 : DriverColors.surface,
+          shape: const CircleBorder(
+            side: BorderSide(color: DriverColors.primary500),
           ),
-          textStyle: DriverTextStyles.bold16,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed ?? () {},
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(child: _ExactSvg(asset: icon, size: 20)),
+            ),
+          ),
         ),
       ),
     );
@@ -561,29 +561,30 @@ class _OnlineCardState extends State<_OnlineCard> {
     final onSync = widget.onSync;
     return DriverSurfaceCard(
       key: Key(_online ? 'driver-online-card' : 'driver-offline-card'),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
       child: Row(
         children: [
           const _IconTile(
             asset: '$_assetRoot/online.svg',
             background: DriverColors.primary50,
-            radius: 20,
-            iconSize: 24,
+            size: 36,
+            radius: 18,
+            iconSize: 20,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   _online ? l10n.onlineStatus : l10n.liveOfflineStatus,
-                  style: DriverTextStyles.semibold16.copyWith(
+                  style: DriverTextStyles.semibold14.copyWith(
                     color: _online
                         ? DriverColors.primary500
                         : DriverColors.red600,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 2),
                 Text(
                   synced
                       ? l10n.dhEverythingSynced
@@ -594,7 +595,7 @@ class _OnlineCardState extends State<_OnlineCard> {
                       : l10n.pendingCollections(pending),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: DriverTextStyles.medium14.copyWith(
+                  style: DriverTextStyles.medium12.copyWith(
                     color: DriverColors.neutral600,
                   ),
                 ),
@@ -754,10 +755,10 @@ class _SummarySection extends StatelessWidget {
           ),
         ),
         if (expanded) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: DriverColors.primary50,
               border: Border.all(color: DriverColors.summaryBorder),
@@ -768,7 +769,8 @@ class _SummarySection extends StatelessWidget {
                 const _IconTile(
                   asset: '$_assetRoot/package.svg',
                   background: DriverColors.surface,
-                  iconSize: 22,
+                  size: 36,
+                  iconSize: 20,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -803,19 +805,14 @@ class _SummarySection extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
+          // The four counts in one row, so the day is seen at a glance.
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: _SummaryMetric(data: metrics[0])),
-              const SizedBox(width: 8),
-              Expanded(child: _SummaryMetric(data: metrics[1])),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(child: _SummaryMetric(data: metrics[2])),
-              const SizedBox(width: 8),
-              Expanded(child: _SummaryMetric(data: metrics[3])),
+              for (final (i, metric) in metrics.indexed) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: _SummaryMetric(data: metric)),
+              ],
             ],
           ),
         ],
@@ -839,6 +836,7 @@ class _SummaryMetricData {
   final Color valueColor;
 }
 
+/// One count of the day: icon, number and a one-line label, four to a row.
 class _SummaryMetric extends StatelessWidget {
   const _SummaryMetric({required this.data});
   final _SummaryMetricData data;
@@ -846,36 +844,28 @@ class _SummaryMetric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DriverSurfaceCard(
-      padding: const EdgeInsets.all(12),
-      child: Row(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+      child: Column(
         children: [
           _IconTile(
             asset: data.asset,
             background: data.iconBackground,
-            size: 36,
-            iconSize: 20,
+            size: 32,
+            iconSize: 18,
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  data.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DriverTextStyles.medium12.copyWith(
-                    color: DriverColors.neutral900,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  data.value,
-                  style: DriverTextStyles.semibold18.copyWith(
-                    color: data.valueColor,
-                  ),
-                ),
-              ],
+          const SizedBox(height: 4),
+          Text(
+            data.value,
+            style: DriverTextStyles.bold20.copyWith(color: data.valueColor),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              data.label,
+              maxLines: 1,
+              style: DriverTextStyles.medium12.copyWith(
+                color: DriverColors.neutral900,
+              ),
             ),
           ),
         ],
@@ -1225,6 +1215,9 @@ class _ExpandedTripCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
     return DriverSurfaceCard(
+      // On the way blue, not started grey: as its badge.
+      accent: data.started ? DriverColors.blue600 : DriverColors.slate600,
+      padding: const EdgeInsets.fromLTRB(18, 16, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1538,10 +1531,11 @@ class _StopCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
     final locked = data.lockedAfterStop != null;
+    // A stop still to collect: amber strip (Pending); the next stop keeps
+    // its green outline, the later ones a light amber fill.
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: DriverColors.surface,
-        border: isNext ? Border.all(color: DriverColors.primary500) : null,
+        color: isNext ? DriverColors.surface : DriverColors.yellow50,
         borderRadius: BorderRadius.circular(12),
         boxShadow: const [
           BoxShadow(
@@ -1551,162 +1545,170 @@ class _StopCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.stopCardTitle(data.name, data.material),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: DriverTextStyles.semibold18.copyWith(
-                      color: DriverColors.neutral900,
+      child: ModuleStatusAccent(
+        color: DriverColors.yellow700,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.stopCardTitle(data.name, data.material),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DriverTextStyles.semibold16.copyWith(
+                        color: DriverColors.neutral900,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  l10n.stopPosition(data.current, data.total),
-                  style: DriverTextStyles.medium12.copyWith(
-                    color: DriverColors.neutral500,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: DriverColors.cool100,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                children: [
-                  _StopInfoLine('$_assetRoot/pin.svg', data.location),
-                  const SizedBox(height: 8),
-                  _StopInfoLine(
-                    '$_assetRoot/schedule.svg',
-                    data.schedule,
-                    regular: true,
-                  ),
-                  const SizedBox(height: 8),
-                  _StopInfoLine(
-                    '$_assetRoot/contact.svg',
-                    data.contact,
-                    semibold: true,
+                  const SizedBox(width: 8),
+                  Text(
+                    l10n.stopPosition(data.current, data.total),
+                    style: DriverTextStyles.medium12.copyWith(
+                      color: DriverColors.neutral500,
+                    ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (isNext)
-                  _StatusChip(
-                    l10n.nextStop,
-                    DriverColors.primary500,
-                    DriverColors.surface,
-                  ),
-                _StatusChip(
-                  l10n.pendingStatus,
-                  DriverColors.yellow50,
-                  DriverColors.yellow700,
-                  asset: '$_assetRoot/chip_clock.svg',
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                SizedBox(
-                  width: 100,
-                  height: 44,
-                  child: OutlinedButton.icon(
-                    onPressed: () => ContactLauncher.call(context, data.phone),
-                    icon: const _ExactSvg(
-                      asset: '$_assetRoot/phone_green.svg',
-                      size: 20,
-                    ),
-                    label: Text(l10n.call),
-                    style: OutlinedButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      foregroundColor: DriverColors.primary500,
-                      side: const BorderSide(color: DriverColors.primary500),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      textStyle: DriverTextStyles.bold16,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: SizedBox(
-                    height: 44,
-                    child: locked
-                        ? FilledButton(
-                            onPressed: null,
-                            style: FilledButton.styleFrom(
-                              padding: EdgeInsetsGeometry.symmetric(
-                                horizontal: 4,
-                              ),
-                              disabledBackgroundColor: DriverColors.cool300,
-                              disabledForegroundColor: DriverColors.neutral800,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              textStyle: DriverTextStyles.bold16,
-                            ),
-                            child: Text(
-                              l10n.opensAfterStop(data.lockedAfterStop!),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          )
-                        : FilledButton.icon(
-                            onPressed: () => _openStop(
-                              context,
-                              data.pickupType,
-                              stopId: data.stopId,
-                              tripId: data.tripId,
-                            ),
-                            icon: const _ExactSvg(
-                              asset: '$_assetRoot/pencil.svg',
-                              size: 20,
-                            ),
-                            label: Text(l10n.enterCollection),
-                            style: FilledButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                              ),
-                              backgroundColor: DriverColors.primary500,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              textStyle: DriverTextStyles.bold16,
-                            ),
-                          ),
-                  ),
-                ),
-              ],
-            ),
-            if (locked) ...[
               const SizedBox(height: 8),
-              Text(
-                l10n.unlockAfterStop(data.lockedAfterStop!),
-                style: DriverTextStyles.medium12.copyWith(
-                  color: DriverColors.neutral800,
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: DriverColors.cool100,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  children: [
+                    _StopInfoLine('$_assetRoot/pin.svg', data.location),
+                    const SizedBox(height: 8),
+                    _StopInfoLine(
+                      '$_assetRoot/schedule.svg',
+                      data.schedule,
+                      regular: true,
+                    ),
+                    const SizedBox(height: 8),
+                    _StopInfoLine(
+                      '$_assetRoot/contact.svg',
+                      data.contact,
+                      semibold: true,
+                    ),
+                  ],
                 ),
               ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (isNext)
+                    _StatusChip(
+                      l10n.nextStop,
+                      DriverColors.primary500,
+                      DriverColors.surface,
+                    ),
+                  _StatusChip(
+                    l10n.pendingStatus,
+                    DriverColors.yellow50,
+                    DriverColors.yellow700,
+                    asset: '$_assetRoot/chip_clock.svg',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  SizedBox(
+                    width: 100,
+                    height: 44,
+                    child: OutlinedButton.icon(
+                      onPressed: () =>
+                          ContactLauncher.call(context, data.phone),
+                      icon: const _ExactSvg(
+                        asset: '$_assetRoot/phone_green.svg',
+                        size: 20,
+                      ),
+                      label: Text(l10n.call),
+                      style: OutlinedButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        foregroundColor: DriverColors.primary500,
+                        side: const BorderSide(color: DriverColors.primary500),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        textStyle: DriverTextStyles.bold16,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SizedBox(
+                      height: 44,
+                      child: locked
+                          ? FilledButton(
+                              onPressed: null,
+                              style: FilledButton.styleFrom(
+                                padding: EdgeInsetsGeometry.symmetric(
+                                  horizontal: 4,
+                                ),
+                                disabledBackgroundColor: DriverColors.cool300,
+                                disabledForegroundColor:
+                                    DriverColors.neutral800,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                textStyle: DriverTextStyles.bold16,
+                              ),
+                              child: Text(
+                                l10n.opensAfterStop(data.lockedAfterStop!),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            )
+                          : FilledButton.icon(
+                              onPressed: () => _openStop(
+                                context,
+                                data.pickupType,
+                                stopId: data.stopId,
+                                tripId: data.tripId,
+                              ),
+                              icon: const _ExactSvg(
+                                asset: '$_assetRoot/pencil.svg',
+                                size: 20,
+                              ),
+                              label: Text(l10n.enterCollection),
+                              style: FilledButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                backgroundColor: DriverColors.primary500,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                textStyle: DriverTextStyles.bold16,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+              if (locked) ...[
+                const SizedBox(height: 8),
+                Text(
+                  l10n.unlockAfterStop(data.lockedAfterStop!),
+                  style: DriverTextStyles.medium12.copyWith(
+                    color: DriverColors.neutral800,
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -1799,6 +1801,9 @@ class _CollapsedTripCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
     final card = DriverSurfaceCard(
+      // Delivered green, starts later grey: as its badge.
+      accent: later ? DriverColors.primary500 : DriverColors.neutral400,
+      padding: const EdgeInsets.fromLTRB(18, 16, 16, 16),
       child: Row(
         children: [
           const _IconTile(
@@ -1965,41 +1970,67 @@ class _IssueCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
+    void open() => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DriverRaiseIssueScreen(tripId: tripId),
+      ),
+    );
+    // One row: what it is for, and a small Report Issue button.
     return DriverSurfaceCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+      child: Row(
         children: [
-          Row(
-            children: [
-              const _IconTile(
-                asset: '$_assetRoot/issue.svg',
-                background: DriverColors.red100,
-                iconSize: 24,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
+          const _IconTile(
+            asset: '$_assetRoot/issue.svg',
+            background: DriverColors.red100,
+            size: 36,
+            iconSize: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
                   l10n.raiseAnIssue,
-                  style: DriverTextStyles.semibold18.copyWith(
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DriverTextStyles.semibold14.copyWith(
                     color: DriverColors.neutral950,
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.issueDescription,
-            style: DriverTextStyles.medium14.copyWith(
-              color: DriverColors.neutral700,
+                const SizedBox(height: 2),
+                Text(
+                  l10n.issueDescription,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: DriverTextStyles.medium12.copyWith(
+                    color: DriverColors.neutral700,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
-          DriverPrimaryButton(
-            label: l10n.reportIssue,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => DriverRaiseIssueScreen(tripId: tripId),
+          const SizedBox(width: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 120),
+            child: FilledButton(
+              key: const Key('driver-report-issue'),
+              onPressed: open,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                backgroundColor: DriverColors.primary500,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: Text(
+                l10n.reportIssue,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: DriverTextStyles.bold14.copyWith(color: Colors.white),
               ),
             ),
           ),

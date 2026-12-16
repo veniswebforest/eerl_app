@@ -61,6 +61,31 @@ void main() {
     expect(find.text('Report Issue'), findsOneWidget);
   });
 
+  testWidgets('compact home: contacts beside the name, trips in view', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const MaterialApp(home: DriverHomeScreen()));
+    await tester.pumpAndSettle();
+
+    // Call and Message are round buttons on the supervisor's row.
+    final name = tester.getCenter(find.text('Kiran Shah'));
+    for (final key in ['driver-supervisor-call', 'driver-supervisor-message']) {
+      final button = tester.getRect(find.byKey(Key(key)));
+      expect(button.size, const Size(44, 44));
+      expect((button.center.dy - name.dy).abs(), lessThan(14));
+    }
+    // The day's four counts share one row.
+    final zeroKg = tester.getCenter(find.text('0 kg').first).dy;
+    final cancelled = tester.getCenter(find.text('Cancelled').first).dy;
+    expect((zeroKg - cancelled).abs(), lessThan(8));
+    // Today's trips starts on the first screen.
+    expect(tester.getTopLeft(find.text('Today’s Trips (2)')).dy, lessThan(812));
+  });
+
   testWidgets('renders the later-in-day dashboard state', (tester) async {
     _setDesignSize(tester);
     await tester.pumpWidget(

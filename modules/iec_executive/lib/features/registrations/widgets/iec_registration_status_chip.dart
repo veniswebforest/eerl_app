@@ -6,6 +6,15 @@ import 'package:iec_executive/core/iec_assets.dart';
 import 'package:iec_executive/features/registrations/model/iec_registration.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 
+/// A registration's status colour, shared by its chip and its card's strip.
+Color iecRegistrationStatusColor(IecRegistrationStatus status) =>
+    switch (status) {
+      IecRegistrationStatus.waiting => AppColors.pendingDeep,
+      IecRegistrationStatus.approved => AppColors.primary500,
+      IecRegistrationStatus.rejected => AppColors.rejectedDeep,
+      IecRegistrationStatus.draft => AppColors.tagGreyDeep,
+    };
+
 /// "Waiting for approval", "Approved", "Rejected" or "Draft" with its icon.
 class IecRegistrationStatusChip extends StatelessWidget {
   const IecRegistrationStatusChip({

@@ -19,6 +19,7 @@ import '../widgets/end_day_activity_card.dart';
 import '../widgets/end_day_balance_field.dart';
 import '../widgets/end_day_confirm_dialog.dart';
 import 'supervisor_end_my_day_view.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class EndMyDayScreen extends StatefulWidget {
   const EndMyDayScreen({
@@ -377,7 +378,7 @@ class _AgentEndDayContent extends StatelessWidget {
       top: false,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: Column(
             children: [
               Expanded(
@@ -559,7 +560,7 @@ class _ClosingBalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(12),

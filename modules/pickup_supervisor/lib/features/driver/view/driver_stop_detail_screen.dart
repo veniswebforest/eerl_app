@@ -389,34 +389,42 @@ class _RequestInformationCard extends StatelessWidget {
     return DriverSurfaceCard(
       radius: 12,
       shadowBlurRadius: 4,
+      // The stop's status colour, as its chip: pending amber, collected
+      // green, 0 kg or at the gate slate, cancelled purple.
+      accent: switch (live?.status) {
+        'COLLECTED' => DriverColors.primary500,
+        'NOT_COLLECTED' || 'AT_GATE' => DriverColors.neutral800,
+        'SOURCE_CANCELLED' => DriverColors.purple600,
+        _ => DriverColors.yellow700,
+      },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             l10n.requestInformation,
-            style: DriverTextStyles.semibold18.copyWith(
+            style: DriverTextStyles.semibold16.copyWith(
               color: DriverColors.neutral950,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           const _Divider(),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           _BulletInfo(
             label: l10n.address,
             value: live?.address ?? l10n.pickupAddress,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           const _Divider(),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           _BulletInfo(
             label: l10n.schedule,
             value: live != null
                 ? (live!.window ?? l10n.liveAnyTime)
                 : l10n.pickupSchedule,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           const _Divider(),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Text(
             l10n.material,
             style: DriverTextStyles.semibold14.copyWith(
@@ -456,9 +464,9 @@ class _RequestInformationCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           const _Divider(),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           _BulletInfo(
             label: l10n.expectedWeight,
             value: live != null
@@ -469,9 +477,9 @@ class _RequestInformationCard extends StatelessWidget {
                 ? l10n.mixedExpectedWeightValue
                 : l10n.expectedWeightValue,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           const _Divider(),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Text(
             l10n.requestStatus,
             style: DriverTextStyles.semibold14.copyWith(

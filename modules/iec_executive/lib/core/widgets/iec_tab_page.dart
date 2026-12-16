@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:iec_executive/core/iec_assets.dart';
 import 'package:iec_executive/core/iec_bell_scope.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
+import 'package:iec_executive/core/iec_layout.dart';
 
 /// Frame of a list tab: title with the bell, the content, and the pale green
 /// rising behind the bottom bar.
@@ -49,7 +50,9 @@ class IecTabPage extends StatelessWidget {
           ),
           Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
+              constraints: const BoxConstraints(
+                maxWidth: IecLayout.pageMaxWidth,
+              ),
               child: ListView(
                 padding: EdgeInsets.fromLTRB(
                   20,

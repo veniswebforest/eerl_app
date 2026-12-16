@@ -5087,4 +5087,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String dialerCannotOpen(String number) {
     return 'Could not open the dialer for $number';
   }
+
+  @override
+  String get collectionDetailTitle => 'Collection Details';
+
+  @override
+  String get collectionDetailInfo => 'Collection info';
+
+  @override
+  String get collectionDetailWeightSummary => 'Weight summary';
+
+  @override
+  String get collectionDetailCollected => 'Collected';
+
+  @override
+  String get collectionDetailNotVerified => 'Not verified yet';
+
+  @override
+  String get collectionDetailUnit => 'Unit';
+
+  @override
+  String collectionDetailItemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
 }

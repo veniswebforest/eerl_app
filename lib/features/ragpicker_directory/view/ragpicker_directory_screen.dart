@@ -34,6 +34,7 @@ import '../widgets/ragpicker_form_field.dart';
 import '../widgets/ragpicker_photo_section.dart';
 import '../widgets/ragpicker_segmented_control.dart';
 import '../widgets/ragpicker_status_confirmation_dialog.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class RagpickerDirectoryScreen extends StatefulWidget {
   const RagpickerDirectoryScreen({
@@ -266,7 +267,7 @@ class _RagpickerDirectoryScreenState extends State<RagpickerDirectoryScreen> {
         bottom: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: Column(
               children: [
                 Expanded(
@@ -454,7 +455,7 @@ class _RagpickerDirectoryScreenState extends State<RagpickerDirectoryScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -548,7 +549,7 @@ class _RagpickerDirectoryScreenState extends State<RagpickerDirectoryScreen> {
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: Column(
             children: [
               Expanded(

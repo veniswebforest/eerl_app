@@ -136,7 +136,8 @@ void main() {
             of: find.byKey(Key('supervisor-attention-$label')),
             matching: find.byType(Text),
           )
-          .last,
+          // The count sits above its label.
+          .first,
     )).data!;
     expect(tile('Approvals'), '01');
     expect(tile('Issues'), '01');

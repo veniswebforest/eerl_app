@@ -1,5 +1,3 @@
-import 'package:eerl_app/core/theme/app_colors.dart';
-import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/home/widgets/quick_actions.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/l10n/generated/app_localizations.dart';
@@ -43,21 +41,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('home-start-collection-card')), findsNothing);
-    expect(find.text('View Pending Tasks'), findsOneWidget);
+    // Compact grid: tasks and wallet are tiles named "My Tasks" and
+    // "Wallet & Log Expense".
+    expect(find.text('My Tasks'), findsOneWidget);
     expect(find.text('Wallet & Log Expense'), findsOneWidget);
 
     final taskCard = find.byKey(const Key('home-pending-task-card'));
     final walletCard = find.byKey(const Key('home-wallet-expense-card'));
-    expect(tester.getSize(taskCard), const Size(335, 166));
-    expect(tester.getSize(walletCard), const Size(335, 166));
-    expect(
-      tester.getSize(find.byKey(const Key('agent-pending-task-count'))),
-      const Size(28, 28),
-    );
-    expect(
-      tester.widget<Text>(find.text('View Pending Tasks')).style,
-      AppTextStyles.semiboldH7_18.copyWith(color: AppColors.neutral950),
-    );
+    expect(tester.getTopLeft(taskCard).dy, tester.getTopLeft(walletCard).dy);
+    expect(tester.getSize(taskCard).width, lessThan(100));
 
     expect(
       find.descendant(
@@ -68,18 +60,75 @@ void main() {
     );
     expect(find.text('3'), findsNothing);
 
-    await tester.tap(
-      find.descendant(of: taskCard, matching: find.byType(ElevatedButton)),
+    await tester.tap(taskCard);
+    await tester.pumpAndSettle();
+
+    // Nothing pending any more: the badge goes away.
+    expect(find.byKey(const Key('agent-pending-task-count')), findsNothing);
+  });
+
+  testWidgets('main modules sit four to a row and open their screens', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final opened = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: QuickActions(
+              taskLoader: () async => const [],
+              onTasksTap: () async => opened.add('tasks'),
+              onLogExpenseTap: () => opened.add('wallet'),
+              onTransfersTap: () => opened.add('transfers'),
+              onRequestsTap: () => opened.add('requests'),
+              onReceiptsTap: () => opened.add('receipts'),
+              onRagpickersTap: () => opened.add('ragpickers'),
+              onMaterialsTap: () => opened.add('materials'),
+              onEndMyDayTap: () => opened.add('end-day'),
+            ),
+          ),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('agent-pending-task-count')),
-        matching: find.text('0'),
-      ),
-      findsOneWidget,
-    );
+    const keys = [
+      'home-pending-task-card',
+      'home-wallet-expense-card',
+      'home-transfers-card',
+      'home-requests-card',
+      'home-receipts-card',
+      'home-ragpickers-card',
+      'home-materials-card',
+      'home-end-my-day-button',
+    ];
+    final tops = [
+      for (final key in keys) tester.getTopLeft(find.byKey(Key(key))).dy,
+    ];
+    expect(tops.sublist(0, 4).toSet(), hasLength(1));
+    expect(tops.sublist(4).toSet(), hasLength(1));
+    expect(tops[4], greaterThan(tops[0]));
+
+    for (final key in keys) {
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+    expect(opened, [
+      'tasks',
+      'wallet',
+      'transfers',
+      'requests',
+      'receipts',
+      'ragpickers',
+      'materials',
+      'end-day',
+    ]);
   });
 }
 

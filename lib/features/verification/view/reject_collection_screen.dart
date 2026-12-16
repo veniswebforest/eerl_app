@@ -9,6 +9,7 @@ import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/records/widgets/collection_detail_assets.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class CollectionRejectionDecision {
   const CollectionRejectionDecision({required this.reason, this.remarks});
@@ -61,7 +62,7 @@ class _RejectCollectionScreenState extends State<RejectCollectionScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               children: [

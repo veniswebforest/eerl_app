@@ -9504,6 +9504,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open the dialer for {number}'**
   String dialerCannotOpen(String number);
+
+  /// No description provided for @collectionDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection Details'**
+  String get collectionDetailTitle;
+
+  /// No description provided for @collectionDetailInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection info'**
+  String get collectionDetailInfo;
+
+  /// No description provided for @collectionDetailWeightSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight summary'**
+  String get collectionDetailWeightSummary;
+
+  /// No description provided for @collectionDetailCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected'**
+  String get collectionDetailCollected;
+
+  /// No description provided for @collectionDetailNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Not verified yet'**
+  String get collectionDetailNotVerified;
+
+  /// No description provided for @collectionDetailUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get collectionDetailUnit;
+
+  /// No description provided for @collectionDetailItemCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String collectionDetailItemCount(int count);
 }
 
 class _AppLocalizationsDelegate

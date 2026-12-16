@@ -9,6 +9,7 @@ import 'package:pickup_supervisor/features/collection_report/model/collection_re
 import 'package:pickup_supervisor/features/collection_report/widgets/collection_report_pdf_widgets.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 
 /// PS-M01 Collection report · PDF preview, opened from Share on the report.
 ///
@@ -38,7 +39,9 @@ class CollectionReportPdfScreen extends StatelessWidget {
           body: SafeArea(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 600),
+                constraints: const BoxConstraints(
+                  maxWidth: DriverLayout.pageMaxWidth,
+                ),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
                   child: Column(

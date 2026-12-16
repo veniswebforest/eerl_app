@@ -82,7 +82,7 @@ class _CollectionTypesState extends State<CollectionTypes> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(context.l10n.collectionTypes, style: HomeStyles.sectionTitle),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         Text(
           context.l10n.collectionTypesAssignedHint,
           style: AppTextStyles.mediumSH9_12.copyWith(
@@ -90,14 +90,22 @@ class _CollectionTypesState extends State<CollectionTypes> {
             color: AppColors.neutral500,
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
         if (types == null)
           const Center(child: CircularProgressIndicator())
-        else
-          for (var index = 0; index < types.length; index++) ...[
-            if (index > 0) const SizedBox(height: 12),
-            _item(context, types[index]),
-          ],
+        else if (types.isNotEmpty)
+          // The assigned types side by side; IntrinsicHeight evens them.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var index = 0; index < types.length; index++) ...[
+                  if (index > 0) const SizedBox(width: 8),
+                  Expanded(child: _item(context, types[index])),
+                ],
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -107,7 +115,7 @@ class _CollectionTypesState extends State<CollectionTypes> {
       key: const Key('home-collection-type-d2d'),
       iconAsset: HomeAssets.collectionD2d,
       iconColor: AppColors.secondary500,
-      iconBg: AppColors.primary100,
+      iconBg: AppColors.secondary100,
       title: context.l10n.d2d,
       subtitle: context.l10n.smcVehicle,
       onTap: () => widget.onTypeTap?.call(type),
@@ -154,80 +162,72 @@ class CollectionTypeItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.neutral50,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
+    // A tile: icon and a green go-arrow, then the type and who it is for.
+    return DecoratedBox(
+      decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 82),
-          child: Container(
-            padding: const EdgeInsets.only(left: 16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [HomeStyles.cardShadow],
-            ),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // Icon bubble
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Row(
-                          children: [
-                            SvgPicture.asset(iconAsset, width: 24, height: 24),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.semiboldH7_18.copyWith(
-                                  color: iconColor,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          subtitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.mediumSH8_14.copyWith(
-                            color: AppColors.neutral600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Green chevron button
-                  Container(
-                    width: 56,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary500,
-                      borderRadius: const BorderRadius.horizontal(
-                        right: Radius.circular(16),
+        boxShadow: [HomeStyles.cardShadow],
+      ),
+      child: Material(
+        color: AppColors.neutral50,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        // A light tint of the icon's own colour.
+                        color: iconColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                    ),
-                    child: Center(
                       child: SvgPicture.asset(
-                        HomeAssets.chevronRight,
-                        width: 24,
-                        height: 24,
+                        iconAsset,
+                        colorFilter: ColorFilter.mode(
+                          iconColor,
+                          BlendMode.srcIn,
+                        ),
                       ),
                     ),
+                    const Spacer(),
+                    Container(
+                      width: 28,
+                      height: 28,
+                      padding: const EdgeInsets.all(4),
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary500,
+                        shape: BoxShape.circle,
+                      ),
+                      child: SvgPicture.asset(HomeAssets.chevronRight),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.semiboldH9_14.copyWith(color: iconColor),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.mediumSH9_12.copyWith(
+                    color: AppColors.neutral600,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

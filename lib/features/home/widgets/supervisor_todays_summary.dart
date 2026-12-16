@@ -146,6 +146,10 @@ class _SupervisorTodaysSummaryState extends State<SupervisorTodaysSummary> {
                         ),
                         width: 28,
                         height: 28,
+                        colorFilter: const ColorFilter.mode(
+                          AppColors.primary500,
+                          BlendMode.srcIn,
+                        ),
                       ),
                     ),
                   ),
@@ -157,26 +161,21 @@ class _SupervisorTodaysSummaryState extends State<SupervisorTodaysSummary> {
               alignment: Alignment.topCenter,
               child: _isVisible
                   ? Padding(
-                      padding: const EdgeInsets.only(top: 16),
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final columns = constraints.maxWidth < 320 ? 1 : 2;
-                          final width =
-                              (constraints.maxWidth - (columns - 1) * 8) /
-                              columns;
-                          return Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: items
-                                .map(
-                                  (item) => SizedBox(
-                                    width: width,
-                                    child: _SupervisorSummaryCard(item: item),
-                                  ),
-                                )
-                                .toList(),
-                          );
-                        },
+                      padding: const EdgeInsets.only(top: 10),
+                      // The four figures in one row, so the day is seen at
+                      // a glance; IntrinsicHeight evens their heights.
+                      child: IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final (i, item) in items.indexed) ...[
+                              if (i > 0) const SizedBox(width: 8),
+                              Expanded(
+                                child: _SupervisorSummaryCard(item: item),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     )
                   : const SizedBox(width: double.infinity),
@@ -206,6 +205,7 @@ class _SupervisorSummaryItem {
   final VoidCallback? onTap;
 }
 
+/// One figure: icon, value and a short label, stacked so four fit a row.
 class _SupervisorSummaryCard extends StatelessWidget {
   const _SupervisorSummaryCard({required this.item});
 
@@ -214,51 +214,52 @@ class _SupervisorSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final card = Container(
-      height: 125,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
       decoration: BoxDecoration(
         color: AppColors.neutral50,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         boxShadow: [HomeStyles.cardShadow],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 40,
-            height: 40,
-            padding: const EdgeInsets.all(8),
+            width: 32,
+            height: 32,
+            padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: item.iconBackground,
+              // The icon in its figure's colour, on a light tint of it.
+              color: item.valueColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: SvgPicture.asset(item.icon),
-          ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.topLeft,
-            child: Text(
-              item.label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.semiboldH9_14.copyWith(
-                color: AppColors.neutral900,
-              ),
+            child: SvgPicture.asset(
+              item.icon,
+              colorFilter: ColorFilter.mode(item.valueColor, BlendMode.srcIn),
             ),
           ),
-          const Spacer(),
+          const SizedBox(height: 4),
+          // Stock in kg can be long: it shrinks to fit the tile. The line
+          // keeps its full height, so every label starts at the same place.
           SizedBox(
             width: double.infinity,
+            height: 24,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
               child: Text.rich(
                 item.value,
                 maxLines: 1,
-                style: AppTextStyles.semiboldH7_18.copyWith(
-                  color: item.valueColor,
-                ),
+                style: AppTextStyles.boldH6_20.copyWith(color: item.valueColor),
               ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            item.label,
+            maxLines: 3,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.mediumSH9_12.copyWith(
+              color: AppColors.neutral900,
+              height: 1.2,
             ),
           ),
         ],
@@ -268,10 +269,10 @@ class _SupervisorSummaryCard extends StatelessWidget {
     if (item.onTap != null) {
       return Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
           onTap: item.onTap,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           child: card,
         ),
       );

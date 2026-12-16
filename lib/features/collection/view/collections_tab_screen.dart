@@ -12,6 +12,7 @@ import 'package:eerl_app/shared/widgets/app_screen_header.dart';
 import '../widgets/collection_assets.dart';
 import '../widgets/start_collection_card.dart';
 import 'package:go_router/go_router.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class CollectionsTabScreen extends StatelessWidget {
   const CollectionsTabScreen({super.key});
@@ -33,7 +34,9 @@ class CollectionsTabScreen extends StatelessWidget {
           children: [
             Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 600),
+                constraints: const BoxConstraints(
+                  maxWidth: AppLayout.pageMaxWidth,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

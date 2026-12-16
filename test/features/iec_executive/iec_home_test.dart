@@ -75,6 +75,50 @@ void main() {
     expect(find.text('0'), findsNWidgets(4));
   });
 
+  testWidgets('compact home: one row of counts, everything on one screen', (
+    tester,
+  ) async {
+    await _pump(tester, data: IecHomeMockData.workingDay);
+
+    final tiles = [
+      'iec-tile-new-leads',
+      'iec-tile-follow-ups',
+      'iec-tile-waiting-approval',
+      'iec-tile-rejected',
+    ].map((k) => tester.getRect(find.byKey(Key(k)))).toList();
+    for (final tile in tiles) {
+      expect(tile.top, tiles.first.top);
+      expect(tile.height, tiles.first.height);
+    }
+    // Inbox, pickup points and the four actions show above the floating
+    // bottom bar on a 375 x 812 phone, without scrolling.
+    final barTop = tester
+        .getRect(find.byKey(const ValueKey('bottom-nav-home')))
+        .top;
+    for (final key in [
+      'iec-open-inbox',
+      'iec-pickup-points',
+      'iec-log-visit',
+      'iec-register-source',
+      'iec-new-request',
+      'iec-my-requests',
+    ]) {
+      expect(
+        tester.getRect(find.byKey(Key(key))).bottom,
+        lessThan(barTop),
+        reason: key,
+      );
+    }
+    // The inbox count and the pickup points needing attention are badges.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('iec-open-inbox')),
+        matching: find.text('5'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('tiles and the bottom bar switch tabs', (tester) async {
     await _pump(tester);
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -222,28 +223,42 @@ class TripsPlanDateRow extends StatelessWidget {
 
 /// White rounded card with the standard Figma shadow.
 class TripsPlanCard extends StatelessWidget {
-  const TripsPlanCard({super.key, required this.child, this.onTap});
+  const TripsPlanCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.accent,
+  });
 
   final Widget child;
   final VoidCallback? onTap;
 
+  /// The trip status colour, as a strip down the left edge.
+  final Color? accent;
+
   @override
   Widget build(BuildContext context) {
+    final content = Material(
+      type: MaterialType.transparency,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(accent == null ? 16 : 18, 14, 14, 14),
+          child: child,
+        ),
+      ),
+    );
     return Container(
       decoration: BoxDecoration(
         color: DriverColors.neutral50,
         borderRadius: BorderRadius.circular(12),
         boxShadow: const [_cardShadow],
       ),
-      child: Material(
-        type: MaterialType.transparency,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Padding(padding: const EdgeInsets.all(16), child: child),
-        ),
-      ),
+      child: accent == null
+          ? content
+          : ModuleStatusAccent(color: accent!, child: content),
     );
   }
 }
@@ -270,6 +285,12 @@ class TripsPlanTripCard extends StatelessWidget {
     );
 
     return TripsPlanCard(
+      // On route blue, approved green, planned grey: as its status tag.
+      accent: switch (trip.status) {
+        TripStatus.onRoute => DriverColors.blue600,
+        TripStatus.approved => DriverColors.primary500,
+        TripStatus.planned || TripStatus.expected => DriverColors.neutral400,
+      },
       onTap: () => Navigator.push(
         context,
         // Real trips open the route; an expected day opens its next 7 days.
@@ -325,9 +346,12 @@ class TripsPlanTripCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               ModuleTag(label: status.$1, tone: status.$2),
+              const SizedBox(width: 8),
+              // Call driver sits beside the name to keep the card short.
+              _CallDriverButton(phone: trip.driverPhone),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -353,10 +377,10 @@ class TripsPlanTripCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           _InfoBox(crew: _crewLine(l10n), schedule: _scheduleLine(l10n)),
           if (trip.progress != null) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -378,8 +402,6 @@ class TripsPlanTripCard extends StatelessWidget {
               ],
             ),
           ],
-          const SizedBox(height: 10),
-          _CallDriverButton(phone: trip.driverPhone),
         ],
       ),
     );
@@ -472,23 +494,29 @@ class _CallDriverButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
-    return SizedBox(
-      height: 44,
-      width: double.infinity,
-      child: OutlinedButton.icon(
-        key: const Key('trips-plan-call-driver'),
-        onPressed: () => ContactLauncher.call(context, phone),
-        style: OutlinedButton.styleFrom(
-          backgroundColor: DriverColors.neutral50,
-          foregroundColor: DriverColors.primary500,
-          side: const BorderSide(color: DriverColors.primary500),
-          padding: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+    // A round 44 px button; its name is read out and shown on long press.
+    return Tooltip(
+      message: l10n.tpCallDriver,
+      child: Semantics(
+        button: true,
+        label: l10n.tpCallDriver,
+        excludeSemantics: true,
+        child: Material(
+          color: DriverColors.neutral50,
+          shape: const CircleBorder(
+            side: BorderSide(color: DriverColors.primary500),
+          ),
+          child: InkWell(
+            key: const Key('trips-plan-call-driver'),
+            customBorder: const CircleBorder(),
+            onTap: () => ContactLauncher.call(context, phone),
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(child: _icon(TripsPlanAssets.phone, 20)),
+            ),
           ),
         ),
-        icon: _icon(TripsPlanAssets.phone, 20),
-        label: Text(l10n.tpCallDriver, style: DriverTextStyles.bold16),
       ),
     );
   }

@@ -8,6 +8,7 @@ import 'package:eerl_app/core/utils/input_formatters.dart';
 import 'package:eerl_app/core/utils/vehicle_registration_number.dart';
 import 'package:eerl_app/shared/widgets/app_labeled_dropdown.dart';
 import 'package:eerl_app/shared/widgets/app_square_back_button.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class D2dVehicleForm extends StatelessWidget {
   const D2dVehicleForm({
@@ -49,7 +50,7 @@ class D2dVehicleForm extends StatelessWidget {
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: Column(
             children: [
               Expanded(

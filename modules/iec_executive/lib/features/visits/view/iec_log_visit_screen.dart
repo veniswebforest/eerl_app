@@ -15,6 +15,7 @@ import 'package:iec_executive/features/visits/widgets/iec_visit_saved_popup.dart
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:iec_executive/core/iec_layout.dart';
 
 /// How the screen was left after saving.
 class IecVisitResult {
@@ -191,7 +192,9 @@ class _IecLogVisitScreenState extends State<IecLogVisitScreen> {
           ),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
+              constraints: const BoxConstraints(
+                maxWidth: IecLayout.pageMaxWidth,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

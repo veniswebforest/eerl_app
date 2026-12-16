@@ -8,7 +8,7 @@ class RequestDetailSectionCard extends StatelessWidget {
     super.key,
     required this.title,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(12),
     this.titleStyle,
     this.borderRadius = 10,
   });

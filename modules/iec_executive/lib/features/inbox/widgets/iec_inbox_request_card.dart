@@ -24,6 +24,8 @@ class IecInboxRequestCard extends StatelessWidget {
     final l10n = IecLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
     return DashboardListCard(
+      // Every inbox request waits for you: amber, as its chip.
+      accent: AppColors.pendingDeep,
       title: iecRequestKindTitle(l10n, request.kind),
       status: DashboardStatusChip(
         label: l10n.statusWaiting,

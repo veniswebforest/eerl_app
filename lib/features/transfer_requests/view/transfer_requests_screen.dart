@@ -15,6 +15,7 @@ import '../model/transfer_request_item.dart';
 import '../widgets/transfer_request_card.dart';
 import '../widgets/transfer_request_filter_bar.dart';
 import 'package:go_router/go_router.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class TransferRequestsScreen extends StatefulWidget {
   const TransferRequestsScreen({
@@ -173,7 +174,7 @@ class _TransferRequestsScreenState extends State<TransferRequestsScreen> {
         top: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: Column(
               children: [
                 Padding(

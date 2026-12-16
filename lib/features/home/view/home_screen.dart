@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:eerl_app/core/location/device_location_service.dart';
 import 'package:eerl_app/core/providers/network_provider.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
-import 'package:eerl_app/core/local_database/app_database.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/core/router/app_route_data.dart';
@@ -26,7 +25,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../widgets/collection_drafts.dart';
 import '../widgets/collection_types.dart';
-import '../widgets/day_closure.dart';
 import '../widgets/home_app_bar.dart';
 import '../widgets/home_drawer.dart';
 import '../widgets/online_status_banner.dart';
@@ -34,8 +32,10 @@ import '../widgets/quick_actions.dart';
 import '../widgets/role_switch_card.dart';
 import '../widgets/supervisor_quick_actions.dart';
 import '../widgets/supervisor_todays_summary.dart';
+import 'package:eerl_app/features/verification/model/verification_entry.dart';
 import '../widgets/todays_summary.dart';
 import '../widgets/zone_selector.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 /// Home screen — composes all home widgets from the widget/ folder.
 ///
@@ -131,6 +131,113 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       builder: (context, constraints) {
         final horizontalPadding = constraints.maxWidth < 360 ? 16.0 : 20.0;
 
+        // The cards of Home, in one column below.
+        final roleCard =
+            FutureBuilder<({String centerName, bool canSwitchRole})>(
+              future: _homeRoleContext(),
+              builder: (context, snapshot) {
+                final canSwitchRole = snapshot.data?.canSwitchRole == true;
+                return _CenteredHomeContent(
+                  child: RoleSwitchCard(
+                    canSwitchRole: canSwitchRole,
+                    onSwitchRoleTap: canSwitchRole
+                        ? () => _switchRole(context, navigation)
+                        : null,
+                    roleTitle: roleTitle,
+                    zoneName: snapshot.data?.centerName ?? '',
+                    roleIcon: isSupervisor
+                        ? RoleSwitcherAssets.supervisor
+                        : RoleSwitcherAssets.agent,
+                    // The centre is chosen right here, under
+                    // the role, instead of in its own box.
+                    centerSelector: ZoneSelector(
+                      embedded: true,
+                      onSelected: (_) {
+                        if (mounted) setState(() {});
+                      },
+                    ),
+                  ),
+                );
+              },
+            );
+        final statusBanner = FutureBuilder<SyncStatusModel>(
+          future: EerlLocalRepository.instance.getSyncStatus(),
+          builder: (context, snapshot) {
+            final status = snapshot.data;
+            final hasOutbox = status?.hasOutboxEntries ?? false;
+            return _CenteredHomeContent(
+              child: OnlineStatusBanner(
+                isOffline: isOffline,
+                pendingCount: status?.outboxCount ?? 0,
+                onSyncNowTap: hasOutbox
+                    ? () => showSyncDataDialog(
+                        context,
+                        pendingCount: status!.outboxCount,
+                      )
+                    : null,
+                subtitle: hasOutbox
+                    ? context.l10n.syncPendingItems(status!.outboxCount)
+                    : isSupervisor
+                    ? context.l10n.supervisorLastSynced
+                    : null,
+              ),
+            );
+          },
+        );
+        final Widget summary = isSupervisor
+            ? const SupervisorTodaysSummary()
+            : TodaysSummary(onWalletTap: () => context.push(AppRoutes.wallet));
+        final drafts = CollectionDrafts(
+          onViewAllTap: navigation.showSavedCollections,
+          onContinueCollectionTap: () => _openCollection(
+            context,
+            navigation,
+            step: CollectionEntryStep.photos,
+            type: CollectionType.mrfStation,
+            selectedItems: const <int>{0, 1, 3},
+          ),
+        );
+        final collectionTypes = CollectionTypes(
+          onTypeTap: (type) => _openCollection(context, navigation, type: type),
+        );
+        final Widget quickActions = isSupervisor
+            ? SupervisorQuickActions(
+                onAssignTaskTap: () async {
+                  await context.push(AppRoutes.assignSupervisorTask);
+                },
+                onAgentsStatusTap: () => context.push(AppRoutes.agentStatus),
+                onCheckStockTap: () =>
+                    navigation.selectPage('supervisor-stock'),
+                onApprovalsTap: () async {
+                  await context.push(AppRoutes.supervisorExpense);
+                },
+                onVerificationTap: () =>
+                    navigation.showVerification(VerificationListStatus.pending),
+                onTransfersTap: () => context.push(AppRoutes.transferRequests),
+                onRequestsTap: () => context.push(AppRoutes.supervisorRequests),
+                onMrfPeopleTap: () =>
+                    context.push(AppRoutes.supervisorMrfPeople),
+                onRagpickersTap: () =>
+                    context.push(AppRoutes.ragpickerDirectory, extra: true),
+              )
+            : QuickActions(
+                onTasksTap: () async {
+                  await context.push(AppRoutes.tasks);
+                },
+                onLogExpenseTap: () => context.push(AppRoutes.wallet),
+                onTransfersTap: () => context.push(AppRoutes.transferRequests),
+                onRequestsTap: () => context.push(AppRoutes.requests),
+                onReceiptsTap: () => navigation.selectPage('records'),
+                onRagpickersTap: () =>
+                    context.push(AppRoutes.ragpickerDirectory),
+                onMaterialsTap: () =>
+                    context.push(AppRoutes.configureMaterials),
+                // End My Day sits in the grid now, in place of the Day
+                // Closure card.
+                onEndMyDayTap: () =>
+                    context.push(AppRoutes.endMyDay, extra: false),
+              );
+
         return Stack(
           children: [
             Scaffold(
@@ -198,155 +305,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 ),
                           ),
                         ),
-                        const SliverToBoxAdapter(child: SizedBox(height: 24)),
-                        SliverPadding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: horizontalPadding,
-                          ),
-                          sliver: SliverToBoxAdapter(
-                            child: _CenteredHomeContent(
-                              child: ZoneSelector(
-                                onSelected: (_) {
-                                  if (mounted) setState(() {});
-                                },
-                              ),
-                            ),
-                          ),
-                        ),
+                        const SliverToBoxAdapter(child: SizedBox(height: 16)),
                         SliverPadding(
                           padding: EdgeInsets.fromLTRB(
                             horizontalPadding,
-                            12,
+                            0,
                             horizontalPadding,
                             148,
                           ),
                           sliver: SliverList.list(
                             children: [
-                              FutureBuilder<SyncStatusModel>(
-                                future: EerlLocalRepository.instance
-                                    .getSyncStatus(),
-                                builder: (context, snapshot) {
-                                  final status = snapshot.data;
-                                  final hasOutbox =
-                                      status?.hasOutboxEntries ?? false;
-                                  return _CenteredHomeContent(
-                                    child: OnlineStatusBanner(
-                                      isOffline: isOffline,
-                                      pendingCount: status?.outboxCount ?? 0,
-                                      onSyncNowTap: hasOutbox
-                                          ? () => showSyncDataDialog(
-                                              context,
-                                              pendingCount: status!.outboxCount,
-                                            )
-                                          : null,
-                                      subtitle: hasOutbox
-                                          ? context.l10n.syncPendingItems(
-                                              status!.outboxCount,
-                                            )
-                                          : isSupervisor
-                                          ? context.l10n.supervisorLastSynced
-                                          : null,
-                                    ),
-                                  );
-                                },
-                              ),
+                              roleCard,
                               const SizedBox(height: 12),
-                              FutureBuilder<
-                                ({String centerName, bool canSwitchRole})
-                              >(
-                                future: _homeRoleContext(),
-                                builder: (context, snapshot) {
-                                  final canSwitchRole =
-                                      snapshot.data?.canSwitchRole == true;
-                                  return RoleSwitchCard(
-                                    canSwitchRole: canSwitchRole,
-                                    onSwitchRoleTap: canSwitchRole
-                                        ? () => _switchRole(context, navigation)
-                                        : null,
-                                    roleTitle: roleTitle,
-                                    zoneName: snapshot.data?.centerName ?? '',
-                                    roleIcon: isSupervisor
-                                        ? RoleSwitcherAssets.supervisor
-                                        : RoleSwitcherAssets.agent,
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 24),
-                              _CenteredHomeContent(
-                                child: isSupervisor
-                                    ? const SupervisorTodaysSummary()
-                                    : TodaysSummary(
-                                        onWalletTap: () =>
-                                            context.push(AppRoutes.wallet),
-                                      ),
-                              ),
+                              statusBanner,
+                              const SizedBox(height: 16),
+                              _CenteredHomeContent(child: summary),
                               if (!isSupervisor) ...[
-                                const SizedBox(height: 24),
-                                _CenteredHomeContent(
-                                  child: CollectionDrafts(
-                                    onViewAllTap:
-                                        navigation.showSavedCollections,
-                                    onContinueCollectionTap: () =>
-                                        _openCollection(
-                                          context,
-                                          navigation,
-                                          step: CollectionEntryStep.photos,
-                                          type: CollectionType.mrfStation,
-                                          selectedItems: const <int>{0, 1, 3},
-                                        ),
-                                  ),
-                                ),
-                                const SizedBox(height: 24),
-                                _CenteredHomeContent(
-                                  child: CollectionTypes(
-                                    onTypeTap: (type) => _openCollection(
-                                      context,
-                                      navigation,
-                                      type: type,
-                                    ),
-                                  ),
-                                ),
+                                const SizedBox(height: 16),
+                                _CenteredHomeContent(child: drafts),
+                                const SizedBox(height: 16),
+                                _CenteredHomeContent(child: collectionTypes),
                               ],
-
-                              const SizedBox(height: 24),
-                              _CenteredHomeContent(
-                                child: isSupervisor
-                                    ? SupervisorQuickActions(
-                                        onAssignTaskTap: () async {
-                                          await context.push(
-                                            AppRoutes.assignSupervisorTask,
-                                          );
-                                        },
-                                        onAgentsStatusTap: () =>
-                                            context.push(AppRoutes.agentStatus),
-                                        onCheckStockTap: () => navigation
-                                            .selectPage('supervisor-stock'),
-                                        onApprovalsTap: () async {
-                                          await context.push(
-                                            AppRoutes.supervisorExpense,
-                                          );
-                                        },
-                                      )
-                                    : QuickActions(
-                                        onTasksTap: () async {
-                                          await context.push(AppRoutes.tasks);
-                                        },
-                                        onLogExpenseTap: () =>
-                                            context.push(AppRoutes.wallet),
-                                      ),
-                              ),
-
-                              if (!isSupervisor) ...[
-                                const SizedBox(height: 24),
-                                _CenteredHomeContent(
-                                  child: DayClosure(
-                                    onEndMyDayTap: () => context.push(
-                                      AppRoutes.endMyDay,
-                                      extra: false,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                              const SizedBox(height: 16),
+                              _CenteredHomeContent(child: quickActions),
                             ],
                           ),
                         ),
@@ -436,23 +417,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _switchRole(
     BuildContext context,
     DashboardNavigationProvider navigation,
-  ) async {
-    final role = await context.push<DashboardUserRole>(
-      AppRoutes.roleSwitcher,
-      extra: navigation.activeRole,
-    );
-    if (context.mounted && role != null && role != navigation.activeRole) {
-      await AppDatabase.instance.setSyncMeta('active_role', role.syncMetaKey);
-      if (!context.mounted) return;
-      if (role == DashboardUserRole.driver ||
-          role == DashboardUserRole.pickupSupervisor ||
-          role == DashboardUserRole.iecAgent) {
-        goToRoleHome(context, role);
-        return;
-      }
-      navigation.changeRole(role);
-    }
-  }
+  ) => switchRoleFrom(
+    context,
+    navigation.activeRole,
+    onFixedRole: navigation.changeRole,
+  );
 
   Future<void> _openCollection(
     BuildContext context,
@@ -490,7 +459,7 @@ class _CenteredHomeContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 640),
+      constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
       child: child,
     ),
   );

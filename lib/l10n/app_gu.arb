@@ -1752,5 +1752,12 @@
   "locationGateServiceMessage": "તમારા ફોનનું લોકેશન (GPS) બંધ છે. આગળ વધવા તેને ચાલુ કરો; તે ઑફલાઇન પણ ચાલે છે.",
   "locationGateSettingsMessage": "EERL માટે લોકેશન ઍક્સેસ બંધ છે. સેટિંગ્સ ખોલો, લોકેશનની મંજૂરી આપો, પછી પાછા આવો.",
   "dialerNoPhone": "ફોન નંબર નથી",
-  "dialerCannotOpen": "{number} માટે ડાયલર ખોલી શકાયું નથી"
+  "dialerCannotOpen": "{number} માટે ડાયલર ખોલી શકાયું નથી",
+  "collectionDetailTitle": "સંગ્રહ વિગતો",
+  "collectionDetailInfo": "સંગ્રહ માહિતી",
+  "collectionDetailWeightSummary": "વજન સારાંશ",
+  "collectionDetailCollected": "એકત્ર",
+  "collectionDetailNotVerified": "હજી ચકાસાયેલ નથી",
+  "collectionDetailUnit": "એકમ",
+  "collectionDetailItemCount": "{count, plural, =1{1 આઇટમ} other{{count} આઇટમ}}"
 }

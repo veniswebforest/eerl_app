@@ -9,8 +9,8 @@ import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
 import 'home_assets.dart';
+import 'home_module_grid.dart';
 import 'home_styles.dart';
-import 'quick_actions.dart';
 
 class SupervisorQuickActions extends StatefulWidget {
   const SupervisorQuickActions({
@@ -19,6 +19,11 @@ class SupervisorQuickActions extends StatefulWidget {
     required this.onAgentsStatusTap,
     required this.onCheckStockTap,
     required this.onApprovalsTap,
+    this.onVerificationTap,
+    this.onTransfersTap,
+    this.onRequestsTap,
+    this.onMrfPeopleTap,
+    this.onRagpickersTap,
     this.taskLoader,
     this.expenseLoader,
   });
@@ -27,6 +32,13 @@ class SupervisorQuickActions extends StatefulWidget {
   final VoidCallback onAgentsStatusTap;
   final VoidCallback onCheckStockTap;
   final Future<void> Function() onApprovalsTap;
+
+  /// More main modules for the grid; a tile shows only when it has a tap.
+  final VoidCallback? onVerificationTap;
+  final VoidCallback? onTransfersTap;
+  final VoidCallback? onRequestsTap;
+  final VoidCallback? onMrfPeopleTap;
+  final VoidCallback? onRagpickersTap;
   final Future<List<TaskModel>> Function()? taskLoader;
   final Future<List<ExpenseModel>> Function()? expenseLoader;
 
@@ -82,11 +94,12 @@ class _SupervisorQuickActionsState extends State<SupervisorQuickActions> {
 
   @override
   Widget build(BuildContext context) {
+    const drawerIcons = 'assets/icons/home/supervisor/drawer';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(context.l10n.quickActions, style: HomeStyles.sectionTitle),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
         ListenableBuilder(
           listenable: _tasksController,
           builder: (context, _) {
@@ -110,48 +123,14 @@ class _SupervisorQuickActionsState extends State<SupervisorQuickActions> {
             );
           },
         ),
-        const SizedBox(height: 16),
-        QuickActionCard(
-          key: const Key('supervisor-agents-status-card'),
-          iconAsset: HomeAssets.supervisorAgentsStatus,
-          iconColor: AppColors.secondary500,
-          iconBg: AppColors.secondary100,
-          title: context.l10n.supervisorAgentsStatus,
-          subtitle: context.l10n.supervisorAgentsStatusSubtitle,
-          buttonLabel: context.l10n.supervisorViewStatus,
-          height: 166,
-          titleStyle: AppTextStyles.semiboldH7_18.copyWith(
-            color: AppColors.neutral950,
-          ),
-          subtitleStyle: AppTextStyles.mediumSH8_14.copyWith(
-            color: AppColors.neutral600,
-          ),
-          onTap: widget.onAgentsStatusTap,
-        ),
-        const SizedBox(height: 16),
-        QuickActionCard(
-          key: const Key('supervisor-check-stock-card'),
-          iconAsset: HomeAssets.supervisorCheckStock,
-          iconColor: AppColors.purple,
-          iconBg: AppColors.purpleLight,
-          title: context.l10n.supervisorCheckStock,
-          subtitle: context.l10n.supervisorCheckStockSubtitle,
-          buttonLabel: context.l10n.supervisorViewStock,
-          height: 166,
-          titleStyle: AppTextStyles.semiboldH7_18.copyWith(
-            color: AppColors.neutral950,
-          ),
-          subtitleStyle: AppTextStyles.mediumSH8_14.copyWith(
-            color: AppColors.neutral600,
-          ),
-          onTap: widget.onCheckStockTap,
-        ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        // The supervisor's main modules, four to a row, so the daily work
+        // is one tap away instead of inside the drawer.
         ListenableBuilder(
           listenable: _expensesController,
           builder: (context, _) {
             final expenses = _expensesController.data;
-            final pendingCount = expenses
+            final pendingExpenses = expenses
                 ?.where(
                   (expense) => const {
                     'PENDING',
@@ -160,26 +139,71 @@ class _SupervisorQuickActionsState extends State<SupervisorQuickActions> {
                   }.contains(expense.status.trim().toUpperCase()),
                 )
                 .length;
-            return QuickActionCard(
-              key: const Key('supervisor-approvals-card'),
-              iconAsset: HomeAssets.supervisorApprovalsClaims,
-              iconColor: AppColors.orange,
-              iconBg: AppColors.orangeLight,
-              title: context.l10n.supervisorApprovalsClaims,
-              subtitle: context.l10n.supervisorApprovalsSubtitle,
-              buttonLabel: context.l10n.supervisorManageApprovals,
-              height: 166,
-              titleStyle: AppTextStyles.semiboldH7_18.copyWith(
-                color: AppColors.neutral950,
+            final modules = <HomeModuleData>[
+              if (widget.onVerificationTap != null)
+                HomeModuleData(
+                  key: const Key('supervisor-verification-card'),
+                  label: context.l10n.drawerSupervisorVerification,
+                  icon: '$drawerIcons/verification.svg',
+                  color: AppColors.primary500,
+                  onTap: widget.onVerificationTap!,
+                ),
+              HomeModuleData(
+                key: const Key('supervisor-check-stock-card'),
+                label: context.l10n.supervisorCheckStock,
+                icon: HomeAssets.supervisorCheckStock,
+                color: AppColors.purple,
+                onTap: widget.onCheckStockTap,
               ),
-              subtitleStyle: AppTextStyles.mediumSH8_14.copyWith(
-                color: AppColors.neutral600,
+              HomeModuleData(
+                key: const Key('supervisor-approvals-card'),
+                label: context.l10n.supervisorApprovalsClaims,
+                icon: HomeAssets.supervisorApprovalsClaims,
+                color: AppColors.orange,
+                badge: pendingExpenses,
+                onTap: _openApprovals,
               ),
-              iconWidth: 15.7107,
-              iconHeight: 20.299,
-              badge: pendingCount?.toString(),
-              onTap: _openApprovals,
-            );
+              if (widget.onTransfersTap != null)
+                HomeModuleData(
+                  key: const Key('supervisor-transfers-card'),
+                  label: context.l10n.transferRequests,
+                  icon: '$drawerIcons/transfer_requests.svg',
+                  color: AppColors.secondary500,
+                  onTap: widget.onTransfersTap!,
+                ),
+              HomeModuleData(
+                key: const Key('supervisor-agents-status-card'),
+                label: context.l10n.supervisorAgentsStatus,
+                icon: HomeAssets.supervisorAgentsStatus,
+                color: AppColors.secondary500,
+                onTap: widget.onAgentsStatusTap,
+              ),
+              if (widget.onRequestsTap != null)
+                HomeModuleData(
+                  key: const Key('supervisor-requests-card'),
+                  label: context.l10n.drawerRequests,
+                  icon: '$drawerIcons/tasks_requests.svg',
+                  color: AppColors.yellow600,
+                  onTap: widget.onRequestsTap!,
+                ),
+              if (widget.onMrfPeopleTap != null)
+                HomeModuleData(
+                  key: const Key('supervisor-mrf-people-card'),
+                  label: context.l10n.drawerSupervisorMrfPersonList,
+                  icon: '$drawerIcons/mrf_person.svg',
+                  color: AppColors.orchid,
+                  onTap: widget.onMrfPeopleTap!,
+                ),
+              if (widget.onRagpickersTap != null)
+                HomeModuleData(
+                  key: const Key('supervisor-ragpickers-card'),
+                  label: context.l10n.drawerRagpickerDirectory,
+                  icon: '$drawerIcons/ragpicker.svg',
+                  color: AppColors.primary500,
+                  onTap: widget.onRagpickersTap!,
+                ),
+            ];
+            return HomeModuleGrid(modules: modules);
           },
         ),
       ],
@@ -187,6 +211,7 @@ class _SupervisorQuickActionsState extends State<SupervisorQuickActions> {
   }
 }
 
+/// Tasks sent to agents: the counts, and Assign New Task beside the title.
 class _AssignedTasksCard extends StatelessWidget {
   const _AssignedTasksCard({
     required this.pendingCount,
@@ -201,8 +226,7 @@ class _AssignedTasksCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 218,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.neutral50,
         borderRadius: BorderRadius.circular(16),
@@ -213,29 +237,60 @@ class _AssignedTasksCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
-                padding: const EdgeInsets.all(8),
+                width: 36,
+                height: 36,
+                padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
-                  color: AppColors.orchidLight,
+                  color: AppColors.orchid.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: SvgPicture.asset(HomeAssets.supervisorAssignedTasks),
+                child: SvgPicture.asset(
+                  HomeAssets.supervisorAssignedTasks,
+                  colorFilter: const ColorFilter.mode(
+                    AppColors.orchid,
+                    BlendMode.srcIn,
+                  ),
+                ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   context.l10n.supervisorAssignedTasks,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.semiboldH7_18.copyWith(
+                  style: AppTextStyles.semiboldH8_16.copyWith(
                     color: AppColors.neutral950,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 140),
+                child: FilledButton(
+                  key: const Key('supervisor-assign-task-button'),
+                  onPressed: onTap,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    backgroundColor: AppColors.primary500,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    context.l10n.supervisorAssignNewTask,
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.boldH8_14.copyWith(
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
@@ -247,7 +302,7 @@ class _AssignedTasksCard extends StatelessWidget {
                   valueColor: AppColors.yellow600,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Expanded(
                 child: _TaskCount(
                   key: const Key('supervisor-completed-task-count'),
@@ -259,31 +314,13 @@ class _AssignedTasksCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: FilledButton(
-              key: const Key('supervisor-assign-task-button'),
-              onPressed: onTap,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary500,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: Text(
-                context.l10n.supervisorAssignNewTask,
-                style: AppTextStyles.boldH7_16.copyWith(color: Colors.white),
-              ),
-            ),
-          ),
         ],
       ),
     );
   }
 }
 
+/// A count and its label on one line: "2  Pending".
 class _TaskCount extends StatelessWidget {
   const _TaskCount({
     super.key,
@@ -301,22 +338,29 @@ class _TaskCount extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 70,
+      constraints: const BoxConstraints(minHeight: 40),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(12),
+        // A light tint of the count's own colour.
+        color: valueColor.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(10),
       ),
-      child: Column(
+      child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
             value,
-            style: AppTextStyles.semiboldH5_24.copyWith(color: valueColor),
+            style: AppTextStyles.boldH6_20.copyWith(color: valueColor),
           ),
-          Text(
-            label,
-            style: AppTextStyles.semiboldH9_14.copyWith(
-              color: AppColors.neutral700,
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.semiboldH10_12.copyWith(
+                color: AppColors.neutral700,
+              ),
             ),
           ),
         ],

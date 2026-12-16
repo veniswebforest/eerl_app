@@ -13,6 +13,7 @@ import 'package:eerl_app/shared/widgets/custom_app_bar.dart';
 import '../model/task_list_item.dart';
 import '../widgets/task_list_card.dart';
 import '../widgets/task_segmented_control.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class MyTasksScreen extends StatefulWidget {
   const MyTasksScreen({super.key});
@@ -77,7 +78,7 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
       top: false,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
           child: ListenableBuilder(
             listenable: _controller,
             builder: (context, _) {

@@ -17,6 +17,7 @@ import 'package:iec_executive/features/request/widgets/iec_value_change_view.dar
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:pickup_supervisor/core/widgets/module_toast.dart';
+import 'package:iec_executive/core/iec_layout.dart';
 
 /// IEC-M05 Request: schedule change, location change or the person at the
 /// pickup point. Opens from Inbox › To approve; back returns to the Inbox.
@@ -46,7 +47,7 @@ class IecRequestScreen extends StatelessWidget {
         ),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
+            constraints: const BoxConstraints(maxWidth: IecLayout.pageMaxWidth),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -58,7 +59,9 @@ class IecRequestScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 DashboardCard(
                   radius: 12,
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                  // The request waits for you: amber, as in the inbox.
+                  accent: AppColors.pendingDeep,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

@@ -96,7 +96,7 @@ class _RampDetailsFormState extends State<RampDetailsForm> {
         Container(
           key: const Key('ramp-person-photo-card'),
           width: double.infinity,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: Colors.white,
             border: Border.all(color: AppColors.cool400),

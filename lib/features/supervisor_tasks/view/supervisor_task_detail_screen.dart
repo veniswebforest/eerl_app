@@ -12,6 +12,7 @@ import 'package:eerl_app/features/supervisor_tasks/widgets/supervisor_task_asset
 import 'package:eerl_app/features/supervisor_tasks/widgets/supervisor_task_detail_widgets.dart';
 import 'package:eerl_app/features/supervisor_tasks/widgets/supervisor_task_header.dart';
 import 'package:flutter/material.dart';
+import 'package:eerl_app/core/theme/app_layout.dart';
 
 class SupervisorTaskDetailScreen extends StatefulWidget {
   const SupervisorTaskDetailScreen({
@@ -84,7 +85,7 @@ class _SupervisorTaskDetailScreenState
         top: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
             child: Column(
               children: [
                 Expanded(

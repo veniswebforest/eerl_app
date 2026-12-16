@@ -316,12 +316,8 @@ void main() {
     await tester.ensureVisible(
       find.byKey(const Key('supervisor-approvals-card')),
     );
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const Key('supervisor-approvals-card')),
-        matching: find.byType(ElevatedButton),
-      ),
-    );
+    // The approvals tile in the module grid opens the expense module.
+    await tester.tap(find.byKey(const Key('supervisor-approvals-card')));
     await tester.pumpAndSettle();
 
     expect(

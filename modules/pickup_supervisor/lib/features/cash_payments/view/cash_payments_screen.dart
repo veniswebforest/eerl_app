@@ -259,6 +259,8 @@ class _CashViewState extends State<_CashView> {
         when: cashWhen(l10n, p.when),
         amount: moduleRupees(p.amount, sign: '−'),
         amountColor: DriverColors.neutral950,
+        // A payment made: green.
+        accent: DriverColors.primary500,
         tag: CashMethodTag(
           label: switch (p.method) {
             PayMethod.cash => l10n.cpTagCash,
@@ -286,6 +288,12 @@ class _CashViewState extends State<_CashView> {
           CashRequestStatus.rejected => DriverColors.neutral400,
         },
         tag: CashStatusTag(status: r.status),
+        // Waiting amber, added green, rejected red: as its tag.
+        accent: switch (r.status) {
+          CashRequestStatus.waiting => DriverColors.yellow700,
+          CashRequestStatus.added => DriverColors.primary500,
+          CashRequestStatus.rejected => DriverColors.red600,
+        },
       ),
   ];
 }
