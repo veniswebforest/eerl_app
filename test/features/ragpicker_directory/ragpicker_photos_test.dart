@@ -55,12 +55,13 @@ void main() {
       await tester.pump();
 
       expect(find.byKey(const ValueKey('ragpicker-photo-0')), findsOneWidget);
-      expect(find.text('Capture Photo'), findsOneWidget);
+      // With a photo taken, capture is the small add square beside it.
+      expect(find.byKey(const Key('ragpicker-photo-capture')), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('ragpicker-photo-remove-0')));
       expect(removedIndex, 0);
 
-      await tester.tap(find.text('Capture Photo'));
+      await tester.tap(find.byKey(const Key('ragpicker-photo-capture')));
       expect(captureCalled, true);
     });
 
@@ -92,8 +93,8 @@ void main() {
         expect(find.byKey(const ValueKey('ragpicker-photo-0')), findsOneWidget);
         expect(find.byKey(const ValueKey('ragpicker-photo-1')), findsOneWidget);
 
-        // Tapping capture when 2 photos are present should be disabled
-        await tester.tap(find.byKey(const Key('ragpicker-photo-capture')));
+        // With 2 photos present there is no capture square left to tap.
+        expect(find.byKey(const Key('ragpicker-photo-capture')), findsNothing);
         expect(captureCalled, false);
 
         await tester.tap(

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
@@ -99,12 +100,14 @@ class DetailStatusCard extends StatelessWidget {
         ? AppColors.red600
         : approved
         ? AppColors.primary500
-        : AppColors.yellow600;
+        : AppStatusColors.pending;
+    final pending = !rejected && !approved;
+    final ink = pending ? AppStatusColors.pendingText : color;
     final background = rejected
         ? AppColors.red50
         : approved
         ? AppColors.primary50
-        : AppColors.yellow50;
+        : AppStatusColors.pendingSurface;
     final title = rejected
         ? context.l10n.verificationRejected
         : approved
@@ -125,19 +128,23 @@ class DetailStatusCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: background,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withValues(alpha: 0.35)),
+          border: Border.all(
+            color: pending
+                ? AppStatusColors.pendingBorder
+                : color.withValues(alpha: 0.35),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(icon, size: 22, color: color),
+                Icon(icon, size: 22, color: ink),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     title,
-                    style: AppTextStyles.semiboldH9_14.copyWith(color: color),
+                    style: AppTextStyles.semiboldH9_14.copyWith(color: ink),
                   ),
                 ),
               ],

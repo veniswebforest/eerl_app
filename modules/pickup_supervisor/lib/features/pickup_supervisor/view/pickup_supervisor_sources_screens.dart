@@ -1,7 +1,9 @@
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
+import 'package:pickup_supervisor/core/widgets/module_detail_page.dart';
 import 'package:pickup_supervisor/core/utils/map_launcher.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_add_route_flow.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/data/sources_live_data.dart';
@@ -153,67 +155,69 @@ class _PickupSupervisorSourcesScreenState
               ),
               SafeArea(
                 bottom: false,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                      child: _SourcesHeader(l10n: l10n),
-                    ),
-                    const SizedBox(height: 24),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: _SourceSearch(
-                        hint: l10n.sourcesSearchHint,
-                        onChanged: (value) => setState(() => _query = value),
+                child: DriverLayout.page(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                        child: _SourcesHeader(l10n: l10n),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: _SourcesTabs(
-                        l10n: l10n,
-                        labels: live == null
-                            ? null
-                            : [
-                                l10n.liveSourcesTab(live.sources.length),
-                                l10n.livePickupsTab(live.pickups.length),
-                              ],
-                        selected: _selectedTab,
-                        onSelected: (index) => _tab.value = index,
+                      const SizedBox(height: 24),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: _SourceSearch(
+                          hint: l10n.sourcesSearchHint,
+                          onChanged: (value) => setState(() => _query = value),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 20),
-                    Expanded(
-                      // Nothing on this tab: the Figma empty state.
-                      child: widget.showEmpty || visibleItems.isEmpty
-                          ? _EmptySources(
-                              l10n: l10n,
-                              message: _selectedTab == 1
-                                  ? l10n.liveNoExtraPickups
-                                  : null,
-                            )
-                          : ListView.separated(
-                              key: const Key('supervisor-sources-list'),
-                              padding: EdgeInsets.fromLTRB(
-                                20,
-                                0,
-                                20,
-                                MediaQuery.paddingOf(context).bottom +
-                                    (widget.showBottomNavigation ? 112 : 24),
+                      const SizedBox(height: 16),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: _SourcesTabs(
+                          l10n: l10n,
+                          labels: live == null
+                              ? null
+                              : [
+                                  l10n.liveSourcesTab(live.sources.length),
+                                  l10n.livePickupsTab(live.pickups.length),
+                                ],
+                          selected: _selectedTab,
+                          onSelected: (index) => _tab.value = index,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Expanded(
+                        // Nothing on this tab: the Figma empty state.
+                        child: widget.showEmpty || visibleItems.isEmpty
+                            ? _EmptySources(
+                                l10n: l10n,
+                                message: _selectedTab == 1
+                                    ? l10n.liveNoExtraPickups
+                                    : null,
+                              )
+                            : ListView.separated(
+                                key: const Key('supervisor-sources-list'),
+                                padding: EdgeInsets.fromLTRB(
+                                  20,
+                                  0,
+                                  20,
+                                  MediaQuery.paddingOf(context).bottom +
+                                      (widget.showBottomNavigation ? 112 : 24),
+                                ),
+                                itemCount: visibleItems.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(height: 12),
+                                itemBuilder: (_, index) => _SourceCard(
+                                  item: visibleItems[index],
+                                  highlighted: index == 0,
+                                  onTap: () =>
+                                      _openSource(context, visibleItems[index]),
+                                ),
                               ),
-                              itemCount: visibleItems.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(height: 12),
-                              itemBuilder: (_, index) => _SourceCard(
-                                item: visibleItems[index],
-                                highlighted: index == 0,
-                                onTap: () =>
-                                    _openSource(context, visibleItems[index]),
-                              ),
-                            ),
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -286,57 +290,59 @@ class PickupSupervisorSourceDetailScreen extends StatelessWidget {
       builder: (context) {
         final l10n = DriverLocalizations.of(context);
         final isMixed = live?.mixed ?? mixed;
-        return Scaffold(
+        final when = extraPickupWhen?.trim();
+        final status = AppDetailStatusBanner(
+          // The same status as the Sources list card.
+          key: const Key('source-detail-status'),
+          tone: AppDetailTone.pending,
+          icon: Icons.pending_outlined,
+          title: l10n.sourcesUnassignedStatus,
+          subtitle: l10n.sourcesPickupStatus,
+          // Opened from Extra Pickups: the pickup's day and time.
+          detailLabel: when == null ? null : l10n.liveExtraPickupDue,
+          detail: when,
+        );
+        return ModuleDetailPage(
           key: Key('supervisor-source-detail-${isMixed ? 'mixed' : 'sorted'}'),
-          backgroundColor: DriverColors.background,
-          body: SafeArea(
-            bottom: false,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-              child: Column(
-                children: [
-                  const Align(
-                    alignment: Alignment.centerLeft,
-                    child: _SourcesBackButton(),
-                  ),
-                  const SizedBox(height: 24),
-                  _SourceDetailCard(
-                    l10n: l10n,
-                    sourceName: live?.name ?? sourceName,
-                    mixed: isMixed,
-                    live: live,
-                    extraPickupWhen: extraPickupWhen,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          bottomNavigationBar: DriverLayout.centered(
-            SafeArea(
-              minimum: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-              child: FilledButton(
-                key: const Key('source-add-to-route'),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        PickupSupervisorAssignSourceRouteScreen(source: live),
-                  ),
-                ),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  backgroundColor: DriverColors.primary500,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  l10n.sourcesAddToRoute,
-                  style: DriverTextStyles.bold16.copyWith(color: Colors.white),
+          title: l10n.uxSourceDetailTitle,
+          actions: [
+            FilledButton(
+              key: const Key('source-add-to-route'),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      PickupSupervisorAssignSourceRouteScreen(source: live),
                 ),
               ),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                backgroundColor: DriverColors.primary500,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(
+                l10n.sourcesAddToRoute,
+                style: DriverTextStyles.bold16.copyWith(color: Colors.white),
+              ),
             ),
-          ),
+          ],
+          children: [
+            if (when == null)
+              status
+            else
+              KeyedSubtree(
+                key: const Key('source-detail-extra-pickup'),
+                child: status,
+              ),
+            _SourceIdentityCard(
+              name: live?.name ?? sourceName,
+              material: isMixed ? l10n.sourcesMixed : l10n.sourcesSorted,
+              mixed: isMixed,
+            ),
+            _SourceFactsCard(l10n: l10n, mixed: isMixed, live: live),
+          ],
         );
       },
     );
@@ -442,41 +448,44 @@ class _PickupSupervisorAssignSourceRouteScreenState
           backgroundColor: DriverColors.background,
           body: SafeArea(
             bottom: false,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const _SourcesBackButton(),
-                  const SizedBox(height: 24),
-                  // No active route to choose: say so, with the add-new
-                  // button below still there.
-                  if (live != null && live.isEmpty)
-                    _NoRoutes(l10n: l10n)
-                  else
-                    ...List.generate(routes.length, (index) {
-                      final selected = index == _selectedRoute;
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: Column(
-                          children: [
-                            _RouteChoiceCard(
-                              data: routes[index],
-                              selected: selected,
-                              onTap: routes[index].disabled
-                                  ? null
-                                  : () =>
-                                        setState(() => _selectedRoute = index),
-                            ),
-                            if (live == null && index == 0 && selected) ...[
-                              const SizedBox(height: 16),
-                              _RouteWarning(l10n: l10n),
+            child: DriverLayout.page(
+              SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _SourcesBackButton(title: l10n.fgAddToRoute),
+                    const SizedBox(height: 24),
+                    // No active route to choose: say so, with the add-new
+                    // button below still there.
+                    if (live != null && live.isEmpty)
+                      _NoRoutes(l10n: l10n)
+                    else
+                      ...List.generate(routes.length, (index) {
+                        final selected = index == _selectedRoute;
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Column(
+                            children: [
+                              _RouteChoiceCard(
+                                data: routes[index],
+                                selected: selected,
+                                onTap: routes[index].disabled
+                                    ? null
+                                    : () => setState(
+                                        () => _selectedRoute = index,
+                                      ),
+                              ),
+                              if (live == null && index == 0 && selected) ...[
+                                const SizedBox(height: 16),
+                                _RouteWarning(l10n: l10n),
+                              ],
                             ],
-                          ],
-                        ),
-                      );
-                    }),
-                ],
+                          ),
+                        );
+                      }),
+                  ],
+                ),
               ),
             ),
           ),
@@ -830,7 +839,7 @@ class _SourceCard extends StatelessWidget {
           ),
           // Amber strip: the source waits for a route (Unassigned).
           child: ModuleStatusAccent(
-            color: DriverColors.yellow700,
+            color: AppStatusColors.pending,
             radius: 11,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
@@ -886,7 +895,7 @@ class _SourceCard extends StatelessWidget {
                     height: 32,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     decoration: BoxDecoration(
-                      color: DriverColors.yellow50,
+                      color: AppStatusColors.pendingSoft,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
@@ -902,7 +911,7 @@ class _SourceCard extends StatelessWidget {
                         Text(
                           l10n.sourcesUnassignedStatus,
                           style: DriverTextStyles.semibold12.copyWith(
-                            color: DriverColors.amber800,
+                            color: AppStatusColors.pendingText,
                           ),
                         ),
                       ],
@@ -1043,10 +1052,34 @@ class _NoRoutes extends StatelessWidget {
 }
 
 class _SourcesBackButton extends StatelessWidget {
-  const _SourcesBackButton();
+  const _SourcesBackButton({this.title});
+
+  /// Shown beside the button, as on the module's other screens.
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
+    final title = this.title;
+    if (title == null) return _button(context);
+    return Row(
+      children: [
+        _button(context),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: DriverTextStyles.semibold20.copyWith(
+              color: DriverColors.neutral950,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _button(BuildContext context) {
     return Material(
       color: DriverColors.primary500,
       borderRadius: BorderRadius.circular(12),
@@ -1069,108 +1102,51 @@ class _SourcesBackButton extends StatelessWidget {
   }
 }
 
-class _SourceDetailCard extends StatelessWidget {
-  const _SourceDetailCard({
-    this.extraPickupWhen,
-    required this.l10n,
-    required this.sourceName,
+/// The pickup point's name and its material (Mixed or Sorted).
+class _SourceIdentityCard extends StatelessWidget {
+  const _SourceIdentityCard({
+    required this.name,
+    required this.material,
     required this.mixed,
-    this.live,
   });
 
-  final DriverLocalizations l10n;
-  final String sourceName;
+  final String name;
+  final String material;
   final bool mixed;
-  final LiveSource? live;
-
-  /// Opened from Extra Pickups: the pickup's day and time.
-  final String? extraPickupWhen;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: _shadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            sourceName,
-            style: DriverTextStyles.semibold18.copyWith(
-              color: DriverColors.neutral950,
-            ),
+  Widget build(BuildContext context) => DetailCard(
+    child: Row(
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: DriverColors.primary100,
+            borderRadius: BorderRadius.circular(12),
           ),
-          const Divider(height: 18, color: DriverColors.cool400),
-          if (extraPickupWhen != null) ...[
-            _DetailSection(
-              key: const Key('source-detail-extra-pickup'),
-              label: l10n.liveExtraPickupDue,
-              value: _orDash(extraPickupWhen, extraPickupWhen!),
-            ),
-            const Divider(height: 18, color: DriverColors.cool400),
-          ],
-          _DetailSection(
-            label: l10n.sourcesAddress,
-            value: _orDash(live?.address, l10n.sourcesFullAddress),
-            action: GestureDetector(
-              key: const Key('source-open-maps'),
-              onTap: live == null
-                  ? null
-                  : () => MapLauncher.open(
-                      context,
-                      lat: live!.lat,
-                      lng: live!.lng,
-                      label: live!.name,
-                    ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SvgPicture.asset(
-                    '$_iconRoot/maps.svg',
-                    package: _assetPackage,
-                    width: 20,
-                    height: 20,
-                  ),
-                  const SizedBox(width: 6),
-                  // A long translation wraps instead of running off the card.
-                  Flexible(
-                    child: Text(
-                      l10n.sourcesOpenMaps,
-                      style: DriverTextStyles.bold14.copyWith(
-                        color: DriverColors.primary500,
-                        decoration: TextDecoration.underline,
-                        decorationColor: DriverColors.primary500,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          child: const Icon(
+            Icons.storefront_outlined,
+            color: DriverColors.primary500,
+            size: 22,
           ),
-          const Divider(height: 18, color: DriverColors.cool400),
-          _DetailSection(
-            label: l10n.sourcesSchedule,
-            value: _orDash(live?.schedule, l10n.sourcesMonThuSchedule),
-          ),
-          const Divider(height: 18, color: DriverColors.cool400),
-          _DetailSection(
-            label: l10n.sourcesContactNumber,
-            value: _orDash(live?.phone, l10n.sourcesPhone),
-          ),
-          const Divider(height: 18, color: DriverColors.cool400),
-          Text(l10n.sourcesMaterial, style: DriverTextStyles.semibold14),
-          const SizedBox(height: 8),
-          Row(
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text(
+                name,
+                style: DriverTextStyles.semibold18.copyWith(
+                  color: DriverColors.neutral950,
+                ),
+              ),
+              const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
+                  horizontal: 10,
+                  vertical: 4,
                 ),
                 decoration: BoxDecoration(
                   color: mixed
@@ -1179,91 +1155,101 @@ class _SourceDetailCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  mixed ? l10n.sourcesMixed : l10n.sourcesSorted,
-                  style: DriverTextStyles.bold14.copyWith(
+                  material,
+                  style: DriverTextStyles.bold12.copyWith(
                     color: mixed ? DriverColors.orange : DriverColors.purple,
                   ),
                 ),
               ),
-              if (!mixed) ...[
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    _orDash(live?.items.join(', '), l10n.sourcesMaterialsList),
-                    style: DriverTextStyles.regular14,
-                  ),
-                ),
-              ],
             ],
           ),
-          const Divider(height: 18, color: DriverColors.cool400),
-          Text(l10n.sourcesPickupStatus, style: DriverTextStyles.semibold14),
-          const SizedBox(height: 8),
-          Container(
-            height: 32,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              color: DriverColors.yellow50,
-              borderRadius: BorderRadius.circular(12),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Address (with Open in Google Maps), schedule, phone and, for sorted
+/// material, its items. Live: a fact the server sent empty is left out;
+/// the design shows its samples.
+class _SourceFactsCard extends StatelessWidget {
+  const _SourceFactsCard({required this.l10n, required this.mixed, this.live});
+
+  final DriverLocalizations l10n;
+  final bool mixed;
+  final LiveSource? live;
+
+  @override
+  Widget build(BuildContext context) {
+    final live = this.live;
+    final address = live == null ? l10n.sourcesFullAddress : live.address;
+    final facts = moduleDetailFacts([
+      (
+        l10n.sourcesSchedule,
+        live == null ? l10n.sourcesMonThuSchedule : live.schedule,
+      ),
+      (
+        l10n.sourcesContactNumber,
+        live == null ? l10n.sourcesPhone : live.phone,
+      ),
+      if (!mixed)
+        (
+          l10n.sourcesMaterial,
+          live == null ? l10n.sourcesMaterialsList : live.items.join(', '),
+        ),
+    ]);
+    final maps = GestureDetector(
+      key: const Key('source-open-maps'),
+      onTap: live == null
+          ? null
+          : () => MapLauncher.open(
+              context,
+              lat: live.lat,
+              lng: live.lng,
+              label: live.name,
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SvgPicture.asset(
-                  '$_iconRoot/detail_unassigned.svg',
-                  package: _assetPackage,
-                  width: 20,
-                  height: 20,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  // The same status as the Sources list card.
-                  l10n.sourcesUnassignedStatus,
-                  key: const Key('source-detail-status'),
-                  style: DriverTextStyles.semibold12.copyWith(
-                    color: DriverColors.yellow600,
-                  ),
-                ),
-              ],
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SvgPicture.asset(
+            '$_iconRoot/maps.svg',
+            package: _assetPackage,
+            width: 20,
+            height: 20,
+          ),
+          const SizedBox(width: 6),
+          // A long translation wraps instead of running off the card.
+          Flexible(
+            child: Text(
+              l10n.sourcesOpenMaps,
+              style: DriverTextStyles.bold14.copyWith(
+                color: DriverColors.primary500,
+                decoration: TextDecoration.underline,
+                decorationColor: DriverColors.primary500,
+              ),
             ),
           ),
         ],
       ),
     );
-  }
-}
-
-/// Live: the value, or "—" when the server sent none; the design: [sample].
-String _orDash(String? live, String sample) {
-  if (live == null) return sample;
-  return live.trim().isEmpty ? '—' : live;
-}
-
-class _DetailSection extends StatelessWidget {
-  const _DetailSection({
-    super.key,
-    required this.label,
-    required this.value,
-    this.action,
-  });
-
-  final String label;
-  final String value;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: DriverTextStyles.semibold14),
-        const SizedBox(height: 6),
-        Text(
-          '  •  $value',
-          style: DriverTextStyles.regular14.copyWith(height: 22 / 14),
-        ),
-        if (action != null) ...[const SizedBox(height: 6), action!],
-      ],
+    return DetailSection(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (address.trim().isNotEmpty)
+            ModuleDetailFact(
+              label: l10n.sourcesAddress,
+              value: address.trim(),
+              action: maps,
+            )
+          else
+            Align(alignment: Alignment.centerLeft, child: maps),
+          if (facts.isNotEmpty) ...[
+            const Divider(height: 24, color: DriverColors.cool300),
+            DetailInfoGrid(entries: facts),
+          ],
+        ],
+      ),
     );
   }
 }

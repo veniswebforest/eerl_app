@@ -1,16 +1,14 @@
 import 'dart:io';
 
 import 'package:eerl_app/core/theme/app_colors.dart';
-import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
+import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_date_picker.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_form_fields.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:iec_executive/core/iec_assets.dart';
 import 'package:iec_executive/features/visits/model/iec_lead.dart';
 import 'package:iec_executive/features/visits/model/iec_visit_draft.dart';
-import 'package:iec_executive/features/visits/widgets/iec_dashed_box.dart';
 import 'package:iec_executive/features/visits/widgets/iec_visit_fields.dart';
 import 'package:iec_executive/features/visits/widgets/iec_visit_labels.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
@@ -157,77 +155,36 @@ class _IecVisitOutcomeStepState extends State<IecVisitOutcomeStep> {
           ),
         ],
         gap,
-        _photoCard(l10n),
+        _photoField(l10n),
       ],
     );
   }
 
-  Widget _photoCard(IecLocalizations l10n) {
+  /// One photo at most: once taken it shows as a small square that opens
+  /// large, with a remove button; removing it brings the capture row back.
+  Widget _photoField(IecLocalizations l10n) {
     final photo = widget.draft.photo;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.neutral50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.cool400),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DashboardFieldLabel(l10n.photoOptionalLabel, required: false),
-          const SizedBox(height: 8),
-          IecDashedBox(
-            key: const Key('iec-visit-photo'),
-            minHeight: 82,
-            onTap: _takePhoto,
-            child: Column(
-              children: [
-                SvgPicture.asset(IecAssets.takePhoto, width: 24, height: 24),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.takePhoto,
-                  style: AppTextStyles.semiboldH9_14.copyWith(
-                    color: AppColors.neutral900,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            l10n.photoHelp,
-            style: AppTextStyles.mediumSH9_12.copyWith(
-              color: AppColors.neutral600,
-            ),
-          ),
-          if (photo != null) ...[
-            const SizedBox(height: 16),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Stack(
-                children: [
-                  IecVisitPhoto(photo: photo, width: 109, height: 70),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Semantics(
-                      button: true,
-                      label: l10n.removePhoto,
-                      child: InkResponse(
-                        key: const Key('iec-visit-remove-photo'),
-                        onTap: () => setState(() => widget.draft.photo = null),
-                        child: SvgPicture.asset(
-                          IecAssets.removePhoto,
-                          width: 24,
-                          height: 24,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+    return IecField(
+      label: l10n.photoOptionalLabel,
+      required: false,
+      child: AppPhotoCapture(
+        captureKey: const Key('iec-visit-photo'),
+        label: l10n.takePhoto,
+        hint: l10n.photoHelp,
+        // As before, taking a photo again replaces the one there: the add
+        // square stays beside the photo.
+        onCapture: _takePhoto,
+        photos: [
+          if (photo != null)
+            AppCapturedPhoto(
+              image: FileImage(File(photo.path)),
+              onTap: () => AppImagePreviewDialog.show(
+                context,
+                imageProvider: FileImage(File(photo.path)),
               ),
+              onRemove: () => setState(() => widget.draft.photo = null),
+              removeKey: const Key('iec-visit-remove-photo'),
             ),
-          ],
         ],
       ),
     );

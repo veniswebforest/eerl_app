@@ -110,95 +110,103 @@ class _MapSketch extends StatelessWidget {
           height: height,
           child: const ColoredBox(color: AppColors.neutral50),
         );
-    return AspectRatio(
-      aspectRatio: _width / _height,
-      child: FittedBox(
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            width: _width,
-            height: _height,
-            color: AppColors.mapLand,
-            child: Stack(
-              children: [
-                road(0, 46, _width, 16),
-                road(222, 0, 12, _height),
-                road(0, 132, _width, 9),
-                Positioned(
-                  left: 20,
-                  top: 72,
-                  width: 130,
-                  height: 50,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.mapBuilding,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 30,
-                  top: 90,
-                  child: Text(
-                    change.placeName,
-                    style: label(AppColors.mapBuildingText),
-                  ),
-                ),
-                Positioned(
-                  left: 8,
-                  top: 34,
-                  child: Text(
-                    change.roadName,
-                    style: label(AppColors.mapRoadText),
-                  ),
-                ),
-                // Dashed line between the pins (Figma insets included).
-                Positioned(
-                  left: 112.42,
-                  top: 48.52,
-                  child: SvgPicture.asset(IecAssets.mapPinPath),
-                ),
-                Positioned(
-                  left: 160,
-                  top: 74,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.neutral50,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      l10n.metersApart(change.distanceMeters),
-                      style: AppTextStyles.semiboldH10_12.copyWith(
-                        fontSize: 11,
-                        height: 1.366,
-                        color: AppColors.inkSoft,
+    // The sketch scales with the width; on a tablet it stops at 1.5 times
+    // its phone size so the labels do not grow huge.
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: _width * 1.5),
+        child: AspectRatio(
+          aspectRatio: _width / _height,
+          child: FittedBox(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                width: _width,
+                height: _height,
+                color: AppColors.mapLand,
+                child: Stack(
+                  children: [
+                    road(0, 46, _width, 16),
+                    road(222, 0, 12, _height),
+                    road(0, 132, _width, 9),
+                    Positioned(
+                      left: 20,
+                      top: 72,
+                      width: 130,
+                      height: 50,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppColors.mapBuilding,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
                       ),
                     ),
-                  ),
+                    Positioned(
+                      left: 30,
+                      top: 90,
+                      child: Text(
+                        change.placeName,
+                        style: label(AppColors.mapBuildingText),
+                      ),
+                    ),
+                    Positioned(
+                      left: 8,
+                      top: 34,
+                      child: Text(
+                        change.roadName,
+                        style: label(AppColors.mapRoadText),
+                      ),
+                    ),
+                    // Dashed line between the pins (Figma insets included).
+                    Positioned(
+                      left: 112.42,
+                      top: 48.52,
+                      child: SvgPicture.asset(IecAssets.mapPinPath),
+                    ),
+                    Positioned(
+                      left: 160,
+                      top: 74,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.neutral50,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          l10n.metersApart(change.distanceMeters),
+                          style: AppTextStyles.semiboldH10_12.copyWith(
+                            fontSize: 11,
+                            height: 1.366,
+                            color: AppColors.inkSoft,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 100,
+                      top: 24,
+                      child: SvgPicture.asset(
+                        IecAssets.mapPinNow,
+                        width: 26,
+                        height: 26,
+                      ),
+                    ),
+                    Positioned(
+                      left: 170,
+                      top: 110,
+                      child: SvgPicture.asset(
+                        IecAssets.mapPinAsked,
+                        width: 26,
+                        height: 26,
+                      ),
+                    ),
+                  ],
                 ),
-                Positioned(
-                  left: 100,
-                  top: 24,
-                  child: SvgPicture.asset(
-                    IecAssets.mapPinNow,
-                    width: 26,
-                    height: 26,
-                  ),
-                ),
-                Positioned(
-                  left: 170,
-                  top: 110,
-                  child: SvgPicture.asset(
-                    IecAssets.mapPinAsked,
-                    width: 26,
-                    height: 26,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

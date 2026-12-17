@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:eerl_app/core/theme/app_status_colors.dart';
+import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter/services.dart';
@@ -251,7 +253,7 @@ class _NextStopCard extends StatelessWidget {
     return _SuccessInfoCard(
       background: DriverColors.cool100,
       // The next stop is still to collect: amber.
-      accent: DriverColors.yellow700,
+      accent: AppStatusColors.pending,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -584,33 +586,18 @@ class DriverSuccessFormBackground extends StatelessWidget {
           const SizedBox(height: 24),
           DriverRequiredLabel(label: l10n.materialAndWeighbridgePhoto),
           const SizedBox(height: 8),
-          DriverCaptureArea(
+          // The form under the sheet: two photos taken, so no add square.
+          AppPhotoCapture(
             label: l10n.capturePhoto,
-            icon: 'assets/icons/driver/pickup/mixed_camera.svg',
-            active: false,
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: DriverPhotoThumbnail(
-                  image: 'assets/images/driver/pickup/mixed_photo_base.png',
-                  overlayImage:
-                      '$driverPickupImageRoot/success_photo_overlay.png',
-                  removeIcon: 'assets/icons/driver/pickup/photo_remove.svg',
-                  width: double.infinity,
-                  height: 92,
+            enabled: false,
+            photos: [
+              for (final photo in const [
+                'assets/images/driver/pickup/mixed_photo_base.png',
+                'assets/images/driver/stops_v2/scale.png',
+              ])
+                AppCapturedPhoto(
+                  image: AssetImage(photo, package: driverAssetPackage),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: DriverPhotoThumbnail(
-                  image: 'assets/images/driver/stops_v2/scale.png',
-                  removeIcon: 'assets/icons/driver/pickup/photo_remove.svg',
-                  width: double.infinity,
-                  height: 92,
-                ),
-              ),
             ],
           ),
           const Spacer(),

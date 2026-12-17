@@ -16,6 +16,7 @@ import '../widgets/transfer_request_card.dart';
 import '../widgets/transfer_request_filter_bar.dart';
 import 'package:go_router/go_router.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
+import 'package:eerl_app/shared/widgets/app_load_error_view.dart';
 
 class TransferRequestsScreen extends StatefulWidget {
   const TransferRequestsScreen({
@@ -212,12 +213,7 @@ class _TransferRequestsScreenState extends State<TransferRequestsScreen> {
         return const Center(child: CircularProgressIndicator());
       }
       if (_controller.error != null) {
-        return Center(
-          child: TextButton(
-            onPressed: _controller.load,
-            child: Text(context.l10n.uiRetry),
-          ),
-        );
+        return AppLoadErrorView(onRetry: _controller.load);
       }
       final items = _visibleItems;
       if (items.isEmpty) {

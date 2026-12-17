@@ -1,14 +1,10 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
-import 'package:eerl_app/shared/widgets/status_accent.dart';
 
-import 'package:eerl_app/features/home/widgets/home_styles.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
-import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/core/router/app_routes.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
@@ -16,15 +12,13 @@ import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart'
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
-import 'package:eerl_app/features/records/widgets/collection_detail_assets.dart';
-import 'package:eerl_app/features/records/widgets/collection_detail_cards.dart';
 import 'package:eerl_app/features/records/widgets/collection_material_card.dart';
 import 'package:eerl_app/features/verification/model/verification_entry.dart';
 import 'package:eerl_app/features/verification/view/reject_collection_screen.dart';
-import 'package:eerl_app/shared/widgets/app_screen_header.dart';
-import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
-import 'package:eerl_app/core/theme/app_layout.dart';
+import 'package:eerl_app/shared/widgets/app_snackbar.dart';
+import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
+import 'package:eerl_app/shared/widgets/status_accent.dart';
 
 class VerificationDetailScreen extends StatefulWidget {
   const VerificationDetailScreen({
@@ -71,6 +65,7 @@ class _State extends State<VerificationDetailScreen> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.backgroundColor,
     body: SafeArea(
+      bottom: false,
       child: ListenableBuilder(
         listenable: controller,
         builder: (context, _) {
@@ -83,21 +78,18 @@ class _State extends State<VerificationDetailScreen> {
             controller.data?.items ?? const [],
           );
           final status = statusOverride ?? data.status;
-          return Stack(
-            children: [
-              _Content(data: data, status: status),
-              if (status == VerificationDetailStatus.pending)
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: _Actions(
+          return _Content(
+            data: data,
+            status: status,
+            actions: status == VerificationDetailStatus.pending
+                ? _Actions(
                     saving: reviewing,
                     onReject: reviewing
                         ? null
                         : () => _reject(data.collectionNumber),
                     onApprove: reviewing ? null : _approve,
-                  ),
-                ),
-            ],
+                  )
+                : null,
           );
         },
       ),
@@ -163,230 +155,169 @@ class _State extends State<VerificationDetailScreen> {
 }
 
 class _Content extends StatelessWidget {
-  const _Content({required this.data, required this.status});
+  const _Content({
+    required this.data,
+    required this.status,
+    required this.actions,
+  });
   final _Data data;
   final VerificationDetailStatus status;
+  final Widget? actions;
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final rejected = status == VerificationDetailStatus.rejected;
     final approved = status == VerificationDetailStatus.approved;
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        AppScreenHeaderMetrics.topInset,
-        20,
-        status == VerificationDetailStatus.pending ? 104 : 24,
+    final price = data.price;
+    String kg(double value) => '${value.toStringAsFixed(2)} KG';
+    return AppDetailBody(
+      header: AppDetailHeader(
+        title: l.collectionDetailTitle,
+        subtitle: data.collectionNumber,
+        backKey: const Key('verification-detail-back'),
       ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
+      actions: actions,
+      children: [
+        if (rejected)
+          VerificationRejectReasonCard(
+            reason: data.rejectionReason,
+            remarks: data.rejectionRemarks,
+          )
+        else
+          AppDetailStatusBanner(
+            tone: approved ? AppDetailTone.done : AppDetailTone.pending,
+            icon: approved ? Icons.verified_outlined : null,
+            title: approved
+                ? l.collectionDetailApproved
+                : l.collectionDetailPending,
+          ),
+        AppDetailHero(
+          icon: price == null
+              ? Icons.scale_outlined
+              : Icons.currency_rupee_rounded,
+          label: price == null
+              ? l.verificationDetailTotalCollected
+              : l.collectionDetailTotalPrice,
+          value: price == null
+              ? kg(data.collected)
+              : '₹${NumberFormat('#,##0.00').format(price)}',
+          valueColor: price == null ? null : AppColors.primary600,
+          chips: [
+            AppDetailChip(
+              icon: Icons.local_shipping_outlined,
+              label: data.channel,
+            ),
+            AppDetailChip(icon: Icons.event_outlined, label: data.date),
+            AppDetailChip(
+              icon: Icons.inventory_2_outlined,
+              label: l.collectionDetailItemCount(data.items.length),
+            ),
+          ],
+        ),
+        DetailSection(
+          title: l.collectionDetailInfo,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AppScreenHeader(
-                leading: _BackButton(
-                  onTap: () => Navigator.of(context).maybePop(),
-                ),
-              ),
-              const SizedBox(height: 24),
-              if (approved) ...[
-                _Banner(
-                  text: context.l10n.collectionDetailApproved,
-                  color: AppColors.primary500,
-                  background: AppColors.primary100,
-                  icon: Icons.verified_outlined,
-                ),
-                const SizedBox(height: 12),
-              ],
-              if (rejected) ...[
-                _Banner(
-                  text: context.l10n.verificationRejected,
-                  color: AppColors.red600,
-                  background: AppColors.red100,
-                  icon: Icons.cancel_outlined,
-                ),
-                const SizedBox(height: 12),
-                VerificationRejectReasonCard(
-                  reason: data.rejectionReason,
-                  remarks: data.rejectionRemarks,
-                ),
-                const SizedBox(height: 12),
-              ],
-              CollectionDetailInfoCard(
-                label: context.l10n.collectionDetailSlipNumber,
-                value: data.collectionNumber,
-              ),
-              if (data.documentNumber case final documentNumber?) ...[
-                const SizedBox(height: 10),
-                CollectionDetailInfoCard(
-                  label: context.l10n.collectionDetailDocumentNumber,
-                  value: documentNumber,
-                ),
-              ],
-              const SizedBox(height: 10),
-              CollectionDetailInfoCard(
-                label: context.l10n.verificationDetailCollectionCenter,
-                value: data.center,
-              ),
-              const SizedBox(height: 10),
-              CollectionDetailInfoCard(
-                label: context.l10n.collectionDetailDateTime,
-                value: data.date,
-              ),
-              const SizedBox(height: 10),
-              CollectionDetailInfoCard(
-                label: context.l10n.collectionDetailType,
-                value: data.channel,
-                icon: SvgPicture.asset(
-                  CollectionDetailAssets.collectionType,
-                  width: 22,
-                  height: 22,
-                ),
-              ),
-              const SizedBox(height: 10),
-              CollectionDetailInfoCard(
-                label: context.l10n.verificationDetailGivenBy,
-                value: data.givenBy,
-              ),
-              const SizedBox(height: 10),
-              CollectionDetailInfoCard(
-                label: context.l10n.verificationDetailVehicleNumber,
-                value: data.vehicle,
-              ),
-              const SizedBox(height: 10),
-              CollectionDetailInfoCard(
-                label: context.l10n.collectionDetailAgent,
-                value: data.agent,
-              ),
-              const SizedBox(height: 10),
-              CollectionDetailInfoCard(
-                label: context.l10n.verificationDetailPaymentType,
-                value: data.payment,
-              ),
-              const SizedBox(height: 10),
-              if (data.vehiclePhoto != null) ...[
-                _VehiclePhoto(path: data.vehiclePhoto!),
-                const SizedBox(height: 12),
-              ],
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: _decoration,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.collectionDetailReceivedItems,
-                      style: AppTextStyles.mediumSH8_14.copyWith(
-                        color: AppColors.neutral600,
-                      ),
+              DetailInfoGrid(
+                entries: [
+                  (l.collectionDetailSlipNumber, data.collectionNumber),
+                  if (data.documentNumber case final documentNumber?)
+                    (l.collectionDetailDocumentNumber, documentNumber),
+                  (
+                    l.verificationDetailCollectionCenter.replaceAll(
+                      RegExp(r"\s*[:：]\s*$"),
+                      "",
                     ),
-                    const SizedBox(height: 14),
-                    for (var index = 0; index < data.items.length; index++) ...[
-                      CollectionMaterialCard(
-                        item: data.items[index],
-                        thumbnailPath:
-                            data.items[index].itemImageUrl?.trim().isNotEmpty ==
-                                true
-                            ? data.items[index].itemImageUrl
-                            : _fallbackItemThumbnail(index),
-                        collectionWeightLabel: approved || rejected
-                            ? context.l10n.verificationDetailCollectedWeight
-                            : context.l10n.verificationDetailCollected,
-                        verifiedWeightLabel: approved || rejected
-                            ? context.l10n.verificationDetailVerifiedWeight
-                            : context.l10n.verificationDetailVerified,
-                        rateLabel: context.l10n.collectionDetailRate,
-                        totalLabel: context.l10n.collectionDetailMaterialTotal,
-                        matchSummaryDesign: true,
-                        onPhotoTap: (path) =>
-                            AppImagePreviewDialog.showSource(context, path),
-                      ),
-                      if (index != data.items.length - 1)
-                        const Divider(height: 28, color: AppColors.cool300),
-                    ],
-                  ],
-                ),
+                    data.center,
+                  ),
+                  (l.collectionDetailAgent, data.agent),
+                  if (data.givenBy case final givenBy?)
+                    (l.verificationDetailGivenBy, givenBy),
+                  if (data.vehicle case final vehicle?)
+                    (l.verificationDetailVehicleNumber, vehicle),
+                  if (data.payment case final payment?)
+                    (l.verificationDetailPaymentType, payment),
+                ],
               ),
-              const SizedBox(height: 12),
-              CollectionSummaryCard(
-                collectionLabel: context.l10n.verificationDetailTotalCollected,
-                verifiedLabel: context.l10n.verificationDetailTotalVerified,
-                comparisonLabel: context.l10n.verificationDetailDifference,
-                comparisonHint: context.l10n.collectionDetailComparisonHint,
-                totalPriceLabel: context.l10n.collectionDetailTotalPrice,
-                collectionValue: '${data.collected.toStringAsFixed(2)} KG',
-                verifiedValue: '${data.verified.toStringAsFixed(2)} KG',
-                comparisonValue:
-                    '${(data.verified - data.collected).toStringAsFixed(2)} KG',
-                totalPriceValue: data.price == null
-                    ? '-'
-                    : '₹${NumberFormat('#,##0.00').format(data.price)}',
+              if (data.vehiclePhoto case final photo?) ...[
+                const Divider(height: 24, color: AppColors.cool200),
+                Text(
+                  l.verificationDetailVehiclePhoto,
+                  style: AppTextStyles.mediumSH9_12.copyWith(
+                    color: AppColors.neutral500,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                DetailPhotoStrip(
+                  key: const Key('preview-verification-vehicle-photo'),
+                  paths: [photo],
+                  size: 88,
+                  onPhotoTap: (path) =>
+                      AppImagePreviewDialog.showSource(context, path),
+                ),
+              ],
+            ],
+          ),
+        ),
+        DetailSection(
+          title: l.collectionDetailReceivedItems,
+          trailing: Text(
+            l.collectionDetailItemCount(data.items.length),
+            style: AppTextStyles.mediumSH9_12.copyWith(
+              color: AppColors.neutral500,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var index = 0; index < data.items.length; index++) ...[
+                CollectionMaterialCard(
+                  item: data.items[index],
+                  thumbnailPath:
+                      data.items[index].itemImageUrl?.trim().isNotEmpty == true
+                      ? data.items[index].itemImageUrl
+                      : _fallbackItemThumbnail(index),
+                  collectionWeightLabel: approved || rejected
+                      ? l.verificationDetailCollectedWeight
+                      : l.verificationDetailCollected,
+                  verifiedWeightLabel: approved || rejected
+                      ? l.verificationDetailVerifiedWeight
+                      : l.verificationDetailVerified,
+                  rateLabel: l.collectionDetailRate,
+                  totalLabel: l.collectionDetailMaterialTotal,
+                  matchSummaryDesign: true,
+                  onPhotoTap: (path) =>
+                      AppImagePreviewDialog.showSource(context, path),
+                ),
+                if (index != data.items.length - 1)
+                  const Divider(height: 28, color: AppColors.cool200),
+              ],
+            ],
+          ),
+        ),
+        DetailSection(
+          title: l.collectionDetailWeightSummary,
+          child: DetailInfoGrid(
+            entries: [
+              (l.verificationDetailTotalCollected, kg(data.collected)),
+              (l.verificationDetailTotalVerified, kg(data.verified)),
+              (
+                l.verificationDetailDifference,
+                kg(data.verified - data.collected),
               ),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 }
 
-class _BackButton extends StatelessWidget {
-  const _BackButton({required this.onTap});
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => InkWell(
-    key: const Key('verification-detail-back'),
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(12),
-    child: Container(
-      width: 40,
-      height: 40,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AppColors.primary500,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: SvgPicture.asset(CollectionDetailAssets.back),
-    ),
-  );
-}
-
-class _Banner extends StatelessWidget {
-  const _Banner({
-    required this.text,
-    required this.color,
-    required this.background,
-    required this.icon,
-  });
-  final String text;
-  final Color color;
-  final Color background;
-  final IconData icon;
-  @override
-  Widget build(BuildContext context) => StatusAccent(
-    // The status colour as a strip down the left edge.
-    color: color,
-    radius: 10,
-    child: Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: background,
-        border: Border.all(color: color.withValues(alpha: 0.45)),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: color, size: 22),
-          const SizedBox(width: 8),
-          Text(text, style: AppTextStyles.boldH8_14.copyWith(color: color)),
-        ],
-      ),
-    ),
-  );
-}
-
+/// The red status banner of a rejected collection: the reason, and the
+/// remarks under it when there are any. It is the kit's status banner with
+/// room for a second labelled line.
 @visibleForTesting
 class VerificationRejectReasonCard extends StatelessWidget {
   const VerificationRejectReasonCard({
@@ -397,76 +328,67 @@ class VerificationRejectReasonCard extends StatelessWidget {
   final String reason;
   final String? remarks;
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: AppColors.red50,
-      border: Border.all(color: AppColors.red400),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          context.l10n.collectionDetailReasonForReject,
-          style: AppTextStyles.boldH8_14.copyWith(color: AppColors.red600),
+  Widget build(BuildContext context) {
+    const tone = AppDetailTone.rejected;
+    final label = AppTextStyles.mediumSH9_12.copyWith(
+      color: AppColors.neutral600,
+    );
+    final value = AppTextStyles.semiboldH9_14.copyWith(
+      color: AppColors.neutral950,
+    );
+    final note = remarks?.trim();
+    return StatusAccent(
+      color: tone.accent,
+      radius: 14,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+        decoration: BoxDecoration(
+          color: tone.background,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: tone.accent.withValues(alpha: 0.35)),
         ),
-        const SizedBox(height: 10),
-        Text('${context.l10n.collectionDetailReasonLabel}:'),
-        const SizedBox(height: 3),
-        Text(
-          reason.isEmpty ? '-' : reason,
-          key: const Key('verification-rejection-reason-value'),
-          style: AppTextStyles.semiboldH8_16,
-        ),
-        if (remarks?.trim().isNotEmpty == true) ...[
-          const SizedBox(height: 10),
-          Text('${context.l10n.verificationRejectRemarksLabel}:'),
-          const SizedBox(height: 3),
-          Text(remarks!.trim(), style: AppTextStyles.mediumSH8_14),
-        ],
-      ],
-    ),
-  );
-}
-
-class _VehiclePhoto extends StatelessWidget {
-  const _VehiclePhoto({required this.path});
-  final String path;
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(14),
-    decoration: _decoration,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          context.l10n.verificationDetailVehiclePhoto,
-          style: AppTextStyles.mediumSH9_12.copyWith(
-            color: AppColors.neutral600,
-          ),
-        ),
-        const SizedBox(height: 10),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Material(
-            color: AppColors.cool100,
-            child: InkWell(
-              key: const Key('preview-verification-vehicle-photo'),
-              onTap: () => AppImagePreviewDialog.showSource(context, path),
-              child: SizedBox(
-                width: 109,
-                height: 70,
-                child: CachedAppImage(source: path, fit: BoxFit.cover),
-              ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(tone.icon, size: 22, color: tone.color),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    context.l10n.verificationRejected,
+                    style: AppTextStyles.semiboldH9_14.copyWith(
+                      color: tone.color,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
+            const SizedBox(height: 10),
+            Text(context.l10n.collectionDetailReasonLabel, style: label),
+            const SizedBox(height: 2),
+            Text(
+              reason.trim().isEmpty ? '—' : reason.trim(),
+              key: const Key('verification-rejection-reason-value'),
+              style: value,
+            ),
+            if (note != null && note.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(context.l10n.uiRemarks, style: label),
+              const SizedBox(height: 2),
+              Text(
+                note,
+                style: AppTextStyles.regularB7_14.copyWith(
+                  color: AppColors.neutral900,
+                ),
+              ),
+            ],
+          ],
         ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 class _Actions extends StatelessWidget {
@@ -479,55 +401,37 @@ class _Actions extends StatelessWidget {
   final VoidCallback? onApprove;
   final bool saving;
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-    decoration: const BoxDecoration(
-      color: AppColors.neutral50,
-      boxShadow: [HomeStyles.cardShadow],
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: SizedBox(
-            height: 52,
-            child: OutlinedButton(
-              key: const Key('verification-reject-button'),
-              onPressed: onReject,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.red600,
-                side: const BorderSide(color: AppColors.red600),
-              ),
-              child: Text(context.l10n.verificationDetailReject),
-            ),
-          ),
+  Widget build(BuildContext context) => AppDetailActionBar(
+    children: [
+      OutlinedButton(
+        key: const Key('verification-reject-button'),
+        onPressed: onReject,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.red600,
+          side: const BorderSide(color: AppColors.red600),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: SizedBox(
-            height: 52,
-            child: ElevatedButton(
-              key: const Key('verification-approve-button'),
-              onPressed: onApprove,
-              style: ElevatedButton.styleFrom(
-                elevation: 0,
-                backgroundColor: AppColors.primary500,
-                foregroundColor: AppColors.neutral50,
-              ),
-              child: saving
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: AppColors.neutral50,
-                      ),
-                    )
-                  : Text(context.l10n.verificationDetailApprove),
-            ),
-          ),
+        child: Text(context.l10n.verificationDetailReject),
+      ),
+      ElevatedButton(
+        key: const Key('verification-approve-button'),
+        onPressed: onApprove,
+        style: ElevatedButton.styleFrom(
+          elevation: 0,
+          backgroundColor: AppColors.primary500,
+          foregroundColor: AppColors.neutral50,
         ),
-      ],
-    ),
+        child: saving
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: AppColors.neutral50,
+                ),
+              )
+            : Text(context.l10n.verificationDetailApprove),
+      ),
+    ],
   );
 }
 
@@ -556,10 +460,10 @@ class _Data {
   final String center;
   final String date;
   final String channel;
-  final String givenBy;
-  final String vehicle;
+  final String? givenBy;
+  final String? vehicle;
   final String agent;
-  final String payment;
+  final String? payment;
   final String? vehiclePhoto;
   final List<CollectionItemModel> items;
   final double collected;
@@ -603,14 +507,18 @@ class _Data {
           ? context.l10n.collectionDetailDateValue
           : DateFormat('dd MMM yyyy, hh:mm a').format(parsed),
       channel: collection?.channel ?? context.l10n.verificationFilterD2d,
-      givenBy:
-          collection?.givenByName ??
-          context.l10n.verificationDetailGivenByValue,
-      vehicle:
-          collection?.vehiclePlateNumber ??
-          context.l10n.verificationDetailVehicleValue,
+      // The sample values only fill the design preview; a real collection
+      // shows what it has and hides an empty row.
+      givenBy: collection == null
+          ? context.l10n.verificationDetailGivenByValue
+          : _text(collection.givenByName),
+      vehicle: collection == null
+          ? context.l10n.verificationDetailVehicleValue
+          : _text(collection.vehiclePlateNumber),
       agent: collection?.agentName ?? context.l10n.verificationRahulPatel,
-      payment: collection?.paidBy ?? context.l10n.verificationDetailCash,
+      payment: collection == null
+          ? context.l10n.verificationDetailCash
+          : _text(collection.paidBy),
       vehiclePhoto: collection?.handoverPhotoUrls.firstOrNull,
       items: items,
       collected: collection == null || collection.totalQty == 0
@@ -628,11 +536,8 @@ class _Data {
   }
 }
 
-const _decoration = BoxDecoration(
-  color: AppColors.neutral50,
-  borderRadius: BorderRadius.all(Radius.circular(12)),
-  boxShadow: [HomeStyles.cardShadow],
-);
+String? _text(String? value) =>
+    value?.trim().isNotEmpty == true ? value!.trim() : null;
 
 String _fallbackItemThumbnail(int index) => const [
   'packages/pickup_supervisor/assets/images/driver/pickup/pet_empty.png',

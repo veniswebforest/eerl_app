@@ -3,7 +3,7 @@ import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
-import 'package:eerl_app/shared/widgets/dashboard/dashboard_card.dart';
+import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 import 'package:flutter/material.dart';
 import 'package:iec_executive/core/iec_assets.dart';
 import 'package:iec_executive/core/iec_coming_soon.dart';
@@ -84,13 +84,6 @@ class IecLeadDetailScreen extends StatelessWidget {
     final due = lead.dueBy(today);
     final followUp = lead.followUpOn;
     final role = lead.role;
-    final regular = AppTextStyles.regularB7_14.copyWith(
-      height: 22 / 14,
-      color: AppColors.neutral950,
-    );
-    final strong = AppTextStyles.semiboldH9_14.copyWith(
-      color: AppColors.neutral950,
-    );
 
     final state = iecLeadStateLabel(l10n, lead.state);
     final status = lead.closed
@@ -100,129 +93,35 @@ class IecLeadDetailScreen extends StatelessWidget {
         : DateUtils.isSameDay(followUp, today)
         ? l10n.dueTodaySuffix(state)
         : l10n.overdueSuffix(state);
-    final (statusBackground, statusColor) = lead.closed
-        ? (AppColors.rejectedLight, AppColors.rejectedDeep)
+    // The same colours as its card in My visits: closed red, follow-up due
+    // orange, otherwise its state colour.
+    final tone = lead.closed
+        ? AppDetailTone.rejected
         : due
-        ? (AppColors.pendingLight, AppColors.pendingDeep)
-        : (AppColors.mutedFill, AppColors.tagGreyDeep);
+        ? AppDetailTone.pending
+        : _stateTone(lead.state);
+    final contact = [
+      lead.contact,
+      if (role != null) iecRoleLabel(l10n, role),
+    ].where((part) => part.trim().isNotEmpty).join(' · ');
 
-    final rows = <Widget>[
-      _Row(
-        label: l10n.statusLabel,
-        child: Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: statusBackground,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              status,
-              style: AppTextStyles.semiboldH10_12.copyWith(color: statusColor),
-            ),
-          ),
-        ),
-      ),
-      _Row(
-        label: l10n.typeLabel,
-        child: Text(iecLeadCategory(l10n, lead), style: regular),
-      ),
-      _Row(
-        label: l10n.contactPersonLabel,
-        child: Text(
-          [
-            lead.contact,
-            if (role != null) iecRoleLabel(l10n, role),
-          ].join(' · '),
-          style: regular,
-        ),
-      ),
-      Row(
-        children: [
-          Expanded(
-            child: _Row(
-              label: l10n.mobileLabel,
-              child: Text(lead.mobile, style: regular),
-            ),
-          ),
-          if (!lead.closed)
-            DashboardButton(
-              key: const Key('iec-lead-call'),
-              label: l10n.call,
-              icon: IecAssets.call,
-              height: 28,
-              radius: 8,
-              expand: false,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              textStyle: AppTextStyles.boldH9_12,
-              onPressed: () => PhoneDialer.call(context, lead.mobile),
-            ),
-        ],
-      ),
-      _Row(
-        label: l10n.areaLabel,
-        child: Text(lead.area, style: regular),
-      ),
-      _Row(
-        label: l10n.addressLabel,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(lead.address, style: regular),
-            if (!lead.closed) ...[
-              const SizedBox(height: 6),
-              InkWell(
-                key: const Key('iec-lead-map'),
-                onTap: () => showIecComingSoon(context),
-                child: Text(
-                  l10n.viewOnMap,
-                  style: strong.copyWith(color: AppColors.primary500),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+    // Label over value, two to a row; an empty value is left out.
+    final facts = [
+      (l10n.typeLabel, iecLeadCategory(l10n, lead)),
+      (l10n.areaLabel, lead.area),
       if (!lead.closed && lead.recommendedBy != null)
-        _Row(
-          label: l10n.recommendedByLabel,
-          child: Text(lead.recommendedBy!, style: strong),
+        (l10n.recommendedByLabel, lead.recommendedBy!),
+      if (lead.closed)
+        (
+          l10n.closedOnLabel,
+          DateFormat('EEE d MMM yyyy', locale).format(last.date),
         ),
-      if (!lead.closed && followUp != null)
-        _Row(
-          label: l10n.nextFollowUpLabel,
-          child: Text(
-            DateUtils.isSameDay(followUp, today)
-                ? l10n.todayDate(day(followUp))
-                : day(followUp),
-            style: regular,
-          ),
-        ),
-      if (lead.closed) ...[
-        if (last.reason != null)
-          _Row(
-            label: l10n.reasonLabel,
-            child: Text(iecReasonLabel(l10n, last.reason!), style: strong),
-          ),
-        if (last.note.isNotEmpty)
-          _Row(
-            label: l10n.noteLabel,
-            child: Text(last.note, style: regular),
-          ),
-        _Row(
-          label: l10n.closedOnLabel,
-          child: Text(
-            DateFormat('EEE d MMM yyyy', locale).format(last.date),
-            style: regular,
-          ),
-        ),
-      ],
-    ];
+    ].where((fact) => fact.$2.trim().isNotEmpty).toList();
 
     return IecLeadPage(
       key: const Key('iec-lead-detail-screen'),
       title: lead.name,
+      pinBottom: true,
       bottom: lead.closed
           ? [
               DashboardButton(
@@ -234,105 +133,110 @@ class IecLeadDetailScreen extends StatelessWidget {
               ),
             ]
           : [
-              DashboardButton(
-                key: const Key('iec-lead-register'),
-                label: l10n.registerSourceButton,
-                radius: 12,
-                onPressed: () => Navigator.of(
-                  context,
-                ).pop(IecLeadChange(lead, register: true)),
-              ),
-              const SizedBox(height: 12),
-              DashboardButton(
-                key: const Key('iec-lead-update'),
-                label: l10n.updateFollowUp,
-                variant: DashboardButtonVariant.outlined,
-                radius: 12,
-                onPressed: () => _update(context),
+              // Side by side in the pinned bar, the main step on the right.
+              Row(
+                children: [
+                  Expanded(
+                    child: DashboardButton(
+                      key: const Key('iec-lead-update'),
+                      label: l10n.updateFollowUp,
+                      variant: DashboardButtonVariant.outlined,
+                      radius: 12,
+                      onPressed: () => _update(context),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DashboardButton(
+                      key: const Key('iec-lead-register'),
+                      label: l10n.registerSourceButton,
+                      radius: 12,
+                      onPressed: () => Navigator.of(
+                        context,
+                      ).pop(IecLeadChange(lead, register: true)),
+                    ),
+                  ),
+                ],
               ),
             ],
       children: [
-        _Card(
-          title: l10n.leadDetailsTitle,
-          rows: rows,
-          // Closed red, follow-up due amber, otherwise its state colour.
-          accent: lead.closed
-              ? AppColors.rejectedDeep
-              : due
-              ? AppColors.pendingDeep
-              : switch (lead.state) {
-                  IecLeadState.interested => AppColors.primary500,
-                  IecLeadState.needsFollowUp => AppColors.pendingDeep,
-                  IecLeadState.notInterested => AppColors.rejectedDeep,
-                  IecLeadState.newLead => AppColors.secondary500,
-                },
+        // 1. Where the lead stands, with the next date or the reason.
+        AppDetailStatusBanner(
+          tone: tone,
+          title: status,
+          detailLabel: lead.closed ? l10n.reasonLabel : l10n.nextFollowUpLabel,
+          detail: lead.closed
+              ? (last.reason == null
+                    ? null
+                    : iecReasonLabel(l10n, last.reason!))
+              : followUp == null
+              ? null
+              : DateUtils.isSameDay(followUp, today)
+              ? l10n.todayDate(day(followUp))
+              : day(followUp),
         ),
-        // A closed lead shows its last visit in the details above.
-        if (!lead.closed) ...[
-          const SizedBox(height: 24),
-          _Card(
-            title: l10n.visitsTitle,
-            rows: [
-              for (final visit in lead.visits)
-                // Each visit carries a slim bar in its outcome colour.
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Container(
-                        width: 3,
-                        decoration: BoxDecoration(
-                          color: _stateColor(visit.state),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${day(visit.date)} · '
-                              '${iecLeadStateLabel(l10n, visit.state)}',
-                              style: strong,
-                            ),
-                            if (visit.note.isNotEmpty) ...[
-                              const SizedBox(height: 6),
-                              Text(visit.note, style: regular),
-                            ],
-                            if (visit.photo != null) ...[
-                              const SizedBox(height: 6),
-                              IecVisitPhoto(
-                                photo: visit.photo!,
-                                width: 143.5,
-                                height: 92,
-                              ),
-                            ] else if (visit.photoAsset != null) ...[
-                              const SizedBox(height: 6),
-                              GestureDetector(
-                                key: const Key('iec-visit-photo-thumb'),
-                                onTap: () => AppImagePreviewDialog.show(
-                                  context,
-                                  imageProvider: AssetImage(visit.photoAsset!),
-                                ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(6),
-                                  child: Image.asset(
-                                    visit.photoAsset!,
-                                    width: 143.5,
-                                    height: 92,
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
+        const SizedBox(height: 12),
+        // 2. Who to talk to, with Call beside.
+        AppDetailHero(
+          icon: Icons.person_outline_rounded,
+          label: l10n.contactPersonLabel,
+          value: contact.isEmpty ? '—' : contact,
+          chips: [
+            if (lead.mobile.trim().isNotEmpty)
+              AppDetailChip(icon: Icons.phone_outlined, label: lead.mobile),
+          ],
+          trailing: lead.closed
+              ? null
+              : Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 8),
+                  child: DashboardButton(
+                    key: const Key('iec-lead-call'),
+                    label: l10n.call,
+                    icon: IecAssets.call,
+                    height: 36,
+                    radius: 10,
+                    expand: false,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    textStyle: AppTextStyles.boldH9_12,
+                    onPressed: () => PhoneDialer.call(context, lead.mobile),
                   ),
                 ),
+        ),
+        const SizedBox(height: 12),
+        // 3. The facts, the address and, for a closed lead, its last note.
+        DetailSection(
+          title: l10n.leadDetailsTitle,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (facts.isNotEmpty) DetailInfoGrid(entries: facts),
+              if (lead.address.trim().isNotEmpty || !lead.closed) ...[
+                if (facts.isNotEmpty) const _Line(),
+                _Address(
+                  label: l10n.addressLabel,
+                  address: lead.address,
+                  mapLabel: lead.closed ? null : l10n.viewOnMap,
+                  onMap: () => showIecComingSoon(context),
+                ),
+              ],
+              if (lead.closed && last.note.trim().isNotEmpty) ...[
+                const _Line(),
+                AppDetailNote(label: l10n.noteLabel, text: last.note),
+              ],
             ],
+          ),
+        ),
+        // 4. A closed lead shows its last visit in the details above.
+        if (!lead.closed) ...[
+          const SizedBox(height: 12),
+          DetailSection(
+            title: l10n.visitsTitle,
+            child: _VisitTimeline(
+              visits: lead.visits,
+              title: (visit) =>
+                  '${day(visit.date)} · '
+                  '${iecLeadStateLabel(l10n, visit.state)}',
+            ),
           ),
         ],
       ],
@@ -341,64 +245,186 @@ class IecLeadDetailScreen extends StatelessWidget {
 }
 
 /// Interested green, follow-up amber, not interested red, new blue.
-Color _stateColor(IecLeadState state) => switch (state) {
-  IecLeadState.interested => AppColors.primary500,
-  IecLeadState.needsFollowUp => AppColors.pendingDeep,
-  IecLeadState.notInterested => AppColors.rejectedDeep,
-  IecLeadState.newLead => AppColors.secondary500,
+AppDetailTone _stateTone(IecLeadState state) => switch (state) {
+  IecLeadState.interested => AppDetailTone.done,
+  IecLeadState.needsFollowUp => AppDetailTone.pending,
+  IecLeadState.notInterested => AppDetailTone.rejected,
+  IecLeadState.newLead => AppDetailTone.moving,
 };
 
-/// A titled card whose rows are parted by thin lines.
-class _Card extends StatelessWidget {
-  const _Card({required this.title, required this.rows, this.accent});
-
-  /// The lead's status colour, as a strip down the left edge.
-  final Color? accent;
-
-  final String title;
-  final List<Widget> rows;
+/// A thin line between the blocks of a section.
+class _Line extends StatelessWidget {
+  const _Line();
 
   @override
-  Widget build(BuildContext context) => DashboardCard(
-    accent: accent,
-    radius: 12,
-    padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          title,
-          style: AppTextStyles.semiboldH8_16.copyWith(
-            color: AppColors.neutral950,
-          ),
-        ),
-        for (final row in rows) ...[
-          const Divider(height: 17, thickness: 1, color: AppColors.cool400),
-          row,
-        ],
-      ],
-    ),
-  );
+  Widget build(BuildContext context) =>
+      const Divider(height: 25, thickness: 1, color: AppColors.cool200);
 }
 
-class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.child});
+/// The address over its full width, with View on map under it.
+class _Address extends StatelessWidget {
+  const _Address({
+    required this.label,
+    required this.address,
+    required this.mapLabel,
+    required this.onMap,
+  });
 
   final String label;
-  final Widget child;
+  final String address;
+  final String? mapLabel;
+  final VoidCallback onMap;
 
   @override
   Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
         label,
+        style: AppTextStyles.mediumSH9_12.copyWith(color: AppColors.neutral500),
+      ),
+      const SizedBox(height: 3),
+      Text(
+        address.trim().isEmpty ? '—' : address,
         style: AppTextStyles.semiboldH9_14.copyWith(
           color: AppColors.neutral950,
+          height: 20 / 14,
         ),
       ),
-      const SizedBox(height: 6),
-      child,
+      if (mapLabel != null) ...[
+        const SizedBox(height: 8),
+        InkWell(
+          key: const Key('iec-lead-map'),
+          onTap: onMap,
+          borderRadius: BorderRadius.circular(6),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.map_outlined,
+                  size: 16,
+                  color: AppColors.primary500,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    mapLabel!,
+                    style: AppTextStyles.semiboldH9_14.copyWith(
+                      color: AppColors.primary500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ],
+  );
+}
+
+/// The visits, newest first: a dot in each outcome's colour joined by a
+/// line, the date and outcome, what was said and the photo. The shared
+/// timeline has no place for a note's full text or a photo, so it is drawn
+/// here in the same way.
+class _VisitTimeline extends StatelessWidget {
+  const _VisitTimeline({required this.visits, required this.title});
+
+  final List<IecLeadVisit> visits;
+  final String Function(IecLeadVisit visit) title;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (final (i, visit) in visits.indexed)
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: 20,
+                child: Column(
+                  children: [
+                    const SizedBox(height: 3),
+                    Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _stateTone(visit.state).accent,
+                      ),
+                    ),
+                    if (i < visits.length - 1)
+                      Expanded(
+                        child: Container(
+                          width: 2,
+                          margin: const EdgeInsets.symmetric(vertical: 2),
+                          color: AppColors.cool200,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    bottom: i < visits.length - 1 ? 16 : 0,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title(visit),
+                        style: AppTextStyles.semiboldH9_14.copyWith(
+                          color: AppColors.neutral950,
+                        ),
+                      ),
+                      if (visit.note.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          visit.note,
+                          style: AppTextStyles.regularB7_14.copyWith(
+                            height: 20 / 14,
+                            color: AppColors.neutral800,
+                          ),
+                        ),
+                      ],
+                      if (visit.photo != null) ...[
+                        const SizedBox(height: 8),
+                        IecVisitPhoto(
+                          photo: visit.photo!,
+                          width: 143.5,
+                          height: 92,
+                        ),
+                      ] else if (visit.photoAsset != null) ...[
+                        const SizedBox(height: 8),
+                        GestureDetector(
+                          key: const Key('iec-visit-photo-thumb'),
+                          onTap: () => AppImagePreviewDialog.show(
+                            context,
+                            imageProvider: AssetImage(visit.photoAsset!),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.asset(
+                              visit.photoAsset!,
+                              width: 143.5,
+                              height: 92,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
     ],
   );
 }

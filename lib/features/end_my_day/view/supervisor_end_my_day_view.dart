@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/custom_app_bar.dart';
 import '../widgets/end_day_activity_card.dart';
@@ -28,7 +29,7 @@ class SupervisorEndMyDayView extends StatelessWidget {
       EndDayActivityItem(
         label: l10n.supervisorEndDayPendingVerification,
         value: l10n.supervisorEndDayPendingVerificationValue,
-        valueColor: AppColors.yellow600,
+        valueColor: AppStatusColors.pendingText,
       ),
       EndDayActivityItem(
         label: l10n.supervisorEndDayApprovedCollections,
@@ -41,7 +42,7 @@ class SupervisorEndMyDayView extends StatelessWidget {
       EndDayActivityItem(
         label: l10n.endDayOfflineSync,
         value: l10n.endDayPendingStatus,
-        valueColor: AppColors.yellow600,
+        valueColor: AppStatusColors.pendingText,
       ),
     ];
 

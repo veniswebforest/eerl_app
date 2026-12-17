@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_empty_state.dart';
 import 'package:intl/intl.dart';
@@ -283,14 +284,14 @@ class _CashViewState extends State<_CashView> {
             : l10n.cpOfficeSaid(r.officeNote!),
         amount: moduleRupees(r.amount, sign: '+'),
         amountColor: switch (r.status) {
-          CashRequestStatus.waiting => DriverColors.yellow600,
+          CashRequestStatus.waiting => AppStatusColors.pendingText,
           CashRequestStatus.added => DriverColors.primary500,
           CashRequestStatus.rejected => DriverColors.neutral400,
         },
         tag: CashStatusTag(status: r.status),
         // Waiting amber, added green, rejected red: as its tag.
         accent: switch (r.status) {
-          CashRequestStatus.waiting => DriverColors.yellow700,
+          CashRequestStatus.waiting => AppStatusColors.pending,
           CashRequestStatus.added => DriverColors.primary500,
           CashRequestStatus.rejected => DriverColors.red600,
         },

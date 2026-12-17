@@ -5,6 +5,7 @@ import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import '../model/expense_claim_detail_status.dart';
 import 'wallet_assets.dart';
@@ -140,8 +141,8 @@ class ExpenseDetailStatusChip extends StatelessWidget {
     final (icon, foreground, background) = switch (status) {
       ExpenseClaimDetailStatus.pending => (
         WalletAssets.statusPending,
-        AppColors.yellow600,
-        AppColors.yellow50,
+        AppStatusColors.pendingText,
+        AppStatusColors.pendingSoft,
       ),
       ExpenseClaimDetailStatus.verified => (
         WalletAssets.statusVerified,
@@ -165,7 +166,17 @@ class ExpenseDetailStatusChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SvgPicture.asset(icon, width: 20, height: 20),
+          SvgPicture.asset(
+            icon,
+            width: 20,
+            height: 20,
+            colorFilter: status == ExpenseClaimDetailStatus.pending
+                ? const ColorFilter.mode(
+                    AppStatusColors.pendingText,
+                    BlendMode.srcIn,
+                  )
+                : null,
+          ),
           const SizedBox(width: 6),
           Flexible(
             child: Text(

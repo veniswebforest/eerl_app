@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter/services.dart';
@@ -123,7 +124,7 @@ class _CorrectionRequestSentView extends StatelessWidget {
                             const SizedBox(height: 16),
                             ModuleStatusAccent(
                               // Waits for the supervisor: amber.
-                              color: DriverColors.yellow700,
+                              color: AppStatusColors.pending,
                               child: Container(
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(12),

@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/prices/model/price_ui_models.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
@@ -276,12 +277,13 @@ class PriceMaterialCard extends StatelessWidget {
                                   color: AppColors.neutral950,
                                 ),
                               ),
-                              TextSpan(
-                                text: ' (${material.categoryName})',
-                                style: AppTextStyles.semiboldH9_14.copyWith(
-                                  color: AppColors.neutral900,
+                              if (material.categoryName.trim().isNotEmpty)
+                                TextSpan(
+                                  text: ' (${material.categoryName})',
+                                  style: AppTextStyles.semiboldH9_14.copyWith(
+                                    color: AppColors.neutral900,
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                           maxLines: 2,
@@ -321,7 +323,7 @@ class PriceMaterialCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     DecoratedBox(
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFF2D9),
+                        color: AppStatusColors.pendingSoft,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Padding(
@@ -335,7 +337,7 @@ class PriceMaterialCard extends StatelessWidget {
                             fontFamily: AppTextStyles.fontFamily,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFFB8730D),
+                            color: AppStatusColors.pendingText,
                           ),
                         ),
                       ),

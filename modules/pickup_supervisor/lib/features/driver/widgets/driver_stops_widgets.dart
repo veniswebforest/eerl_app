@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -76,7 +77,7 @@ class DriverStopStatusChip extends StatelessWidget {
       height: 32,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
-        color: isPending ? DriverColors.yellow50 : DriverColors.red100,
+        color: isPending ? AppStatusColors.pendingSoft : DriverColors.red100,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -92,7 +93,9 @@ class DriverStopStatusChip extends StatelessWidget {
           Text(
             label,
             style: DriverTextStyles.semibold12.copyWith(
-              color: isPending ? DriverColors.yellow600 : DriverColors.red600,
+              color: isPending
+                  ? AppStatusColors.pendingText
+                  : DriverColors.red600,
             ),
           ),
         ],

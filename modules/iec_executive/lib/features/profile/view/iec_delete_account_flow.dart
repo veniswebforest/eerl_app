@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:iec_executive/core/iec_assets.dart';
 import 'package:iec_executive/core/iec_coming_soon.dart';
+import 'package:iec_executive/core/iec_layout.dart';
 import 'package:iec_executive/features/profile/model/iec_profile.dart';
 import 'package:iec_executive/features/profile/widgets/iec_profile_popups.dart';
 import 'package:iec_executive/features/visits/widgets/iec_lead_page.dart';
@@ -169,57 +170,78 @@ class _IecDeleteAccountFlowState extends State<IecDeleteAccountFlow> {
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: AppSquareBackButton(
-                  onTap: () => Navigator.of(context).maybePop(),
-                ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: IecLayout.pageMaxWidth,
               ),
-              const SizedBox(height: 24),
-              Text(
-                l10n.enterTheCode,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.boldH5_24.copyWith(
-                  color: AppColors.primary900,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                l10n.codeSentTo(widget.profile.headName, '+91 $phone *****'),
-                textAlign: TextAlign.center,
-                style: AppTextStyles.regularB7_14.copyWith(
-                  color: AppColors.neutral950,
-                ),
-              ),
-              const SizedBox(height: 32),
-              OtpInput(
-                onCompleted: (code) => setState(() => _code = code),
-                onChanged: (code) => setState(() => _code = code),
-              ),
-              const SizedBox(height: 32),
-              DashboardButton(
-                key: const Key('iec-delete-verify'),
-                label: l10n.verify,
-                radius: 12,
-                // Static: any six digits are taken.
-                onPressed: _code.length == 6
-                    ? () => setState(() => _step = _Step.deleted)
-                    : null,
-              ),
-              const SizedBox(height: 16),
-              TextButton(
-                onPressed: () => showIecComingSoon(context),
-                child: Text(
-                  l10n.resendCode,
-                  style: AppTextStyles.mediumSH8_14.copyWith(
-                    color: AppColors.neutral950,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: AppSquareBackButton(
+                      onTap: () => Navigator.of(context).maybePop(),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 24),
+                  Text(
+                    l10n.enterTheCode,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.boldH5_24.copyWith(
+                      color: AppColors.primary900,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.codeSentTo(
+                      widget.profile.headName,
+                      '+91 $phone *****',
+                    ),
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.regularB7_14.copyWith(
+                      color: AppColors.neutral950,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  // Six boxes and the button stay phone-sized on a tablet.
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: _codeWidth),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          OtpInput(
+                            onCompleted: (code) => setState(() => _code = code),
+                            onChanged: (code) => setState(() => _code = code),
+                          ),
+                          const SizedBox(height: 32),
+                          DashboardButton(
+                            key: const Key('iec-delete-verify'),
+                            label: l10n.verify,
+                            radius: 12,
+                            // Static: any six digits are taken.
+                            onPressed: _code.length == 6
+                                ? () => setState(() => _step = _Step.deleted)
+                                : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextButton(
+                    onPressed: () => showIecComingSoon(context),
+                    child: Text(
+                      l10n.resendCode,
+                      style: AppTextStyles.mediumSH8_14.copyWith(
+                        color: AppColors.neutral950,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -232,49 +254,58 @@ class _IecDeleteAccountFlowState extends State<IecDeleteAccountFlow> {
       key: const Key('iec-account-deleted-screen'),
       backgroundColor: AppColors.backgroundColor,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        const ApprovalsEmptyIllustration(),
-                        const SizedBox(height: 40),
-                        Text(
-                          l10n.accountDeleted,
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.boldH5_24.copyWith(
-                            color: AppColors.primary900,
-                          ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _codeWidth),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          children: [
+                            const ApprovalsEmptyIllustration(),
+                            const SizedBox(height: 40),
+                            Text(
+                              l10n.accountDeleted,
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.boldH5_24.copyWith(
+                                color: AppColors.primary900,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              l10n.accountDeletedMessage,
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.regularB7_14.copyWith(
+                                color: AppColors.neutral950,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          l10n.accountDeletedMessage,
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.regularB7_14.copyWith(
-                            color: AppColors.neutral950,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
+                  DashboardButton(
+                    key: const Key('iec-back-to-sign-in'),
+                    label: l10n.backToSignIn,
+                    radius: 12,
+                    // Leaves past the PopScope.
+                    onPressed: () => Navigator.of(context).pop(true),
+                  ),
+                ],
               ),
-              DashboardButton(
-                key: const Key('iec-back-to-sign-in'),
-                label: l10n.backToSignIn,
-                radius: 12,
-                // Leaves past the PopScope.
-                onPressed: () => Navigator.of(context).pop(true),
-              ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 }
+
+/// Width of the code boxes, the Verify button and the Account deleted page
+/// on a tablet: a phone's width, so the six boxes stay close together.
+const double _codeWidth = 420;

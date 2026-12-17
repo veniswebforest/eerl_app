@@ -14,6 +14,7 @@ import '../model/task_list_item.dart';
 import '../widgets/task_list_card.dart';
 import '../widgets/task_segmented_control.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
+import 'package:eerl_app/shared/widgets/app_load_error_view.dart';
 
 class MyTasksScreen extends StatefulWidget {
   const MyTasksScreen({super.key});
@@ -156,12 +157,7 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                     child: _controller.isLoading && !_controller.hasData
                         ? const Center(child: CircularProgressIndicator())
                         : _controller.error != null
-                        ? Center(
-                            child: TextButton(
-                              onPressed: _controller.load,
-                              child: Text(context.l10n.uiRetry),
-                            ),
-                          )
+                        ? AppLoadErrorView(onRetry: _controller.load)
                         : RefreshIndicator(
                             key: const Key('agent-tasks-refresh'),
                             onRefresh: _refresh,

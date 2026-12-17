@@ -111,12 +111,56 @@ class _IecInboxScreenState extends State<IecInboxScreen> {
 
   Widget _body(BuildContext context, IecLocalizations l10n) {
     if (_tab != 0) {
-      // The other tabs have no frames yet.
-      return Center(
-        child: Text(
-          l10n.comingSoon,
-          style: AppTextStyles.mediumSH8_14.copyWith(
-            color: AppColors.neutral700,
+      // The other tabs have no frames yet: say so in the empty-state style
+      // (icon, the tab's name, one line) instead of a bare line of text.
+      final label = [
+        l10n.inboxTabToApprove,
+        l10n.inboxTabComplaints,
+        l10n.inboxTabEscalations,
+        l10n.inboxTabRecommendations,
+        l10n.inboxTabDone,
+      ][_tab];
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 26),
+        child: Center(
+          child: SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 335),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary100,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.hourglass_empty_rounded,
+                      size: 32,
+                      color: AppColors.primary500,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.semiboldH6_20.copyWith(
+                      color: AppColors.neutral950,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.comingSoon,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.mediumSH8_14.copyWith(
+                      color: AppColors.neutral700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       );

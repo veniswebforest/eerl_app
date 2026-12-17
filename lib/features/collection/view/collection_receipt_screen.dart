@@ -27,6 +27,7 @@ import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
+import 'package:eerl_app/shared/widgets/app_load_error_view.dart';
 
 class CollectionReceiptScreen extends StatefulWidget {
   const CollectionReceiptScreen({super.key, required this.collectionId});
@@ -561,12 +562,7 @@ class _CollectionReceiptScreenState extends State<CollectionReceiptScreen> {
           final data = _controller.data;
           final collection = data?.collection;
           if (_controller.error != null || collection == null) {
-            return Center(
-              child: TextButton(
-                onPressed: _controller.load,
-                child: Text(context.l10n.uiRetry),
-              ),
-            );
+            return AppLoadErrorView(onRetry: _controller.load);
           }
           return _content(
             context,
@@ -597,25 +593,37 @@ class _CollectionReceiptScreenState extends State<CollectionReceiptScreen> {
           constraints: const BoxConstraints(maxWidth: 448),
           child: Column(
             children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Material(
-                  color: AppColors.primary500,
-                  borderRadius: BorderRadius.circular(12),
-                  child: InkWell(
-                    key: const Key('collection-receipt-back'),
-                    onTap: () => Navigator.of(context).maybePop(),
+              Row(
+                children: [
+                  Material(
+                    color: AppColors.primary500,
                     borderRadius: BorderRadius.circular(12),
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: SvgPicture.asset(
-                        'assets/icons/records/back.svg',
-                        width: 20,
-                        height: 20,
+                    child: InkWell(
+                      key: const Key('collection-receipt-back'),
+                      onTap: () => Navigator.of(context).maybePop(),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: SvgPicture.asset(
+                          'assets/icons/records/back.svg',
+                          width: 20,
+                          height: 20,
+                        ),
                       ),
                     ),
                   ),
-                ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      context.l10n.collectionPreviewSlip,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.semiboldH6_20.copyWith(
+                        color: AppColors.neutral950,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
               _printerStatus(context),

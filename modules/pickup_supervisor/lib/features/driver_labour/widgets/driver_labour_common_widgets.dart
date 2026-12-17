@@ -68,12 +68,13 @@ class DriverLabourFilterDropdown extends StatelessWidget {
       ],
       child: Container(
         constraints: const BoxConstraints(minWidth: 112),
-        height: 40,
+        // As tall as the search field it sits beside.
+        height: 55,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: DriverColors.neutral50,
           border: Border.all(color: DriverColors.cool400),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

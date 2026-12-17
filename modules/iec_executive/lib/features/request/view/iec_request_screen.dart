@@ -1,8 +1,7 @@
 import 'package:eerl_app/core/theme/app_colors.dart';
-import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
-import 'package:eerl_app/shared/widgets/dashboard/dashboard_card.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_page_header.dart';
+import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 import 'package:flutter/material.dart';
 import 'package:iec_executive/core/iec_coming_soon.dart';
 import 'package:iec_executive/features/inbox/model/iec_inbox_data.dart';
@@ -38,13 +37,26 @@ class IecRequestScreen extends StatelessWidget {
     return Scaffold(
       key: const Key('iec-request-screen'),
       backgroundColor: AppColors.backgroundColor,
+      // Decline and Approve stay in reach at the bottom.
+      bottomNavigationBar: AppDetailActionBar(
+        children: [
+          DashboardButton(
+            key: const Key('iec-request-decline'),
+            label: l10n.decline,
+            variant: DashboardButtonVariant.outlinedDanger,
+            radius: 12,
+            onPressed: () => _decline(context),
+          ),
+          DashboardButton(
+            key: const Key('iec-request-approve'),
+            label: l10n.approve,
+            radius: 12,
+            onPressed: () => _approve(context),
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          padding.top + 18,
-          20,
-          padding.bottom + 20,
-        ),
+        padding: EdgeInsets.fromLTRB(20, padding.top + 18, 20, 20),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: IecLayout.pageMaxWidth),
@@ -57,76 +69,29 @@ class IecRequestScreen extends StatelessWidget {
                   onBack: () => Navigator.of(context).maybePop(),
                 ),
                 const SizedBox(height: 16),
-                DashboardCard(
-                  radius: 12,
-                  padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-                  // The request waits for you: amber, as in the inbox.
-                  accent: AppColors.pendingDeep,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      IecRequestField(
-                        label: l10n.askedBy,
-                        value: review.askedBy,
-                      ),
-                      const SizedBox(height: 10),
-                      IecRequestField(
-                        label: l10n.sentLabel,
-                        value: _sentAt(context, review.sentAt),
-                      ),
-                    ],
-                  ),
+                // 1. It waits for you: amber, as in the inbox; who asked and
+                // when in the same card.
+                AppDetailStatusBanner(
+                  tone: AppDetailTone.pending,
+                  title: l10n.waitingForYou,
+                  subtitle: _sentAt(context, review.sentAt),
+                  detailLabel: l10n.askedBy,
+                  detail: review.askedBy,
                 ),
-                const SizedBox(height: 16),
-                DashboardCard(
-                  radius: 12,
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        l10n.whatChanges,
-                        style: AppTextStyles.semiboldH8_16.copyWith(
-                          color: AppColors.neutral600,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      switch (change) {
-                        IecValueChange() => IecValueChangeView(change: change),
-                        IecLocationChange() => IecLocationChangeView(
-                          change: change,
-                          onViewOnMap: comingSoon,
-                        ),
-                      },
-                    ],
-                  ),
+                const SizedBox(height: 12),
+                // 2. The change itself: now and asked for.
+                DetailSection(
+                  title: l10n.whatChanges,
+                  child: switch (change) {
+                    IecValueChange() => IecValueChangeView(change: change),
+                    IecLocationChange() => IecLocationChangeView(
+                      change: change,
+                      onViewOnMap: comingSoon,
+                    ),
+                  },
                 ),
-                const SizedBox(height: 16),
+                // 3. What approving sets off, or what to check first.
                 ..._note(l10n, change),
-                Row(
-                  children: [
-                    Expanded(
-                      child: DashboardButton(
-                        key: const Key('iec-request-decline'),
-                        label: l10n.decline,
-                        variant: DashboardButtonVariant.outlinedDanger,
-                        height: 44,
-                        radius: 12,
-                        onPressed: () => _decline(context),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: DashboardButton(
-                        key: const Key('iec-request-approve'),
-                        label: l10n.approve,
-                        height: 44,
-                        radius: 12,
-                        onPressed: () => _approve(context),
-                      ),
-                    ),
-                  ],
-                ),
               ],
             ),
           ),
@@ -173,7 +138,7 @@ class IecRequestScreen extends StatelessWidget {
         foreground: AppColors.warnText,
       ),
     };
-    return note == null ? const [] : [note, const SizedBox(height: 16)];
+    return note == null ? const [] : [const SizedBox(height: 12), note];
   }
 
   /// "Wed 21 Oct 2026, 6:10 pm".

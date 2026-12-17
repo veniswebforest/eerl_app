@@ -1,7 +1,8 @@
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
-import 'package:pickup_supervisor/core/widgets/module_sync_button.dart';
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -36,6 +37,7 @@ import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervi
 import 'package:pickup_supervisor/features/profile/view/pickup_supervisor_profile_screens.dart';
 import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
 import 'package:eerl_app/features/role_switcher/widgets/active_role_switch_card.dart';
+import 'package:eerl_app/shared/widgets/app_online_status_card.dart';
 
 const _assetRoot = 'assets/icons/supervisor/home';
 const _assetPackage = 'pickup_supervisor';
@@ -245,38 +247,40 @@ class _PickupSupervisorHomePageState extends State<_PickupSupervisorHomePage> {
         ),
         child: Stack(
           children: [
-            CustomScrollView(
-              key: const Key('supervisor-home-scroll'),
-              slivers: [
-                SliverToBoxAdapter(
-                  child: _HeaderArea(
-                    l10n: l10n,
-                    live: live,
-                    session: session,
-                    summaryExpanded: _summaryExpanded,
-                    onMenuPressed: widget.onMenuPressed,
-                    onOpenTab: _openTab,
-                    onToggleSummary: () =>
-                        setState(() => _summaryExpanded = !_summaryExpanded),
+            DriverLayout.page(
+              CustomScrollView(
+                key: const Key('supervisor-home-scroll'),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: _HeaderArea(
+                      l10n: l10n,
+                      live: live,
+                      session: session,
+                      summaryExpanded: _summaryExpanded,
+                      onMenuPressed: widget.onMenuPressed,
+                      onOpenTab: _openTab,
+                      onToggleSummary: () =>
+                          setState(() => _summaryExpanded = !_summaryExpanded),
+                    ),
                   ),
-                ),
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    20,
-                    0,
-                    20,
-                    MediaQuery.paddingOf(context).bottom + 112,
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      0,
+                      20,
+                      MediaQuery.paddingOf(context).bottom + 112,
+                    ),
+                    sliver: SliverList.list(
+                      children: [
+                        const SizedBox(height: 16),
+                        _TripsCard(l10n: l10n, live: live),
+                        const SizedBox(height: 16),
+                        _PickupPointsCard(l10n: l10n, live: live),
+                      ],
+                    ),
                   ),
-                  sliver: SliverList.list(
-                    children: [
-                      const SizedBox(height: 16),
-                      _TripsCard(l10n: l10n, live: live),
-                      const SizedBox(height: 16),
-                      _PickupPointsCard(l10n: l10n, live: live),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -344,7 +348,6 @@ class _HeaderArea extends StatelessWidget {
           const SizedBox(height: 16),
           const ActiveRoleSwitchCard(role: DashboardUserRole.pickupSupervisor),
           _OnlineCard(
-            l10n: l10n,
             unsent: live?.unsent,
             onSync: session == null
                 ? null
@@ -476,65 +479,21 @@ class _DashboardHeader extends StatelessWidget {
   }
 }
 
+/// The online card every role shares: "You're Online" or "Offline", what
+/// waits in the outbox, and Sync Now only while something waits.
 class _OnlineCard extends StatelessWidget {
-  const _OnlineCard({required this.l10n, this.unsent, this.onSync});
+  const _OnlineCard({this.unsent, this.onSync});
 
-  final DriverLocalizations l10n;
-
-  /// Outbox items not sent yet; null shows the design sample.
+  /// Outbox items not sent yet; null (the design preview) counts nothing.
   final int? unsent;
   final Future<void> Function()? onSync;
 
   @override
-  Widget build(BuildContext context) {
-    // One slim strip: status and what is waiting, with Sync now beside it.
-    return _SurfaceCard(
-      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-      child: Row(
-        children: [
-          const _IconTile(
-            asset: 'assets/icons/driver/home_v2/online.svg',
-            background: DriverColors.primary50,
-            size: 32,
-            iconSize: 20,
-            rounded: true,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.supervisorOnline,
-                  style: DriverTextStyles.semibold14.copyWith(
-                    color: DriverColors.primary500,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  unsent == null
-                      ? l10n.supervisorLastSynced
-                      : unsent == 0
-                      ? l10n.liveAllSent
-                      : l10n.liveNotSent(unsent!),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: DriverTextStyles.medium12.copyWith(
-                    color: DriverColors.neutral600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          ModuleSyncButton(
-            key: const Key('supervisor-sync-now'),
-            label: l10n.supervisorSyncNow,
-            onSync: onSync,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AppOnlineStatusCard(
+    pendingCount: unsent ?? 0,
+    onSyncNow: onSync,
+    syncKey: const Key('supervisor-sync-now'),
+  );
 }
 
 class _AttentionCard extends StatelessWidget {
@@ -807,6 +766,11 @@ class _CollectionSummaryState extends State<_CollectionSummary> {
         DriverColors.blue600,
         '$_assetRoot/trips_today.svg',
         DriverColors.secondary100,
+        // Today's trips, as Quick actions › Trips plan opens them.
+        () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const TripsPlanScreen()),
+        ),
       ),
     ];
 
@@ -1674,7 +1638,7 @@ class _ModuleTile extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 5),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: DriverColors.yellow600,
+                          color: AppStatusColors.pending,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: Colors.white, width: 1.5),
                         ),

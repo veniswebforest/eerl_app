@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
@@ -640,7 +641,7 @@ class _TripStatusCard extends StatelessWidget {
         ? l10n.receivedStatus
         : l10n.allStopsDone;
     final chipColor = isWaiting
-        ? DriverColors.yellow700
+        ? AppStatusColors.pendingText
         : DriverColors.primary500;
     final chipIcon = isWaiting
         ? '$_assets/check_waiting.svg'
@@ -668,7 +669,7 @@ class _TripStatusCard extends StatelessWidget {
 
     return _SurfaceCard(
       // Waiting amber, all done / received green: as its chip.
-      accent: chipColor,
+      accent: isWaiting ? AppStatusColors.pending : chipColor,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -677,7 +678,8 @@ class _TripStatusCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   window,
-                  maxLines: 1,
+                  // Two lines, so the trip's end time is never cut off.
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: DriverTextStyles.semibold16.copyWith(
                     color: DriverColors.neutral950,
@@ -689,7 +691,7 @@ class _TripStatusCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
                   color: isWaiting
-                      ? const Color(0xFFFFF6E0)
+                      ? AppStatusColors.pendingSoft
                       : DriverColors.primary50,
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -740,8 +742,8 @@ class _TripStatusCard extends StatelessWidget {
                 _CountTile(
                   value: '${trip?.pending ?? 0}',
                   label: l10n.pendingStatus,
-                  background: DriverColors.yellow50,
-                  valueColor: DriverColors.yellow700,
+                  background: AppStatusColors.pendingSoft,
+                  valueColor: AppStatusColors.pendingText,
                 ),
                 const SizedBox(width: 6),
                 _CountTile(
@@ -1186,46 +1188,43 @@ class _NotCollectedStop extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Row(
+        // The chip shows its whole label; the reason follows it and goes
+        // to the next line when there is no room beside it.
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            // The chip keeps to its text but never pushes the row past the
-            // card on a narrow phone; its label cuts off instead.
-            Flexible(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: BoxDecoration(
-                  color: background,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SvgPicture.asset(asset, package: _package),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        chip,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: DriverTextStyles.semibold12.copyWith(
-                          color: foreground,
-                        ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SvgPicture.asset(asset, package: _package),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      chip,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: DriverTextStyles.semibold12.copyWith(
+                        color: foreground,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                reason,
-                textAlign: TextAlign.end,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: DriverTextStyles.medium12.copyWith(
-                  color: DriverColors.neutral700,
-                ),
+            Text(
+              reason,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: DriverTextStyles.medium12.copyWith(
+                color: DriverColors.neutral700,
               ),
             ),
           ],

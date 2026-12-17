@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:pickup_supervisor/features/driver_labour/data/driver_labour_live_data.dart';
 import 'package:pickup_supervisor/features/driver_labour/model/driver_labour_person.dart';
+import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -18,6 +19,8 @@ import 'package:pickup_supervisor/core/forms/module_input_rules.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/features/driver/service/driver_photo_capture.dart';
+import 'package:pickup_supervisor/features/driver/widgets/driver_pickup_form_widgets.dart'
+    show DriverPhotoPreviewDialog;
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
@@ -935,9 +938,11 @@ class _FlowScaffold extends StatelessWidget {
       backgroundColor: DriverColors.backgroundColor,
       body: SafeArea(
         bottom: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
-          child: child,
+        child: DriverLayout.page(
+          SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+            child: child,
+          ),
         ),
       ),
       bottomNavigationBar: DriverLayout.centered(
@@ -955,6 +960,26 @@ class _FlowBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The flow's title beside the button, as on the module's other screens.
+    return Row(
+      children: [
+        _button(context),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Text(
+            DriverLocalizations.of(context).uxAddRouteTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: DriverTextStyles.semibold20.copyWith(
+              color: DriverColors.neutral950,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _button(BuildContext context) {
     return Material(
       color: DriverColors.primary500,
       borderRadius: BorderRadius.circular(12),
@@ -1882,21 +1907,25 @@ class _AddPersonDialogState extends State<_AddPersonDialog> {
                     child: _FieldLabel(label: l10n.addRouteProfileProof),
                   ),
                   const SizedBox(height: 8),
-                  _DriverPhotoField(
-                    photo: _photo,
+                  // One photo: the add square beside it retakes (replaces)
+                  // it, as tapping the old field did.
+                  AppPhotoCapture(
+                    captureKey: const Key('add-driver-capture-photo'),
                     label: l10n.addRouteCapturePhoto,
+                    hint: l10n.addRoutePhotoHint,
                     onCapture: _capturePhoto,
-                    onRemove: () => setState(() => _photo = null),
-                  ),
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      l10n.addRoutePhotoHint,
-                      style: DriverTextStyles.regular12.copyWith(
-                        color: DriverColors.neutral600,
-                      ),
-                    ),
+                    photos: [
+                      if (_photo case final photo?)
+                        AppCapturedPhoto(
+                          image: FileImage(File(photo.path)),
+                          onTap: () => DriverPhotoPreviewDialog.show(
+                            context,
+                            photo.path,
+                          ),
+                          removeKey: const Key('remove-driver-photo'),
+                          onRemove: () => setState(() => _photo = null),
+                        ),
+                    ],
                   ),
                 ],
                 if (_error != null) ...[
@@ -1931,97 +1960,6 @@ class _AddPersonDialogState extends State<_AddPersonDialog> {
     required bool isFocused,
     required int? maxLength,
   }) => null;
-}
-
-class _DriverPhotoField extends StatelessWidget {
-  const _DriverPhotoField({
-    required this.photo,
-    required this.label,
-    required this.onCapture,
-    required this.onRemove,
-  });
-
-  final XFile? photo;
-  final String label;
-  final VoidCallback onCapture;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: DriverColors.primary50,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        key: const Key('add-driver-capture-photo'),
-        onTap: onCapture,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          height: 82,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            border: Border.all(color: DriverColors.primary500),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: photo == null
-              ? Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SvgPicture.asset(
-                      'assets/icons/driver_labour/camera_add.svg',
-                      package: _assetPackage,
-                      width: 24,
-                      height: 24,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      label,
-                      style: DriverTextStyles.semibold14.copyWith(
-                        color: DriverColors.neutral900,
-                      ),
-                    ),
-                  ],
-                )
-              : ClipRRect(
-                  borderRadius: BorderRadius.circular(9),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.file(
-                        File(photo!.path),
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Center(
-                          child: SvgPicture.asset(
-                            'assets/icons/driver_labour/camera_add.svg',
-                            package: _assetPackage,
-                            width: 28,
-                            height: 28,
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        top: 6,
-                        right: 6,
-                        child: InkResponse(
-                          key: const Key('remove-driver-photo'),
-                          onTap: onRemove,
-                          child: const CircleAvatar(
-                            radius: 12,
-                            backgroundColor: Colors.black54,
-                            child: Icon(
-                              Icons.close,
-                              color: DriverColors.neutral50,
-                              size: 16,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-        ),
-      ),
-    );
-  }
 }
 
 class _DialogActions extends StatelessWidget {

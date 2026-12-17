@@ -3,7 +3,7 @@ import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/features/home/widgets/home_assets.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_contact_card.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_header.dart';
-import 'package:eerl_app/shared/widgets/dashboard/dashboard_sync_card.dart';
+import 'package:eerl_app/shared/widgets/app_online_status_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iec_executive/core/iec_assets.dart';
@@ -32,6 +32,7 @@ class IecHomeScreen extends StatelessWidget {
     required this.onOpenRequests,
     required this.onLogVisit,
     required this.onRegisterSource,
+    this.pendingCount = 0,
     required this.onSync,
   });
 
@@ -44,7 +45,11 @@ class IecHomeScreen extends StatelessWidget {
   final VoidCallback onOpenRequests;
   final VoidCallback onLogVisit;
   final VoidCallback onRegisterSource;
-  final VoidCallback onSync;
+
+  /// Entries in the outbox not sent yet: Sync Now shows only when > 0.
+  final int pendingCount;
+
+  final Future<void> Function() onSync;
 
   /// Keeps the cards readable on tablets and in landscape.
   static const _maxContentWidth = IecLayout.pageMaxWidth;
@@ -88,14 +93,11 @@ class IecHomeScreen extends StatelessWidget {
                       const ActiveRoleSwitchCard(
                         role: DashboardUserRole.iecAgent,
                       ),
-                      DashboardSyncCard(
-                        icon: IecAssets.online,
-                        title: l10n.onlineStatus,
-                        subtitle: data.minutesSinceSync == 0
-                            ? l10n.lastSyncedJustNow
-                            : l10n.lastSyncedMinutes(data.minutesSinceSync),
-                        actionLabel: l10n.syncNow,
-                        onAction: onSync,
+                      // The same online card, words and Sync Now rule as every role.
+                      AppOnlineStatusCard(
+                        pendingCount: pendingCount,
+                        onSyncNow: onSync,
+                        syncKey: const Key('iec-home-sync-now'),
                       ),
                       const SizedBox(height: 16),
                       IecTodaysSummary(data: data, onOpenTab: onOpenTab),

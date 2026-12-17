@@ -132,7 +132,14 @@ class _IecDashboardShellState extends State<IecDashboardShell> {
     final session = _session;
     if (session == null) return;
     final data = await IecLiveData.load(session);
-    if (mounted) setState(() => _apply(data));
+    // What waits in the outbox, for the home's online card.
+    final unsent = IecUnsent(changes: await session.queries.unsentChanges());
+    if (mounted) {
+      setState(() {
+        _apply(data);
+        _unsent = unsent;
+      });
+    }
   }
 
   void _apply(IecLiveData data) {
@@ -400,8 +407,10 @@ class _IecDashboardShellState extends State<IecDashboardShell> {
       if (!mounted) return;
       if (await showIecSyncPopup(_inside, _unsent) != true) return;
       await session.syncNow(waitForRefresh: false);
-      _unsent = await unsent();
-      if (mounted) await showIecSyncPopup(_inside, _unsent);
+      final left = await unsent();
+      if (!mounted) return;
+      setState(() => _unsent = left);
+      await showIecSyncPopup(_inside, _unsent);
       return;
     }
     if (_unsent.nothing) {
@@ -532,6 +541,8 @@ class _IecDashboardShellState extends State<IecDashboardShell> {
           onOpenRequests: _openRequests,
           onLogVisit: _logVisit,
           onRegisterSource: _registerSource,
+          pendingCount:
+              _unsent.visits + _unsent.registrations + _unsent.changes,
           onSync: _sync,
         ),
       ),

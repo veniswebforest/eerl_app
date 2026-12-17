@@ -9,6 +9,7 @@ import '../widgets/role_switcher_assets.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
+import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 
 class RoleSwitcherScreen extends StatefulWidget {
   const RoleSwitcherScreen({super.key, required this.initialRole});
@@ -60,120 +61,87 @@ class _RoleSwitcherScreenState extends State<RoleSwitcherScreen> {
     return Scaffold(
       backgroundColor: AppColors.backgroundColor,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-          child: Column(
-            children: [
-              Row(
+        bottom: false,
+        child: ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) {
+            final data = _controller.data;
+            final roles = data?.roles ?? const <MyRoleModel>[];
+            // Every role works at the same centres: say them once, under the
+            // title, instead of on each role.
+            final centerNames =
+                data?.centers.map((center) => center.name).join(', ') ?? '';
+            return AppDetailBody(
+              header: AppDetailHeader(
+                title: context.l10n.roleSelectTitle,
+                subtitle: centerNames.isEmpty ? null : centerNames,
+                backKey: const Key('role-switcher-back'),
+              ),
+              actions: AppDetailActionBar(
                 children: [
-                  InkWell(
-                    key: const Key('role-switcher-back'),
-                    onTap: () => Navigator.of(context).maybePop(),
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary500,
+                  FilledButton(
+                    key: const Key('role-switcher-submit'),
+                    onPressed: () => Navigator.of(context).pop(_selectedRole),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary500,
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.zero,
+                      shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: SvgPicture.asset(
-                        RoleSwitcherAssets.back,
-                        width: 20,
-                        height: 20,
-                      ),
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  Text(
-                    context.l10n.roleSelectTitle,
-                    style: AppTextStyles.semiboldH6_20.copyWith(
-                      color: AppColors.neutral950,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          context.l10n.roleSwitchAction,
+                          style: AppTextStyles.boldH7_16.copyWith(
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SvgPicture.asset(
+                          RoleSwitcherAssets.arrowRight,
+                          width: 20,
+                          height: 20,
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
-              Expanded(
-                child: ListenableBuilder(
-                  listenable: _controller,
-                  builder: (context, _) {
-                    final data = _controller.data;
-                    final roles = data?.roles ?? const <MyRoleModel>[];
-                    final centerNames =
-                        data?.centers.map((center) => center.name).join(', ') ??
-                        '';
-                    return ListView.separated(
-                      itemCount: roles.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 16),
-                      itemBuilder: (context, index) {
-                        final role = _role(roles[index].roleKey);
-                        return _RoleOptionCard(
-                          key: ValueKey(roles[index].roleKey),
-                          title: roles[index].roleName,
-                          zone: centerNames,
-                          icon:
-                              role == DashboardUserRole.supervisor ||
-                                  role == DashboardUserRole.pickupSupervisor
-                              ? RoleSwitcherAssets.supervisor
-                              : RoleSwitcherAssets.agent,
-                          selected: _selectedRole == role,
-                          unreadCount:
-                              data?.unreadCounts[roles[index].roleKey] ?? 0,
-                          onTap: () => setState(() => _selectedRole = role),
-                        );
-                      },
-                    );
-                  },
-                ),
-              ),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  key: const Key('role-switcher-submit'),
-                  onPressed: () => Navigator.of(context).pop(_selectedRole),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary500,
-                    foregroundColor: Colors.white,
-                    padding: EdgeInsets.zero,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+              children: [
+                for (final item in roles)
+                  _RoleOptionCard(
+                    key: ValueKey(item.roleKey),
+                    title: item.roleName,
+                    icon: _icon(_role(item.roleKey)),
+                    selected: _selectedRole == _role(item.roleKey),
+                    unreadCount: data?.unreadCounts[item.roleKey] ?? 0,
+                    onTap: () =>
+                        setState(() => _selectedRole = _role(item.roleKey)),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        context.l10n.roleSwitchAction,
-                        style: AppTextStyles.boldH7_16.copyWith(
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      SvgPicture.asset(
-                        RoleSwitcherAssets.arrowRight,
-                        width: 20,
-                        height: 20,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+              ],
+            );
+          },
         ),
       ),
     );
   }
+
+  String _icon(DashboardUserRole role) =>
+      role == DashboardUserRole.supervisor ||
+          role == DashboardUserRole.pickupSupervisor
+      ? RoleSwitcherAssets.supervisor
+      : RoleSwitcherAssets.agent;
 }
 
+/// One role: icon, name, unread count, and a tick when it is the one chosen.
+/// 64 px tall, white like the other cards, green when selected.
 class _RoleOptionCard extends StatelessWidget {
   const _RoleOptionCard({
     super.key,
     required this.title,
-    required this.zone,
     required this.icon,
     required this.selected,
     required this.unreadCount,
@@ -181,7 +149,6 @@ class _RoleOptionCard extends StatelessWidget {
   });
 
   final String title;
-  final String zone;
   final String icon;
   final bool selected;
   final int unreadCount;
@@ -189,115 +156,80 @@ class _RoleOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.primary50 : AppColors.backgroundColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: selected ? AppColors.primary500 : AppColors.cool400,
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? AppColors.primary50 : AppColors.neutral50,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: selected ? AppColors.primary500 : AppColors.cool200,
+            width: selected ? 1.5 : 1,
+          ),
         ),
-      ),
-      elevation: selected ? 0 : 2,
-      shadowColor: const Color(0x1F000000),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: SizedBox(
-          height: 100,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Stack(
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? AppColors.primary200
-                                : AppColors.cool200,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: SvgPicture.asset(
-                            icon,
-                            colorFilter: ColorFilter.mode(
-                              selected
-                                  ? AppColors.primary800
-                                  : AppColors.cool500,
-                              BlendMode.srcIn,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.semiboldH7_18.copyWith(
-                              color: AppColors.neutral950,
-                            ),
-                          ),
-                        ),
-                        if (unreadCount > 0) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            key: ValueKey('role-unread-count-$title'),
-                            constraints: const BoxConstraints(minWidth: 24),
-                            height: 24,
-                            padding: const EdgeInsets.symmetric(horizontal: 7),
-                            alignment: Alignment.center,
-                            decoration: const BoxDecoration(
-                              color: AppColors.red500,
-                              borderRadius: BorderRadius.all(
-                                Radius.circular(12),
-                              ),
-                            ),
-                            child: Text(
-                              unreadCount > 99 ? '99+' : '$unreadCount',
-                              style: AppTextStyles.mediumSH9_12.copyWith(
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(width: 30),
-                      ],
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? AppColors.primary200
+                          : AppColors.cool100,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        SvgPicture.asset(
-                          RoleSwitcherAssets.location,
-                          width: 20,
-                          height: 20,
+                    child: SvgPicture.asset(
+                      icon,
+                      colorFilter: ColorFilter.mode(
+                        selected ? AppColors.primary800 : AppColors.cool500,
+                        BlendMode.srcIn,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.semiboldH8_16.copyWith(
+                        color: AppColors.neutral950,
+                      ),
+                    ),
+                  ),
+                  if (unreadCount > 0) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      key: ValueKey('role-unread-count-$title'),
+                      constraints: const BoxConstraints(minWidth: 22),
+                      height: 22,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        color: AppColors.red500,
+                        borderRadius: BorderRadius.all(Radius.circular(11)),
+                      ),
+                      child: Text(
+                        unreadCount > 99 ? '99+' : '$unreadCount',
+                        style: AppTextStyles.mediumSH9_12.copyWith(
+                          color: Colors.white,
                         ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            zone,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.mediumSH8_14.copyWith(
-                              color: AppColors.neutral700,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ],
-                ),
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  child: Container(
-                    width: 24,
-                    height: 24,
+                  const SizedBox(width: 12),
+                  Container(
+                    width: 22,
+                    height: 22,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: selected ? AppColors.primary500 : null,
@@ -309,13 +241,13 @@ class _RoleOptionCard extends StatelessWidget {
                     child: selected
                         ? SvgPicture.asset(
                             RoleSwitcherAssets.check,
-                            width: 16,
-                            height: 16,
+                            width: 14,
+                            height: 14,
                           )
                         : null,
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

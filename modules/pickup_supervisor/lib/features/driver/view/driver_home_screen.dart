@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
-import 'package:pickup_supervisor/core/widgets/module_sync_button.dart';
 import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
 import 'package:pickup_supervisor/core/utils/driver_connectivity.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
@@ -27,6 +27,7 @@ import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
 import 'package:eerl_app/features/role_switcher/widgets/active_role_switch_card.dart';
+import 'package:eerl_app/shared/widgets/app_online_status_card.dart';
 
 const _assetRoot = 'assets/icons/driver/home_v2';
 const _assetPackage = 'pickup_supervisor';
@@ -180,10 +181,6 @@ class _DriverHomePageState extends State<_DriverHomePage> {
                           ),
                           sliver: SliverList.list(
                             children: [
-                              const ActiveRoleSwitchCard(
-                                role: DashboardUserRole.driver,
-                                bottomSpacing: 16,
-                              ),
                               _TripsSection(
                                 viewMode: _mode,
                                 onStartTrip: _startTrip,
@@ -262,6 +259,24 @@ class _DashboardHeader extends StatelessWidget {
   final bool showSummary;
   final VoidCallback onToggleSummary;
 
+  /// Where the summary counts lead: the stops of the trip under way (or the
+  /// next one not handed over yet). The design preview opens its sample
+  /// trip; no trip today, nothing to open.
+  VoidCallback? _summaryStops(BuildContext context) {
+    final day = live;
+    if (day == null) {
+      return viewMode == DriverHomeViewMode.noTrip
+          ? null
+          : () => _openStops(context);
+    }
+    if (day.trips.isEmpty) return null;
+    final trip =
+        day.trips.where((t) => t.started && !t.handedOver).firstOrNull ??
+        day.trips.where((t) => !t.handedOver).firstOrNull ??
+        day.trips.first;
+    return () => _openStops(context, tripId: trip.id);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
@@ -315,22 +330,31 @@ class _DashboardHeader extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          _PickupSupervisorCard(
-            name: live == null
-                ? null
-                : (live!.supervisorName ?? l10n.liveNoSupervisor),
-            phone: live?.supervisorPhone,
+          // The role card sits right under the header on every role's home.
+          const ActiveRoleSwitchCard(
+            role: DashboardUserRole.driver,
+            bottomSpacing: 10,
           ),
-          const SizedBox(height: 10),
-          _OnlineCard(
-            synced: live != null
-                ? live!.unsent == 0
-                : viewMode == DriverHomeViewMode.notStarted,
-            pending: live?.unsent ?? 3,
-            onSync: session == null
-                ? null
-                : () => session!.syncNow(waitForRefresh: false),
-            checkNetwork: live != null,
+          _HomePair(
+            gap: 10,
+            first: _PickupSupervisorCard(
+              name: live == null
+                  ? null
+                  : (live!.supervisorName ?? l10n.liveNoSupervisor),
+              phone: live?.supervisorPhone,
+            ),
+            second: _OnlineCard(
+              synced: live != null
+                  ? live!.unsent == 0
+                  : viewMode == DriverHomeViewMode.notStarted,
+              pending: live?.unsent ?? 3,
+              // The design preview has no session: its button does nothing,
+              // but shows where Sync Now sits while changes wait.
+              onSync: session == null
+                  ? () async {}
+                  : () => session!.syncNow(waitForRefresh: false),
+              checkNetwork: live != null,
+            ),
           ),
           const SizedBox(height: 20),
           _SummarySection(
@@ -338,6 +362,7 @@ class _DashboardHeader extends StatelessWidget {
             viewMode: viewMode,
             expanded: showSummary,
             onToggle: onToggleSummary,
+            onOpenStops: _summaryStops(context),
           ),
         ],
       ),
@@ -555,64 +580,14 @@ class _OnlineCardState extends State<_OnlineCard> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = DriverLocalizations.of(context);
-    final synced = widget.synced;
-    final pending = widget.pending;
-    final onSync = widget.onSync;
-    return DriverSurfaceCard(
+    // The online card every role shares: the same words, and Sync Now only
+    // while the outbox has entries.
+    return AppOnlineStatusCard(
       key: Key(_online ? 'driver-online-card' : 'driver-offline-card'),
-      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-      child: Row(
-        children: [
-          const _IconTile(
-            asset: '$_assetRoot/online.svg',
-            background: DriverColors.primary50,
-            size: 36,
-            radius: 18,
-            iconSize: 20,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _online ? l10n.onlineStatus : l10n.liveOfflineStatus,
-                  style: DriverTextStyles.semibold14.copyWith(
-                    color: _online
-                        ? DriverColors.primary500
-                        : DriverColors.red600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  synced
-                      ? l10n.dhEverythingSynced
-                      // Live: every change still on the phone (a stop, a
-                      // correction, a cash request …), not only collections.
-                      : widget.checkNetwork
-                      ? l10n.liveSyncWaiting(pending)
-                      : l10n.pendingCollections(pending),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DriverTextStyles.medium12.copyWith(
-                    color: DriverColors.neutral600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          SizedBox(
-            height: 40,
-            child: ModuleSyncButton(
-              key: const Key('driver-sync-now'),
-              label: l10n.syncNow,
-              onSync: onSync,
-            ),
-          ),
-        ],
-      ),
+      isOffline: widget.checkNetwork ? !_online : null,
+      pendingCount: widget.synced ? 0 : widget.pending,
+      onSyncNow: widget.onSync,
+      syncKey: const Key('driver-sync-now'),
     );
   }
 }
@@ -623,12 +598,17 @@ class _SummarySection extends StatelessWidget {
     required this.viewMode,
     required this.expanded,
     required this.onToggle,
+    this.onOpenStops,
   });
 
   final DriverHomeLive? live;
   final DriverHomeViewMode viewMode;
   final bool expanded;
   final VoidCallback onToggle;
+
+  /// Every count opens today's trip stops, where each stop shows as
+  /// collected, still to collect, 0 kg or cancelled. Null: no trip today.
+  final VoidCallback? onOpenStops;
 
   @override
   Widget build(BuildContext context) {
@@ -637,8 +617,24 @@ class _SummarySection extends StatelessWidget {
     final notStarted = viewMode == DriverHomeViewMode.notStarted;
     final day = live;
     String two(int n) => n.toString().padLeft(2, '0');
+    // Same order everywhere, as on the trip cards: Collected, Pending,
+    // 0 kg, Cancelled.
     final metrics = day != null
         ? [
+            _SummaryMetricData(
+              '$_assetRoot/check.svg',
+              l10n.collected,
+              two(day.collected),
+              DriverColors.primary50,
+              DriverColors.primary500,
+            ),
+            _SummaryMetricData(
+              '$_assetRoot/pending_clock.svg',
+              l10n.pendingStatus,
+              two(day.pending),
+              AppStatusColors.pendingSoft,
+              AppStatusColors.pendingText,
+            ),
             _SummaryMetricData(
               '$_assetRoot/scale.svg',
               l10n.zeroKg,
@@ -652,20 +648,6 @@ class _SummarySection extends StatelessWidget {
               two(day.cancelled),
               DriverColors.purple50,
               DriverColors.purple600,
-            ),
-            _SummaryMetricData(
-              '$_assetRoot/check.svg',
-              l10n.collected,
-              two(day.collected),
-              DriverColors.primary50,
-              DriverColors.primary500,
-            ),
-            _SummaryMetricData(
-              '$_assetRoot/pending_clock.svg',
-              l10n.pendingStatus,
-              two(day.pending),
-              DriverColors.yellow50,
-              DriverColors.yellow700,
             ),
           ]
         : noTrip
@@ -681,8 +663,8 @@ class _SummarySection extends StatelessWidget {
               '$_assetRoot/pending_clock.svg',
               l10n.pendingStatus,
               '00',
-              DriverColors.yellow50,
-              DriverColors.yellow700,
+              AppStatusColors.pendingSoft,
+              AppStatusColors.pendingText,
             ),
             _SummaryMetricData(
               '$_assetRoot/scale.svg',
@@ -701,6 +683,20 @@ class _SummarySection extends StatelessWidget {
           ]
         : [
             _SummaryMetricData(
+              '$_assetRoot/check.svg',
+              l10n.collected,
+              notStarted ? '00' : '03',
+              DriverColors.primary50,
+              DriverColors.primary500,
+            ),
+            _SummaryMetricData(
+              '$_assetRoot/pending_clock.svg',
+              l10n.pendingStatus,
+              notStarted ? '13' : '08',
+              AppStatusColors.pendingSoft,
+              AppStatusColors.pendingText,
+            ),
+            _SummaryMetricData(
               '$_assetRoot/scale.svg',
               l10n.zeroKg,
               notStarted ? '00' : '01',
@@ -713,20 +709,6 @@ class _SummarySection extends StatelessWidget {
               notStarted ? '00' : '01',
               DriverColors.purple50,
               DriverColors.purple600,
-            ),
-            _SummaryMetricData(
-              '$_assetRoot/check.svg',
-              l10n.collected,
-              notStarted ? '00' : '03',
-              DriverColors.primary50,
-              DriverColors.primary500,
-            ),
-            _SummaryMetricData(
-              '$_assetRoot/pending_clock.svg',
-              l10n.pendingStatus,
-              notStarted ? '13' : '08',
-              DriverColors.yellow50,
-              DriverColors.yellow700,
             ),
           ];
     return Column(
@@ -811,7 +793,13 @@ class _SummarySection extends StatelessWidget {
             children: [
               for (final (i, metric) in metrics.indexed) ...[
                 if (i > 0) const SizedBox(width: 8),
-                Expanded(child: _SummaryMetric(data: metric)),
+                Expanded(
+                  child: _SummaryMetric(
+                    key: Key('driver-summary-${metric.asset.split('/').last}'),
+                    data: metric,
+                    onTap: onOpenStops,
+                  ),
+                ),
               ],
             ],
           ),
@@ -838,12 +826,13 @@ class _SummaryMetricData {
 
 /// One count of the day: icon, number and a one-line label, four to a row.
 class _SummaryMetric extends StatelessWidget {
-  const _SummaryMetric({required this.data});
+  const _SummaryMetric({super.key, required this.data, this.onTap});
   final _SummaryMetricData data;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return DriverSurfaceCard(
+    final card = DriverSurfaceCard(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
       child: Column(
         children: [
@@ -869,6 +858,16 @@ class _SummaryMetric extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+    if (onTap == null) return card;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: card,
       ),
     );
   }
@@ -996,15 +995,23 @@ class _TripsSection extends StatelessWidget {
       children: [
         DriverSectionTitle(title: l10n.todaysTripsCount(2)),
         const SizedBox(height: 16),
-        _ExpandedTripCard(data: trip),
-        const SizedBox(height: 16),
-        _SubsectionTitle(l10n.nextStopOnTrip(later ? 2 : 1)),
-        const SizedBox(height: 12),
-        _StopCard(data: nextStop, isNext: true),
-        const SizedBox(height: 16),
-        _SubsectionTitle(l10n.afterThat(later ? 3 : 1)),
-        const SizedBox(height: 12),
-        _StopCard(data: afterStop),
+        _HomePair(
+          gap: 16,
+          first: _ExpandedTripCard(data: trip),
+          second: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _SubsectionTitle(l10n.nextStopOnTrip(later ? 2 : 1)),
+              const SizedBox(height: 12),
+              _StopCard(data: nextStop, isNext: true),
+              const SizedBox(height: 16),
+              _SubsectionTitle(l10n.afterThat(later ? 3 : 1)),
+              const SizedBox(height: 12),
+              _StopCard(data: afterStop),
+            ],
+          ),
+          wideTopAligned: true,
+        ),
         const SizedBox(height: 16),
         _SubsectionTitle(later ? l10n.earlierToday : l10n.laterToday),
         const SizedBox(height: 12),
@@ -1048,29 +1055,46 @@ extension on _TripsSection {
       children: [
         DriverSectionTitle(title: l10n.todaysTripsCount(day.trips.length)),
         const SizedBox(height: 16),
-        if (current != null) ...[
-          _ExpandedTripCard(
-            data: _liveTripData(l10n, current, index + 1),
-            tripId: current.id,
-            onStartTrip: current.started || onStartLiveTrip == null
-                ? null
-                : () => onStartLiveTrip!(current.id),
-          ),
-          if (next != null) ...[
-            const SizedBox(height: 16),
-            _SubsectionTitle(l10n.nextStopOnTrip(index + 1)),
-            const SizedBox(height: 12),
-            _StopCard(data: _liveStopData(l10n, next), isNext: true),
-          ],
-          if (after != null) ...[
-            const SizedBox(height: 16),
-            _SubsectionTitle(l10n.afterThat(day.afterCount)),
-            const SizedBox(height: 12),
-            _StopCard(
-              data: _liveStopData(l10n, after, lockedAfter: next?.stopOrder),
+        if (current != null)
+          _HomePair(
+            gap: 16,
+            wideTopAligned: true,
+            first: _ExpandedTripCard(
+              data: _liveTripData(l10n, current, index + 1),
+              tripId: current.id,
+              onStartTrip: current.started || onStartLiveTrip == null
+                  ? null
+                  : () => onStartLiveTrip!(current.id),
             ),
-          ],
-        ],
+            second: next == null && after == null
+                ? null
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (next != null) ...[
+                        _SubsectionTitle(l10n.nextStopOnTrip(index + 1)),
+                        const SizedBox(height: 12),
+                        _StopCard(
+                          data: _liveStopData(l10n, next),
+                          isNext: true,
+                        ),
+                      ],
+                      if (next != null && after != null)
+                        const SizedBox(height: 16),
+                      if (after != null) ...[
+                        _SubsectionTitle(l10n.afterThat(day.afterCount)),
+                        const SizedBox(height: 12),
+                        _StopCard(
+                          data: _liveStopData(
+                            l10n,
+                            after,
+                            lockedAfter: next?.stopOrder,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+          ),
         if (later.isNotEmpty) ...[
           const SizedBox(height: 16),
           _SubsectionTitle(l10n.laterToday),
@@ -1293,8 +1317,8 @@ class _ExpandedTripCard extends StatelessWidget {
                 child: _TripCount(
                   data.pending,
                   l10n.pendingStatus,
-                  DriverColors.yellow50,
-                  DriverColors.yellow700,
+                  AppStatusColors.pendingSoft,
+                  AppStatusColors.pendingText,
                 ),
               ),
               const SizedBox(width: 6),
@@ -1535,7 +1559,7 @@ class _StopCard extends StatelessWidget {
     // its green outline, the later ones a light amber fill.
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: isNext ? DriverColors.surface : DriverColors.yellow50,
+        color: isNext ? DriverColors.surface : AppStatusColors.pendingSurface,
         borderRadius: BorderRadius.circular(12),
         boxShadow: const [
           BoxShadow(
@@ -1546,7 +1570,7 @@ class _StopCard extends StatelessWidget {
         ],
       ),
       child: ModuleStatusAccent(
-        color: DriverColors.yellow700,
+        color: AppStatusColors.pending,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
           child: Column(
@@ -1615,8 +1639,8 @@ class _StopCard extends StatelessWidget {
                     ),
                   _StatusChip(
                     l10n.pendingStatus,
-                    DriverColors.yellow50,
-                    DriverColors.yellow700,
+                    AppStatusColors.pendingSoft,
+                    AppStatusColors.pendingText,
                     asset: '$_assetRoot/chip_clock.svg',
                   ),
                 ],
@@ -1939,11 +1963,16 @@ class _NoTripCard extends StatelessWidget {
     return DriverSurfaceCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: Column(
+        // The card spans the page on every screen, not just its text.
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _ExactSvg(asset: '$_assetRoot/no_trip.svg', size: 72),
+          const Center(
+            child: _ExactSvg(asset: '$_assetRoot/no_trip.svg', size: 72),
+          ),
           const SizedBox(height: 8),
           Text(
             l10n.noTripToday,
+            textAlign: TextAlign.center,
             style: DriverTextStyles.semibold18.copyWith(
               color: DriverColors.neutral950,
             ),
@@ -2046,13 +2075,11 @@ class _IconTile extends StatelessWidget {
     required this.background,
     required this.iconSize,
     this.size = 40,
-    this.radius = 8,
   });
   final String asset;
   final Color background;
   final double iconSize;
   final double size;
-  final double radius;
   @override
   Widget build(BuildContext context) => Container(
     width: size,
@@ -2060,7 +2087,7 @@ class _IconTile extends StatelessWidget {
     alignment: Alignment.center,
     decoration: BoxDecoration(
       color: background,
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: BorderRadius.circular(8),
     ),
     child: _ExactSvg(asset: asset, size: iconSize),
   );
@@ -2101,4 +2128,57 @@ void _openStop(
       ),
     ),
   );
+}
+
+/// Two blocks of the home: one under the other on a phone, side by side on a
+/// tablet (from [wideFrom] of page width), so an iPad uses its width instead
+/// of a long phone column. With no [second], [first] takes the whole width.
+class _HomePair extends StatelessWidget {
+  const _HomePair({
+    required this.first,
+    required this.second,
+    required this.gap,
+    this.wideTopAligned = false,
+  });
+
+  final Widget first;
+  final Widget? second;
+  final double gap;
+
+  /// Side by side, the blocks keep their own heights from the top (for a
+  /// trip beside its stops); otherwise both stretch to the taller one.
+  final bool wideTopAligned;
+
+  static const wideFrom = 640.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final other = second;
+    if (other == null) return first;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < wideFrom) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              first,
+              SizedBox(height: gap),
+              other,
+            ],
+          );
+        }
+        final row = Row(
+          crossAxisAlignment: wideTopAligned
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: first),
+            SizedBox(width: gap),
+            Expanded(child: other),
+          ],
+        );
+        return wideTopAligned ? row : IntrinsicHeight(child: row);
+      },
+    );
+  }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
@@ -8,8 +9,8 @@ import 'package:eerl_app/core/local_database/app_database.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
-import 'package:eerl_app/features/records/widgets/collection_detail_assets.dart';
 import 'package:eerl_app/shared/widgets/app_screen_header.dart';
+import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 import '../model/stock_item.dart';
 import '../widgets/stock_material_card.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
@@ -116,69 +117,76 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
                   items.firstOrNull?.centerName?.trim().isNotEmpty == true
                   ? items.first.centerName
                   : _activeCenterName;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
+              final loading = _controller.isLoading && !_controller.hasData;
+              return CustomScrollView(
+                slivers: [
+                  SliverPadding(
                     padding: const EdgeInsets.fromLTRB(
                       20,
                       AppScreenHeaderMetrics.topInset,
                       20,
                       0,
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    sliver: SliverList.list(
                       children: [
-                        AppScreenHeader(
-                          leading: _BackButton(
-                            onTap: () => Navigator.of(context).maybePop(),
-                          ),
+                        AppDetailHeader(
+                          title: _title(context),
+                          subtitle: centerName?.trim().isNotEmpty == true
+                              ? context.l10n.stockCenterName(centerName!)
+                              : null,
+                          backKey: const Key('stock-detail-back'),
                         ),
-                        const SizedBox(height: 24),
-                        Text(
-                          _title(context),
-                          style: AppTextStyles.semiboldH6_20.copyWith(
-                            color: AppColors.neutral950,
+                        const SizedBox(height: 16),
+                        if (!loading && items.isNotEmpty) ...[
+                          AppDetailHero(
+                            icon: Icons.inventory_2_outlined,
+                            label: context.l10n.supervisorTotalStocks,
+                            value: _totals(items),
+                            chips: [
+                              AppDetailChip(
+                                icon: Icons.category_outlined,
+                                label: context.l10n.collectionDetailItemCount(
+                                  items.length,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        if (centerName?.trim().isNotEmpty == true) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            context.l10n.stockCenterName(centerName!),
-                            style: AppTextStyles.mediumSH8_14.copyWith(
-                              color: AppColors.neutral600,
-                            ),
-                          ),
+                          const SizedBox(height: 12),
                         ],
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  Expanded(
-                    child: _controller.isLoading && !_controller.hasData
-                        ? const Center(child: CircularProgressIndicator())
-                        : items.isEmpty
-                        ? const _StockEmptyState()
-                        : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                            itemCount: items.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 12),
-                            itemBuilder: (context, index) {
-                              final item = items[index];
-                              return StockMaterialCard(
-                                item: item,
-                                fallbackImage: _fallbackImage(item, index),
-                                updatedLabel: _lastSyncedAt == null
-                                    ? null
-                                    : StockMaterialCard.agoLabel(
-                                        _lastSyncedAt!,
-                                        (widget.clock ?? DateTime.now)(),
-                                      ),
-                              );
-                            },
-                          ),
-                  ),
+                  if (loading)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (items.isEmpty)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _StockEmptyState(),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                      sliver: SliverList.separated(
+                        itemCount: items.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 12),
+                        itemBuilder: (context, index) {
+                          final item = items[index];
+                          return StockMaterialCard(
+                            item: item,
+                            fallbackImage: _fallbackImage(item, index),
+                            updatedLabel: _lastSyncedAt == null
+                                ? null
+                                : StockMaterialCard.agoLabel(
+                                    _lastSyncedAt!,
+                                    (widget.clock ?? DateTime.now)(),
+                                  ),
+                          );
+                        },
+                      ),
+                    ),
                 ],
               );
             },
@@ -187,6 +195,22 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
       ),
     ),
   );
+
+  /// The stage's total per unit, e.g. "3,080.00 KG" or "980.00 KG · 40 PCS".
+  String _totals(List<StockModel> items) {
+    final totals = <String, double>{};
+    for (final item in items) {
+      final unit = item.unitCode?.trim().isNotEmpty == true
+          ? item.unitCode!.trim()
+          : 'KG';
+      totals[unit] = (totals[unit] ?? 0) + item.qty;
+    }
+    final format = NumberFormat('#,##0.00');
+    return [
+      for (final entry in totals.entries)
+        '${format.format(entry.value)} ${entry.key}',
+    ].join(' · ');
+  }
 
   String _fallbackImage(StockModel item, int index) {
     final name = (item.name ?? item.itemId).toLowerCase();
@@ -234,26 +258,6 @@ class _StockEmptyState extends StatelessWidget {
           ),
         ),
       ],
-    ),
-  );
-}
-
-class _BackButton extends StatelessWidget {
-  const _BackButton({required this.onTap});
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => InkWell(
-    key: const Key('stock-detail-back'),
-    onTap: onTap,
-    child: Container(
-      width: 40,
-      height: 40,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AppColors.primary500,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: SvgPicture.asset(CollectionDetailAssets.back),
     ),
   );
 }

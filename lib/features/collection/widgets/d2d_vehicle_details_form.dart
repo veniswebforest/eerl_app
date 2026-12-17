@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -11,6 +10,7 @@ import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/core/utils/input_formatters.dart';
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
+import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:eerl_app/shared/widgets/supervisor_avatar.dart';
 import 'package:eerl_app/core/utils/phone_dialer.dart';
 
@@ -235,105 +235,35 @@ class _D2dVehicleDetailsFormState extends State<D2dVehicleDetailsForm> {
           decoration: _inputDecoration(hint: l10n.collectionDriverNameHint),
         ),
         const SizedBox(height: 24),
-        Container(
+        Column(
           key: const Key('d2d-vehicle-photo-card'),
-          width: double.infinity,
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: AppColors.cool400),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _FieldLabel(
-                text: l10n.collectionCaptureVehiclePhoto,
-                required: false,
-              ),
-              const SizedBox(height: 8),
-              InkWell(
-                key: const Key('d2d-capture-vehicle-photo'),
-                onTap: widget.vehiclePhoto == null
-                    ? widget.onCapturePhoto
-                    : null,
-                borderRadius: BorderRadius.circular(10),
-                child: DottedBorder(
-                  options: const RoundedRectDottedBorderOptions(
-                    radius: Radius.circular(10),
-                    color: AppColors.primary500,
-                    dashPattern: [4, 3],
-                    strokeWidth: 1,
-                    padding: EdgeInsets.zero,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _FieldLabel(
+              text: l10n.collectionCaptureVehiclePhoto,
+              required: false,
+            ),
+            const SizedBox(height: 8),
+            AppPhotoCapture(
+              label: l10n.collectionCapturePhoto,
+              hint: l10n.collectionVehiclePhotoHint,
+              captureKey: const Key('d2d-capture-vehicle-photo'),
+              // One photo only: capture stops once it is taken.
+              onCapture: widget.vehiclePhoto == null
+                  ? widget.onCapturePhoto
+                  : null,
+              photos: [
+                if (widget.vehiclePhoto != null)
+                  AppCapturedPhoto(
+                    key: const Key('d2d-vehicle-photo-thumb'),
+                    image: FileImage(File(widget.vehiclePhoto!.path)),
+                    onTap: widget.onPreviewPhoto,
+                    onRemove: widget.onRemovePhoto,
+                    removeKey: const Key('d2d-remove-vehicle-photo'),
                   ),
-                  child: Container(
-                    height: 82,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary50,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SvgPicture.asset(
-                          'assets/icons/collection/capture_camera.svg',
-                          width: 24,
-                          height: 24,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          l10n.collectionCapturePhoto,
-                          style: AppTextStyles.semiboldH9_14.copyWith(
-                            color: AppColors.neutral900,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                l10n.collectionVehiclePhotoHint,
-                style: AppTextStyles.regularB8_12.copyWith(
-                  color: AppColors.neutral600,
-                ),
-              ),
-              if (widget.vehiclePhoto != null) ...[
-                const SizedBox(height: 16),
-                Stack(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: InkWell(
-                        onTap: widget.onPreviewPhoto,
-                        child: Image.file(
-                          File(widget.vehiclePhoto!.path),
-                          width: 109,
-                          height: 70,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      right: 8,
-                      top: 8,
-                      child: InkWell(
-                        key: const Key('d2d-remove-vehicle-photo'),
-                        onTap: widget.onRemovePhoto,
-                        child: SvgPicture.asset(
-                          'assets/icons/wallet/expense_remove.svg',
-                          width: 24,
-                          height: 24,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
               ],
-            ],
-          ),
+            ),
+          ],
         ),
       ],
     );

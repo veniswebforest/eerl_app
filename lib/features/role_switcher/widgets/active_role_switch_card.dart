@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 
+import 'package:eerl_app/l10n/generated/app_localizations.dart';
 import 'package:eerl_app/core/router/role_home_navigation.dart';
 import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
 import 'package:eerl_app/features/home/widgets/role_switch_card.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/role_switcher/widgets/role_switcher_assets.dart';
 
-/// The role card with Switch Role, for the Driver, Pickup Supervisor and IEC
-/// Executive homes: the same card the Collection Agent and Supervisor see.
+/// The role card for the Driver, Pickup Supervisor and IEC Executive homes:
+/// the same card, in the same place (right under the "Welcome back" header),
+/// that the Collection Agent and Supervisor see.
 ///
-/// It reads the account's roles from the local database and shows only when
-/// there is more than one, so a single-role account sees nothing. Tapping
-/// Switch Role opens the role switcher and goes to the chosen role's home.
+/// It shows only when the account holds more than one role (read from the
+/// local database): the role with Switch Role beside it, which opens the
+/// role switcher and goes to the chosen role's home. With a single role there
+/// is nothing to choose, so the card (and its spacing) is left out.
 class ActiveRoleSwitchCard extends StatefulWidget {
   const ActiveRoleSwitchCard({
     super.key,
@@ -55,12 +58,14 @@ class _ActiveRoleSwitchCardState extends State<ActiveRoleSwitchCard> {
       future: _roles,
       builder: (context, snapshot) {
         final data = snapshot.data;
-        if (data == null || data.count < 2) return const SizedBox.shrink();
+        final canSwitch = (data?.count ?? 0) > 1;
+        // One role (or not known yet): no card at all.
+        if (!canSwitch) return const SizedBox.shrink();
         return Padding(
           padding: EdgeInsets.only(bottom: widget.bottomSpacing),
           child: RoleSwitchCard(
             key: const Key('active-role-switch-card'),
-            roleTitle: data.title ?? _fallbackTitle(widget.role),
+            roleTitle: data?.title ?? _fallbackTitle(context, widget.role),
             zoneName: '',
             roleIcon: widget.role == DashboardUserRole.pickupSupervisor
                 ? RoleSwitcherAssets.supervisor
@@ -72,10 +77,17 @@ class _ActiveRoleSwitchCardState extends State<ActiveRoleSwitchCard> {
     );
   }
 
-  static String _fallbackTitle(DashboardUserRole role) => switch (role) {
-    DashboardUserRole.driver => 'Driver',
-    DashboardUserRole.pickupSupervisor => 'Pickup Supervisor',
-    DashboardUserRole.iecAgent => 'IEC Executive',
-    _ => role.name,
-  };
+  /// The role's name in the chosen language. The module apps run their own
+  /// screens without the main app's texts (tests, previews), so English is
+  /// used when those are missing.
+  static String _fallbackTitle(BuildContext context, DashboardUserRole role) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    return switch (role) {
+      DashboardUserRole.driver => l10n?.roleDriver ?? 'Driver',
+      DashboardUserRole.pickupSupervisor =>
+        l10n?.rolePickupSupervisor ?? 'Pickup Supervisor',
+      DashboardUserRole.iecAgent => l10n?.roleIecExecutive ?? 'IEC Executive',
+      _ => role.name,
+    };
+  }
 }

@@ -16,6 +16,7 @@ class DashboardNavigationProvider extends ChangeNotifier {
   String _selectedPageKey;
   VerificationListStatus _verificationStatus = VerificationListStatus.pending;
   RecordsViewFlag _recordsView = RecordsViewFlag.history;
+  RecordsHistoryFocus _recordsFocus = RecordsHistoryFocus.recent;
   int _recordsPageVersion = 0;
   bool _isDrawerOpen = false;
 
@@ -23,6 +24,7 @@ class DashboardNavigationProvider extends ChangeNotifier {
   String get selectedPageKey => _selectedPageKey;
   VerificationListStatus get verificationStatus => _verificationStatus;
   RecordsViewFlag get recordsView => _recordsView;
+  RecordsHistoryFocus get recordsFocus => _recordsFocus;
   int get recordsPageVersion => _recordsPageVersion;
   bool get isDrawerOpen => _isDrawerOpen;
 
@@ -46,6 +48,16 @@ class DashboardNavigationProvider extends ChangeNotifier {
 
   void showSavedCollections() {
     _recordsView = RecordsViewFlag.drafts;
+    _recordsFocus = RecordsHistoryFocus.recent;
+    _recordsPageVersion++;
+    _selectedPageKey = 'records';
+    notifyListeners();
+  }
+
+  /// Records › History, already narrowed to what a Home figure counts.
+  void showRecordsHistory(RecordsHistoryFocus focus) {
+    _recordsView = RecordsViewFlag.history;
+    _recordsFocus = focus;
     _recordsPageVersion++;
     _selectedPageKey = 'records';
     notifyListeners();

@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_header.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/driver/service/driver_photo_capture.dart';
 import 'package:pickup_supervisor/features/driver_labour/data/driver_labour_live_data.dart';
@@ -9,7 +11,6 @@ import 'package:pickup_supervisor/core/widgets/module_page.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_dashboard_widgets.dart';
-import 'package:pickup_supervisor/features/driver/widgets/driver_pickup_form_widgets.dart';
 import 'package:pickup_supervisor/features/driver_labour/model/driver_labour_person.dart';
 import 'package:pickup_supervisor/features/driver_labour/widgets/driver_labour_assets.dart';
 import 'package:pickup_supervisor/features/driver_labour/widgets/driver_labour_common_widgets.dart';
@@ -334,30 +335,32 @@ class _FormViewState extends State<_FormView> {
           ),
         ),
         const SizedBox(height: 8),
-        DriverCaptureArea(
+        // One photo each: once taken, only its square with the remove
+        // button shows. The design preview (not live) has no camera.
+        AppPhotoCapture(
           captureKey: Key('driver-labour-capture-$keyName'),
           label: l10n.dlCapturePhoto,
-          icon: has(photo, keyName)
-              ? DriverLabourAssets.cameraAddDisabled
-              : DriverLabourAssets.cameraAdd,
-          active: !has(photo, keyName),
-          onTap: _live ? () => _capture(keyName, label) : null,
-        ),
-        if (has(photo, keyName)) ...[
-          const SizedBox(height: 8),
-          SizedBox(
-            width: 139,
-            child: DriverLabourPhotoTile(
-              asset: photo,
-              source: _live ? _livePhotos[keyName] : null,
-              onRemove: () => setState(
-                () => _live
-                    ? _livePhotos[keyName] = null
-                    : _removedPhotos.add(photo),
+          onCapture: has(photo, keyName)
+              ? null
+              : _live
+              ? () => _capture(keyName, label)
+              : () {},
+          photos: [
+            if (has(photo, keyName))
+              AppCapturedPhoto(
+                image: driverLabourPhotoImage(
+                  photo,
+                  _live ? _livePhotos[keyName] : null,
+                ),
+                removeKey: Key('driver-labour-remove-$photo'),
+                onRemove: () => setState(
+                  () => _live
+                      ? _livePhotos[keyName] = null
+                      : _removedPhotos.add(photo),
+                ),
               ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ],
     );
 
@@ -386,15 +389,8 @@ class _FormViewState extends State<_FormView> {
         clipBehavior: Clip.none,
         padding: EdgeInsets.zero,
         children: [
-          const ModuleBackButton(),
-          const SizedBox(height: 24),
-          Text(
-            title,
-            style: DriverTextStyles.semibold20.copyWith(
-              color: DriverColors.neutral950,
-            ),
-          ),
-          const SizedBox(height: 24),
+          ModuleHeader(title: title),
+          const SizedBox(height: 20),
           if (!_isEdit || widget.person!.warehouse != null) ...[
             _warehouseField(l10n),
             const SizedBox(height: 16),

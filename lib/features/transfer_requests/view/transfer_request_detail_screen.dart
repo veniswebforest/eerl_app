@@ -1,7 +1,4 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
@@ -16,11 +13,11 @@ import 'package:eerl_app/shared/widgets/app_top_notification.dart';
 import 'package:eerl_app/shared/widgets/custom_app_bar.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
 import '../model/transfer_request_detail_state.dart';
-import '../widgets/transfer_request_detail_widgets.dart';
 import 'supervisor_transfer_approval_screen.dart';
 import 'supervisor_transfer_reject_screen.dart';
 import 'transfer_dispatch_flow_screen.dart';
-import 'package:eerl_app/core/theme/app_layout.dart';
+import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
+import 'package:eerl_app/shared/widgets/app_load_error_view.dart';
 
 typedef TransferRequestDetailData = ({
   TransferModel? transfer,
@@ -146,12 +143,7 @@ class _TransferRequestDetailScreenState
                     titleStyle: AppTextStyles.semiboldH6_20,
                     backButtonRadius: 12,
                   ),
-                  body: Center(
-                    child: TextButton(
-                      onPressed: _controller.load,
-                      child: Text(context.l10n.uiRetry),
-                    ),
-                  ),
+                  body: AppLoadErrorView(onRetry: _controller.load),
                 );
               }
               final transfer = _controller.data?.transfer;
@@ -272,199 +264,260 @@ class _TransferRequestDetailContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final transfer = this.transfer;
     final supervisorCompleted = isSupervisor && _isCompleted;
-    final rejectionReason =
-        rejectionReasonOverride ?? transfer?.rejectionReason;
-    final rejectionRemarks =
-        rejectionRemarksOverride ?? transfer?.rejectionRemarks;
+    final status = transfer?.status.toUpperCase() ?? '';
+    final hasVehicle =
+        transfer?.plannedVehicleNumber != null ||
+        transfer?.vehiclePlate != null;
+    final showSupervisorActions =
+        roleLoaded &&
+        isSupervisor &&
+        (status == 'REQUESTED' || status == 'PENDING');
+    final showVehicleArrived =
+        roleLoaded && !isSupervisor && status == 'APPROVED';
 
     return Scaffold(
       backgroundColor: AppColors.backgroundColor,
-      appBar: CustomAppBar(
-        title: isSupervisor && _isRejected
-            ? null
-            : context.l10n.transferDetailTitle,
-        backIconAsset: 'assets/icons/records/back.svg',
-        titleStyle: AppTextStyles.semiboldH6_20,
-        backButtonRadius: 12,
-      ),
-      bottomNavigationBar:
-          roleLoaded &&
-              isSupervisor &&
-              (transfer?.status.toUpperCase() == 'REQUESTED' ||
-                  transfer?.status.toUpperCase() == 'PENDING')
-          ? AppLayout.centered(
-              SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          key: const Key('supervisor-transfer-reject'),
-                          onPressed: onReject,
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(52),
-                            foregroundColor: AppColors.red600,
-                            side: const BorderSide(color: AppColors.red600),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: Text(context.l10n.supervisorTransferReject),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: ElevatedButton(
-                          key: const Key('supervisor-transfer-approve'),
-                          onPressed: onApprove,
-                          style: ElevatedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(52),
-                            elevation: 0,
-                            backgroundColor: AppColors.primary500,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: Text(context.l10n.supervisorTransferApprove),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            )
-          : roleLoaded &&
-                !isSupervisor &&
-                transfer?.status.toUpperCase() == 'APPROVED'
-          ? SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-                child: SizedBox(
-                  height: 52,
-                  child: ElevatedButton(
-                    key: const Key('transfer-vehicle-arrived'),
-                    onPressed: onVehicleArrived,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary500,
-                      foregroundColor: AppColors.neutral50,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text(
-                      context.l10n.transferVehicleArrived,
-                      style: AppTextStyles.semiboldH9_14,
-                    ),
-                  ),
-                ),
-              ),
-            )
-          : null,
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
-            child: Stack(
-              children: [
-                ListView(
-                  key: const Key('transfer-request-detail-scroll'),
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
-                  children: [
-                    if (_isRejected && !isSupervisor) ...[
-                      _RejectReasonCard(
-                        reason: rejectionReason,
-                        remarks: rejectionRemarks,
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    _RequestIdCard(
-                      value:
-                          transfer?.number ??
-                          transfer?.id ??
-                          context.l10n.transferDetailRequestId,
-                    ),
-                    const SizedBox(height: 16),
-                    _InformationCard(
-                      state: state,
-                      transfer: transfer,
-                      items: items,
-                      isSupervisor: isSupervisor,
-                      isRejected: _isRejected,
-                      isCompleted: _isCompleted,
-                      isLoading: _isLoading,
-                      isVehicleUnavailable: _isVehicleUnavailable,
-                    ),
-                    const SizedBox(height: 16),
-                    if (supervisorCompleted) ...[
-                      _ItemsCard(
-                        items: items,
-                        title: context.l10n.uiStockInHand,
-                      ),
-                      const SizedBox(height: 16),
-                      if (transfer != null &&
-                          (transfer!.plannedVehicleNumber != null ||
-                              transfer!.vehiclePlate != null)) ...[
-                        _SupervisorVehicleInformationCard(transfer: transfer!),
-                        const SizedBox(height: 16),
-                      ],
-                      if (transfer != null)
-                        _SupervisorDispatchEvidence(transfer: transfer!),
-                    ] else ...[
-                      if (isSupervisor &&
-                          (transfer?.plannedVehicleNumber != null ||
-                              transfer?.vehiclePlate != null)) ...[
-                        _SupervisorVehicleInformationCard(transfer: transfer!),
-                        const SizedBox(height: 16),
-                      ] else if (transfer?.truckExpectedAt != null ||
-                          transfer?.plannedVehicleNumber != null ||
-                          transfer?.dispatchNote?.trim().isNotEmpty ==
-                              true) ...[
-                        _CollectionManagerCard(transfer: transfer),
-                        const SizedBox(height: 16),
-                      ],
-                      if (!isSupervisor &&
-                          transfer?.status.toUpperCase() == 'DISPATCHED') ...[
-                        _AgentDispatchCard(transfer: transfer!),
-                        const SizedBox(height: 16),
-                      ],
-                      _ItemsCard(items: items),
-                    ],
-                    if (_isRejected && isSupervisor) ...[
-                      const SizedBox(height: 16),
-                      _RejectReasonCard(
-                        reason: rejectionReason,
-                        remarks: rejectionRemarks,
-                      ),
-                    ],
-                    if (!isSupervisor) ...[
-                      const SizedBox(height: 12),
-                      _TimelineCard(state: state, transfer: transfer),
-                    ],
-                  ],
-                ),
-              ],
-            ),
+        child: AppDetailBody(
+          scrollKey: const Key('transfer-request-detail-scroll'),
+          header: AppDetailHeader(
+            title: l10n.transferDetailTitle,
+            subtitle:
+                transfer?.number ??
+                transfer?.id ??
+                l10n.transferDetailRequestId,
           ),
+          actions: showSupervisorActions
+              ? AppDetailActionBar(
+                  children: [
+                    OutlinedButton(
+                      key: const Key('supervisor-transfer-reject'),
+                      onPressed: onReject,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.red600,
+                        side: const BorderSide(color: AppColors.red600),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(l10n.supervisorTransferReject),
+                    ),
+                    ElevatedButton(
+                      key: const Key('supervisor-transfer-approve'),
+                      onPressed: onApprove,
+                      style: ElevatedButton.styleFrom(
+                        elevation: 0,
+                        backgroundColor: AppColors.primary500,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(l10n.supervisorTransferApprove),
+                    ),
+                  ],
+                )
+              : showVehicleArrived
+              ? AppDetailActionBar(
+                  children: [
+                    ElevatedButton(
+                      key: const Key('transfer-vehicle-arrived'),
+                      onPressed: onVehicleArrived,
+                      style: ElevatedButton.styleFrom(
+                        elevation: 0,
+                        backgroundColor: AppColors.primary500,
+                        foregroundColor: AppColors.neutral50,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(
+                        l10n.transferVehicleArrived,
+                        style: AppTextStyles.semiboldH8_16,
+                      ),
+                    ),
+                  ],
+                )
+              : null,
+          children: [
+            _statusBanner(context),
+            _stockHero(context),
+            _RouteCard(
+              from:
+                  transfer?.centerName ??
+                  (transfer == null
+                      ? l10n.transferDetailFromLocationValue
+                      : '—'),
+              // The supervisor's rejected view leaves the destination out.
+              to: isSupervisor && _isRejected
+                  ? null
+                  : transfer?.destinationName ??
+                        transfer?.destinationId ??
+                        (transfer == null
+                            ? l10n.transferDetailToLocationValue
+                            : '—'),
+            ),
+            _informationSection(context),
+            if (supervisorCompleted) ...[
+              _ItemsSection(items: items, title: l10n.uiStockInHand),
+              if (transfer != null && hasVehicle)
+                _SupervisorVehicleInformationCard(transfer: transfer),
+              if (transfer != null)
+                _DispatchSection(
+                  key: const Key('supervisor-transfer-dispatch-evidence'),
+                  transfer: transfer,
+                  supervisor: true,
+                ),
+            ] else ...[
+              if (isSupervisor && hasVehicle)
+                _SupervisorVehicleInformationCard(transfer: transfer!)
+              else if (transfer?.truckExpectedAt != null ||
+                  transfer?.plannedVehicleNumber != null ||
+                  transfer?.dispatchNote?.trim().isNotEmpty == true)
+                _CollectionManagerCard(transfer: transfer),
+              if (!isSupervisor && status == 'DISPATCHED')
+                _DispatchSection(transfer: transfer!, supervisor: false),
+              _ItemsSection(items: items),
+            ],
+            if (!isSupervisor)
+              _TimelineSection(state: state, transfer: transfer),
+          ],
         ),
+      ),
+    );
+  }
+
+  /// Where the request stands, in its colour, with the reason when it was
+  /// rejected.
+  Widget _statusBanner(BuildContext context) {
+    final l10n = context.l10n;
+    final rawStatus = transfer?.status.toUpperCase() ?? '';
+    if (_isRejected) {
+      return AppDetailStatusBanner(
+        tone: AppDetailTone.rejected,
+        title: isSupervisor
+            ? l10n.transferStatusRejected
+            : l10n.transferDetailRejected,
+        detailLabel: l10n.transferRejectReasonTitle,
+        detail: rejectionReasonOverride ?? transfer?.rejectionReason,
+        extraLabel: l10n.expenseRejectRemarksLabel,
+        extra: _text(rejectionRemarksOverride ?? transfer?.rejectionRemarks),
+      );
+    }
+    if (_isVehicleUnavailable) {
+      return AppDetailStatusBanner(
+        tone: AppDetailTone.rejected,
+        icon: Icons.no_crash_outlined,
+        title: l10n.transferDetailVehicleUnavailable,
+      );
+    }
+    if (_isCompleted) {
+      return AppDetailStatusBanner(
+        tone: AppDetailTone.done,
+        title: l10n.transferDetailCompleted,
+      );
+    }
+    if (_isLoading) {
+      return AppDetailStatusBanner(
+        tone: AppDetailTone.moving,
+        title: rawStatus.contains('DISPATCH') && isSupervisor
+            ? l10n.supervisorTransferDispatchStatus
+            : rawStatus.contains('DISPATCH')
+            ? l10n.transferDetailVehicleDispatched
+            : l10n.transferDetailWaitingLoading,
+      );
+    }
+    return AppDetailStatusBanner(
+      tone: AppDetailTone.pending,
+      title: isSupervisor
+          ? l10n.transferStatusPending
+          : l10n.transferDetailWaitingManager,
+    );
+  }
+
+  /// The stock the request moves, large, with the number of items.
+  Widget _stockHero(BuildContext context) {
+    final transfer = this.transfer;
+    final freeToSend = _freeToSend;
+    final availableStock =
+        transfer?.fixedQty ??
+        ((transfer?.totalQty ?? 0) > 0 ? transfer!.totalQty : freeToSend);
+    return AppDetailHero(
+      icon: Icons.scale_outlined,
+      label: context.l10n.transferDetailAvailableStock,
+      value: transfer == null
+          ? context.l10n.transferDetailAvailableStockValue
+          : '${availableStock.toStringAsFixed(2)} KG',
+      chips: [
+        if (items.isNotEmpty)
+          AppDetailChip(
+            icon: Icons.category_outlined,
+            label: context.l10n.collectionDetailItemCount(items.length),
+          ),
+      ],
+    );
+  }
+
+  double get _freeToSend => items.fold<double>(
+    0,
+    (total, item) => total + (item.dispatchedQty ?? item.qty),
+  );
+
+  Widget _informationSection(BuildContext context) {
+    final l10n = context.l10n;
+    final transfer = this.transfer;
+    final showEstimatedExpense =
+        !isSupervisor || transfer?.estimatedExpense != null;
+    final expense = transfer?.estimatedExpense;
+    final requestedBy = transfer == null
+        ? l10n.transferDetailRequestedByValue
+        : _text(transfer.requestedByName);
+    return DetailSection(
+      title: l10n.transferRequestInformation,
+      child: DetailInfoGrid(
+        entries: [
+          (
+            l10n.transferDetailDateTime,
+            transfer == null
+                ? l10n.transferDetailDateTimeValue
+                : _formatRequestDate(transfer.requestedAt),
+          ),
+          if (requestedBy != null)
+            (l10n.transferDetailRequestedBy, requestedBy),
+          if (isSupervisor && !_isCompleted)
+            (
+              l10n.supervisorTransferFreeToSend,
+              '${_freeToSend.toStringAsFixed(2)} KG',
+            ),
+          if (showEstimatedExpense && (transfer == null || expense != null))
+            (
+              isSupervisor
+                  ? 'Estimated trip cost'
+                  : l10n.transferDetailEstimatedExpense,
+              expense == null
+                  ? l10n.transferDetailEstimatedExpenseValue
+                  : '₹ ${expense % 1 == 0 ? expense.toStringAsFixed(0) : expense.toStringAsFixed(2)}',
+            ),
+        ],
       ),
     );
   }
 }
 
-class _RequestIdCard extends StatelessWidget {
-  const _RequestIdCard({required this.value});
+/// From where to where, with the route icon.
+class _RouteCard extends StatelessWidget {
+  const _RouteCard({required this.from, this.to});
 
-  final String value;
+  final String from;
+  final String? to;
 
   @override
-  Widget build(BuildContext context) => TransferDetailCard(
-    padding: const EdgeInsets.all(8),
+  Widget build(BuildContext context) => DetailCard(
     child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
           width: 40,
@@ -479,278 +532,46 @@ class _RequestIdCard extends StatelessWidget {
             key: const Key('transfer-request-route-icon'),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 12),
         Expanded(
-          child: Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.semiboldH8_16.copyWith(
-              color: AppColors.neutral900,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _place(context.l10n.transferDetailFromLocation, from),
+              if (to case final to?) ...[
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 4),
+                  child: Icon(
+                    Icons.arrow_downward_rounded,
+                    size: 16,
+                    color: AppColors.neutral400,
+                  ),
+                ),
+                _place(context.l10n.transferDetailToLocation, to),
+              ],
+            ],
           ),
         ),
       ],
     ),
   );
-}
 
-class _RejectReasonCard extends StatelessWidget {
-  const _RejectReasonCard({this.reason, this.remarks});
-
-  final String? reason;
-  final String? remarks;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: AppColors.neutral50,
-      border: Border.all(color: AppColors.red500),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text.rich(
-          TextSpan(
-            children: [
-              const TextSpan(text: 'Reason for '),
-              TextSpan(
-                text: 'Reject',
-                style: AppTextStyles.semiboldH7_18.copyWith(
-                  color: AppColors.red500,
-                ),
-              ),
-            ],
-          ),
-          style: AppTextStyles.semiboldH7_18.copyWith(
-            color: AppColors.neutral950,
-          ),
-        ),
-        const SizedBox(height: 12),
-        const Divider(height: 1, color: AppColors.cool300),
-        const SizedBox(height: 12),
-        Text.rich(
-          TextSpan(
-            children: [
-              const TextSpan(
-                text: 'Reason : ',
-                style: AppTextStyles.semiboldH9_14,
-              ),
-              TextSpan(text: reason?.trim().isNotEmpty == true ? reason! : '-'),
-            ],
-          ),
-          style: AppTextStyles.mediumSH8_14.copyWith(
-            color: AppColors.neutral950,
-          ),
-        ),
-        if (remarks?.trim().isNotEmpty == true) ...[
-          const SizedBox(height: 8),
-          Text.rich(
-            TextSpan(
-              children: [
-                const TextSpan(
-                  text: 'Remarks : ',
-                  style: AppTextStyles.semiboldH9_14,
-                ),
-                TextSpan(text: remarks!.trim()),
-              ],
-            ),
-            style: AppTextStyles.mediumSH8_14.copyWith(
-              color: AppColors.neutral950,
-            ),
-          ),
-        ],
-      ],
-    ),
-  );
-}
-
-class _InformationCard extends StatelessWidget {
-  const _InformationCard({
-    required this.state,
-    required this.transfer,
-    required this.items,
-    required this.isSupervisor,
-    required this.isRejected,
-    required this.isCompleted,
-    required this.isLoading,
-    required this.isVehicleUnavailable,
-  });
-
-  final TransferRequestDetailState state;
-  final TransferModel? transfer;
-  final List<TransferItemModel> items;
-  final bool isSupervisor;
-  final bool isRejected;
-  final bool isCompleted;
-  final bool isLoading;
-  final bool isVehicleUnavailable;
-
-  @override
-  Widget build(BuildContext context) {
-    final freeToSend = items.fold<double>(
-      0,
-      (total, item) => total + (item.dispatchedQty ?? item.qty),
-    );
-    final availableStock =
-        transfer?.fixedQty ??
-        ((transfer?.totalQty ?? 0) > 0 ? transfer!.totalQty : freeToSend);
-    final showEstimatedExpense =
-        !isSupervisor || transfer?.estimatedExpense != null;
-    final rawStatus = transfer?.status.toUpperCase() ?? '';
-    final (status, color, background, icon) = isRejected
-        ? (
-            isSupervisor
-                ? context.l10n.transferStatusRejected
-                : context.l10n.transferDetailRejected,
-            AppColors.red600,
-            AppColors.red50,
-            'assets/icons/transfer_requests/status_rejected.svg',
-          )
-        : isVehicleUnavailable
-        ? (
-            context.l10n.transferDetailVehicleUnavailable,
-            AppColors.red600,
-            AppColors.red50,
-            'packages/pickup_supervisor/assets/icons/supervisor/profile/logout_warning.svg',
-          )
-        : isCompleted
-        ? (
-            context.l10n.transferDetailCompleted,
-            AppColors.primary500,
-            AppColors.primary100,
-            'assets/icons/transfer_requests/status_completed.svg',
-          )
-        : isLoading
-        ? (
-            rawStatus.contains('DISPATCH') && isSupervisor
-                ? context.l10n.supervisorTransferDispatchStatus
-                : rawStatus.contains('DISPATCH')
-                ? context.l10n.transferDetailVehicleDispatched
-                : context.l10n.transferDetailWaitingLoading,
-            AppColors.secondary500,
-            AppColors.secondary50,
-            'assets/icons/transfer_requests/status_dispatch.svg',
-          )
-        : (
-            isSupervisor
-                ? context.l10n.transferStatusPending
-                : context.l10n.transferDetailWaitingManager,
-            AppColors.yellow600,
-            AppColors.yellow50,
-            'assets/icons/records/status_pending.svg',
-          );
-
-    return StatusAccent(
-      // The request status colour as a strip down the left edge.
-      color: color,
-      radius: 12,
-      child: TransferDetailCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.l10n.transferRequestInformation,
-              style: AppTextStyles.semiboldH7_18.copyWith(
-                color: AppColors.neutral950,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Divider(height: 1, color: AppColors.cool300),
-            const SizedBox(height: 12),
-            TransferDetailRow(
-              label: context.l10n.transferDetailFromLocation,
-              values: [
-                transfer?.centerName ??
-                    (transfer == null
-                        ? context.l10n.transferDetailFromLocationValue
-                        : '-'),
-              ],
-              showDivider: !isSupervisor || isRejected,
-            ),
-            if (!(isSupervisor && isRejected)) ...[
-              // The design spaces From and To by 12px when no divider sits between.
-              if (isSupervisor && !isRejected) const SizedBox(height: 8),
-              TransferDetailRow(
-                label: context.l10n.transferDetailToLocation,
-                values: [
-                  transfer?.destinationName ??
-                      transfer?.destinationId ??
-                      (transfer == null
-                          ? context.l10n.transferDetailToLocationValue
-                          : '-'),
-                ],
-              ),
-            ],
-            TransferDetailRow(
-              label: context.l10n.transferDetailAvailableStock,
-              values: [
-                transfer == null
-                    ? context.l10n.transferDetailAvailableStockValue
-                    : '${availableStock.toStringAsFixed(2)} KG',
-              ],
-              showDivider: !isSupervisor || isCompleted,
-            ),
-            if (isSupervisor && !isCompleted)
-              TransferDetailRow(
-                label: context.l10n.supervisorTransferFreeToSend,
-                values: ['${freeToSend.toStringAsFixed(2)} KG'],
-              ),
-            TransferDetailRow(
-              label: context.l10n.transferDetailDateTime,
-              values: [
-                transfer == null
-                    ? context.l10n.transferDetailDateTimeValue
-                    : _formatRequestDate(transfer!.requestedAt),
-              ],
-            ),
-            TransferDetailRow(
-              label: context.l10n.transferDetailRequestedBy,
-              values: [
-                transfer?.requestedByName ??
-                    (transfer == null
-                        ? context.l10n.transferDetailRequestedByValue
-                        : '-'),
-              ],
-              showDivider: showEstimatedExpense,
-            ),
-            if (showEstimatedExpense)
-              TransferDetailRow(
-                label: isSupervisor
-                    ? 'Estimated trip cost'
-                    : context.l10n.transferDetailEstimatedExpense,
-                values: [
-                  transfer == null
-                      ? context.l10n.transferDetailEstimatedExpenseValue
-                      : (transfer?.estimatedExpense == null
-                            ? '-'
-                            : '₹ ${transfer!.estimatedExpense! % 1 == 0 ? transfer!.estimatedExpense!.toStringAsFixed(0) : transfer!.estimatedExpense!.toStringAsFixed(2)}'),
-                ],
-              ),
-            Text(
-              context.l10n.transferDetailRequestStatus,
-              style: AppTextStyles.semiboldH9_14.copyWith(
-                color: AppColors.neutral950,
-              ),
-            ),
-            const SizedBox(height: 8),
-            TransferStatusChip(
-              label: status,
-              color: color,
-              background: background,
-              icon: icon,
-              iconWidth: isRejected ? 18.1671 : 20,
-              iconHeight: isRejected ? 16.5 : 20,
-              borderRadius: isRejected ? 12 : 8,
-            ),
-          ],
+  Widget _place(String label, String value) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: AppTextStyles.mediumSH9_12.copyWith(color: AppColors.neutral500),
+      ),
+      const SizedBox(height: 2),
+      Text(
+        value,
+        style: AppTextStyles.semiboldH9_14.copyWith(
+          color: AppColors.neutral950,
         ),
       ),
-    );
-  }
+    ],
+  );
 }
 
 class _SupervisorVehicleInformationCard extends StatelessWidget {
@@ -759,30 +580,18 @@ class _SupervisorVehicleInformationCard extends StatelessWidget {
   final TransferModel transfer;
 
   @override
-  Widget build(BuildContext context) => TransferDetailCard(
+  Widget build(BuildContext context) => DetailSection(
     key: const Key('supervisor-transfer-vehicle-information'),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          context.l10n.transferVehicleInformation,
-          style: AppTextStyles.semiboldH7_18.copyWith(
-            color: AppColors.neutral950,
-          ),
+    title: context.l10n.transferVehicleInformation,
+    child: DetailInfoGrid(
+      entries: [
+        (
+          context.l10n.transferDetailVehicle,
+          transfer.plannedVehicleNumber ?? transfer.vehiclePlate ?? '—',
         ),
-        const SizedBox(height: 16),
-        TransferDetailRow(
-          label: context.l10n.transferDetailVehicle,
-          values: [
-            transfer.plannedVehicleNumber ?? transfer.vehiclePlate ?? '-',
-          ],
-          showDivider: false,
-        ),
-        const SizedBox(height: 6),
-        TransferDetailRow(
-          label: context.l10n.transferEstimateTimeToReach,
-          values: [_estimateTimeToReach(context, transfer)],
-          showDivider: false,
+        (
+          context.l10n.transferEstimateTimeToReach,
+          _estimateTimeToReach(context, transfer),
         ),
       ],
     ),
@@ -829,55 +638,43 @@ class _CollectionManagerCard extends StatelessWidget {
             showDispatchNote &&
             isSupervisor &&
             transfer?.decidedByName?.trim().isNotEmpty == true;
-        return TransferDetailCard(
+        final entries = <(String, String)>[
+          if (transfer?.plannedVehicleNumber case final vehicle?)
+            (
+              context.l10n.uiArrangedTruck,
+              '$vehicle · '
+                  '${transfer!.plannedVehicleOwnership == 'COMPANY' ? 'Company truck' : 'Hired'}',
+            ),
+          if (transfer == null)
+            (
+              context.l10n.uiTruckArrives,
+              context.l10n.transferEstimateTimeValue,
+            )
+          else if (transfer!.truckExpectedAt case final expected?)
+            (context.l10n.uiTruckArrives, _formatTransferDateTime(expected)),
+          if (showApprovedBy)
+            (context.l10n.uiApprovedBy, transfer!.decidedByName!.trim()),
+        ];
+        if (entries.isEmpty && !showDispatchNote) {
+          return const SizedBox.shrink();
+        }
+        return DetailSection(
+          title: context.l10n.transferFromCollectionManager,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                context.l10n.transferFromCollectionManager,
-                style: AppTextStyles.semiboldH7_18.copyWith(
-                  color: AppColors.neutral950,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Divider(height: 1, color: AppColors.cool300),
-              const SizedBox(height: 12),
-              TransferDetailRow(
-                label: context.l10n.uiArrangedTruck,
-                values: [
-                  transfer?.plannedVehicleNumber == null
-                      ? '-'
-                      : '${transfer!.plannedVehicleNumber} · '
-                            '${transfer!.plannedVehicleOwnership == 'COMPANY' ? 'Company truck' : 'Hired'}',
-                ],
-              ),
-              TransferDetailRow(
-                label: context.l10n.uiTruckArrives,
-                values: [
-                  transfer?.truckExpectedAt == null
-                      ? (transfer == null
-                            ? context.l10n.transferEstimateTimeValue
-                            : '-')
-                      : _formatTransferDateTime(transfer!.truckExpectedAt!),
-                ],
-                showDivider: showApprovedBy || showDispatchNote,
-              ),
-              if (showApprovedBy)
-                TransferDetailRow(
-                  label: context.l10n.uiApprovedBy,
-                  values: [transfer!.decidedByName!.trim()],
-                  showDivider: true,
-                ),
+              if (entries.isNotEmpty) DetailInfoGrid(entries: entries),
+              if (entries.isNotEmpty && showDispatchNote)
+                const Divider(height: 28, color: AppColors.cool200),
               if (showDispatchNote)
-                TransferDetailRow(
+                AppDetailNote(
                   key: const Key('transfer-dispatch-note'),
                   label: isSupervisor
                       ? 'Note for the agent'
                       : isSale
                       ? 'Note'
                       : 'Note from supervisor',
-                  values: [dispatchNote!],
-                  showDivider: false,
+                  text: dispatchNote!,
                 ),
             ],
           ),
@@ -887,502 +684,244 @@ class _CollectionManagerCard extends StatelessWidget {
   }
 }
 
+/// How the material left: vehicle, driver, weight, bales, time and the
+/// photos. The agent sees it once dispatched, the supervisor once completed.
+class _DispatchSection extends StatelessWidget {
+  const _DispatchSection({
+    super.key,
+    required this.transfer,
+    required this.supervisor,
+  });
+
+  final TransferModel transfer;
+  final bool supervisor;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final weight = transfer.dispatchedWeight;
+    final handedOverAt = transfer.handedOverAt;
+    final entries = <(String, String)>[
+      if (_text(transfer.vehiclePlate) case final plate?)
+        (supervisor ? l10n.uiVehicleNumber : l10n.transferDetailVehicle, plate),
+      if (_text(transfer.driverName) case final driver?)
+        (supervisor ? l10n.uiDriverDetail : l10n.uiDriver, driver),
+      if (weight != null)
+        (l10n.uiLoadedWeight, '${weight.toStringAsFixed(2)} KG'),
+      if (transfer.baleCount != null) (l10n.uiBales, '${transfer.baleCount}'),
+      if (handedOverAt != null)
+        (
+          supervisor ? l10n.uiLoadedAt : l10n.uiDispatchedAt,
+          _formatTransferDateTime(handedOverAt),
+        ),
+    ];
+    final groups = <(String, List<String>)>[
+      if (transfer.vehiclePhotoUrls.isNotEmpty)
+        (l10n.uiVehiclePhoto, transfer.vehiclePhotoUrls),
+      if (!supervisor && transfer.weighbridgePhotoUrls.isNotEmpty)
+        ('Weighbridge photos', transfer.weighbridgePhotoUrls),
+    ];
+    return DetailSection(
+      title: l10n.uiAgentDispatch,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (entries.isNotEmpty) DetailInfoGrid(entries: entries),
+          if (groups.isNotEmpty) ...[
+            if (entries.isNotEmpty)
+              const Divider(height: 28, color: AppColors.cool200),
+            _DispatchPhotos(transferId: transfer.id, groups: groups),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The dispatch photos, from the phone when they were taken here and are
+/// not uploaded yet, else from the server.
 class _DispatchPhotos extends StatelessWidget {
-  const _DispatchPhotos({required this.transfer});
+  const _DispatchPhotos({required this.transferId, required this.groups});
 
-  final TransferModel transfer;
-
-  @override
-  Widget build(
-    BuildContext context,
-  ) => FutureBuilder<TransferDispatchDraftModel>(
-    future: EerlLocalRepository.instance.getTransferDispatchDraft(transfer.id),
-    builder: (context, snapshot) {
-      final localById = {
-        for (final photo
-            in snapshot.data?.photos ?? const <TransferDispatchPhotoModel>[])
-          photo.id: photo,
-      };
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _photoGroup(
-            context,
-            'Vehicle photos',
-            transfer.vehiclePhotoUrls,
-            localById,
-          ),
-          if (transfer.weighbridgePhotoUrls.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            _photoGroup(
-              context,
-              'Weighbridge photos',
-              transfer.weighbridgePhotoUrls,
-              localById,
-            ),
-          ],
-        ],
-      );
-    },
-  );
-
-  Widget _photoGroup(
-    BuildContext context,
-    String label,
-    List<String> values,
-    Map<String, TransferDispatchPhotoModel> localById,
-  ) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: AppTextStyles.semiboldH9_14),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final value in values)
-            _photo(context, value, localById[value]?.localPath),
-        ],
-      ),
-    ],
-  );
-
-  Widget _photo(BuildContext context, String value, String? localPath) =>
-      ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: Material(
-          color: AppColors.cool200,
-          child: InkWell(
-            onTap: () =>
-                AppImagePreviewDialog.showSource(context, localPath ?? value),
-            child: localPath != null
-                ? Image.file(
-                    File(localPath),
-                    width: 76,
-                    height: 58,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => _photoPlaceholder(),
-                  )
-                : Image.network(
-                    value,
-                    width: 76,
-                    height: 58,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => _photoPlaceholder(),
-                  ),
-          ),
-        ),
-      );
-
-  Widget _photoPlaceholder() => Container(
-    width: 76,
-    height: 58,
-    color: AppColors.cool200,
-    child: const Icon(Icons.image_outlined),
-  );
-}
-
-class _AgentDispatchCard extends StatelessWidget {
-  const _AgentDispatchCard({required this.transfer});
-
-  final TransferModel transfer;
-
-  @override
-  Widget build(BuildContext context) => TransferDetailCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(context.l10n.uiAgentDispatch, style: AppTextStyles.semiboldH7_18),
-        const SizedBox(height: 8),
-        const Divider(height: 1, color: AppColors.cool300),
-        const SizedBox(height: 12),
-        TransferDetailRow(
-          label: context.l10n.transferDetailVehicle,
-          values: [transfer.vehiclePlate ?? '-'],
-        ),
-        TransferDetailRow(
-          label: context.l10n.uiDriver,
-          values: [transfer.driverName ?? '-'],
-        ),
-        TransferDetailRow(
-          label: context.l10n.uiLoadedWeight,
-          values: [
-            transfer.dispatchedWeight == null
-                ? '-'
-                : '${transfer.dispatchedWeight!.toStringAsFixed(2)} KG',
-          ],
-        ),
-        if (transfer.baleCount != null)
-          TransferDetailRow(
-            label: context.l10n.uiBales,
-            values: ['${transfer.baleCount}'],
-          ),
-        TransferDetailRow(
-          label: context.l10n.uiDispatchedAt,
-          values: [
-            transfer.handedOverAt == null
-                ? '-'
-                : _formatTransferDateTime(transfer.handedOverAt!),
-          ],
-          showDivider: false,
-        ),
-        if (transfer.vehiclePhotoUrls.isNotEmpty ||
-            transfer.weighbridgePhotoUrls.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          _DispatchPhotos(transfer: transfer),
-        ],
-      ],
-    ),
-  );
-}
-
-class _SupervisorDispatchEvidence extends StatelessWidget {
-  const _SupervisorDispatchEvidence({required this.transfer});
-
-  final TransferModel transfer;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    key: const Key('supervisor-transfer-dispatch-evidence'),
-    children: [
-      _SupervisorEvidenceCard(
-        label: context.l10n.uiVehicleNumber,
-        value: transfer.vehiclePlate ?? '-',
-      ),
-      const SizedBox(height: 16),
-      _SupervisorEvidenceCard(
-        label: context.l10n.uiDriverDetail,
-        value: transfer.driverName ?? '-',
-      ),
-      const SizedBox(height: 16),
-      _SupervisorEvidenceCard(
-        label: context.l10n.uiLoadedWeight,
-        value: transfer.dispatchedWeight == null
-            ? '-'
-            : 'KG   ${transfer.dispatchedWeight!.toStringAsFixed(2)}',
-      ),
-      const SizedBox(height: 16),
-      _SupervisorEvidenceCard(
-        label: context.l10n.uiBales,
-        value: transfer.baleCount?.toString() ?? '-',
-      ),
-      const SizedBox(height: 16),
-      _SupervisorEvidenceCard(
-        label: context.l10n.uiLoadedAt,
-        value: transfer.handedOverAt == null
-            ? '-'
-            : _formatTransferDateTime(transfer.handedOverAt!),
-      ),
-      if (transfer.vehiclePhotoUrls.isNotEmpty) ...[
-        const SizedBox(height: 16),
-        _SupervisorVehiclePhotoCard(transfer: transfer),
-      ],
-    ],
-  );
-}
-
-class _SupervisorEvidenceCard extends StatelessWidget {
-  const _SupervisorEvidenceCard({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: AppColors.cool200,
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: AppTextStyles.semiboldH8_16.copyWith(
-            color: AppColors.neutral600,
-          ),
-        ),
-        const SizedBox(height: 12),
-        const Divider(height: 1, color: AppColors.cool400),
-        const SizedBox(height: 12),
-        Text(
-          value,
-          style: AppTextStyles.mediumSH8_14.copyWith(
-            color: AppColors.neutral600,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _SupervisorVehiclePhotoCard extends StatelessWidget {
-  const _SupervisorVehiclePhotoCard({required this.transfer});
-
-  final TransferModel transfer;
+  final String transferId;
+  final List<(String, List<String>)> groups;
 
   @override
   Widget build(
     BuildContext context,
   ) => FutureBuilder<TransferDispatchDraftModel>(
-    future: EerlLocalRepository.instance.getTransferDispatchDraft(transfer.id),
+    future: EerlLocalRepository.instance.getTransferDispatchDraft(transferId),
     builder: (context, snapshot) {
       final localById = {
         for (final photo
             in snapshot.data?.photos ?? const <TransferDispatchPhotoModel>[])
           photo.id: photo.localPath,
       };
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.cool200,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < groups.length; i++) ...[
+            if (i > 0) const SizedBox(height: 12),
             Text(
-              context.l10n.uiVehiclePhoto,
-              style: AppTextStyles.semiboldH8_16.copyWith(
-                color: AppColors.neutral600,
+              groups[i].$1,
+              style: AppTextStyles.mediumSH9_12.copyWith(
+                color: AppColors.neutral500,
               ),
             ),
-            const SizedBox(height: 12),
-            const Divider(height: 1, color: AppColors.cool400),
-            const SizedBox(height: 12),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final width = (constraints.maxWidth - 8) / 2;
-                return Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final value in transfer.vehiclePhotoUrls)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: Material(
-                          color: AppColors.cool300,
-                          child: InkWell(
-                            onTap: () => AppImagePreviewDialog.showSource(
-                              context,
-                              localById[value] ?? value,
-                            ),
-                            child: localById[value] != null
-                                ? Image.file(
-                                    File(localById[value]!),
-                                    width: width,
-                                    height: 92,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) =>
-                                        _evidencePhotoPlaceholder(width),
-                                  )
-                                : Image.network(
-                                    value,
-                                    width: width,
-                                    height: 92,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) =>
-                                        _evidencePhotoPlaceholder(width),
-                                  ),
-                          ),
-                        ),
-                      ),
-                  ],
-                );
-              },
+            const SizedBox(height: 6),
+            DetailPhotoStrip(
+              size: 88,
+              paths: [
+                for (final value in groups[i].$2) localById[value] ?? value,
+              ],
+              onPhotoTap: (source) =>
+                  AppImagePreviewDialog.showSource(context, source),
             ),
           ],
-        ),
+        ],
       );
     },
   );
-
-  Widget _evidencePhotoPlaceholder(double width) => Container(
-    width: width,
-    height: 92,
-    color: AppColors.cool300,
-    alignment: Alignment.center,
-    child: const Icon(Icons.image_outlined, color: AppColors.neutral600),
-  );
 }
 
-class _ItemsCard extends StatelessWidget {
-  const _ItemsCard({required this.items, this.title});
+class _ItemsSection extends StatelessWidget {
+  const _ItemsSection({required this.items, this.title});
 
   final List<TransferItemModel> items;
   final String? title;
 
   @override
-  Widget build(BuildContext context) => TransferDetailCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title ?? context.l10n.transferItemsTitle,
-          style: AppTextStyles.semiboldH7_18.copyWith(
-            color: AppColors.neutral950,
+  Widget build(BuildContext context) {
+    final head = AppTextStyles.mediumSH9_12.copyWith(
+      color: AppColors.neutral500,
+    );
+    return DetailSection(
+      title: title ?? context.l10n.transferItemsTitle,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(context.l10n.transferItemName, style: head)),
+              Text(context.l10n.transferItemQuantity, style: head),
+            ],
           ),
-        ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                context.l10n.transferItemName,
-                style: AppTextStyles.semiboldH9_14.copyWith(
-                  color: AppColors.neutral950,
-                ),
-              ),
-            ),
+          const Divider(height: 16, color: AppColors.cool200),
+          if (items.isEmpty)
             Text(
-              context.l10n.transferItemQuantity,
-              style: AppTextStyles.semiboldH9_14.copyWith(
-                color: AppColors.neutral950,
+              '—',
+              style: AppTextStyles.regularB7_14.copyWith(
+                color: AppColors.neutral600,
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        const Divider(height: 1, color: AppColors.cool300),
-        const SizedBox(height: 12),
-        if (items.isEmpty)
-          Text(
-            '-',
-            style: AppTextStyles.regularB7_14.copyWith(
-              color: AppColors.neutral600,
-            ),
-          )
-        else
-          for (var index = 0; index < items.length; index++) ...[
-            Row(
-              key: ValueKey(items[index].id),
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        items[index].displayName ?? items[index].itemId,
-                        style: AppTextStyles.boldH8_14.copyWith(
-                          color: AppColors.primary500,
-                        ),
-                      ),
-                      if (items[index].standardNameBeneathAlias != null)
+            )
+          else
+            for (var index = 0; index < items.length; index++) ...[
+              if (index > 0)
+                const Divider(height: 20, color: AppColors.cool200),
+              Row(
+                key: ValueKey(items[index].id),
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          items[index].standardNameBeneathAlias!,
-                          style: AppTextStyles.mediumSH9_12.copyWith(
-                            color: AppColors.neutral600,
+                          items[index].displayName ?? items[index].itemId,
+                          style: AppTextStyles.semiboldH9_14.copyWith(
+                            color: AppColors.neutral950,
                           ),
                         ),
-                    ],
+                        if (items[index].standardNameBeneathAlias != null)
+                          Text(
+                            items[index].standardNameBeneathAlias!,
+                            style: AppTextStyles.mediumSH9_12.copyWith(
+                              color: AppColors.neutral600,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                Text(
-                  '${(items[index].dispatchedQty ?? items[index].qty).toStringAsFixed(2)} '
-                          '${items[index].unitCode ?? ''}'
-                      .trim(),
-                  style: AppTextStyles.boldH8_14.copyWith(
-                    color: AppColors.primary500,
+                  const SizedBox(width: 12),
+                  Text(
+                    '${(items[index].dispatchedQty ?? items[index].qty).toStringAsFixed(2)} '
+                            '${items[index].unitCode ?? ''}'
+                        .trim(),
+                    style: AppTextStyles.semiboldH9_14.copyWith(
+                      color: AppColors.primary600,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            if (index != items.length - 1) ...[
-              const SizedBox(height: 10),
-              const Divider(height: 1, color: AppColors.cool300),
-              const SizedBox(height: 10),
+                ],
+              ),
             ],
-          ],
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
-class _TimelineCard extends StatelessWidget {
-  const _TimelineCard({required this.state, required this.transfer});
+/// The agent's view of the steps: created, verified, loaded, done.
+class _TimelineSection extends StatelessWidget {
+  const _TimelineSection({required this.state, required this.transfer});
 
   final TransferRequestDetailState state;
   final TransferModel? transfer;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final rejected = state == TransferRequestDetailState.rejected;
     final loading = state == TransferRequestDetailState.waitingForLoading;
     final completed = state == TransferRequestDetailState.completed;
     final verified = loading || completed;
 
-    return TransferDetailCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.l10n.transferStatusTimeline,
-            style: AppTextStyles.semiboldH8_16,
-          ),
-          const SizedBox(height: 14),
-          TransferTimelineStep(
-            title: context.l10n.transferTimelineCreated,
+    return DetailSection(
+      title: l10n.transferStatusTimeline,
+      child: AppDetailTimeline(
+        steps: [
+          AppDetailStep(
+            title: l10n.transferTimelineCreated,
             subtitle: transfer == null
-                ? context.l10n.transferTimelineCreatedDate
+                ? l10n.transferTimelineCreatedDate
                 : _formatTransferDateTime(transfer!.requestedAt),
-            color: AppColors.primary500,
-            iconAsset: 'assets/icons/wallet/status_verified.svg',
           ),
-          TransferTimelineStep(
+          AppDetailStep(
             title: rejected
-                ? context.l10n.transferTimelineRejected
-                : context.l10n.transferTimelinePendingVerification,
+                ? l10n.transferTimelineRejected
+                : l10n.transferTimelinePendingVerification,
             subtitle: rejected
-                ? context.l10n.transferTimelineRejectedSubtitle
+                ? l10n.transferTimelineRejectedSubtitle
                 : verified
-                ? context.l10n.transferTimelineVerificationCompleted
-                : context.l10n.transferTimelineWaitingVerification,
-            color: rejected
-                ? AppColors.red500
+                ? l10n.transferTimelineVerificationCompleted
+                : l10n.transferTimelineWaitingVerification,
+            tone: rejected
+                ? AppDetailTone.rejected
                 : verified
-                ? AppColors.primary500
-                : AppColors.yellow600,
-            iconAsset: rejected
-                ? 'packages/pickup_supervisor/assets/icons/supervisor/profile/logout_warning.svg'
-                : verified
-                ? 'assets/icons/wallet/status_verified.svg'
-                : 'assets/icons/records/status_pending.svg',
+                ? AppDetailTone.done
+                : AppDetailTone.pending,
           ),
-          TransferTimelineStep(
-            title: context.l10n.transferTimelinePendingLoading,
+          AppDetailStep(
+            title: l10n.transferTimelinePendingLoading,
             subtitle: completed
-                ? context.l10n.transferTimelineLoadingCompleted
-                : context.l10n.transferTimelineWaitingLoading,
-            color: completed
-                ? AppColors.primary500
-                : loading
-                ? AppColors.yellow600
-                : AppColors.cool400,
-            iconAsset: completed
-                ? 'assets/icons/wallet/status_verified.svg'
-                : loading
-                ? 'assets/icons/records/status_pending.svg'
-                : 'assets/icons/home/transfer.svg',
+                ? l10n.transferTimelineLoadingCompleted
+                : l10n.transferTimelineWaitingLoading,
+            tone: completed ? AppDetailTone.done : AppDetailTone.pending,
+            reached: completed || loading,
           ),
-          TransferTimelineStep(
-            title: context.l10n.transferTimelineVerified,
+          AppDetailStep(
+            title: l10n.transferTimelineVerified,
             subtitle: completed
-                ? context.l10n.transferTimelineCompletedSubtitle
-                : context.l10n.transferTimelineVerifiedSubtitle,
-            color: completed ? AppColors.primary500 : AppColors.cool400,
-            iconAsset: completed
-                ? 'assets/icons/wallet/status_verified.svg'
-                : 'assets/icons/home/verified.svg',
-            showLine: false,
+                ? l10n.transferTimelineCompletedSubtitle
+                : l10n.transferTimelineVerifiedSubtitle,
+            reached: completed,
           ),
         ],
       ),
     );
   }
 }
+
+String? _text(String? value) =>
+    value?.trim().isNotEmpty == true ? value!.trim() : null;
 
 /// Request Information date, as designed: "22 October • 11:15 AM".
 String _formatRequestDate(String value) {

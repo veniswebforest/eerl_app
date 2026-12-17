@@ -32,12 +32,10 @@ void main() {
     await deleteDatabase(databasePath);
   });
 
-  Future<void> addRole(String key, String name) =>
-      database.insert(DatabaseTables.myRoles, {
-        'role_key': key,
-        'role_name': name,
-        'modules': '[]',
-      });
+  Future<void> addRole(String key, String name) => database.insert(
+    DatabaseTables.myRoles,
+    {'role_key': key, 'role_name': name, 'modules': '[]'},
+  );
 
   Future<void> pump(WidgetTester tester) async {
     await tester.pumpWidget(
@@ -69,10 +67,13 @@ void main() {
     expect(find.byType(Divider), findsNothing);
   });
 
-  testWidgets('a driver with one role sees no card', (tester) async {
+  testWidgets('a driver with one role sees no role card', (tester) async {
     await tester.runAsync(() => addRole('DRIVER', 'Driver'));
     await pump(tester);
 
+    // One role: nothing to switch to, so the home leaves the card out.
     expect(find.byKey(const Key('active-role-switch-card')), findsNothing);
+    expect(find.text('Driver'), findsNothing);
+    expect(find.byKey(const Key('home-switch-role-button')), findsNothing);
   });
 }

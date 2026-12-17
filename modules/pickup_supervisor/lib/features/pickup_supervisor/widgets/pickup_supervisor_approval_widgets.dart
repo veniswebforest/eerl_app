@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -89,7 +90,7 @@ class ApprovalRequestCard extends StatelessWidget {
         ApprovalStatusTag(status: ApprovalStatus.approved) =>
           DriverColors.primary500,
         ApprovalStatusTag() => DriverColors.red600,
-        _ => hasActions ? DriverColors.yellow700 : null,
+        _ => hasActions ? AppStatusColors.pending : null,
       },
       radius: 12,
       child: Container(

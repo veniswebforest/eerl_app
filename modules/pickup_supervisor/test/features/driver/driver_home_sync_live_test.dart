@@ -95,9 +95,11 @@ void main() {
     await tester.pump();
     Finder inCard(String text) =>
         find.descendant(of: card, matching: find.text(text));
-    // Every change on the phone, by its real count (not "collections").
-    expect(inCard('2 changes not sent yet'), findsOneWidget);
-    expect(inCard('Everything is synced'), findsNothing);
+    // Every change on the phone, by its real count (not "collections"),
+    // in the words every role's card uses, with Sync Now on the right.
+    expect(inCard('2 item(s) pending sync'), findsOneWidget);
+    expect(inCard('Data Already Synced'), findsNothing);
+    expect(find.byKey(const Key('driver-sync-now')), findsOneWidget);
 
     // One goes to the server: the card follows.
     await tester.runAsync(
@@ -105,11 +107,13 @@ void main() {
     );
     session.changes.value++;
     await settle(tester);
-    expect(inCard('1 change not sent yet'), findsOneWidget);
+    expect(inCard('1 item(s) pending sync'), findsOneWidget);
 
     await tester.runAsync(() => db.rawUpdate('DELETE FROM outbox'));
     session.changes.value++;
     await settle(tester);
-    expect(inCard('Everything is synced'), findsOneWidget);
+    expect(inCard('Data Already Synced'), findsOneWidget);
+    // Nothing waits in the outbox: no Sync Now.
+    expect(find.byKey(const Key('driver-sync-now')), findsNothing);
   });
 }

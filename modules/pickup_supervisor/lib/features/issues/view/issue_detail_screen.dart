@@ -2,10 +2,9 @@ import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/issues/data/issue_live_data.dart';
-import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/widgets/module_button.dart';
 import 'package:pickup_supervisor/core/widgets/module_modal.dart';
-import 'package:pickup_supervisor/core/widgets/module_page.dart';
+import 'package:pickup_supervisor/core/widgets/module_detail_page.dart';
 import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:pickup_supervisor/features/issues/model/issue_mock_data.dart';
 import 'package:pickup_supervisor/features/issues/model/issue_models.dart';
@@ -147,106 +146,115 @@ class _IssueDetailViewState extends State<_IssueDetailView> {
     final l10n = DriverLocalizations.of(context);
     final issue = _issue;
     final by = l10n.isByValue(issue.actedBy, issue.actedAt);
-    return ModulePage(
+    final (tone, statusKey, detailLabel, detail) = switch (issue.status) {
+      // Open: red until someone acts on it.
+      IssueStatus.open => (AppDetailTone.rejected, null, null, null),
+      // No IEC on the pickup point: only the office is told.
+      IssueStatus.escalated => (
+        AppDetailTone.pending,
+        const Key('issue-escalated-card'),
+        moduleDetailLabel(l10n.isTold),
+        issue.iecName.trim().isEmpty
+            ? l10n.liveToldOffice
+            : l10n.isToldValue(issue.iecName),
+      ),
+      IssueStatus.resolved => (
+        AppDetailTone.done,
+        const Key('issue-resolved-card'),
+        moduleDetailLabel(l10n.isWhatWasDone),
+        issue.resolution,
+      ),
+    };
+    return ModuleDetailPage(
       key: const Key('supervisor-issue-detail-screen'),
-      bottom: switch (issue.status) {
-        IssueStatus.open => Row(
-          children: [
-            Expanded(
-              child: ModuleButton(
-                key: const Key('issue-escalate'),
-                label: l10n.isEscalate,
-                variant: ModuleButtonVariant.outline,
-                height: 52,
-                onPressed: _escalate,
+      title: l10n.uxIssueDetailTitle,
+      actions: switch (issue.status) {
+        IssueStatus.open => [
+          ModuleButton(
+            key: const Key('issue-escalate'),
+            label: l10n.isEscalate,
+            variant: ModuleButtonVariant.outline,
+            height: 52,
+            onPressed: _escalate,
+          ),
+          ModuleButton(
+            key: const Key('issue-mark-resolved'),
+            label: l10n.isMarkResolved,
+            height: 52,
+            onPressed: _resolve,
+          ),
+        ],
+        IssueStatus.escalated => [
+          ModuleButton(
+            key: const Key('issue-mark-resolved'),
+            label: l10n.isMarkResolved,
+            height: 52,
+            onPressed: _resolve,
+          ),
+        ],
+        IssueStatus.resolved => const [],
+      },
+      children: [
+        AppDetailStatusBanner(
+          key: statusKey,
+          tone: tone,
+          icon: issue.status == IssueStatus.open
+              ? Icons.error_outline_rounded
+              : null,
+          title: l10n.issueStatus(issue.status),
+          // Who escalated / resolved it, and when.
+          subtitle:
+              issue.status == IssueStatus.open || issue.actedBy.trim().isEmpty
+              ? null
+              : '${moduleDetailLabel(l10n.isBy)}: $by',
+          detailLabel: detailLabel,
+          detail: detail,
+        ),
+        AppDetailHero(
+          icon: Icons.local_shipping_outlined,
+          label: l10n.addRouteVehicleLabel,
+          value: issue.vehicle,
+          chips: [
+            if (issue.raisedAt.trim().isNotEmpty)
+              AppDetailChip(
+                icon: Icons.schedule_rounded,
+                label: l10n.isRaised(issue.raisedAt),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: ModuleButton(
-                key: const Key('issue-mark-resolved'),
-                label: l10n.isMarkResolved,
-                height: 52,
-                onPressed: _resolve,
-              ),
-            ),
           ],
         ),
-        IssueStatus.escalated => ModuleButton(
-          key: const Key('issue-mark-resolved'),
-          label: l10n.isMarkResolved,
-          height: 52,
-          onPressed: _resolve,
-        ),
-        IssueStatus.resolved => null,
-      },
-      child: ListView(
-        clipBehavior: Clip.none,
-        padding: EdgeInsets.zero,
-        children: [
-          const ModuleBackButton(),
-          const SizedBox(height: 24),
-          IssueVehicleCard(issue: issue),
-          const SizedBox(height: 16),
-          IssueInfoCard(
-            fields: [
+        DetailSection(
+          child: DetailInfoGrid(
+            entries: moduleDetailFacts([
               (l10n.attentionDriver, issue.driverName),
               (l10n.attentionContactNumber, issue.phone),
               (l10n.attentionRoute, issue.route),
-            ],
+            ]),
           ),
-          const SizedBox(height: 20),
-          IssueSectionCard(
-            borderColor: DriverColors.red600,
-            title: TextSpan(
-              children: [
-                TextSpan(text: l10n.attentionReasonFor),
-                TextSpan(
-                  text: l10n.attentionIssueWord,
-                  style: const TextStyle(color: DriverColors.red500),
+        ),
+        DetailSection(
+          title: '${l10n.attentionReasonFor}${l10n.attentionIssueWord}',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DetailInfoGrid(
+                entries: [
+                  (
+                    moduleDetailLabel(l10n.isTypeLabel),
+                    l10n.issueType(issue.type),
+                  ),
+                ],
+              ),
+              if (issue.driverNote.trim().isNotEmpty) ...[
+                const SizedBox(height: 14),
+                AppDetailNote(
+                  label: moduleDetailLabel(l10n.isDriverNote),
+                  text: issue.driverNote,
                 ),
               ],
-            ),
-            lines: [
-              (l10n.isTypeLabel, l10n.issueType(issue.type)),
-              (l10n.isDriverNote, issue.driverNote),
             ],
           ),
-          if (issue.status == IssueStatus.resolved) ...[
-            const SizedBox(height: 20),
-            IssueSectionCard(
-              key: const Key('issue-resolved-card'),
-              borderColor: DriverColors.primary500,
-              title: TextSpan(
-                text: l10n.isResolved,
-                style: const TextStyle(color: DriverColors.resolvedText),
-              ),
-              lines: [(l10n.isBy, by), (l10n.isWhatWasDone, issue.resolution)],
-            ),
-          ],
-          if (issue.status == IssueStatus.escalated) ...[
-            const SizedBox(height: 20),
-            IssueSectionCard(
-              key: const Key('issue-escalated-card'),
-              borderColor: DriverColors.escalatedBorder,
-              title: TextSpan(
-                text: l10n.isEscalated,
-                style: const TextStyle(color: DriverColors.escalatedText),
-              ),
-              lines: [
-                (l10n.isBy, by),
-                // No IEC on the pickup point: only the office is told.
-                (
-                  l10n.isTold,
-                  issue.iecName.trim().isEmpty
-                      ? l10n.liveToldOffice
-                      : l10n.isToldValue(issue.iecName),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

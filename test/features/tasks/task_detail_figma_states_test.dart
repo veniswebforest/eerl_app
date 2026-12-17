@@ -18,7 +18,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('preview-task-photo-0')), findsOneWidget);
-    await tester.drag(find.byType(ListView), const Offset(0, -320));
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -320),
+    );
     await tester.pump();
     // POST /tasks/{id}/complete: note and photos are optional.
     expect(find.text('Task Completion Proof'), findsOneWidget);
@@ -43,20 +46,25 @@ void main() {
     expect(find.text('Task Details'), findsOneWidget);
     expect(find.textContaining('Completed:'), findsOneWidget);
     expect(find.text('Task Completion Proof'), findsOneWidget);
-    expect(find.text('Capture Photo'), findsOneWidget);
-    expect(find.text('Max 150 Characters'), findsOneWidget);
+    // Read-only: the agent's note, no capture box or input counter.
+    expect(
+      find.text('Weight scale calibrated using 10kg standard test weight.'),
+      findsOneWidget,
+    );
+    expect(find.text('Capture Photo'), findsNothing);
+    expect(find.text('Max 150 Characters'), findsNothing);
 
     await tester.scrollUntilVisible(
-      find.text('Supervisor Details'),
+      find.text('Verify Collection Details'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Supervisor Details'), findsOneWidget);
+    expect(find.text('Verify Collection Details'), findsOneWidget);
     expect(
       find.text('Review and verify the submitted collection.'),
       findsOneWidget,
     );
-    expect(find.text('Bhavesh Shah'), findsNWidgets(2));
+    expect(find.text('Bhavesh Shah'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

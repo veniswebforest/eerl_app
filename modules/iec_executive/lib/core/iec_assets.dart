@@ -41,8 +41,10 @@ abstract final class IecAssets {
   static const drawerHelpSupport = '$_shared/help_support.svg';
   static const drawerLogout = '$_shared/logout.svg';
 
+  /// The pickup supervisor's waiting clock, drawn in the common pending text
+  /// colour (`AppStatusColors.pendingText`).
   static const waiting =
-      'packages/pickup_supervisor/assets/icons/supervisor/attention/waiting.svg';
+      'packages/iec_executive/assets/icons/inbox/waiting.svg';
   static const listChevron =
       'packages/iec_executive/assets/icons/inbox/chevron_right.svg';
 
@@ -88,8 +90,6 @@ abstract final class IecAssets {
   // Same files the host app already ships.
   static const openArrowGreen = 'assets/icons/home/collection_open_details.svg';
   static const openArrow = 'assets/icons/tasks/open_details.svg';
-  static const takePhoto = 'assets/icons/collection/capture_camera.svg';
-  static const removePhoto = 'assets/icons/wallet/expense_remove.svg';
   static const continueArrow = 'assets/icons/role_switcher/arrow_right.svg';
 
   static const _own = 'packages/iec_executive/assets/icons/profile';

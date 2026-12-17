@@ -21,6 +21,7 @@ import '../widgets/collection_detail_assets.dart';
 import '../widgets/collection_detail_sections.dart';
 import '../model/collection_detail_status.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
+import 'package:eerl_app/shared/widgets/app_load_error_view.dart';
 
 class CollectionDetailScreen extends StatefulWidget {
   const CollectionDetailScreen({super.key, this.collectionId, this.status});
@@ -77,12 +78,7 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
             return _content(context, mock.$1, mock.$2);
           }
           if (_controller.error != null || collection == null) {
-            return Center(
-              child: TextButton(
-                onPressed: _controller.load,
-                child: Text(context.l10n.uiRetry),
-              ),
-            );
+            return AppLoadErrorView(onRetry: _controller.load);
           }
           return _content(context, collection, _controller.data!.items);
         },

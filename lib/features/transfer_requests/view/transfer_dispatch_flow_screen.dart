@@ -1,7 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
-import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
 
 import 'package:eerl_app/core/utils/input_validators.dart';
@@ -24,6 +24,7 @@ import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/shared/widgets/custom_app_bar.dart';
 import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
+import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:eerl_app/shared/widgets/in_app_camera_screen.dart';
 import '../widgets/transfer_dispatch_date_time_picker.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
@@ -765,117 +766,44 @@ class _PhotoField extends StatelessWidget {
   final VoidCallback onCapture;
   final ValueChanged<TransferDispatchPhotoModel> onRemove;
 
+  /// A plain grey square (the tile colour) for a photo whose file is gone.
+  static final _blank = MemoryImage(
+    base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+    ),
+  );
+
+  ImageProvider _image(TransferDispatchPhotoModel photo) {
+    final local = photo.localPath;
+    return local == null ? _blank : FileImage(File(local));
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       AppRequiredText(label, style: AppTextStyles.mediumSH8_14),
       const SizedBox(height: 8),
-      DottedBorder(
-        options: RoundedRectDottedBorderOptions(
-          radius: const Radius.circular(10),
-          color: photos.length < 5 ? AppColors.primary500 : AppColors.cool300,
-          dashPattern: const [5, 4],
-        ),
-        child: InkWell(
-          key: Key('transfer-capture-${label.hashCode}'),
-          onTap: photos.length < 5 ? onCapture : null,
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            height: 56,
-            width: double.infinity,
-            color: photos.length < 5 ? AppColors.primary50 : AppColors.cool100,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SvgPicture.asset(
-                  'assets/icons/collection/capture_camera.svg',
-                  width: 24,
-                  height: 24,
-                  colorFilter: ColorFilter.mode(
-                    photos.length < 5
-                        ? AppColors.primary500
-                        : AppColors.cool400,
-                    BlendMode.srcIn,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  context.l10n.collectionCapturePhoto,
-                  style: AppTextStyles.semiboldH9_14.copyWith(
-                    color: photos.length < 5
-                        ? AppColors.neutral900
-                        : AppColors.cool400,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-      if (photos.isNotEmpty) ...[
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final photo in photos)
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: photo.localPath == null
-                        ? Container(
-                            width: 82,
-                            height: 58,
-                            color: AppColors.cool200,
-                            child: const Icon(Icons.image),
-                          )
-                        : Material(
-                            color: AppColors.cool200,
-                            child: InkWell(
-                              key: ValueKey(
-                                'preview-transfer-photo-${photo.id}',
-                              ),
-                              onTap: () => AppImagePreviewDialog.showSource(
-                                context,
-                                photo.localPath!,
-                              ),
-                              child: Image.file(
-                                File(photo.localPath!),
-                                width: 82,
-                                height: 58,
-                                fit: BoxFit.cover,
-                              ),
-                            ),
-                          ),
-                  ),
-                  Positioned(
-                    right: -6,
-                    top: -6,
-                    child: InkWell(
-                      onTap: () => onRemove(photo),
-                      child: Container(
-                        width: 20,
-                        height: 20,
-                        decoration: const BoxDecoration(
-                          color: AppColors.neutral50,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.close, size: 15),
-                      ),
+      AppPhotoCapture(
+        label: context.l10n.collectionCapturePhoto,
+        hint: context.l10n.requestPhotoSupport,
+        captureKey: Key('transfer-capture-${label.hashCode}'),
+        // Up to five photos.
+        onCapture: photos.length < 5 ? onCapture : null,
+        photos: [
+          for (final photo in photos)
+            AppCapturedPhoto(
+              key: ValueKey('preview-transfer-photo-${photo.id}'),
+              image: _image(photo),
+              onTap: photo.localPath == null
+                  ? null
+                  : () => AppImagePreviewDialog.showSource(
+                      context,
+                      photo.localPath!,
                     ),
-                  ),
-                ],
-              ),
-          ],
-        ),
-      ],
-      const SizedBox(height: 10),
-      Text(
-        context.l10n.requestPhotoSupport,
-        style: AppTextStyles.regularB8_12.copyWith(color: AppColors.neutral600),
+              onRemove: () => onRemove(photo),
+            ),
+        ],
       ),
     ],
   );

@@ -4,6 +4,7 @@ import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/supervisor_category_request/model/supervisor_category_request.dart';
 import 'package:eerl_app/features/wallet/widgets/wallet_assets.dart';
@@ -26,8 +27,8 @@ class SupervisorCategoryRequestCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final (foreground, background, icon) = switch (item.status) {
       SupervisorCategoryRequestStatus.pending => (
-        AppColors.yellow600,
-        AppColors.yellow50,
+        AppStatusColors.pendingText,
+        AppStatusColors.pendingSoft,
         WalletAssets.statusPending,
       ),
       SupervisorCategoryRequestStatus.resolved => (
@@ -44,7 +45,9 @@ class SupervisorCategoryRequestCard extends StatelessWidget {
 
     return StatusAccent(
       // Pending amber, resolved green, rejected red: as its chip.
-      color: foreground,
+      color: item.status == SupervisorCategoryRequestStatus.pending
+          ? AppStatusColors.pending
+          : foreground,
       radius: 12,
       child: Container(
         decoration: BoxDecoration(
@@ -142,7 +145,20 @@ class SupervisorCategoryRequestCard extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                SvgPicture.asset(icon, width: 20, height: 20),
+                                SvgPicture.asset(
+                                  icon,
+                                  width: 20,
+                                  height: 20,
+                                  colorFilter:
+                                      item.status ==
+                                          SupervisorCategoryRequestStatus
+                                              .pending
+                                      ? const ColorFilter.mode(
+                                          AppStatusColors.pendingText,
+                                          BlendMode.srcIn,
+                                        )
+                                      : null,
+                                ),
                                 const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
@@ -192,8 +208,8 @@ class SupervisorCategoryStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final (foreground, background, icon) = switch (status) {
       SupervisorCategoryRequestStatus.pending => (
-        AppColors.yellow600,
-        AppColors.yellow50,
+        AppStatusColors.pendingText,
+        AppStatusColors.pendingSoft,
         WalletAssets.statusPending,
       ),
       SupervisorCategoryRequestStatus.resolved => (
@@ -217,7 +233,17 @@ class SupervisorCategoryStatusChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SvgPicture.asset(icon, width: 20, height: 20),
+          SvgPicture.asset(
+            icon,
+            width: 20,
+            height: 20,
+            colorFilter: status == SupervisorCategoryRequestStatus.pending
+                ? const ColorFilter.mode(
+                    AppStatusColors.pendingText,
+                    BlendMode.srcIn,
+                  )
+                : null,
+          ),
           const SizedBox(width: 6),
           Text(
             label,

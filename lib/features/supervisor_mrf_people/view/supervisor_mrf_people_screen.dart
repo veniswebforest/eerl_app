@@ -18,6 +18,7 @@ import 'package:eerl_app/shared/widgets/app_top_notification.dart';
 import '../model/supervisor_mrf_people_view.dart';
 import '../widgets/supervisor_mrf_people_assets.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
+import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 
 typedef SupervisorMrfTeamData = ({
   List<CenterModel> centers,
@@ -616,72 +617,52 @@ class _SupervisorMrfPeopleScreenState extends State<SupervisorMrfPeopleScreen> {
     final registration = person.number?.trim().isNotEmpty == true
         ? person.number!
         : person.id;
+    final l = context.l10n;
+    String? text(String? value) =>
+        value?.trim().isNotEmpty == true ? value!.trim() : null;
     return Scaffold(
       backgroundColor: AppColors.backgroundColor,
       body: SafeArea(
         bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
-            child: Column(
-              children: [
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-                    children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: _BackButton(
-                          onTap: () => setState(() {
-                            _selectedPerson = null;
-                            _view = SupervisorMrfPeopleView.list;
-                          }),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      _RegistrationCard(id: '#$registration'),
-                      const SizedBox(height: 16),
-                      _DetailsCard(
-                        rows: [
-                          (
-                            context.l10n.supervisorMrfFullNamePlain,
-                            person.name,
-                          ),
-                          (
-                            context.l10n.supervisorMrfMobileNumberPlain,
-                            _valueOrDash(person.phone),
-                          ),
-                          (
-                            context.l10n.supervisorMrfAssignedCenter,
-                            _centerName(person.centerId),
-                          ),
-                        ],
-                      ),
-                      for (var index = 0; index < labors.length; index++) ...[
-                        const SizedBox(height: 16),
-                        _LaborDetailsCard(
-                          title: context.l10n.supervisorMrfLaborNumber(
-                            index + 1,
-                          ),
-                          nameLabel: context.l10n.supervisorMrfFullNamePlain,
-                          name: labors[index].name,
-                          phoneLabel:
-                              context.l10n.supervisorMrfMobileNumberPlain,
-                          phone: _valueOrDash(labors[index].phone),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                _DetailActions(
-                  removeLabel: context.l10n.supervisorMrfRemovePerson,
-                  editLabel: context.l10n.edit,
-                  onRemove: () => _showRemoveDialog(context),
-                  onEdit: _openEditForm,
-                ),
-              ],
-            ),
+        child: AppDetailBody(
+          header: AppDetailHeader(
+            title: person.name,
+            subtitle: '#$registration',
+            backKey: const Key('supervisor-mrf-back'),
+            onBack: () => setState(() {
+              _selectedPerson = null;
+              _view = SupervisorMrfPeopleView.list;
+            }),
           ),
+          actions: _DetailActions(
+            removeLabel: l.supervisorMrfRemovePerson,
+            editLabel: l.edit,
+            onRemove: () => _showRemoveDialog(context),
+            onEdit: _openEditForm,
+          ),
+          children: [
+            DetailSection(
+              child: DetailInfoGrid(
+                entries: [
+                  // The name is the page title.
+                  if (text(person.phone) case final phone?)
+                    (l.supervisorMrfMobileNumberPlain, phone),
+                  (l.supervisorMrfAssignedCenter, _centerName(person.centerId)),
+                ],
+              ),
+            ),
+            for (var index = 0; index < labors.length; index++)
+              DetailSection(
+                title: l.supervisorMrfLaborNumber(index + 1),
+                child: DetailInfoGrid(
+                  entries: [
+                    (l.supervisorMrfFullNamePlain, labors[index].name),
+                    if (text(labors[index].phone) case final phone?)
+                      (l.supervisorMrfMobileNumberPlain, phone),
+                  ],
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -724,11 +705,6 @@ class _SupervisorMrfPeopleScreenState extends State<SupervisorMrfPeopleScreen> {
         await _showError(_readableError(error));
       }
     }
-  }
-
-  String _valueOrDash(String? value) {
-    final normalized = value?.trim() ?? '';
-    return normalized.isEmpty ? '-' : normalized;
   }
 
   bool _isSupervisor(MrfPersonModel person) =>
@@ -1424,132 +1400,6 @@ class _FormActions extends StatelessWidget {
   );
 }
 
-class _RegistrationCard extends StatelessWidget {
-  const _RegistrationCard({required this.id});
-
-  final String id;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 56,
-    padding: const EdgeInsets.all(8),
-    decoration: _cardDecoration(12),
-    child: Row(
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: AppColors.primary100,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: SvgPicture.asset(SupervisorMrfPeopleAssets.profile),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            id,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.semiboldH8_16,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _DetailsCard extends StatelessWidget {
-  const _DetailsCard({required this.rows});
-
-  final List<(String, String)> rows;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: _cardDecoration(12),
-    child: Column(
-      children: [
-        for (var index = 0; index < rows.length; index++) ...[
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  rows[index].$1,
-                  style: AppTextStyles.mediumSH8_14.copyWith(
-                    color: AppColors.neutral600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '  •  ${rows[index].$2}',
-                  style: AppTextStyles.semiboldH9_14,
-                ),
-              ],
-            ),
-          ),
-          if (index != rows.length - 1) ...[
-            const SizedBox(height: 10),
-            const Divider(height: 1, color: AppColors.cool400),
-            const SizedBox(height: 10),
-          ],
-        ],
-      ],
-    ),
-  );
-}
-
-class _LaborDetailsCard extends StatelessWidget {
-  const _LaborDetailsCard({
-    required this.title,
-    required this.nameLabel,
-    required this.name,
-    required this.phoneLabel,
-    required this.phone,
-  });
-
-  final String title;
-  final String nameLabel;
-  final String name;
-  final String phoneLabel;
-  final String phone;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: _cardDecoration(12),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: AppTextStyles.semiboldH7_18),
-        const SizedBox(height: 16),
-        Text(
-          nameLabel,
-          style: AppTextStyles.mediumSH8_14.copyWith(
-            color: AppColors.neutral600,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text('  •  $name', style: AppTextStyles.semiboldH9_14),
-        const SizedBox(height: 10),
-        const Divider(height: 1, color: AppColors.cool400),
-        const SizedBox(height: 10),
-        Text(
-          phoneLabel,
-          style: AppTextStyles.mediumSH8_14.copyWith(
-            color: AppColors.neutral600,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text('  •  $phone', style: AppTextStyles.semiboldH9_14),
-      ],
-    ),
-  );
-}
-
 class _DetailActions extends StatelessWidget {
   const _DetailActions({
     required this.removeLabel,
@@ -1564,36 +1414,21 @@ class _DetailActions extends StatelessWidget {
   final VoidCallback onEdit;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    minimum: const EdgeInsets.fromLTRB(20, 10, 20, 16),
-    child: Row(
-      children: [
-        Expanded(
-          child: SizedBox(
-            height: 52,
-            child: ElevatedButton(
-              key: const Key('supervisor-mrf-remove-person'),
-              onPressed: onRemove,
-              style: _buttonStyle(Colors.white, AppColors.red500),
-              child: Text(removeLabel),
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: SizedBox(
-            height: 52,
-            child: ElevatedButton(
-              key: const Key('supervisor-mrf-edit-person'),
-              onPressed: onEdit,
-              style: _buttonStyle(AppColors.primary500, Colors.white),
-              child: Text(editLabel),
-            ),
-          ),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => AppDetailActionBar(
+    children: [
+      ElevatedButton(
+        key: const Key('supervisor-mrf-remove-person'),
+        onPressed: onRemove,
+        style: _buttonStyle(Colors.white, AppColors.red500),
+        child: Text(removeLabel),
+      ),
+      ElevatedButton(
+        key: const Key('supervisor-mrf-edit-person'),
+        onPressed: onEdit,
+        style: _buttonStyle(AppColors.primary500, Colors.white),
+        child: Text(editLabel),
+      ),
+    ],
   );
 }
 
@@ -1676,9 +1511,3 @@ ButtonStyle _buttonStyle(Color background, Color foreground) =>
       ),
       textStyle: AppTextStyles.boldH7_16,
     );
-
-BoxDecoration _cardDecoration(double radius) => BoxDecoration(
-  color: Colors.white,
-  borderRadius: BorderRadius.circular(radius),
-  boxShadow: [HomeStyles.cardShadow],
-);

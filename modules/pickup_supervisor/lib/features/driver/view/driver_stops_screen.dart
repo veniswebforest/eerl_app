@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
@@ -470,8 +471,8 @@ class _TripHeaderCard extends StatelessWidget {
               _Count(
                 live?.pending ?? 2,
                 l10n.pendingStatus,
-                DriverColors.yellow50,
-                DriverColors.yellow700,
+                AppStatusColors.pendingSoft,
+                AppStatusColors.pendingText,
               ),
               const SizedBox(width: 6),
               _Count(
@@ -588,7 +589,7 @@ class _FullStopCard extends StatelessWidget {
     // its green outline, the later ones a light amber fill.
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: isNext ? DriverColors.surface : DriverColors.yellow50,
+        color: isNext ? DriverColors.surface : AppStatusColors.pendingSurface,
         borderRadius: BorderRadius.circular(12),
         boxShadow: const [
           BoxShadow(
@@ -599,7 +600,7 @@ class _FullStopCard extends StatelessWidget {
         ],
       ),
       child: ModuleStatusAccent(
-        color: DriverColors.yellow700,
+        color: AppStatusColors.pending,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
           child: Column(
@@ -666,8 +667,8 @@ class _FullStopCard extends StatelessWidget {
                     ),
                   _Chip(
                     label: l10n.pendingStatus,
-                    background: DriverColors.yellow50,
-                    foreground: DriverColors.yellow700,
+                    background: AppStatusColors.pendingSoft,
+                    foreground: AppStatusColors.pendingText,
                     asset: '$_homeAssets/chip_clock.svg',
                   ),
                 ],

@@ -1,4 +1,5 @@
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_card.dart';
 import 'package:flutter/material.dart';
@@ -202,7 +203,7 @@ class _InfoRow extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: AppColors.yellow600,
+                    color: AppStatusColors.pending,
                     borderRadius: BorderRadius.circular(11),
                   ),
                   child: Text(

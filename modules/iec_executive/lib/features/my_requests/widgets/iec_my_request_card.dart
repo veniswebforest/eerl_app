@@ -1,4 +1,5 @@
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_card.dart';
@@ -53,7 +54,7 @@ class IecMyRequestCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
       // Waiting amber, approved green, declined red: as its chip.
       accent: switch (request.status) {
-        IecRequestStatus.waiting => AppColors.pendingDeep,
+        IecRequestStatus.waiting => AppStatusColors.pending,
         IecRequestStatus.approved => AppColors.primary500,
         IecRequestStatus.declined => AppColors.rejectedDeep,
       },
@@ -145,8 +146,8 @@ class IecMyRequestCard extends StatelessWidget {
     IecRequestStatus.waiting => DashboardStatusChip(
       label: l10n.statusWaiting,
       icon: IecAssets.waitingTag,
-      background: AppColors.amberLight,
-      foreground: AppColors.amberDeep,
+      background: AppStatusColors.pendingSoft,
+      foreground: AppStatusColors.pendingText,
     ),
     IecRequestStatus.approved => DashboardStatusChip(
       label: l10n.statusApproved,

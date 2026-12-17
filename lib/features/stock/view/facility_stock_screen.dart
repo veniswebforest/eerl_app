@@ -104,7 +104,7 @@ class _FacilityStockScreenState extends State<FacilityStockScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              context.l10n.startYourCollections,
+                              context.l10n.stockSubtitle,
                               style: AppTextStyles.mediumSH8_14.copyWith(
                                 color: AppColors.neutral600,
                               ),

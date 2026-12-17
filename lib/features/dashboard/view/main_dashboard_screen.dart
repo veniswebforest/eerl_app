@@ -234,6 +234,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
         page: RecordsTabScreen(
           key: ValueKey('records-page-${navigation.recordsPageVersion}'),
           initialView: navigation.recordsView,
+          historyFocus: navigation.recordsFocus,
         ),
         pageKey: 'records',
         roles: agentRoles,

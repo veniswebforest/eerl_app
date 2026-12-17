@@ -1,4 +1,5 @@
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_card.dart';
 import 'package:flutter/material.dart';
@@ -46,10 +47,10 @@ class IecTodaysSummary extends StatelessWidget {
       IecCountTile(
         key: const Key('iec-tile-waiting-approval'),
         icon: IecAssets.waitingApproval,
-        background: AppColors.pendingLight,
+        background: AppStatusColors.pendingSoft,
         label: l10n.waitingForApproval,
         value: '${data.waitingForApproval}',
-        valueColor: AppColors.pendingDeep,
+        valueColor: AppStatusColors.pendingText,
         onTap: () => onOpenTab(IecTab.myRegistrations),
       ),
       IecCountTile(

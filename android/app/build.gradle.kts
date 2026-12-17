@@ -14,6 +14,29 @@ val localProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
+// TEMPORARY, for developers: every app build gets the next build number, so
+// the profile screen ("Build 27") shows which build is on the device. The
+// counter is ../build_number.txt (shared with the iOS build, see
+// tool/ios_next_build_number.sh); the number after "+" in pubspec.yaml is the
+// lowest it will use. It is raised only when Gradle builds or installs the
+// app (assemble*, bundle*, install*), not on an IDE sync. To stop it, set
+// versionCode back to flutter.versionCode below.
+val buildNumberFile = rootProject.file("../build_number.txt")
+val isAppBuild = gradle.startParameter.taskNames.any { name ->
+    val task = name.substringAfterLast(':')
+    task.startsWith("assemble") || task.startsWith("bundle") || task.startsWith("install")
+}
+
+fun devBuildNumber(base: Int): Int {
+    val current = buildNumberFile.takeIf { it.exists() }
+        ?.readText()?.filter { it.isDigit() }?.toIntOrNull() ?: 0
+    if (!isAppBuild) return maxOf(current, base)
+    val next = maxOf(current, base) + 1
+    buildNumberFile.writeText("$next\n")
+    logger.lifecycle("Build number: $next")
+    return next
+}
+
 android {
     namespace = "com.example.eerl_app"
     compileSdk = flutter.compileSdkVersion
@@ -35,7 +58,7 @@ android {
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        versionCode = flutter.versionCode
+        versionCode = devBuildNumber(flutter.versionCode)
         versionName = flutter.versionName
         manifestPlaceholders["mapsApiKey"] = localProperties.getProperty("MAPS_API_KEY", "")
     }

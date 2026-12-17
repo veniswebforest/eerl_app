@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/core/utils/ist_date_time.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
@@ -171,7 +172,9 @@ class _RequestStatusChip extends StatelessWidget {
       'RESOLVED',
       'CLOSED',
     }.contains(status.toUpperCase());
-    final foreground = closed ? AppColors.primary500 : AppColors.yellow600;
+    final foreground = closed
+        ? AppColors.primary500
+        : AppStatusColors.pendingText;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

@@ -49,7 +49,10 @@ void main() {
     await _pump(tester, data: IecHomeMockData.workingDay);
 
     expect(find.text('Thu 22 Oct 2026 · Adajan, Vesu, Pal'), findsOneWidget);
-    expect(find.text('Last synced 2 min ago'), findsOneWidget);
+    // The online card every role shares: the outbox count and Sync Now.
+    expect(find.text('You’re Online'), findsOneWidget);
+    expect(find.text('3 item(s) pending sync'), findsOneWidget);
+    expect(find.byKey(const Key('iec-home-sync-now')), findsOneWidget);
     expect(
       find.text('3 to approve · 1 complaint · 1 escalation'),
       findsOneWidget,
@@ -66,7 +69,7 @@ void main() {
   testWidgets('shows the first day', (tester) async {
     await _pump(tester, data: IecHomeMockData.firstDay);
 
-    expect(find.text('Last synced just now'), findsOneWidget);
+    expect(find.text('You’re Online'), findsOneWidget);
     expect(find.text('Nothing waiting yet'), findsOneWidget);
     expect(
       find.text('None yet · they show up once your registrations are approved'),
@@ -90,21 +93,28 @@ void main() {
       expect(tile.top, tiles.first.top);
       expect(tile.height, tiles.first.height);
     }
-    // Inbox, pickup points and the four actions show above the floating
-    // bottom bar on a 375 x 812 phone, without scrolling.
+    // Inbox and pickup points show above the floating bottom bar on a
+    // 375 x 812 phone without scrolling, and the four actions start on the
+    // first screen. (17 Dec: the role card now sits under the header on every
+    // role's home, so the actions need a short scroll to show in full.)
     final barTop = tester
         .getRect(find.byKey(const ValueKey('bottom-nav-home')))
         .top;
+    for (final key in ['iec-open-inbox', 'iec-pickup-points']) {
+      expect(
+        tester.getRect(find.byKey(Key(key))).bottom,
+        lessThan(barTop),
+        reason: key,
+      );
+    }
     for (final key in [
-      'iec-open-inbox',
-      'iec-pickup-points',
       'iec-log-visit',
       'iec-register-source',
       'iec-new-request',
       'iec-my-requests',
     ]) {
       expect(
-        tester.getRect(find.byKey(Key(key))).bottom,
+        tester.getRect(find.byKey(Key(key))).top,
         lessThan(barTop),
         reason: key,
       );
@@ -150,7 +160,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Nisha Mehta'), findsOneWidget);
-    expect(find.text('IEC Executive'), findsOneWidget);
+    // The role shows in the drawer (and on the home's role card behind it).
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('iec-drawer')),
+        matching: find.text('IEC Executive'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Powered by Eco Vision'), findsOneWidget);
     for (final label in [
       'My visits',

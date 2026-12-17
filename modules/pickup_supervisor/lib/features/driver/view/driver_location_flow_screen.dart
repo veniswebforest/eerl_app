@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
@@ -433,7 +434,7 @@ class _NearbyStopsPopup extends StatelessWidget {
             selected: selectedStop == 0,
             title: l10n.stopCardTitle(l10n.shreeSaiDairy, l10n.mixedMaterial),
             subtitle: l10n.distanceStopSeven,
-            accent: DriverColors.yellow700,
+            accent: AppStatusColors.pending,
             onTap: () => onSelected(0),
           ),
           const SizedBox(height: 8),

@@ -5,6 +5,7 @@ import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/wallet/widgets/wallet_assets.dart';
 
@@ -26,7 +27,9 @@ class RecentCollectionCard extends StatelessWidget {
     final statusStyle = _styleFor(item.status);
     return StatusAccent(
       // Pending amber, verified green, rejected red: as its chip.
-      color: statusStyle.foreground,
+      color: item.status == RecentCollectionStatus.pending
+          ? AppStatusColors.pending
+          : statusStyle.foreground,
       radius: 12,
       child: Material(
         color: Colors.white,
@@ -94,6 +97,13 @@ class RecentCollectionCard extends StatelessWidget {
                               statusStyle.icon,
                               width: 20,
                               height: 20,
+                              colorFilter:
+                                  item.status == RecentCollectionStatus.pending
+                                  ? const ColorFilter.mode(
+                                      AppStatusColors.pendingText,
+                                      BlendMode.srcIn,
+                                    )
+                                  : null,
                             ),
                             const SizedBox(width: 6),
                             Flexible(
@@ -139,8 +149,8 @@ class RecentCollectionCard extends StatelessWidget {
     return switch (status) {
       RecentCollectionStatus.pending => const _CollectionStatusStyle(
         icon: WalletAssets.statusPending,
-        foreground: AppColors.yellow600,
-        background: AppColors.yellow50,
+        foreground: AppStatusColors.pendingText,
+        background: AppStatusColors.pendingSoft,
       ),
       RecentCollectionStatus.verified => const _CollectionStatusStyle(
         icon: WalletAssets.statusVerified,

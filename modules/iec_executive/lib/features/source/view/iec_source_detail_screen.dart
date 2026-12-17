@@ -1,13 +1,15 @@
 import 'package:eerl_app/core/utils/phone_dialer.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
-import 'package:eerl_app/shared/widgets/dashboard/dashboard_card.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_page_header.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_status_chip.dart';
+import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:iec_executive/core/iec_assets.dart';
+import 'package:iec_executive/core/iec_layout.dart';
 import 'package:iec_executive/core/iec_coming_soon.dart';
 import 'package:iec_executive/core/iec_navigation.dart';
 import 'package:iec_executive/features/inbox/data/iec_inbox_mock_data.dart';
@@ -98,7 +100,7 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
     final source = _source;
     // Changing the schedule, pausing and new payment terms have no frames yet.
     void comingSoon() => showIecComingSoon(context);
-    const gap = SizedBox(height: 16);
+    const gap = SizedBox(height: 12);
 
     return Scaffold(
       key: const Key('iec-source-detail-screen'),
@@ -110,245 +112,233 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
           20,
           padding.bottom + 20,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DashboardPageHeader(
-              title: source.name,
-              subtitle: l10n.activeSince(
-                source.number,
-                DateFormat('d MMM yyyy', locale).format(source.activeSince),
-              ),
-              onBack: () => Navigator.of(context).maybePop(),
-            ),
-            gap,
-            DashboardCard(
-              radius: 12,
-              padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-              // Active pickup point: a green strip, as its chip.
-              accent: AppColors.primary500,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      DashboardStatusChip(
-                        label: l10n.active,
-                        icon: IecAssets.activeStatus,
-                        background: AppColors.primary50,
-                        foreground: AppColors.primary500,
-                      ),
-                      for (final tag in [source.category, source.materialMode])
-                        DashboardStatusChip(
-                          label: tag,
-                          background: AppColors.tagNeutral,
-                          foreground: AppColors.neutral700,
-                        ),
-                      DashboardStatusChip(
-                        label: source.area,
-                        background: AppColors.secondary100,
-                        foreground: AppColors.areaBlue,
-                      ),
-                    ],
-                  ),
-                  _field(l10n.materialSection, source.material),
-                  _field(l10n.scheduleSection, source.schedule),
-                  _field(l10n.routeAndVehicle, source.route),
-                  _field(
-                    l10n.agreementTillLabel,
-                    DateFormat(
-                      'd MMM yyyy',
-                      locale,
-                    ).format(source.agreementTill),
-                  ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: _field(l10n.paymentSection, source.payment),
-                      ),
-                      InkWell(
-                        onTap: comingSoon,
-                        child: Text(
-                          l10n.edit,
-                          style: AppTextStyles.semiboldH9_14.copyWith(
-                            color: AppColors.linkGreen,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            gap,
-            DashboardCard(
-              radius: 12,
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                children: [
-                  _person(
-                    l10n.personSection,
-                    '${source.contactName} · ${source.contactRole}',
-                    source.contactPhone,
-                    () => PhoneDialer.call(context, source.contactPhone),
-                  ),
-                  const SizedBox(height: 12),
-                  _person(
-                    l10n.pickupSupervisor,
-                    source.supervisorName,
-                    source.supervisorPhone,
-                    () => PhoneDialer.call(context, source.supervisorPhone),
-                  ),
-                ],
-              ),
-            ),
-            gap,
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-              decoration: BoxDecoration(
-                color: AppColors.primary50,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.askedBorder),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.collectedIn(
-                      DateFormat('MMMM', locale).format(source.month),
-                    ),
-                    style: _grey.copyWith(color: AppColors.neutral700),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    source.planned == 0
-                        ? '${source.collectedKg} · '
-                              '${l10n.pickupsCount(source.collected)}'
-                        : '${source.collectedKg} · ${l10n.pickupsOf(source.collected, source.planned)}',
-                    style: AppTextStyles.boldH6_20.copyWith(
-                      fontSize: 18,
-                      color: AppColors.neutral950,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            gap,
-            _list(l10n.upcomingPickups, [
-              for (final row in _upcoming) _pickup(l10n, locale, row),
-            ], l10n.noPickupsPlanned),
-            gap,
-            _list(l10n.recentPickups, [
-              for (final row in _recent) _pickup(l10n, locale, row),
-            ], l10n.noPickupsYet),
-            gap,
-            _list(
-              l10n.waitingForYou,
-              [
-                for (final row in _waiting)
-                  InkWell(
-                    onTap: () => _openRequest(row),
-                    // A slim amber bar: the request waits for you.
-                    child: IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Container(
-                            width: 3,
-                            margin: const EdgeInsets.only(right: 8),
-                            decoration: BoxDecoration(
-                              color: AppColors.amberDeep,
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  row.requestIndex == 0
-                                      ? l10n.requestScheduleChange
-                                      : l10n.personSection,
-                                  style: _strong,
-                                ),
-                                const SizedBox(height: 2),
-                                Text(row.detail, style: _grey),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Center(
-                            child: DashboardStatusChip(
-                              label: l10n.statusWaiting,
-                              icon: IecAssets.waiting,
-                              background: AppColors.amberLight,
-                              foreground: AppColors.amberDeep,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          SvgPicture.asset(
-                            IecAssets.listChevron,
-                            width: 18,
-                            height: 18,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-              l10n.nothingWaiting,
-              separated: false,
-            ),
-            gap,
-            Row(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: IecLayout.pageMaxWidth),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: DashboardButton(
-                    label: l10n.changeSchedule,
-                    variant: DashboardButtonVariant.outlined,
-                    radius: 12,
-                    onPressed: comingSoon,
+                DashboardPageHeader(
+                  title: source.name,
+                  subtitle: l10n.activeSince(
+                    source.number,
+                    DateFormat('d MMM yyyy', locale).format(source.activeSince),
+                  ),
+                  onBack: () => Navigator.of(context).maybePop(),
+                ),
+                gap,
+                // 1. Where it stands: active, and until when.
+                AppDetailStatusBanner(
+                  tone: AppDetailTone.done,
+                  title: l10n.active,
+                  detailLabel: l10n.agreementTillLabel,
+                  detail: DateFormat(
+                    'd MMM yyyy',
+                    locale,
+                  ).format(source.agreementTill),
+                ),
+                gap,
+                // 2. This month's pickups, with the kind of source.
+                AppDetailHero(
+                  icon: Icons.local_shipping_outlined,
+                  label: l10n.collectedIn(
+                    DateFormat('MMMM', locale).format(source.month),
+                  ),
+                  value: source.planned == 0
+                      ? '${source.collectedKg} · '
+                            '${l10n.pickupsCount(source.collected)}'
+                      : '${source.collectedKg} · ${l10n.pickupsOf(source.collected, source.planned)}',
+                  chips: [
+                    for (final (icon, label) in [
+                      (Icons.event_repeat_outlined, source.category),
+                      (Icons.recycling_rounded, source.materialMode),
+                      (Icons.place_outlined, source.area),
+                    ])
+                      if (label.trim().isNotEmpty)
+                        AppDetailChip(icon: icon, label: label),
+                  ],
+                ),
+                gap,
+                // 3. What is picked up, when and how it is paid.
+                DetailSection(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: _parted([
+                      _field(l10n.materialSection, source.material),
+                      _field(l10n.scheduleSection, source.schedule),
+                      // Not on the IEC's phone until the server sends it.
+                      _field(l10n.routeAndVehicle, source.route),
+                      _field(
+                        l10n.paymentSection,
+                        source.payment,
+                        trailing: InkWell(
+                          onTap: comingSoon,
+                          borderRadius: BorderRadius.circular(6),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              l10n.edit,
+                              style: AppTextStyles.semiboldH9_14.copyWith(
+                                color: AppColors.linkGreen,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ]),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: DashboardButton(
-                    label: l10n.kindPausePickups,
-                    variant: DashboardButtonVariant.outlined,
-                    radius: 12,
-                    onPressed: comingSoon,
+                gap,
+                // 4. Who to call.
+                DetailSection(
+                  child: Column(
+                    children: [
+                      _person(
+                        l10n.personSection,
+                        [
+                          source.contactName,
+                          source.contactRole,
+                        ].where((part) => part.trim().isNotEmpty).join(' · '),
+                        source.contactPhone,
+                        () => PhoneDialer.call(context, source.contactPhone),
+                      ),
+                      const Divider(
+                        height: 25,
+                        thickness: 1,
+                        color: AppColors.cool200,
+                      ),
+                      _person(
+                        l10n.pickupSupervisor,
+                        source.supervisorName,
+                        source.supervisorPhone,
+                        () => PhoneDialer.call(context, source.supervisorPhone),
+                      ),
+                    ],
                   ),
+                ),
+                gap,
+                _list(l10n.upcomingPickups, [
+                  for (final row in _upcoming) _pickup(l10n, locale, row),
+                ], l10n.noPickupsPlanned),
+                gap,
+                _list(l10n.recentPickups, [
+                  for (final row in _recent) _pickup(l10n, locale, row),
+                ], l10n.noPickupsYet),
+                gap,
+                _list(
+                  l10n.waitingForYou,
+                  [
+                    for (final row in _waiting)
+                      InkWell(
+                        onTap: () => _openRequest(row),
+                        // A slim amber bar: the request waits for you.
+                        child: IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Container(
+                                width: 3,
+                                margin: const EdgeInsets.only(right: 8),
+                                decoration: BoxDecoration(
+                                  color: AppStatusColors.pending,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      row.requestIndex == 0
+                                          ? l10n.requestScheduleChange
+                                          : l10n.personSection,
+                                      style: _strong,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      row.detail,
+                                      style: _grey.copyWith(
+                                        color: AppColors.neutral700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Center(
+                                child: DashboardStatusChip(
+                                  label: l10n.statusWaiting,
+                                  icon: IecAssets.waiting,
+                                  background: AppStatusColors.pendingSoft,
+                                  foreground: AppStatusColors.pendingText,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              SvgPicture.asset(
+                                IecAssets.listChevron,
+                                width: 18,
+                                height: 18,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                  l10n.nothingWaiting,
+                  separated: false,
+                ),
+                gap,
+                Row(
+                  children: [
+                    Expanded(
+                      child: DashboardButton(
+                        label: l10n.changeSchedule,
+                        variant: DashboardButtonVariant.outlined,
+                        radius: 12,
+                        onPressed: comingSoon,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: DashboardButton(
+                        label: l10n.kindPausePickups,
+                        variant: DashboardButtonVariant.outlined,
+                        radius: 12,
+                        onPressed: comingSoon,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                DashboardButton(
+                  key: const Key('iec-cancel-for-source'),
+                  label: l10n.cancelForSource,
+                  icon: IecAssets.cancelPickup,
+                  iconSize: 18,
+                  variant: DashboardButtonVariant.outlinedDanger,
+                  height: 50,
+                  radius: 12,
+                  textStyle: AppTextStyles.boldH7_16.copyWith(fontSize: 15),
+                  // With nothing planned it says so instead of opening the form.
+                  onPressed: _upcoming.isEmpty
+                      ? () => ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l10n.noPickupsPlanned)),
+                        )
+                      : _cancelPickup,
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            DashboardButton(
-              key: const Key('iec-cancel-for-source'),
-              label: l10n.cancelForSource,
-              icon: IecAssets.cancelPickup,
-              iconSize: 18,
-              variant: DashboardButtonVariant.outlinedDanger,
-              height: 50,
-              radius: 12,
-              textStyle: AppTextStyles.boldH7_16.copyWith(fontSize: 15),
-              // With nothing planned it says so instead of opening the form.
-              onPressed: _upcoming.isEmpty
-                  ? () => ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(l10n.noPickupsPlanned)),
-                    )
-                  : _cancelPickup,
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  static final _caption = AppTextStyles.mediumSH9_12.copyWith(
-    color: AppColors.captionGrey,
+  static final _label = AppTextStyles.mediumSH9_12.copyWith(
+    color: AppColors.neutral500,
   );
   static final _grey = AppTextStyles.mediumSH9_12.copyWith(
     color: AppColors.neutral600,
@@ -357,16 +347,35 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
     color: AppColors.neutral950,
   );
 
-  Widget _field(String label, String value) => Padding(
-    padding: const EdgeInsets.only(top: 10),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: _caption),
-        Text(value, style: _strong),
-      ],
-    ),
-  );
+  /// The blocks of a card, a line between each; a null one is left out.
+  static List<Widget> _parted(List<Widget?> blocks) => [
+    for (final (i, block) in blocks.nonNulls.indexed) ...[
+      if (i > 0)
+        const Divider(height: 25, thickness: 1, color: AppColors.cool200),
+      block,
+    ],
+  ];
+
+  /// Label over value across the card; nothing when there is no value.
+  Widget? _field(String label, String value, {Widget? trailing}) =>
+      value.trim().isEmpty
+      ? null
+      : Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: _label),
+                  const SizedBox(height: 3),
+                  Text(value, style: _strong.copyWith(height: 20 / 14)),
+                ],
+              ),
+            ),
+            ?trailing,
+          ],
+        );
 
   Widget _person(
     String caption,
@@ -379,20 +388,29 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(caption, style: _caption),
+            Text(caption, style: _label),
+            const SizedBox(height: 3),
             Text(name, style: _strong),
-            const SizedBox(height: 2),
-            Text(phone, style: _grey.copyWith(color: AppColors.neutral700)),
+            if (phone.trim().isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                phone,
+                style: AppTextStyles.regularB7_14.copyWith(
+                  color: AppColors.neutral700,
+                ),
+              ),
+            ],
           ],
         ),
       ),
+      const SizedBox(width: 8),
       DashboardButton(
         label: IecLocalizations.of(context).call,
         icon: IecAssets.call,
-        height: 28,
-        radius: 8,
+        height: 36,
+        radius: 10,
         expand: false,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         textStyle: AppTextStyles.boldH9_12,
         onPressed: onCall,
       ),
@@ -401,52 +419,34 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
 
   /// A titled card. Pickups are parted by a line above each; requests only
   /// by space.
-  /// A titled card. Pickups are parted by a line above each; requests only
-  /// by space.
   Widget _list(
     String title,
     List<Widget> rows,
     String empty, {
     bool separated = true,
-  }) => DashboardCard(
-    radius: 12,
-    padding: const EdgeInsets.all(14),
+  }) => DetailSection(
+    title: title,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          title,
-          style: AppTextStyles.semiboldH8_16.copyWith(
-            color: AppColors.neutral600,
-          ),
-        ),
-        if (!separated || rows.isEmpty) const SizedBox(height: 8),
-        if (rows.isEmpty) ...[
-          if (separated) const Divider(height: 1, color: AppColors.tagNeutral),
-          if (separated) const SizedBox(height: 10),
+        if (rows.isEmpty)
           Text(
             empty,
-            style: AppTextStyles.mediumSH9_12.copyWith(
+            style: AppTextStyles.regularB7_14.copyWith(
               color: AppColors.neutral700,
             ),
           ),
+        for (final (i, row) in rows.indexed) ...[
+          if (i > 0)
+            separated
+                ? const Divider(
+                    height: 21,
+                    thickness: 1,
+                    color: AppColors.cool200,
+                  )
+                : const SizedBox(height: 10),
+          row,
         ],
-        for (final (i, row) in rows.indexed)
-          if (separated)
-            Container(
-              padding: EdgeInsets.only(
-                top: 10,
-                bottom: i == rows.length - 1 ? 0 : 10,
-              ),
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: AppColors.tagNeutral)),
-              ),
-              child: row,
-            )
-          else ...[
-            if (i > 0) const SizedBox(height: 8),
-            row,
-          ],
       ],
     ),
   );

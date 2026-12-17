@@ -5,6 +5,7 @@ import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'records_assets.dart';
@@ -30,12 +31,13 @@ class CollectionHistoryCard extends StatelessWidget {
         ? AppColors.red600
         : verified
         ? AppColors.green700
-        : AppColors.yellow600;
+        : AppStatusColors.pending;
+    final statusTextColor = pending ? AppStatusColors.pendingText : statusColor;
     final statusBackground = rejected
         ? AppColors.red50
         : verified
         ? AppColors.primary50
-        : AppColors.yellow50;
+        : AppStatusColors.pendingSoft;
 
     return StatusAccent(
       // Pending amber, verified green, rejected red: as its status.
@@ -105,7 +107,7 @@ class CollectionHistoryCard extends StatelessWidget {
                 child: Text(
                   statusLabel,
                   style: AppTextStyles.mediumSH9_12.copyWith(
-                    color: statusColor,
+                    color: statusTextColor,
                   ),
                 ),
               ),

@@ -16,6 +16,7 @@ import 'package:eerl_app/core/providers/bluetooth_weight_provider.dart';
 import 'package:eerl_app/features/bootstrap/service/item_image_cache_service.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
+import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:eerl_app/features/collection/widgets/bluetooth_weight_panel.dart';
 
 enum D2dMeasureUnit { kg, pcs }
@@ -362,93 +363,24 @@ class _D2dMaterialCard extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 16),
-                InkWell(
-                  key: Key('d2d-capture-photo-$item'),
-                  onTap: photos.length < 2 ? onCapture : null,
-                  borderRadius: BorderRadius.circular(10),
-                  child: DottedBorder(
-                    options: const RoundedRectDottedBorderOptions(
-                      radius: Radius.circular(10),
-                      color: AppColors.primary500,
-                      dashPattern: [4, 3],
-                      strokeWidth: 1,
-                      padding: EdgeInsets.zero,
-                    ),
-                    child: Container(
-                      width: double.infinity,
-                      height: 82,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary50,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SvgPicture.asset(
-                            'assets/icons/collection/capture_camera.svg',
-                            width: 24,
-                            height: 24,
-                          ),
-                          const SizedBox(height: 8),
-                          Text.rich(
-                            TextSpan(
-                              text: context.l10n.collectionCapturePhoto,
-                              children: const [
-                                TextSpan(
-                                  text: ' *',
-                                  style: TextStyle(color: AppColors.red600),
-                                ),
-                              ],
-                            ),
-                            style: AppTextStyles.semiboldH9_14,
-                          ),
-                        ],
-                      ),
-                    ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: AppPhotoCapture(
+                    label: context.l10n.collectionCapturePhoto,
+                    isRequired: true,
+                    captureKey: Key('d2d-capture-photo-$item'),
+                    // Up to two photos per item.
+                    onCapture: photos.length < 2 ? onCapture : null,
+                    photos: [
+                      for (final (index, photo) in photos.indexed)
+                        AppCapturedPhoto(
+                          image: FileImage(File(photo.path)),
+                          onTap: () => onPreview(photo),
+                          onRemove: () => onRemove(index),
+                        ),
+                    ],
                   ),
                 ),
-                if (photos.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: photos.indexed
-                          .map(
-                            (entry) => Stack(
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(6),
-                                  child: InkWell(
-                                    onTap: () => onPreview(entry.$2),
-                                    child: Image.file(
-                                      File(entry.$2.path),
-                                      width: 109,
-                                      height: 70,
-                                      fit: BoxFit.cover,
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  right: 8,
-                                  top: 8,
-                                  child: InkWell(
-                                    onTap: () => onRemove(entry.$1),
-                                    child: SvgPicture.asset(
-                                      'assets/icons/wallet/expense_remove.svg',
-                                      width: 24,
-                                      height: 24,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),

@@ -15,11 +15,9 @@ class IecRequestField extends StatelessWidget {
     children: [
       Text(
         label,
-        style: AppTextStyles.mediumSH9_12.copyWith(
-          color: AppColors.captionGrey,
-        ),
+        style: AppTextStyles.mediumSH9_12.copyWith(color: AppColors.neutral500),
       ),
-      const SizedBox(height: 2),
+      const SizedBox(height: 3),
       Text(
         value,
         style: AppTextStyles.semiboldH9_14.copyWith(
@@ -47,15 +45,28 @@ class IecRequestNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
     decoration: BoxDecoration(
       color: background,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       border: border == null ? null : Border.all(color: border!),
     ),
-    child: Text(
-      text,
-      style: AppTextStyles.mediumSH9_12.copyWith(color: foreground),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.info_outline_rounded, size: 18, color: foreground),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: AppTextStyles.mediumSH9_12.copyWith(
+              fontSize: 13,
+              height: 19 / 13,
+              color: foreground,
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }

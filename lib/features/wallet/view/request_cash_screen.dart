@@ -7,6 +7,7 @@ import 'package:eerl_app/core/utils/input_formatters.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/logging/app_logger.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
@@ -289,7 +290,9 @@ class _SubmitArea extends StatelessWidget {
                     children: [
                       TextSpan(
                         text: context.l10n.cashPendingStatus,
-                        style: const TextStyle(color: AppColors.yellow600),
+                        style: const TextStyle(
+                          color: AppStatusColors.pendingText,
+                        ),
                       ),
                       TextSpan(text: context.l10n.cashPendingSuffix),
                     ],

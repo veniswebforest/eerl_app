@@ -77,13 +77,7 @@ class _IecVisitDetailsStepState extends State<IecVisitDetailsStep> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          l10n.logVisit,
-          style: AppTextStyles.semiboldH7_18.copyWith(
-            color: AppColors.neutral950,
-          ),
-        ),
-        const SizedBox(height: 6),
+        // The page title ("Log a visit") is in the header above the steps.
         Text(
           l10n.logVisitStepSubtitle,
           style: AppTextStyles.mediumSH8_14.copyWith(

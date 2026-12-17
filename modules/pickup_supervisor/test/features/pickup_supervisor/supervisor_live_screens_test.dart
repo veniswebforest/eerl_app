@@ -370,10 +370,13 @@ void main() {
     await settle(tester);
     await tester.tap(find.byKey(const Key('pickup-point-s-1')));
     await settle(tester);
-    final status = tester.widget<Text>(
-      find.byKey(const Key('source-detail-status')),
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('source-detail-status')),
+        matching: find.text('Unassigned'),
+      ),
+      findsOneWidget,
     );
-    expect(status.data, 'Unassigned');
   });
 
   testWidgets('a Home category row opens the list on that category', (

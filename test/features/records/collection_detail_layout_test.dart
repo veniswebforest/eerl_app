@@ -41,9 +41,7 @@ void main() {
     expect(find.text('Payment Type'), findsOneWidget);
   });
 
-  testWidgets('Preview Slip stays on screen without scrolling', (
-    tester,
-  ) async {
+  testWidgets('Preview Slip stays on screen without scrolling', (tester) async {
     await pump(tester, CollectionDetailStatus.pending, const Size(375, 667));
 
     final button = find.byKey(const Key('collection-detail-preview-slip'));

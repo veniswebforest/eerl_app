@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +9,7 @@ import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
+import 'package:pickup_supervisor/core/widgets/module_detail_page.dart';
 import 'package:pickup_supervisor/features/driver/data/driver_live_data.dart';
 import 'package:pickup_supervisor/features/driver/data/driver_stop_entry.dart';
 import 'package:pickup_supervisor/features/driver/model/driver_pickup_stop.dart';
@@ -395,10 +397,10 @@ class _RequestInformationCard extends StatelessWidget {
         'COLLECTED' => DriverColors.primary500,
         'NOT_COLLECTED' || 'AT_GATE' => DriverColors.neutral800,
         'SOURCE_CANCELLED' => DriverColors.purple600,
-        _ => DriverColors.yellow700,
+        _ => AppStatusColors.pending,
       },
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             l10n.requestInformation,
@@ -406,31 +408,36 @@ class _RequestInformationCard extends StatelessWidget {
               color: DriverColors.neutral950,
             ),
           ),
-          const SizedBox(height: 8),
-          const _Divider(),
-          const SizedBox(height: 8),
-          _BulletInfo(
+          const SizedBox(height: 12),
+          ModuleDetailFact(
             label: l10n.address,
-            value: live?.address ?? l10n.pickupAddress,
-          ),
-          const SizedBox(height: 8),
-          const _Divider(),
-          const SizedBox(height: 8),
-          _BulletInfo(
-            label: l10n.schedule,
             value: live != null
-                ? (live!.window ?? l10n.liveAnyTime)
-                : l10n.pickupSchedule,
+                ? (live!.address.trim().isEmpty ? '—' : live!.address)
+                : l10n.pickupAddress,
           ),
-          const SizedBox(height: 8),
           const _Divider(),
-          const SizedBox(height: 8),
-          Text(
-            l10n.material,
-            style: DriverTextStyles.semibold14.copyWith(
-              color: DriverColors.neutral950,
-            ),
+          DetailInfoGrid(
+            entries: [
+              (
+                l10n.schedule,
+                live != null
+                    ? (live!.window ?? l10n.liveAnyTime)
+                    : l10n.pickupSchedule,
+              ),
+              (
+                l10n.expectedWeight,
+                live != null
+                    ? (live!.expectedQtyKg == null
+                          ? '—'
+                          : l10n.liveKg(formatKg(live!.expectedQtyKg!)))
+                    : isMixed
+                    ? l10n.mixedExpectedWeightValue
+                    : l10n.expectedWeightValue,
+              ),
+            ],
           ),
+          const _Divider(),
+          _FactLabel(l10n.material),
           const SizedBox(height: 6),
           Wrap(
             spacing: 12,
@@ -439,8 +446,8 @@ class _RequestInformationCard extends StatelessWidget {
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
+                  horizontal: 12,
+                  vertical: 6,
                 ),
                 decoration: BoxDecoration(
                   color: isMixed
@@ -458,96 +465,79 @@ class _RequestInformationCard extends StatelessWidget {
               if (!isMixed && live == null)
                 Text(
                   l10n.materialItems,
-                  style: DriverTextStyles.regular14.copyWith(
+                  style: DriverTextStyles.semibold14.copyWith(
                     color: DriverColors.neutral950,
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 8),
           const _Divider(),
-          const SizedBox(height: 8),
-          _BulletInfo(
-            label: l10n.expectedWeight,
-            value: live != null
-                ? (live!.expectedQtyKg == null
-                      ? '—'
-                      : l10n.liveKg(formatKg(live!.expectedQtyKg!)))
-                : isMixed
-                ? l10n.mixedExpectedWeightValue
-                : l10n.expectedWeightValue,
-          ),
-          const SizedBox(height: 8),
-          const _Divider(),
-          const SizedBox(height: 8),
-          Text(
-            l10n.requestStatus,
-            style: DriverTextStyles.semibold14.copyWith(
-              color: DriverColors.neutral950,
-            ),
-          ),
+          _FactLabel(l10n.requestStatus),
           const SizedBox(height: 6),
-          Builder(
-            builder: (context) {
-              // Live: the stop's own state; the design shows Pending.
-              final (label, background, foreground) = switch (live?.status) {
-                'COLLECTED' => (
-                  l10n.collectedLabel,
-                  DriverColors.primary50,
-                  DriverColors.primary500,
-                ),
-                'NOT_COLLECTED' => (
-                  l10n.zeroKg,
-                  DriverColors.cool300,
-                  DriverColors.neutral800,
-                ),
-                'AT_GATE' => (
-                  l10n.gateTeamWillEnter,
-                  DriverColors.cool300,
-                  DriverColors.neutral800,
-                ),
-                'SOURCE_CANCELLED' => (
-                  l10n.cancelledBySource,
-                  DriverColors.purple50,
-                  DriverColors.purple600,
-                ),
-                _ => (
-                  l10n.pendingStatus,
-                  DriverColors.yellow50,
-                  DriverColors.yellow600,
-                ),
-              };
-              final pending = label == l10n.pendingStatus;
-              return Container(
-                key: const Key('driver-stop-status-chip'),
-                height: 32,
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: background,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (pending) ...[
-                      SvgPicture.asset(
-                        '$_assets/pending.svg',
-                        package: _package,
-                        width: 20,
-                        height: 20,
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Builder(
+              builder: (context) {
+                // Live: the stop's own state; the design shows Pending.
+                final (label, background, foreground) = switch (live?.status) {
+                  'COLLECTED' => (
+                    l10n.collectedLabel,
+                    DriverColors.primary50,
+                    DriverColors.primary500,
+                  ),
+                  'NOT_COLLECTED' => (
+                    l10n.zeroKg,
+                    DriverColors.cool300,
+                    DriverColors.neutral800,
+                  ),
+                  'AT_GATE' => (
+                    l10n.gateTeamWillEnter,
+                    DriverColors.cool300,
+                    DriverColors.neutral800,
+                  ),
+                  'SOURCE_CANCELLED' => (
+                    l10n.cancelledBySource,
+                    DriverColors.purple50,
+                    DriverColors.purple600,
+                  ),
+                  _ => (
+                    l10n.pendingStatus,
+                    AppStatusColors.pendingSoft,
+                    AppStatusColors.pendingText,
+                  ),
+                };
+                final pending = label == l10n.pendingStatus;
+                return Container(
+                  key: const Key('driver-stop-status-chip'),
+                  height: 32,
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: background,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (pending) ...[
+                        SvgPicture.asset(
+                          '$_assets/pending.svg',
+                          package: _package,
+                          width: 20,
+                          height: 20,
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      Text(
+                        label,
+                        style: DriverTextStyles.semibold12.copyWith(
+                          color: foreground,
+                        ),
                       ),
-                      const SizedBox(width: 6),
                     ],
-                    Text(
-                      label,
-                      style: DriverTextStyles.semibold12.copyWith(
-                        color: foreground,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
+                  ),
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -559,57 +549,29 @@ class _Divider extends StatelessWidget {
   const _Divider();
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    height: 1,
-    child: SvgPicture.asset(
-      '$_assets/divider.svg',
-      package: _package,
-      fit: BoxFit.fill,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    child: SizedBox(
+      width: double.infinity,
+      height: 1,
+      child: SvgPicture.asset(
+        '$_assets/divider.svg',
+        package: _package,
+        fit: BoxFit.fill,
+      ),
     ),
   );
 }
 
-class _BulletInfo extends StatelessWidget {
-  const _BulletInfo({required this.label, required this.value});
-  final String label;
-  final String value;
+/// A small grey label, as over a detail grid's value.
+class _FactLabel extends StatelessWidget {
+  const _FactLabel(this.text);
+  final String text;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: DriverTextStyles.semibold14.copyWith(
-          color: DriverColors.neutral950,
-        ),
-      ),
-      const SizedBox(height: 6),
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 20,
-            child: Text(
-              '•',
-              textAlign: TextAlign.center,
-              style: DriverTextStyles.regular14.copyWith(
-                color: DriverColors.neutral950,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: DriverTextStyles.regular14.copyWith(
-                color: DriverColors.neutral950,
-              ),
-            ),
-          ),
-        ],
-      ),
-    ],
+  Widget build(BuildContext context) => Text(
+    text,
+    style: DriverTextStyles.medium12.copyWith(color: DriverColors.neutral500),
   );
 }
 
@@ -620,27 +582,13 @@ class _DescriptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
+    final note = live != null ? live!.note : l10n.pickupDescription;
+    // Live: no note from the pickup point, no card.
+    if (note == null || note.trim().isEmpty) return const SizedBox.shrink();
     return DriverSurfaceCard(
       radius: 12,
       shadowBlurRadius: 4,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.description,
-            style: DriverTextStyles.semibold18.copyWith(
-              color: DriverColors.neutral950,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            live != null ? (live!.note ?? '—') : l10n.pickupDescription,
-            style: DriverTextStyles.medium12.copyWith(
-              color: DriverColors.neutral900,
-            ),
-          ),
-        ],
-      ),
+      child: AppDetailNote(label: l10n.description, text: note),
     );
   }
 }

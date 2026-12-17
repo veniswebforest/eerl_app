@@ -61,6 +61,7 @@ void main() {
     expect(find.text('Sync Offline Data'), findsOneWidget);
     await tester.tap(find.byKey(const Key('profile-sync-now')));
     await tester.pumpAndSettle();
-    expect(find.text('Data Already Synced'), findsOneWidget);
+    // The dialog's line, on top (the home card behind it reads the same).
+    expect(find.text('Data Already Synced').hitTestable(), findsOneWidget);
   });
 }

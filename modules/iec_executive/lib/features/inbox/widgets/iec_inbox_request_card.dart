@@ -1,4 +1,4 @@
-import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_list_card.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_status_chip.dart';
 import 'package:flutter/material.dart';
@@ -25,12 +25,12 @@ class IecInboxRequestCard extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     return DashboardListCard(
       // Every inbox request waits for you: amber, as its chip.
-      accent: AppColors.pendingDeep,
+      accent: AppStatusColors.pending,
       title: iecRequestKindTitle(l10n, request.kind),
       status: DashboardStatusChip(
         label: l10n.statusWaiting,
-        background: AppColors.amberLight,
-        foreground: AppColors.amberDeep,
+        background: AppStatusColors.pendingSoft,
+        foreground: AppStatusColors.pendingText,
         icon: IecAssets.waiting,
       ),
       chevron: IecAssets.listChevron,

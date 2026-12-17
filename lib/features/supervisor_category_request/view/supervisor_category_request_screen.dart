@@ -2,7 +2,6 @@ import 'package:eerl_app/core/utils/input_formatters.dart';
 import 'package:eerl_app/core/utils/input_validators.dart';
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter/material.dart';
-import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
@@ -14,11 +13,11 @@ import 'package:eerl_app/features/supervisor_category_request/widgets/supervisor
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/bootstrap/service/outgoing_sync_service.dart';
-import 'package:eerl_app/features/wallet/widgets/expense_detail_cards.dart';
 import 'package:eerl_app/features/wallet/widgets/wallet_screen_header.dart';
 import 'package:eerl_app/shared/widgets/app_screen_header.dart';
 import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/shared/widgets/app_top_notification.dart';
+import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
 
 enum _CategoryRequestPage { list, detail, reject }
@@ -458,222 +457,112 @@ class _CategoryRequestDetailScreen extends StatelessWidget {
       SupervisorCategoryRequestStatus.rejected =>
         l.supervisorCategoryRequestRejected,
     };
+    String? text(String? value) =>
+        value?.trim().isNotEmpty == true ? value!.trim() : null;
+    final createdAt = _formatCategoryDate(request.createdAt);
+    final decidedAt = text(request.decidedAt) == null
+        ? null
+        : _formatCategoryDate(request.decidedAt!);
+    // Who decided and when, under the status, once it is decided.
+    final decidedLine = pending
+        ? null
+        : [?text(request.decidedByName), ?decidedAt].join('  ·  ');
+    final description = text(request.reason);
     return Scaffold(
       key: const Key('supervisor-category-request-detail'),
       backgroundColor: AppColors.backgroundColor,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          children: [
-            Expanded(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: AppLayout.pageMaxWidth,
-                  ),
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(
-                      20,
-                      AppScreenHeaderMetrics.topInset,
-                      20,
-                      24,
+        child: AppDetailBody(
+          header: AppDetailHeader(
+            title: l.supervisorCategoryTitle,
+            subtitle: text(request.number) ?? createdAt,
+            onBack: onBack,
+          ),
+          actions: pending
+              ? AppDetailActionBar(
+                  children: [
+                    OutlinedButton(
+                      key: const Key('category-request-reject'),
+                      onPressed: onReject,
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: AppColors.red500),
+                        foregroundColor: AppColors.red500,
+                        textStyle: AppTextStyles.semiboldH8_16,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(l.verificationDetailReject),
                     ),
-                    children: [
-                      AppScreenHeader(
-                        leading: WalletBackButton(onPressed: onBack),
-                      ),
-                      const SizedBox(height: 24),
-                      ExpenseDetailCard(
-                        // Pending amber, resolved green, rejected red: as its chip.
-                        accent: switch (status) {
-                          SupervisorCategoryRequestStatus.pending =>
-                            StatusAccentColors.pending,
-                          SupervisorCategoryRequestStatus.resolved =>
-                            StatusAccentColors.done,
-                          SupervisorCategoryRequestStatus.rejected =>
-                            StatusAccentColors.rejected,
-                        },
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ExpenseDetailRow(
-                              label: l.supervisorCategoryCollectionAgent,
-                              value:
-                                  request.requestedByName?.trim().isNotEmpty ==
-                                      true
-                                  ? request.requestedByName!.trim()
-                                  : request.requestedBy,
-                            ),
-                            const _CategoryDivider(),
-                            ExpenseDetailRow(
-                              label: l.supervisorCategoryFacility,
-                              value:
-                                  request.centerName?.trim().isNotEmpty == true
-                                  ? request.centerName!.trim()
-                                  : request.centerId,
-                            ),
-                            const _CategoryDivider(),
-                            ExpenseDetailRow(
-                              label: l.supervisorCategoryTitle,
-                              value: request.name,
-                            ),
-                            const _CategoryDivider(),
-                            ExpenseDetailRow(
-                              label: l.expenseDateTime,
-                              value: _formatCategoryDate(request.createdAt),
-                            ),
-                            if (!pending &&
-                                request.decidedByName?.trim().isNotEmpty ==
-                                    true) ...[
-                              const _CategoryDivider(),
-                              ExpenseDetailRow(
-                                label: l.expenseRequestedBy,
-                                value: request.decidedByName!.trim(),
-                              ),
-                            ],
-                            if (!pending &&
-                                request.decidedAt?.trim().isNotEmpty ==
-                                    true) ...[
-                              const _CategoryDivider(),
-                              ExpenseDetailRow(
-                                label: l.expenseDateTime,
-                                value: _formatCategoryDate(request.decidedAt!),
-                              ),
-                            ],
-                            const _CategoryDivider(),
-                            Text(
-                              l.expenseRequestStatus,
-                              style: AppTextStyles.semiboldH9_14,
-                            ),
-                            const SizedBox(height: 6),
-                            SupervisorCategoryStatusChip(
-                              status: status,
-                              label: statusLabel,
-                            ),
-                          ],
+                    ElevatedButton(
+                      key: const Key('category-request-approve'),
+                      onPressed: () => _showApprovedDialog(context),
+                      style: ElevatedButton.styleFrom(
+                        elevation: 0,
+                        backgroundColor: AppColors.primary500,
+                        foregroundColor: Colors.white,
+                        textStyle: AppTextStyles.semiboldH8_16,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      ExpenseDetailCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l.expenseDescriptionLabel,
-                              style: AppTextStyles.semiboldH7_18,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              request.reason?.trim().isNotEmpty == true
-                                  ? request.reason!.trim()
-                                  : '—',
-                              style: AppTextStyles.mediumSH9_12.copyWith(
-                                color: AppColors.neutral900,
-                              ),
-                            ),
-                          ],
-                        ),
+                      child: Text(l.verificationDetailApprove),
+                    ),
+                  ],
+                )
+              : null,
+          children: [
+            AppDetailStatusBanner(
+              tone: switch (status) {
+                SupervisorCategoryRequestStatus.pending =>
+                  AppDetailTone.pending,
+                SupervisorCategoryRequestStatus.resolved => AppDetailTone.done,
+                SupervisorCategoryRequestStatus.rejected =>
+                  AppDetailTone.rejected,
+              },
+              title: statusLabel,
+              subtitle: decidedLine,
+              detailLabel: l.expenseRejectReasonLabel,
+              detail: status == SupervisorCategoryRequestStatus.rejected
+                  ? text(request.decisionReason) ?? '—'
+                  : null,
+            ),
+            AppDetailHero(
+              icon: Icons.category_outlined,
+              label: l.expenseCategoryName,
+              value: request.name,
+              chips: [
+                AppDetailChip(icon: Icons.event_outlined, label: createdAt),
+              ],
+            ),
+            DetailSection(
+              title: l.details,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DetailInfoGrid(
+                    entries: [
+                      (
+                        l.supervisorCategoryCollectionAgent,
+                        text(request.requestedByName) ?? request.requestedBy,
                       ),
-                      if (status ==
-                          SupervisorCategoryRequestStatus.rejected) ...[
-                        const SizedBox(height: 16),
-                        ExpenseDetailCard(
-                          border: AppColors.red500,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: l.supervisorExpenseReasonFor,
-                                      style: AppTextStyles.semiboldH7_18,
-                                    ),
-                                    TextSpan(
-                                      text: l.supervisorExpenseRejectWord,
-                                      style: AppTextStyles.semiboldH7_18
-                                          .copyWith(color: AppColors.red500),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              const Divider(
-                                height: 1,
-                                color: AppColors.cool400,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                '${l.expenseRejectReasonLabel} : ${request.decisionReason?.trim().isNotEmpty == true ? request.decisionReason!.trim() : '—'}',
-                                style: AppTextStyles.mediumSH8_14,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                      (
+                        l.d2dCollectionCenter,
+                        text(request.centerName) ?? request.centerId,
+                      ),
                     ],
                   ),
-                ),
+                  if (description != null) ...[
+                    const SizedBox(height: 16),
+                    AppDetailNote(
+                      label: l.expenseDescriptionLabel,
+                      text: description,
+                    ),
+                  ],
+                ],
               ),
             ),
-            if (pending)
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: AppLayout.pageMaxWidth,
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      8,
-                      20,
-                      MediaQuery.paddingOf(context).bottom + 12,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            key: const Key('category-request-reject'),
-                            onPressed: onReject,
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size.fromHeight(52),
-                              side: const BorderSide(color: AppColors.red500),
-                              foregroundColor: AppColors.red500,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: Text(
-                              l.verificationDetailReject,
-                              style: AppTextStyles.semiboldH8_16,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ElevatedButton(
-                            key: const Key('category-request-approve'),
-                            onPressed: () => _showApprovedDialog(context),
-                            style: ElevatedButton.styleFrom(
-                              minimumSize: const Size.fromHeight(52),
-                              elevation: 0,
-                              backgroundColor: AppColors.primary500,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: Text(
-                              l.verificationDetailApprove,
-                              style: AppTextStyles.semiboldH8_16,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
           ],
         ),
       ),
@@ -931,14 +820,4 @@ class _CategoryRequestRejectScreenState
       ),
     );
   }
-}
-
-class _CategoryDivider extends StatelessWidget {
-  const _CategoryDivider();
-
-  @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 12),
-    child: Divider(height: 1, color: AppColors.cool400),
-  );
 }

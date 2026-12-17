@@ -1,5 +1,6 @@
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/core/utils/ist_date_time.dart';
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
@@ -76,25 +77,14 @@ class SupervisorAgentRequestCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.uiVerifyCollection,
-                      style: AppTextStyles.semiboldH9_14.copyWith(
-                        color: AppColors.neutral950,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      item.body,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.mediumSH8_14.copyWith(
-                        color: AppColors.neutral700,
-                      ),
-                    ),
-                  ],
+                // The request itself is the headline of the card.
+                Text(
+                  item.body,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.semiboldH9_14.copyWith(
+                    color: AppColors.neutral950,
+                  ),
                 ),
                 if (item.photoUrls.isNotEmpty) ...[
                   const SizedBox(height: 12),
@@ -217,7 +207,7 @@ class _RequestStatusChip extends StatelessWidget {
       height: 32,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: isResolved ? AppColors.primary50 : AppColors.yellow50,
+        color: isResolved ? AppColors.primary50 : AppStatusColors.pendingSoft,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -234,6 +224,12 @@ class _RequestStatusChip extends StatelessWidget {
             ),
             width: 20,
             height: 20,
+            colorFilter: isResolved
+                ? null
+                : const ColorFilter.mode(
+                    AppStatusColors.pendingText,
+                    BlendMode.srcIn,
+                  ),
           ),
           const SizedBox(width: 6),
           Flexible(
@@ -244,7 +240,9 @@ class _RequestStatusChip extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.semiboldH10_12.copyWith(
-                color: isResolved ? AppColors.primary500 : AppColors.yellow600,
+                color: isResolved
+                    ? AppColors.primary500
+                    : AppStatusColors.pendingText,
               ),
             ),
           ),

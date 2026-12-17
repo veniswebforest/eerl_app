@@ -1659,5 +1659,10 @@
   "liveNoIssues": "कोई समस्या नहीं",
   "liveNoIssuesBody": "जब कोई ड्राइवर ट्रिप में समस्या बताए, जैसे वाहन खराब होना या स्रोत पर दिक्कत, तो वह यहाँ दिखेगी।",
   "sourcesNoRoutesTitle": "कोई डेटा नहीं मिला",
-  "sourcesNoRoutesMessage": "अभी कोई सक्रिय रूट नहीं है। नया रूट जोड़ें, फिर इस पिकअप पॉइंट को उसमें जोड़ें।"
+  "sourcesNoRoutesMessage": "अभी कोई सक्रिय रूट नहीं है। नया रूट जोड़ें, फिर इस पिकअप पॉइंट को उसमें जोड़ें।",
+  "uxAddRouteTitle": "नया रूट जोड़ें",
+  "uxSourceDetailTitle": "पिकअप पॉइंट की जानकारी",
+  "uxIssueDetailTitle": "समस्या की जानकारी",
+  "uxDriverDetailsTitle": "ड्राइवर की जानकारी",
+  "uxLabourDetailsTitle": "श्रमिक की जानकारी"
 }

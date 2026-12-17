@@ -66,7 +66,8 @@ void main() {
       expect(find.text('Available Stock'), findsOneWidget);
       expect(find.text('2168.40 KG'), findsOneWidget);
       expect(find.text('Request Date & Time'), findsOneWidget);
-      expect(find.textContaining('22 Oct'), findsOneWidget);
+      // In Request Information and in the timeline's first step.
+      expect(find.textContaining('22 Oct'), findsWidgets);
       expect(find.text('Requested By'), findsOneWidget);
       expect(find.text('Rahul Patel'), findsOneWidget);
 
@@ -77,8 +78,11 @@ void main() {
       // Free to send should not be shown on agent screen
       expect(find.text('Free to Send'), findsNothing);
 
-      // Status section
-      expect(find.text('Request Status'), findsOneWidget);
+      // Status banner
+      expect(
+        find.text('Vehicle Dispatched by Collection Manager'),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );

@@ -352,6 +352,14 @@ class ThermalPrinterService {
   /// Writes the slip to a Bluetooth printer. The plugin's own writer answers
   /// every 20 to 240 byte piece before sending the next and looks the services
   /// up each time, which is why a slip took so long.
+  ///
+  /// A printer prints faster than Bluetooth brings the data, so a slow link
+  /// makes it print what it has (about half a long slip), stop, and wait for
+  /// the rest. To keep the data ahead of the print head, Android is asked for
+  /// its fast connection (a piece every 7.5-15 ms instead of 30-50 ms) while
+  /// the slip is sent, and pieces are sent back to back: Android waits for
+  /// each piece to go out and iOS waits until the printer can take more, so
+  /// an extra pause only slowed the slip down.
   Future<void> _sendBle(
     Printer printer,
     Uint8List bytes,
@@ -372,19 +380,53 @@ class ThermalPrinterService {
       // Keep the default size.
     }
     final size = (mtu - 3).clamp(20, settings.bleMaxChunk);
+    final fastLink = await _setFastLink(printer, fast: true);
+    final delay = target.withResponse ? Duration.zero : settings.bleDelay;
     AppLogger.diagnostic(
       'THERMAL_PRINTER_BLE',
       'Sending ${bytes.length} bytes mtu=$mtu chunk=$size '
-          'withResponse=${target.withResponse} speed=${settings.speed.name}',
+          'withResponse=${target.withResponse} speed=${settings.speed.name} '
+          'fastLink=$fastLink',
     );
-    for (final chunk in chunks(bytes, size)) {
-      await target.characteristic.write(
-        chunk,
-        withResponse: target.withResponse,
+    final started = DateTime.now();
+    try {
+      for (final chunk in chunks(bytes, size)) {
+        await target.characteristic.write(
+          chunk,
+          withResponse: target.withResponse,
+        );
+        // Only Safe pauses between pieces, for a printer that loses data
+        // when it gets it as fast as the link allows.
+        if (delay > Duration.zero) await Future<void>.delayed(delay);
+      }
+    } finally {
+      if (fastLink) await _setFastLink(printer, fast: false);
+      AppLogger.diagnostic(
+        'THERMAL_PRINTER_BLE',
+        'Sent in ${DateTime.now().difference(started).inMilliseconds} ms',
       );
-      // A printer that does not answer needs time to print; one that does is
-      // already paced by its answers.
-      if (!target.withResponse) await Future<void>.delayed(settings.bleDelay);
+    }
+  }
+
+  /// Asks Android for the fast Bluetooth connection while a slip is sent and
+  /// for the normal one afterwards, to save battery. Other systems choose the
+  /// speed themselves, so this is false there.
+  static Future<bool> _setFastLink(
+    Printer printer, {
+    required bool fast,
+  }) async {
+    if (!Platform.isAndroid) return false;
+    try {
+      await UniversalBle.requestConnectionPriority(
+        printer.deviceId,
+        fast
+            ? BleConnectionPriority.highPerformance
+            : BleConnectionPriority.balanced,
+      );
+      return true;
+    } on Object catch (error) {
+      AppLogger.diagnostic('THERMAL_PRINTER_BLE', 'Priority: $error');
+      return false;
     }
   }
 

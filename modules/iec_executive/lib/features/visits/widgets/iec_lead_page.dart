@@ -12,23 +12,31 @@ class IecLeadPage extends StatelessWidget {
     required this.title,
     required this.children,
     required this.bottom,
+    this.pinBottom = false,
   });
 
   final String title;
   final List<Widget> children;
   final List<Widget> bottom;
 
+  /// Keeps [bottom] in a bar along the bottom of the screen instead of after
+  /// the content. For long read-only pages (lead, registration), so the next
+  /// step is in reach without scrolling to the end.
+  final bool pinBottom;
+
   @override
   Widget build(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
+    final pinned = pinBottom && bottom.isNotEmpty;
     return Scaffold(
       backgroundColor: AppColors.backgroundColor,
+      bottomNavigationBar: pinned ? _BottomBar(children: bottom) : null,
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           20,
           padding.top + 18,
           20,
-          padding.bottom + 20,
+          pinned ? 20 : padding.bottom + 20,
         ),
         child: Center(
           child: ConstrainedBox(
@@ -54,9 +62,46 @@ class IecLeadPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 ...children,
-                const SizedBox(height: 32),
-                ...bottom,
+                if (!pinned) ...[const SizedBox(height: 32), ...bottom],
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// White bar under a page's content holding its buttons, above the home
+/// indicator, as wide as the page.
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.neutral50,
+        border: Border(top: BorderSide(color: AppColors.cool200)),
+      ),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: 12),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: IecLayout.pageMaxWidth,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
             ),
           ),
         ),

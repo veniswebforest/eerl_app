@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
+import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -228,56 +230,31 @@ class _MixedWasteFormViewState extends State<_MixedWasteFormView>
                             label: l10n.materialAndScalePhoto,
                           ),
                           const SizedBox(height: 8),
-                          DriverCaptureArea(
+                          AppPhotoCapture(
                             captureKey: const Key('driver-capture-photo-mixed'),
                             label: l10n.capturePhoto,
-                            icon: _photos.length < _maximumPhotos
-                                ? '$driverPickupIconRoot/camera.svg'
-                                : '$driverPickupIconRoot/mixed_camera.svg',
-                            active: _photos.length < _maximumPhotos,
-                            onTap: () => _capturePhoto(l10n.capturePhoto),
-                          ),
-                          if (_photos.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                for (
-                                  var index = 0;
-                                  index < _photos.length;
-                                  index++
-                                ) ...[
-                                  Expanded(
-                                    child: DriverPhotoThumbnail(
-                                      key: ValueKey(_photos[index].path),
-                                      filePath: _photos[index].path,
-                                      removeIcon:
-                                          'assets/icons/driver/pickup/photo_remove.svg',
-                                      width: double.infinity,
-                                      height: 92,
-                                      onPreview: () =>
-                                          DriverPhotoPreviewDialog.show(
-                                            context,
-                                            _photos[index].path,
-                                          ),
-                                      onRemove: () => setState(
-                                        () => _photos.removeAt(index),
-                                      ),
-                                    ),
+                            hint: l10n.supportedPhotoFormats,
+                            onCapture: _photos.length < _maximumPhotos
+                                ? () => _capturePhoto(l10n.capturePhoto)
+                                : null,
+                            photos: [
+                              for (
+                                var index = 0;
+                                index < _photos.length;
+                                index++
+                              )
+                                AppCapturedPhoto(
+                                  key: ValueKey(_photos[index].path),
+                                  removeKey: const Key('driver-remove-photo'),
+                                  image: FileImage(File(_photos[index].path)),
+                                  onTap: () => DriverPhotoPreviewDialog.show(
+                                    context,
+                                    _photos[index].path,
                                   ),
-                                  if (index < _photos.length - 1)
-                                    const SizedBox(width: 8),
-                                ],
-                                if (_photos.length == 1)
-                                  const Expanded(child: SizedBox()),
-                              ],
-                            ),
-                          ],
-                          const SizedBox(height: 12),
-                          Text(
-                            l10n.supportedPhotoFormats,
-                            style: DriverTextStyles.regular12.copyWith(
-                              color: DriverColors.neutral600,
-                            ),
+                                  onRemove: () =>
+                                      setState(() => _photos.removeAt(index)),
+                                ),
+                            ],
                           ),
                           const SizedBox(height: 32),
                           Text(

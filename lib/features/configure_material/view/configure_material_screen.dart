@@ -11,6 +11,7 @@ import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import '../widgets/configurable_material_tile.dart';
 import '../widgets/material_segmented_control.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
+import 'package:eerl_app/shared/widgets/app_load_error_view.dart';
 
 enum _MaterialCollectionType { d2d, mrfStation, ramp }
 
@@ -177,12 +178,7 @@ class _ConfigureMaterialScreenState extends State<ConfigureMaterialScreen> {
                   else if (_error != null)
                     SliverFillRemaining(
                       hasScrollBody: false,
-                      child: Center(
-                        child: TextButton(
-                          onPressed: _loadItems,
-                          child: Text(context.l10n.uiRetry),
-                        ),
-                      ),
+                      child: AppLoadErrorView(onRetry: _loadItems),
                     )
                   else
                     SliverPadding(

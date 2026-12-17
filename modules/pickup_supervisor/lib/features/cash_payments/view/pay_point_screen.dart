@@ -1,14 +1,13 @@
 import 'dart:io';
 
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
+import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/driver/service/driver_photo_capture.dart';
 import 'package:flutter/services.dart';
 import 'package:pickup_supervisor/core/forms/module_input_rules.dart';
-import 'package:pickup_supervisor/core/theme/driver_colors.dart';
-import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/core/utils/module_date_format.dart';
 import 'package:pickup_supervisor/core/utils/module_money.dart';
 import 'package:pickup_supervisor/core/widgets/module_button.dart';
@@ -296,33 +295,23 @@ class _PayViewState extends State<_PayView> {
           const SizedBox(height: 24),
           ModuleFieldLabel(l10n.cpReceiptPhoto),
           const SizedBox(height: 8),
-          DriverCaptureArea(
+          // One receipt: the add square beside it retakes (replaces) it.
+          AppPhotoCapture(
             captureKey: const Key('pay-point-receipt'),
             label: _receipt == null
                 ? l10n.dlCapturePhoto
                 : l10n.liveRetakePhoto,
-            icon: CashPaymentsAssets.camera,
-            active: true,
-            onTap: _captureReceipt,
-          ),
-          if (_receipt != null) ...[
-            const SizedBox(height: 12),
-            ClipRRect(
-              key: const Key('pay-point-receipt-preview'),
-              borderRadius: BorderRadius.circular(8),
-              child: Image.file(
-                File(_receipt!.path),
-                height: 120,
-                fit: BoxFit.cover,
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          Text(
-            l10n.cpReceiptHint,
-            style: DriverTextStyles.regular12.copyWith(
-              color: DriverColors.neutral600,
-            ),
+            hint: l10n.cpReceiptHint,
+            onCapture: _captureReceipt,
+            photos: [
+              if (_receipt case final receipt?)
+                AppCapturedPhoto(
+                  key: const Key('pay-point-receipt-preview'),
+                  image: FileImage(File(receipt.path)),
+                  onTap: () =>
+                      DriverPhotoPreviewDialog.show(context, receipt.path),
+                ),
+            ],
           ),
           const SizedBox(height: 24),
           ModuleFieldLabel(l10n.cpNote),

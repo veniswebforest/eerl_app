@@ -5400,4 +5400,19 @@ class DriverLocalizationsHi extends DriverLocalizations {
   @override
   String get sourcesNoRoutesMessage =>
       'अभी कोई सक्रिय रूट नहीं है। नया रूट जोड़ें, फिर इस पिकअप पॉइंट को उसमें जोड़ें।';
+
+  @override
+  String get uxAddRouteTitle => 'नया रूट जोड़ें';
+
+  @override
+  String get uxSourceDetailTitle => 'पिकअप पॉइंट की जानकारी';
+
+  @override
+  String get uxIssueDetailTitle => 'समस्या की जानकारी';
+
+  @override
+  String get uxDriverDetailsTitle => 'ड्राइवर की जानकारी';
+
+  @override
+  String get uxLabourDetailsTitle => 'श्रमिक की जानकारी';
 }

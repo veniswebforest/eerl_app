@@ -5412,4 +5412,19 @@ class DriverLocalizationsEn extends DriverLocalizations {
   @override
   String get sourcesNoRoutesMessage =>
       'There are no active routes yet. Add a new route, then assign this pickup point to it.';
+
+  @override
+  String get uxAddRouteTitle => 'Add a new route';
+
+  @override
+  String get uxSourceDetailTitle => 'Pickup point details';
+
+  @override
+  String get uxIssueDetailTitle => 'Issue details';
+
+  @override
+  String get uxDriverDetailsTitle => 'Driver details';
+
+  @override
+  String get uxLabourDetailsTitle => 'Labour details';
 }

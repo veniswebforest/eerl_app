@@ -25,6 +25,7 @@ import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/ragpicker_directory/widgets/ragpicker_status_confirmation_dialog.dart';
 import 'package:eerl_app/shared/widgets/app_top_notification.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
+import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:eerl_app/shared/widgets/in_app_camera_screen.dart';
 import '../model/collection_entry_state.dart';
 import '../widgets/collection_step_indicator.dart';
@@ -1941,92 +1942,21 @@ class _PhotoMaterialCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              InkWell(
-                onTap: pickedImages.length < 2 ? onCapture : null,
-                child: DottedBorder(
-                  options: const RoundedRectDottedBorderOptions(
-                    radius: Radius.circular(10),
-                    color: AppColors.primary500,
-                    dashPattern: [4, 3],
-                    strokeWidth: 1,
-                    padding: EdgeInsets.zero,
-                  ),
-                  child: Container(
-                    height: 82,
-                    width: double.infinity,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary50,
-                      borderRadius: BorderRadius.circular(10),
+              AppPhotoCapture(
+                label: context.l10n.collectionCapturePhoto,
+                isRequired: true,
+                // Up to two photos per item.
+                onCapture: pickedImages.length < 2 ? onCapture : null,
+                photos: [
+                  for (final (index, image) in pickedImages.indexed)
+                    AppCapturedPhoto(
+                      key: ValueKey('collection-image-$index'),
+                      image: FileImage(File(image.path)),
+                      onTap: () => onPreview(image),
+                      onRemove: () => onRemove(index),
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SvgPicture.asset(
-                          'assets/icons/collection/capture_camera.svg',
-                          width: 24,
-                          height: 24,
-                        ),
-                        const SizedBox(height: 8),
-                        Text.rich(
-                          TextSpan(
-                            text: context.l10n.collectionCapturePhoto,
-                            children: const [
-                              TextSpan(
-                                text: ' *',
-                                style: TextStyle(color: AppColors.red600),
-                              ),
-                            ],
-                          ),
-                          style: AppTextStyles.semiboldH9_14.copyWith(
-                            color: AppColors.neutral900,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                ],
               ),
-              if (pickedImages.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: pickedImages.indexed
-                      .map(
-                        (entry) => Stack(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
-                              child: InkWell(
-                                key: ValueKey('collection-image-${entry.$1}'),
-                                onTap: () => onPreview(entry.$2),
-                                child: Image.file(
-                                  File(entry.$2.path),
-                                  width: 109,
-                                  height: 70,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              right: 8,
-                              top: 8,
-                              child: InkWell(
-                                onTap: () => onRemove(entry.$1),
-                                child: SvgPicture.asset(
-                                  'assets/icons/wallet/expense_remove.svg',
-                                  width: 24,
-                                  height: 24,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                      .toList(),
-                ),
-              ],
             ],
           ),
         ),

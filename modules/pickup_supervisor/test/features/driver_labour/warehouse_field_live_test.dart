@@ -130,9 +130,7 @@ void main() {
     await settle(tester);
     // By name: Sachin first, then Udhna.
     expect(find.text('Udhna Warehouse'), findsOneWidget);
-    await tester.tap(
-      find.byKey(const Key('driver-labour-warehouse-option-0')),
-    );
+    await tester.tap(find.byKey(const Key('driver-labour-warehouse-option-0')));
     await settle(tester);
     await tester.tap(find.byKey(const Key('driver-labour-form-save')));
     await settle(tester);

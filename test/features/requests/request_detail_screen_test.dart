@@ -64,7 +64,8 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('•  Kiran Rathod'), findsNWidgets(2));
+      // The request's author, once, under the agent's description.
+      expect(find.text('Kiran Rathod'), findsOneWidget);
       expect(find.text('Rahul Patel'), findsNothing);
       expect(
         find.textContaining('Review and verify the latest collection entry'),

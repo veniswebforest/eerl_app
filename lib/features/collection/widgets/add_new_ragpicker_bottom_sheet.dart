@@ -1,9 +1,7 @@
 import 'dart:io';
 
-import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
@@ -15,6 +13,7 @@ import 'package:eerl_app/core/utils/image_compressor.dart';
 import 'package:eerl_app/core/utils/input_formatters.dart';
 import 'package:eerl_app/core/utils/input_validators.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
+import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/shared/widgets/in_app_camera_screen.dart';
 
@@ -235,13 +234,22 @@ class _AddNewRagpickerBottomSheetState
             // Profile Photo / ID Proof
             _buildLabel(l10n.profilePhotoIdProof),
             const SizedBox(height: 8),
-            _buildPhotoPicker(context),
-            const SizedBox(height: 6),
-            Text(
-              l10n.collectionVehiclePhotoHint,
-              style: AppTextStyles.regularB8_12.copyWith(
-                color: AppColors.neutral600,
-              ),
+            AppPhotoCapture(
+              label: l10n.collectionCapturePhoto,
+              hint: l10n.collectionVehiclePhotoHint,
+              // Up to two photos.
+              onCapture: _photos.length < 2 ? _pickImage : null,
+              photos: [
+                for (final (index, file) in _photos.indexed)
+                  AppCapturedPhoto(
+                    key: Key('new-ragpicker-photo-preview-$index'),
+                    image: FileImage(File(file.path)),
+                    onTap: () =>
+                        AppImagePreviewDialog.showSource(context, file.path),
+                    onRemove: () => setState(() => _photos.removeAt(index)),
+                    removeKey: Key('new-ragpicker-remove-photo-$index'),
+                  ),
+              ],
             ),
             const SizedBox(height: 24),
 
@@ -375,105 +383,6 @@ class _AddNewRagpickerBottomSheetState
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildPhotoTile(BuildContext context, int index, XFile file) {
-    return Container(
-      height: 82,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.primary500),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            InkWell(
-              key: Key('new-ragpicker-photo-preview-$index'),
-              onTap: () => AppImagePreviewDialog.showSource(context, file.path),
-              child: Image.file(File(file.path), fit: BoxFit.cover),
-            ),
-            Positioned(
-              top: 6,
-              right: 6,
-              child: GestureDetector(
-                key: Key('new-ragpicker-remove-photo-$index'),
-                onTap: () => setState(() => _photos.removeAt(index)),
-                child: Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: const BoxDecoration(
-                    color: Colors.black54,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.close, color: Colors.white, size: 16),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCaptureBox(BuildContext context) {
-    return DottedBorder(
-      options: const RoundedRectDottedBorderOptions(
-        radius: Radius.circular(10),
-        color: AppColors.primary500,
-        dashPattern: [5, 4],
-        strokeWidth: 1,
-      ),
-      child: InkWell(
-        onTap: _pickImage,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          width: double.infinity,
-          height: 82,
-          color: const Color(0xFFF2FCF4),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SvgPicture.asset(
-                'assets/icons/collection/capture_camera.svg',
-                width: 24,
-                height: 24,
-                colorFilter: const ColorFilter.mode(
-                  AppColors.primary500,
-                  BlendMode.srcIn,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                context.l10n.collectionCapturePhoto,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.semiboldH9_14.copyWith(
-                  color: AppColors.primary500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPhotoPicker(BuildContext context) {
-    if (_photos.isEmpty) {
-      return _buildCaptureBox(context);
-    }
-    return Row(
-      children: [
-        for (var i = 0; i < _photos.length; i++) ...[
-          if (i > 0) const SizedBox(width: 10),
-          Expanded(child: _buildPhotoTile(context, i, _photos[i])),
-        ],
-        if (_photos.length < 2) ...[
-          const SizedBox(width: 10),
-          Expanded(child: _buildCaptureBox(context)),
-        ],
-      ],
     );
   }
 }

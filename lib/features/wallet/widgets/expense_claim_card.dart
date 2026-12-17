@@ -5,6 +5,7 @@ import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'wallet_assets.dart';
 
@@ -33,7 +34,9 @@ class ExpenseClaimCard extends StatelessWidget {
     final style = _statusStyle(status);
     return StatusAccent(
       // Pending amber, verified green, flagged red: as its chip.
-      color: style.foreground,
+      color: status == ExpenseClaimStatus.pending
+          ? AppStatusColors.pending
+          : style.foreground,
       radius: 12,
       child: Material(
         color: Colors.white,
@@ -97,6 +100,13 @@ class ExpenseClaimCard extends StatelessWidget {
                                   style.icon,
                                   width: 20,
                                   height: 20,
+                                  colorFilter:
+                                      status == ExpenseClaimStatus.pending
+                                      ? const ColorFilter.mode(
+                                          AppStatusColors.pendingText,
+                                          BlendMode.srcIn,
+                                        )
+                                      : null,
                                 ),
                                 const SizedBox(width: 6),
                                 Flexible(
@@ -137,8 +147,8 @@ class ExpenseClaimCard extends StatelessWidget {
     return switch (status) {
       ExpenseClaimStatus.pending => const _ExpenseStatusStyle(
         icon: WalletAssets.statusPending,
-        foreground: AppColors.yellow600,
-        background: AppColors.yellow50,
+        foreground: AppStatusColors.pendingText,
+        background: AppStatusColors.pendingSoft,
       ),
       ExpenseClaimStatus.verified => const _ExpenseStatusStyle(
         icon: WalletAssets.statusVerified,

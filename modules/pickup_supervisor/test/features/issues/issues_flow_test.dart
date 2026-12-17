@@ -59,7 +59,7 @@ void main() {
     await tester.tap(find.byKey(const Key('issue-card-issue-ramesh')));
     await tester.pumpAndSettle();
     expect(find.text('GJ-05-BX-1234'), findsOneWidget);
-    expect(find.text('•  Ramesh Ahir'), findsOneWidget);
+    expect(find.text('Ramesh Ahir'), findsOneWidget);
     expect(find.byKey(const Key('issue-escalate')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('issue-mark-resolved')));

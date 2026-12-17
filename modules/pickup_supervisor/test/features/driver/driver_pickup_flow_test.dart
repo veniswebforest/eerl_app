@@ -48,10 +48,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('driver-capture-photo-0')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('driver-capture-photo-0')));
-    await tester.pumpAndSettle();
+    // At the 2-photo limit the capture square is gone.
+    expect(find.byKey(const Key('driver-capture-photo-0')), findsNothing);
     expect(captureCount, 2);
-    expect(find.byType(DriverPhotoThumbnail), findsNWidgets(2));
+    expect(find.byKey(const Key('driver-remove-photo')), findsNWidgets(2));
 
     await tester.tap(find.byKey(const Key('driver-capture-photo-1')));
     await tester.pumpAndSettle();
@@ -126,10 +126,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('driver-capture-photo-mixed')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('driver-capture-photo-mixed')));
-    await tester.pumpAndSettle();
+    // At the 2-photo limit the capture square is gone.
+    expect(find.byKey(const Key('driver-capture-photo-mixed')), findsNothing);
     expect(captureCount, 2);
-    expect(find.byType(DriverPhotoThumbnail), findsNWidgets(2));
+    expect(find.byKey(const Key('driver-remove-photo')), findsNWidgets(2));
     await tester.tap(find.byKey(const Key('driver-save-pickup')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -207,11 +207,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('driver-zero-capture-photo')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('driver-zero-capture-photo')));
-    await tester.pumpAndSettle();
+    // At the 2-photo limit the capture square is gone.
+    expect(find.byKey(const Key('driver-zero-capture-photo')), findsNothing);
 
     expect(captureCount, 2);
-    expect(find.byType(DriverPhotoThumbnail), findsNWidgets(2));
+    expect(find.byKey(const Key('driver-remove-photo')), findsNWidgets(2));
     await tester.scrollUntilVisible(
       find.byKey(const Key('driver-zero-note')),
       300,

@@ -178,12 +178,6 @@ void main() {
       tester.getSize(find.byKey(const Key('transfer-request-route-icon'))),
       const Size.square(24),
     );
-    expect(
-      tester.getSize(
-        find.byKey(const ValueKey('assets/icons/records/status_pending.svg')),
-      ),
-      const Size.square(20),
-    );
     expect(tester.takeException(), isNull);
   });
 
@@ -237,21 +231,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('2168.40 KG'), findsOneWidget);
-    expect(find.text('930.60 KG'), findsOneWidget);
+    // Free to Send and the item's row.
+    expect(find.text('930.60 KG'), findsNWidgets(2));
     expect(find.text('EERL - Sector 4'), findsOneWidget);
     expect(find.text('center-1'), findsNothing);
     expect(find.text('Dispatch'), findsOneWidget);
     expect(find.text('Vehicle Information'), findsOneWidget);
     expect(find.text('GJ-05-AB-1234'), findsOneWidget);
     expect(find.text('4 Hours'), findsOneWidget);
-    expect(
-      tester.getSize(
-        find.byKey(
-          const ValueKey('assets/icons/transfer_requests/status_dispatch.svg'),
-        ),
-      ),
-      const Size.square(20),
-    );
     expect(
       find.byKey(const Key('supervisor-transfer-vehicle-information')),
       findsOneWidget,
@@ -326,7 +313,7 @@ void main() {
     expect(find.text('Stock in hand at the centre'), findsOneWidget);
     expect(find.text('GJ-05-BX-1234'), findsOneWidget);
     expect(find.text('Chandresh Prajapati'), findsOneWidget);
-    expect(find.text('KG   240.51'), findsOneWidget);
+    expect(find.text('240.51 KG'), findsOneWidget);
     expect(find.text('Bales / boris'), findsOneWidget);
     expect(find.text('Free to Send'), findsNothing);
     expect(find.text('Status Timeline'), findsNothing);

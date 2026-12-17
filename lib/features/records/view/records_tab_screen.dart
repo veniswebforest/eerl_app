@@ -23,13 +23,18 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
+import 'package:eerl_app/shared/widgets/app_load_error_view.dart';
 
 class RecordsTabScreen extends StatefulWidget {
   const RecordsTabScreen({
     super.key,
     this.initialView = RecordsViewFlag.history,
+    this.historyFocus = RecordsHistoryFocus.recent,
   });
   final RecordsViewFlag initialView;
+
+  /// Opened from a Home figure: the History filters it starts with.
+  final RecordsHistoryFocus historyFocus;
   @override
   State<RecordsTabScreen> createState() => _RecordsTabScreenState();
 }
@@ -37,8 +42,14 @@ class RecordsTabScreen extends StatefulWidget {
 class _RecordsTabScreenState extends State<RecordsTabScreen> {
   late RecordsViewFlag _view = widget.initialView;
   _RecordsTypeFilter _typeFilter = _RecordsTypeFilter.all;
-  _RecordsDateFilter _dateFilter = _RecordsDateFilter.lastSevenDays;
-  _RecordsStatusFilter _statusFilter = _RecordsStatusFilter.all;
+  late _RecordsDateFilter _dateFilter = switch (widget.historyFocus) {
+    RecordsHistoryFocus.recent => _RecordsDateFilter.lastSevenDays,
+    _ => _RecordsDateFilter.today,
+  };
+  late _RecordsStatusFilter _statusFilter = switch (widget.historyFocus) {
+    RecordsHistoryFocus.verifiedToday => _RecordsStatusFilter.verified,
+    _ => _RecordsStatusFilter.all,
+  };
   String _query = '';
   String? _draftToDiscard;
   late final LocalQueryController<
@@ -159,11 +170,8 @@ class _RecordsTabScreenState extends State<RecordsTabScreen> {
                               );
                             }
                             if (_controller.error != null) {
-                              return Center(
-                                child: TextButton(
-                                  onPressed: _controller.load,
-                                  child: Text(context.l10n.uiRetry),
-                                ),
+                              return AppLoadErrorView(
+                                onRetry: _controller.load,
                               );
                             }
                             return _showDrafts
@@ -395,6 +403,9 @@ class _RecordsTabScreenState extends State<RecordsTabScreen> {
     final selected = await showModalBottomSheet<_RecordsFilterSelection>(
       context: context,
       backgroundColor: Colors.transparent,
+      // The sheet draws its own rounded panel with a close button; the
+      // theme's drag handle would float above it on the dark barrier.
+      showDragHandle: false,
       barrierColor: Colors.black.withValues(alpha: 0.56),
       isScrollControlled: true,
       builder: (context) => _RecordsFilterSheet(

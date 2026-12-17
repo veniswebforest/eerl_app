@@ -5388,4 +5388,19 @@ class DriverLocalizationsGu extends DriverLocalizations {
   @override
   String get sourcesNoRoutesMessage =>
       'હજી કોઈ સક્રિય રૂટ નથી. નવો રૂટ ઉમેરો, પછી આ પિકઅપ પોઇન્ટ તેમાં ઉમેરો.';
+
+  @override
+  String get uxAddRouteTitle => 'નવો રૂટ ઉમેરો';
+
+  @override
+  String get uxSourceDetailTitle => 'પિકઅપ પોઇન્ટની વિગતો';
+
+  @override
+  String get uxIssueDetailTitle => 'સમસ્યાની વિગતો';
+
+  @override
+  String get uxDriverDetailsTitle => 'ડ્રાઇવરની વિગતો';
+
+  @override
+  String get uxLabourDetailsTitle => 'મજૂરની વિગતો';
 }

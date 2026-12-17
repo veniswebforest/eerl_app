@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
@@ -298,8 +299,8 @@ class _AssignedTasksCard extends StatelessWidget {
                   key: const Key('supervisor-pending-task-count'),
                   value: pendingCount?.toString() ?? '—',
                   label: context.l10n.supervisorPending,
-                  background: AppColors.yellow50,
-                  valueColor: AppColors.yellow600,
+                  background: AppStatusColors.pendingSurface,
+                  valueColor: AppStatusColors.pendingText,
                 ),
               ),
               const SizedBox(width: 8),

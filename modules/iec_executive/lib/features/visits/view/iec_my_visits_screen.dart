@@ -1,10 +1,10 @@
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
-import 'package:eerl_app/shared/widgets/dashboard/dashboard_action_card.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_search_field.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_segment_chips.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:iec_executive/core/widgets/iec_action_row.dart';
 import 'package:iec_executive/core/iec_assets.dart';
 import 'package:iec_executive/core/widgets/iec_tab_page.dart';
 import 'package:iec_executive/features/visits/model/iec_lead.dart';
@@ -97,18 +97,14 @@ class _IecMyVisitsScreenState extends State<IecMyVisitsScreen> {
           onSelected: (i) => setState(() => _tab = i),
         ),
         const SizedBox(height: 12),
-        DashboardActionCard(
-          compact: true,
+        IecActionRow(
+          buttonKey: const Key('iec-visits-log'),
           icon: IecAssets.logVisit,
+          color: AppColors.secondary500,
           title: l10n.logVisit,
           description: l10n.logVisitCardDescription,
-          actions: [
-            DashboardAction(
-              key: const Key('iec-visits-log'),
-              label: l10n.logVisit,
-              onPressed: widget.onLogVisit,
-            ),
-          ],
+          buttonLabel: l10n.logVisit,
+          onPressed: widget.onLogVisit,
         ),
         const SizedBox(height: 16),
         // No data at all, or none under this filter or search.

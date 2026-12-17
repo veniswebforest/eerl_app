@@ -1048,5 +1048,21 @@
     }
   },
   "stateZeroKg": "0 kg",
-  "stateMissed": "Missed"
+  "stateMissed": "Missed",
+  "logVisitStep": "Step {step} of {total} · {name}",
+  "@logVisitStep": {
+    "description": "Caption under the Log a visit step dots.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "visitStepDetails": "Visit details"
 }

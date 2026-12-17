@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pickup_supervisor/features/driver/service/driver_photo_capture.dart';
 import 'package:pickup_supervisor/features/driver/view/driver_location_flow_screen.dart';
-import 'package:pickup_supervisor/features/driver/widgets/driver_pickup_form_widgets.dart';
 
 void main() {
   testWidgets('location flow exposes all Figma popup branches', (tester) async {
@@ -81,11 +80,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('driver-gate-capture-photo')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('driver-gate-capture-photo')));
-    await tester.pumpAndSettle();
+    // At the 2-photo limit the capture square is gone.
+    expect(find.byKey(const Key('driver-gate-capture-photo')), findsNothing);
 
     expect(captureCount, 2);
-    expect(find.byType(DriverPhotoThumbnail), findsNWidgets(2));
+    expect(find.byKey(const Key('driver-remove-photo')), findsNWidgets(2));
 
     await tester.scrollUntilVisible(
       find.byKey(const Key('driver-gate-note')),

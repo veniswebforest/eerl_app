@@ -1,10 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/app_square_back_button.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:iec_executive/core/iec_assets.dart';
+import 'package:iec_executive/core/iec_layout.dart';
 import 'package:iec_executive/core/widgets/iec_tab_page.dart';
 import 'package:iec_executive/features/profile/model/iec_profile.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
@@ -20,14 +24,20 @@ class IecNotificationsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = IecLocalizations.of(context);
     final padding = MediaQuery.paddingOf(context);
+    // Centred at the page width on a tablet, like every IEC page; the list
+    // still scrolls from the screen's edges.
+    final side = math.max(
+      20.0,
+      (MediaQuery.sizeOf(context).width - IecLayout.pageMaxWidth) / 2,
+    );
     return Scaffold(
       key: const Key('iec-notifications-screen'),
       backgroundColor: AppColors.backgroundColor,
       body: ListView(
         padding: EdgeInsets.fromLTRB(
-          20,
+          side,
           padding.top + 18,
-          20,
+          side,
           padding.bottom + 20,
         ),
         children: [
@@ -103,7 +113,7 @@ class _Note extends StatelessWidget {
     final (icon, background) = switch (note.kind) {
       IecNoteKind.offline => (IecAssets.noteOffline, AppColors.neutral100),
       IecNoteKind.done => (IecAssets.noteDone, AppColors.primary50),
-      IecNoteKind.due => (IecAssets.noteDue, AppColors.pendingLight),
+      IecNoteKind.due => (IecAssets.noteDue, AppStatusColors.pendingSoft),
       IecNoteKind.rejected => (IecAssets.noteRejected, AppColors.rejectedLight),
     };
     // A slim bar in the note's colour: done green, due amber, rejected red,
@@ -111,7 +121,7 @@ class _Note extends StatelessWidget {
     final bar = switch (note.kind) {
       IecNoteKind.offline => AppColors.neutral400,
       IecNoteKind.done => AppColors.primary500,
-      IecNoteKind.due => AppColors.pendingDeep,
+      IecNoteKind.due => AppStatusColors.pending,
       IecNoteKind.rejected => AppColors.rejectedDeep,
     };
     return InkWell(

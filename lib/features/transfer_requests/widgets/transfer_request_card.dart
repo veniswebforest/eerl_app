@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import '../model/transfer_request_item.dart';
 
@@ -74,8 +75,12 @@ class TransferRequestCard extends StatelessWidget {
               label: context.l10n.transferTotalWeight(item.totalWeight),
             ),
             const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.start,
+            // Wraps the status under the date on a narrow phone or in a
+            // longer language instead of overflowing.
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 _DetailRow(
                   icon: 'assets/icons/records/clock.svg',
@@ -85,7 +90,6 @@ class TransferRequestCard extends StatelessWidget {
                   ),
                   compact: true,
                 ),
-                const SizedBox(width: 12),
                 _TransferStatus(status: item.status),
               ],
             ),
@@ -148,8 +152,8 @@ class _TransferStatus extends StatelessWidget {
     final (label, color, background, icon) = switch (status) {
       TransferRequestStatus.pending => (
         context.l10n.transferStatusPending,
-        AppColors.yellow600,
-        AppColors.yellow50,
+        AppStatusColors.pendingText,
+        AppStatusColors.pendingSoft,
         'assets/icons/records/status_pending.svg',
       ),
       TransferRequestStatus.approved => (

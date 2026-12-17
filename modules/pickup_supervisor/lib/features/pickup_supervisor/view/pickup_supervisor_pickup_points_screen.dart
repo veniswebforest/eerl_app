@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:pickup_supervisor/core/widgets/module_empty_state.dart';
@@ -266,7 +267,7 @@ class _PointCard extends StatelessWidget {
       color: point.paused
           ? DriverColors.purple600
           : point.routeName == null
-          ? DriverColors.yellow600
+          ? AppStatusColors.pending
           : DriverColors.primary500,
       child: Material(
         color: Colors.white,
@@ -316,8 +317,8 @@ class _PointCard extends StatelessWidget {
                     point.routeName == null
                         ? tag(
                             l10n.sourcesUnassignedStatus,
-                            DriverColors.yellow50,
-                            DriverColors.yellow600,
+                            AppStatusColors.pendingSoft,
+                            AppStatusColors.pendingText,
                           )
                         : tag(
                             point.routeName!,

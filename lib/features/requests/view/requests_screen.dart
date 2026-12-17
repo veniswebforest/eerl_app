@@ -15,6 +15,7 @@ import '../model/request_list_item.dart';
 import '../widgets/request_list_card.dart';
 import '../widgets/request_segmented_control.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
+import 'package:eerl_app/shared/widgets/app_load_error_view.dart';
 
 enum RequestsViewMode { populated, empty }
 
@@ -165,12 +166,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     child: _controller.isLoading && !_controller.hasData
                         ? const Center(child: CircularProgressIndicator())
                         : _controller.error != null
-                        ? Center(
-                            child: TextButton(
-                              onPressed: _controller.load,
-                              child: Text(context.l10n.uiRetry),
-                            ),
-                          )
+                        ? AppLoadErrorView(onRetry: _controller.load)
                         : RefreshIndicator(
                             key: const Key('agent-requests-refresh'),
                             onRefresh: _refresh,

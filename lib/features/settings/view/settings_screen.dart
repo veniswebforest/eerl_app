@@ -23,67 +23,72 @@ class SettingsScreen extends StatelessWidget {
         preferredSize: const Size.fromHeight(kToolbarHeight),
         child: AppLayout.centered(AppBar(title: Text(l10n.settingsTitle))),
       ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        children: [
-          // ══════════════════════════════════════════════════════════
-          //  APPEARANCE SECTION
-          // ══════════════════════════════════════════════════════════
-          _SectionHeader(title: l10n.appearance, theme: theme),
-          const SizedBox(height: 8),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            children: [
+              // ══════════════════════════════════════════════════════════
+              //  APPEARANCE SECTION
+              // ══════════════════════════════════════════════════════════
+              _SectionHeader(title: l10n.appearance, theme: theme),
+              const SizedBox(height: 8),
 
-          // ── Theme Picker ────────────────────────────────────────
-          _SettingsTile(
-            icon: Icons.palette_outlined,
-            title: l10n.theme,
-            subtitle: _themeModeLabel(themeProvider.themeMode, l10n),
-            onTap: () => _showThemePicker(context, themeProvider),
+              // ── Theme Picker ────────────────────────────────────────
+              _SettingsTile(
+                icon: Icons.palette_outlined,
+                title: l10n.theme,
+                subtitle: _themeModeLabel(themeProvider.themeMode, l10n),
+                onTap: () => _showThemePicker(context, themeProvider),
+              ),
+              const SizedBox(height: 24),
+
+              // ══════════════════════════════════════════════════════════
+              //  GENERAL SECTION
+              // ══════════════════════════════════════════════════════════
+              _SectionHeader(title: l10n.general, theme: theme),
+              const SizedBox(height: 8),
+
+              _SettingsTile(
+                icon: Icons.notifications_outlined,
+                title: l10n.notifications,
+                subtitle: l10n.notificationsDesc,
+                trailing: Switch(value: true, onChanged: null),
+              ),
+
+              const SizedBox(height: 24),
+
+              // ══════════════════════════════════════════════════════════
+              //  ABOUT SECTION
+              // ══════════════════════════════════════════════════════════
+              _SectionHeader(title: l10n.about, theme: theme),
+              const SizedBox(height: 8),
+
+              _SettingsTile(
+                icon: Icons.privacy_tip_outlined,
+                title: l10n.privacyPolicy,
+              ),
+              const SizedBox(height: 8),
+              _SettingsTile(
+                icon: Icons.description_outlined,
+                title: l10n.termsOfService,
+              ),
+              const SizedBox(height: 8),
+              _SettingsTile(
+                icon: Icons.code,
+                title: l10n.licenses,
+                onTap: () => showLicensePage(
+                  context: context,
+                  applicationName: l10n.appTitle,
+                  applicationVersion: l10n.appVersionNumber,
+                ),
+              ),
+
+              const SizedBox(height: 16),
+            ],
           ),
-          const SizedBox(height: 24),
-
-          // ══════════════════════════════════════════════════════════
-          //  GENERAL SECTION
-          // ══════════════════════════════════════════════════════════
-          _SectionHeader(title: l10n.general, theme: theme),
-          const SizedBox(height: 8),
-
-          _SettingsTile(
-            icon: Icons.notifications_outlined,
-            title: l10n.notifications,
-            subtitle: l10n.notificationsDesc,
-            trailing: Switch(value: true, onChanged: null),
-          ),
-
-          const SizedBox(height: 24),
-
-          // ══════════════════════════════════════════════════════════
-          //  ABOUT SECTION
-          // ══════════════════════════════════════════════════════════
-          _SectionHeader(title: l10n.about, theme: theme),
-          const SizedBox(height: 8),
-
-          _SettingsTile(
-            icon: Icons.privacy_tip_outlined,
-            title: l10n.privacyPolicy,
-          ),
-          const SizedBox(height: 8),
-          _SettingsTile(
-            icon: Icons.description_outlined,
-            title: l10n.termsOfService,
-          ),
-          const SizedBox(height: 8),
-          _SettingsTile(
-            icon: Icons.code,
-            title: l10n.licenses,
-            onTap: () => showLicensePage(
-              context: context,
-              applicationName: l10n.appTitle,
-              applicationVersion: l10n.appVersionNumber,
-            ),
-          ),
-
-          const SizedBox(height: 16),
-        ],
+        ),
       ),
     );
   }

@@ -1759,5 +1759,15 @@
   "collectionDetailCollected": "એકત્ર",
   "collectionDetailNotVerified": "હજી ચકાસાયેલ નથી",
   "collectionDetailUnit": "એકમ",
-  "collectionDetailItemCount": "{count, plural, =1{1 આઇટમ} other{{count} આઇટમ}}"
+  "collectionDetailItemCount": "{count, plural, =1{1 આઇટમ} other{{count} આઇટમ}}",
+  "uiLoadErrorTitle": "ડેટા લોડ થઈ શક્યો નહીં",
+  "uiLoadErrorMessage": "કંઈક ખોટું થયું. કૃપા કરીને ફરી પ્રયાસ કરો.",
+  "walletCashRequestDetailTitle": "રોકડ વિનંતી વિગતો",
+  "walletExpenseDetailTitle": "ખર્ચ દાવા વિગતો",
+  "stockSubtitle": "તબક્કા મુજબ કેન્દ્રનો માલ",
+  "roleDriver": "ડ્રાઇવર",
+  "rolePickupSupervisor": "પિકઅપ સુપરવાઇઝર",
+  "roleIecExecutive": "IEC એક્ઝિક્યુટિવ",
+  "uiPhotoTooLarge": "આ ફોટો 5 MB થી નાનો થઈ શક્યો નહીં. કૃપા કરીને ફરીથી લો.",
+  "appBuildNumber": "બિલ્ડ {number}"
 }

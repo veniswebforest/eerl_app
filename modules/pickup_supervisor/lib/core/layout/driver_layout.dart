@@ -44,4 +44,16 @@ abstract final class DriverLayout {
           child: child,
         ),
       );
+
+  /// A whole page body (header, lists, empty states) at the page width,
+  /// centred and starting at the top. Its background, drawn
+  /// behind it, still reaches both screen edges. Phones and a tablet
+  /// standing up are narrower than [maxWidth], so they look as before.
+  static Widget page(Widget child, {double maxWidth = pageMaxWidth}) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: SizedBox(width: double.infinity, child: child),
+    ),
+  );
 }

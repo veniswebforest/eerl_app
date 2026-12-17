@@ -8,10 +8,14 @@ import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/role_switcher/widgets/role_switcher_assets.dart';
 
-/// One compact card for who you are and where you work: the role, with
-/// Switch Role beside it when the account holds more than one, and the
-/// centre underneath. Pass [centerSelector] to make the centre choosable in
-/// place; otherwise [zoneName] is shown as plain text.
+/// One compact card for who you are and where you work: the role with
+/// Switch Role beside it, and the centre underneath. Pass [centerSelector] to
+/// make the centre choosable in place; otherwise [zoneName] is shown as
+/// plain text.
+///
+/// The role row shows only when the account holds more than one role
+/// ([canSwitchRole]): with a single role there is nothing to choose, so the
+/// card is just the centre, or nothing at all when there is no centre.
 class RoleSwitchCard extends StatelessWidget {
   const RoleSwitchCard({
     super.key,
@@ -32,6 +36,8 @@ class RoleSwitchCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasCentre = centerSelector != null || zoneName.isNotEmpty;
+    if (!canSwitchRole && !hasCentre) return const SizedBox.shrink();
     return Container(
       key: const Key('home-role-switch-card'),
       decoration: BoxDecoration(
@@ -42,73 +48,75 @@ class RoleSwitchCard extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Padding(
-            key: const Key('home-role-details'),
-            padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
-              child: Row(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary500.withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: SvgPicture.asset(
-                      roleIcon,
-                      colorFilter: const ColorFilter.mode(
-                        AppColors.primary500,
-                        BlendMode.srcIn,
+          if (canSwitchRole)
+            Padding(
+              key: const Key('home-role-details'),
+              padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary500.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: SvgPicture.asset(
+                        roleIcon,
+                        colorFilter: const ColorFilter.mode(
+                          AppColors.primary500,
+                          BlendMode.srcIn,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      roleTitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.semiboldH9_14.copyWith(
-                        color: AppColors.neutral950,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        roleTitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.semiboldH9_14.copyWith(
+                          color: AppColors.neutral950,
+                        ),
                       ),
                     ),
-                  ),
-                  if (canSwitchRole) ...[
-                    const SizedBox(width: 8),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 140),
-                      child: OutlinedButton(
-                        key: const Key('home-switch-role-button'),
-                        onPressed: onSwitchRoleTap,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 44),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          foregroundColor: AppColors.primary500,
-                          side: const BorderSide(color: AppColors.primary500),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                    ...[
+                      const SizedBox(width: 8),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 140),
+                        child: OutlinedButton(
+                          key: const Key('home-switch-role-button'),
+                          onPressed: onSwitchRoleTap,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            foregroundColor: AppColors.primary500,
+                            side: const BorderSide(color: AppColors.primary500),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: Text(
+                            context.l10n.roleSwitchAction,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.boldH8_14,
                           ),
                         ),
-                        child: Text(
-                          context.l10n.roleSwitchAction,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.boldH8_14,
-                        ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-          ),
           // A role without a centre (Driver, Pickup Supervisor, IEC) shows
           // the role row alone.
-          if (centerSelector != null || zoneName.isNotEmpty) ...[
-            const Divider(height: 1, color: AppColors.primary100),
+          if (hasCentre) ...[
+            if (canSwitchRole)
+              const Divider(height: 1, color: AppColors.primary100),
             centerSelector ??
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),

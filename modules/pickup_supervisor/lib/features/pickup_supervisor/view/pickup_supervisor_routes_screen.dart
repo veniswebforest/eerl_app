@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/driver/data/driver_live_data.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
+import 'package:pickup_supervisor/features/driver/widgets/driver_pickup_form_widgets.dart'
+    show driverAssetPackage;
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:pickup_supervisor/features/route_actions/model/route_actions_mock_data.dart';
@@ -231,62 +234,64 @@ class _PickupSupervisorRoutesScreenState
               ),
               SafeArea(
                 bottom: false,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                      child: _RoutesHeader(l10n: l10n),
-                    ),
-                    const SizedBox(height: 16),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: _RoutesSearch(
-                        hint: l10n.routesSearchHint,
-                        onChanged: (value) => setState(() => _query = value),
+                child: DriverLayout.page(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                        child: _RoutesHeader(l10n: l10n),
                       ),
-                    ),
-                    if (noRoutes)
-                      Expanded(child: _EmptyRoutes(l10n: l10n))
-                    else ...[
-                      const SizedBox(height: 12),
-                      _RouteFilters(
-                        l10n: l10n,
-                        // The chips count the routes shown (live or design).
-                        all: allRoutes.length,
-                        own: allRoutes.where((r) => !r.isContract).length,
-                        contract: allRoutes.where((r) => r.isContract).length,
-                        selected: _selectedFilter,
-                        onSelected: (value) =>
-                            setState(() => _selectedFilter = value),
+                      const SizedBox(height: 16),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: _RoutesSearch(
+                          hint: l10n.routesSearchHint,
+                          onChanged: (value) => setState(() => _query = value),
+                        ),
                       ),
-                      const SizedBox(height: 12),
-                      Expanded(
-                        // A filter or search with no match keeps the
-                        // filters, with the same empty picture.
-                        child: routes.isEmpty
-                            ? _EmptyRoutes(l10n: l10n)
-                            : ListView.separated(
-                                key: const Key('supervisor-routes-list'),
-                                controller: _listController,
-                                padding: EdgeInsets.fromLTRB(
-                                  20,
-                                  0,
-                                  20,
-                                  MediaQuery.paddingOf(context).bottom + 132,
+                      if (noRoutes)
+                        Expanded(child: _EmptyRoutes(l10n: l10n))
+                      else ...[
+                        const SizedBox(height: 12),
+                        _RouteFilters(
+                          l10n: l10n,
+                          // The chips count the routes shown (live or design).
+                          all: allRoutes.length,
+                          own: allRoutes.where((r) => !r.isContract).length,
+                          contract: allRoutes.where((r) => r.isContract).length,
+                          selected: _selectedFilter,
+                          onSelected: (value) =>
+                              setState(() => _selectedFilter = value),
+                        ),
+                        const SizedBox(height: 12),
+                        Expanded(
+                          // A filter or search with no match keeps the
+                          // filters, with the same empty picture.
+                          child: routes.isEmpty
+                              ? _EmptyRoutes(l10n: l10n)
+                              : ListView.separated(
+                                  key: const Key('supervisor-routes-list'),
+                                  controller: _listController,
+                                  padding: EdgeInsets.fromLTRB(
+                                    20,
+                                    0,
+                                    20,
+                                    MediaQuery.paddingOf(context).bottom + 132,
+                                  ),
+                                  itemCount: routes.length,
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(height: 12),
+                                  itemBuilder: (_, index) => _RouteCard(
+                                    route: routes[index],
+                                    highlighted: routes[index].highlighted,
+                                    onTap: () => _openRoute(routes[index]),
+                                  ),
                                 ),
-                                itemCount: routes.length,
-                                separatorBuilder: (_, _) =>
-                                    const SizedBox(height: 12),
-                                itemBuilder: (_, index) => _RouteCard(
-                                  route: routes[index],
-                                  highlighted: routes[index].highlighted,
-                                  onTap: () => _openRoute(routes[index]),
-                                ),
-                              ),
-                      ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
               Positioned(
@@ -818,6 +823,9 @@ class _AddRouteButton extends StatelessWidget {
             child: Center(
               child: SvgPicture.asset(
                 'assets/icons/supervisor/help_support/add.svg',
+                // The module's own icon: inside the main app it is found
+                // only under this package.
+                package: driverAssetPackage,
                 width: 34,
                 height: 34,
                 colorFilter: const ColorFilter.mode(

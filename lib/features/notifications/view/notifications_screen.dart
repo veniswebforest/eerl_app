@@ -18,6 +18,7 @@ import 'package:go_router/go_router.dart';
 import '../widgets/empty_notifications_view.dart';
 import '../widgets/notification_list_card.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
+import 'package:eerl_app/shared/widgets/app_load_error_view.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({
@@ -235,7 +236,5 @@ class _LoadError extends StatelessWidget {
   const _LoadError({required this.onRetry});
   final VoidCallback onRetry;
   @override
-  Widget build(BuildContext context) => Center(
-    child: TextButton(onPressed: onRetry, child: Text(context.l10n.uiRetry)),
-  );
+  Widget build(BuildContext context) => AppLoadErrorView(onRetry: onRetry);
 }

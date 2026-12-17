@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/supervisor_expense/model/supervisor_expense_item.dart';
 import 'package:eerl_app/features/supervisor_expense/widgets/supervisor_expense_widgets.dart';
@@ -15,16 +16,14 @@ import 'package:eerl_app/features/supervisor_category_request/view/supervisor_ca
 import 'package:eerl_app/features/bootstrap/service/outgoing_sync_service.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
-import 'package:eerl_app/features/wallet/model/expense_claim_detail_status.dart';
-import 'package:eerl_app/features/wallet/widgets/expense_detail_cards.dart';
 import 'package:eerl_app/features/wallet/widgets/wallet_assets.dart';
 import 'package:eerl_app/features/wallet/widgets/wallet_screen_header.dart';
 import 'package:eerl_app/shared/widgets/app_screen_header.dart';
 import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/shared/widgets/app_top_notification.dart';
-import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
+import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 
 enum _ExpensePage {
   list,
@@ -42,7 +41,11 @@ class SupervisorExpenseModuleScreen extends StatefulWidget {
     this.loadExpenses,
     this.loadCashRequests,
     this.loadCategoryRequests,
+    this.pendingOnly = false,
   });
+
+  /// Opened from Home's "Pending expenses": the Pending filter is on.
+  final bool pendingOnly;
 
   final Future<void> Function()? syncAfterDecision;
   final Future<List<ExpenseModel>> Function()? loadExpenses;
@@ -58,6 +61,9 @@ class _SupervisorExpenseModuleScreenState
     extends State<SupervisorExpenseModuleScreen> {
   _ExpensePage _page = _ExpensePage.list;
   int _listType = 0;
+
+  /// All / Pending / Closed, kept while a detail is open.
+  late int _listFilter = widget.pendingOnly ? 1 : 0;
   ExpenseModel? _selectedExpense;
   CashRequestModel? _selectedCashRequest;
 
@@ -141,6 +147,8 @@ class _SupervisorExpenseModuleScreenState
     child: switch (_page) {
       _ExpensePage.list => _ExpenseListScreen(
         initialType: _listType,
+        initialFilter: _listFilter,
+        onFilterChanged: (value) => _listFilter = value,
         onTap: _openDetail,
         onCashTap: _openCashDetail,
         onCategoryRequests: () =>
@@ -232,6 +240,8 @@ class _SupervisorExpenseModuleScreenState
 class _ExpenseListScreen extends StatefulWidget {
   const _ExpenseListScreen({
     required this.initialType,
+    this.initialFilter = 0,
+    this.onFilterChanged,
     required this.onTap,
     required this.onCashTap,
     required this.onCategoryRequests,
@@ -241,6 +251,8 @@ class _ExpenseListScreen extends StatefulWidget {
   });
 
   final int initialType;
+  final int initialFilter;
+  final ValueChanged<int>? onFilterChanged;
   final ValueChanged<ExpenseModel> onTap;
   final ValueChanged<CashRequestModel> onCashTap;
   final VoidCallback onCategoryRequests;
@@ -253,7 +265,7 @@ class _ExpenseListScreen extends StatefulWidget {
 }
 
 class _ExpenseListScreenState extends State<_ExpenseListScreen> {
-  int _filter = 0;
+  late int _filter = widget.initialFilter;
   late int _type;
   bool _loading = true;
   Object? _error;
@@ -395,7 +407,10 @@ class _ExpenseListScreenState extends State<_ExpenseListScreen> {
                   _ExpenseFilters(
                     labels: [l.filterAll, l.filterPending, l.filterClosed],
                     selectedIndex: _filter,
-                    onSelected: (value) => setState(() => _filter = value),
+                    onSelected: (value) {
+                      setState(() => _filter = value);
+                      widget.onFilterChanged?.call(value);
+                    },
                   ),
                   const SizedBox(height: 16),
                   if (_loading)
@@ -687,7 +702,7 @@ class _CategoryRequestsCard extends StatelessWidget {
               height: 28,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
-                color: AppColors.yellow600,
+                color: AppStatusColors.pending,
                 shape: BoxShape.circle,
               ),
               child: FittedBox(
@@ -783,30 +798,25 @@ class _ExpenseDetailScreenState extends State<_ExpenseDetailScreen> {
       backgroundColor: AppColors.backgroundColor,
       body: SafeArea(
         bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
-            child: FutureBuilder<ExpenseModel?>(
-              future: _expense,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final expense = snapshot.data;
-                if (snapshot.hasError || expense == null) {
-                  return _ExpenseLoadError(onRetry: _retry);
-                }
-                return _ExpenseDetailContent(
-                  expense: expense,
-                  receipts: _receipts,
-                  submitting: _submitting,
-                  onBack: widget.onBack,
-                  onApprove: _approve,
-                  onReject: widget.onReject,
-                );
-              },
-            ),
-          ),
+        child: FutureBuilder<ExpenseModel?>(
+          future: _expense,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final expense = snapshot.data;
+            if (snapshot.hasError || expense == null) {
+              return Center(child: _ExpenseLoadError(onRetry: _retry));
+            }
+            return _ExpenseDetailContent(
+              expense: expense,
+              receipts: _receipts,
+              submitting: _submitting,
+              onBack: widget.onBack,
+              onApprove: _approve,
+              onReject: widget.onReject,
+            );
+          },
         ),
       ),
     );
@@ -835,11 +845,6 @@ class _ExpenseDetailContent extends StatelessWidget {
     final l = context.l10n;
     final status = _supervisorExpenseStatus(expense.status);
     final pending = status == SupervisorExpenseStatus.pending;
-    final detailStatus = switch (status) {
-      SupervisorExpenseStatus.pending => ExpenseClaimDetailStatus.pending,
-      SupervisorExpenseStatus.approved => ExpenseClaimDetailStatus.verified,
-      SupervisorExpenseStatus.rejected => ExpenseClaimDetailStatus.rejected,
-    };
     final statusText = switch (status) {
       SupervisorExpenseStatus.pending => l.supervisorExpensePendingReview,
       SupervisorExpenseStatus.approved => l.transferStatusApproved,
@@ -847,171 +852,88 @@ class _ExpenseDetailContent extends StatelessWidget {
     };
     final note = expense.note?.trim();
     final reason = expense.decisionReason?.trim();
-    final remarks = expense.decisionRemarks?.trim();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        20,
-        AppScreenHeaderMetrics.topInset,
-        20,
-        24,
+    return AppDetailBody(
+      header: AppDetailHeader(
+        title: l.walletExpenseDetailTitle,
+        subtitle: _displayValue(expense.number, expense.id),
+        onBack: onBack,
       ),
+      actions: pending
+          ? _DecisionBar(
+              rejectKey: const Key('supervisor-expense-reject'),
+              approveKey: const Key('supervisor-expense-approve'),
+              submitting: submitting,
+              onReject: onReject,
+              onApprove: onApprove,
+            )
+          : null,
       children: [
-        AppScreenHeader(leading: WalletBackButton(onPressed: onBack)),
-        const SizedBox(height: 24),
-        ExpenseReferenceCard(
-          reference: _displayValue(expense.number, expense.id),
+        _DecisionBanner(
+          status: status,
+          title: statusText,
+          reason:
+              status == SupervisorExpenseStatus.rejected &&
+                  reason?.isNotEmpty == true
+              ? reason
+              : null,
+          remarks: expense.decisionRemarks,
         ),
-        const SizedBox(height: 16),
-        ExpenseDetailCard(
-          // Pending amber, approved green, rejected red: as its chip.
-          accent: switch (status) {
-            SupervisorExpenseStatus.pending => StatusAccentColors.pending,
-            SupervisorExpenseStatus.approved => StatusAccentColors.done,
-            SupervisorExpenseStatus.rejected => StatusAccentColors.rejected,
-          },
+        AppDetailHero(
+          icon: Icons.currency_rupee_rounded,
+          label: l.expenseDetailAmount,
+          value: _formatExpenseAmount(expense.amount),
+          chips: [
+            AppDetailChip(
+              icon: Icons.event_outlined,
+              label: _formatExpenseDate(expense.createdAt),
+            ),
+          ],
+        ),
+        DetailSection(
+          title: l.details,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ExpenseDetailRow(
-                label: l.expenseDetailCategory,
-                value: _displayValue(expense.categoryLabel, expense.categoryId),
+              DetailInfoGrid(
+                entries: [
+                  (
+                    l.expenseDetailCategory,
+                    _displayValue(expense.categoryLabel, expense.categoryId),
+                  ),
+                  (
+                    l.expenseRequestedBy,
+                    _displayValue(expense.userName, expense.userId),
+                  ),
+                ],
               ),
-              const _Divider(),
-              ExpenseDetailRow(
-                label: l.expenseDetailAmount,
-                value: _formatExpenseAmount(expense.amount),
-              ),
-              const _Divider(),
-              ExpenseDetailRow(
-                label: l.expenseRequestedBy,
-                value: _displayValue(expense.userName, expense.userId),
-              ),
-              const _Divider(),
-              ExpenseDetailRow(
-                label: l.expenseDateTime,
-                value: _formatExpenseDate(expense.createdAt),
-              ),
-              const _Divider(),
-              Text(l.expenseRequestStatus, style: AppTextStyles.semiboldH9_14),
-              const SizedBox(height: 6),
-              ExpenseDetailStatusChip(status: detailStatus, label: statusText),
+              if (note?.isNotEmpty == true) ...[
+                const SizedBox(height: 16),
+                AppDetailNote(label: l.expenseDescriptionLabel, text: note!),
+              ],
             ],
           ),
         ),
-        const SizedBox(height: 16),
         FutureBuilder<List<String>>(
           future: receipts,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const ExpenseDetailCard(
+              return const DetailCard(
                 child: Center(child: CircularProgressIndicator()),
               );
             }
             final sources = snapshot.data ?? const <String>[];
             if (sources.isEmpty) return const SizedBox.shrink();
-            return ExpenseDetailCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l.expenseUploadedPhoto,
-                    style: AppTextStyles.semiboldH7_18,
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      for (final source in sources) _Photo(source: source),
-                    ],
-                  ),
-                ],
+            return DetailSection(
+              title: l.expenseUploadedPhoto,
+              child: DetailPhotoStrip(
+                paths: sources,
+                size: 96,
+                onPhotoTap: (source) =>
+                    AppImagePreviewDialog.showSource(context, source),
               ),
             );
           },
         ),
-        if (note?.isNotEmpty == true) ...[
-          const SizedBox(height: 16),
-          ExpenseDetailCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l.expenseDescriptionLabel,
-                  style: AppTextStyles.semiboldH7_18,
-                ),
-                const SizedBox(height: 8),
-                Text(note!, style: AppTextStyles.mediumSH9_12),
-              ],
-            ),
-          ),
-        ],
-        if (status == SupervisorExpenseStatus.rejected &&
-            reason?.isNotEmpty == true) ...[
-          const SizedBox(height: 16),
-          ExpenseDetailCard(
-            border: AppColors.red500,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l.expenseRejectReasonTitle,
-                  style: AppTextStyles.semiboldH7_18,
-                ),
-                const SizedBox(height: 12),
-                const Divider(),
-                const SizedBox(height: 12),
-                Text(
-                  '${l.expenseRejectReasonLabel} : $reason',
-                  style: AppTextStyles.mediumSH8_14,
-                ),
-                if (remarks?.isNotEmpty == true) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    '${l.expenseRejectRemarksLabel} : $remarks',
-                    style: AppTextStyles.mediumSH8_14,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-        if (pending) ...[
-          const SizedBox(height: 32),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    side: const BorderSide(color: AppColors.red500),
-                    foregroundColor: AppColors.red500,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  key: const Key('supervisor-expense-reject'),
-                  onPressed: submitting ? null : onReject,
-                  child: Text(l.verificationDetailReject),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton(
-                  key: const Key('supervisor-expense-approve'),
-                  onPressed: submitting ? null : onApprove,
-                  child: submitting
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(l.verificationDetailApprove),
-                ),
-              ),
-            ],
-          ),
-        ],
       ],
     );
   }
@@ -1035,19 +957,7 @@ class _CashRequestDetailScreen extends StatelessWidget {
     final l = context.l10n;
     final status = _supervisorExpenseStatus(request.status);
     final pending = status == SupervisorExpenseStatus.pending;
-    final reference = _displayValue(request.number, request.id);
-    final reason = _displayValue(request.reason, 'Cash request');
     final description = request.description?.trim();
-    final amount = _formatExpenseAmount(request.amount);
-    final requestedBy = _displayValue(
-      request.requestedByName,
-      request.requestedBy,
-    );
-    final detailStatus = switch (status) {
-      SupervisorExpenseStatus.pending => ExpenseClaimDetailStatus.pending,
-      SupervisorExpenseStatus.approved => ExpenseClaimDetailStatus.verified,
-      SupervisorExpenseStatus.rejected => ExpenseClaimDetailStatus.rejected,
-    };
     final statusText = switch (status) {
       SupervisorExpenseStatus.pending => l.expenseWaitingSupervisor,
       SupervisorExpenseStatus.approved => l.expenseVerifiedSupervisor,
@@ -1059,203 +969,70 @@ class _CashRequestDetailScreen extends StatelessWidget {
       backgroundColor: AppColors.backgroundColor,
       body: SafeArea(
         bottom: false,
-        child: Column(
+        child: AppDetailBody(
+          header: AppDetailHeader(
+            title: l.walletCashRequestDetailTitle,
+            subtitle: _displayValue(request.number, request.id),
+            onBack: onBack,
+          ),
+          actions: pending
+              ? _DecisionBar(
+                  rejectKey: const Key('supervisor-cash-reject'),
+                  approveKey: const Key('supervisor-cash-approve'),
+                  onReject: onReject,
+                  onApprove: onApprove,
+                )
+              : null,
           children: [
-            Expanded(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: AppLayout.pageMaxWidth,
-                  ),
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(
-                      20,
-                      AppScreenHeaderMetrics.topInset,
-                      20,
-                      24,
-                    ),
-                    children: [
-                      AppScreenHeader(
-                        leading: WalletBackButton(onPressed: onBack),
+            _DecisionBanner(
+              status: status,
+              title: statusText,
+              reason: status == SupervisorExpenseStatus.rejected
+                  ? _displayValue(request.decisionNote, null)
+                  : null,
+              remarks: request.decisionRemarks,
+            ),
+            AppDetailHero(
+              icon: Icons.currency_rupee_rounded,
+              label: l.expenseDetailAmount,
+              value: _formatExpenseAmount(request.amount),
+              chips: [
+                AppDetailChip(
+                  icon: Icons.event_outlined,
+                  label: _formatExpenseDate(request.createdAt),
+                ),
+              ],
+            ),
+            DetailSection(
+              title: l.details,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DetailInfoGrid(
+                    entries: [
+                      (
+                        l.cashDetailRequestReason,
+                        _displayValue(request.reason, 'Cash request'),
                       ),
-                      const SizedBox(height: 24),
-                      ExpenseReferenceCard(reference: reference),
-                      const SizedBox(height: 16),
-                      ExpenseDetailCard(
-                        // Pending amber, approved green, rejected red: as its chip.
-                        accent: switch (status) {
-                          SupervisorExpenseStatus.pending =>
-                            StatusAccentColors.pending,
-                          SupervisorExpenseStatus.approved =>
-                            StatusAccentColors.done,
-                          SupervisorExpenseStatus.rejected =>
-                            StatusAccentColors.rejected,
-                        },
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ExpenseDetailRow(
-                              label: l.cashDetailRequestReason,
-                              value: reason,
-                            ),
-                            const _Divider(),
-                            ExpenseDetailRow(
-                              label: l.expenseDetailAmount,
-                              value: amount,
-                            ),
-                            const _Divider(),
-                            ExpenseDetailRow(
-                              label: l.expenseRequestedBy,
-                              value: requestedBy,
-                            ),
-                            const _Divider(),
-                            ExpenseDetailRow(
-                              label: l.expenseDateTime,
-                              value: _formatExpenseDate(request.createdAt),
-                            ),
-                            const _Divider(),
-                            Text(
-                              l.expenseRequestStatus,
-                              style: AppTextStyles.semiboldH9_14.copyWith(
-                                color: AppColors.neutral950,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            ExpenseDetailStatusChip(
-                              status: detailStatus,
-                              label: statusText,
-                            ),
-                          ],
+                      (
+                        l.expenseRequestedBy,
+                        _displayValue(
+                          request.requestedByName,
+                          request.requestedBy,
                         ),
                       ),
-                      if (description?.isNotEmpty == true) ...[
-                        const SizedBox(height: 16),
-                        ExpenseDetailCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l.expenseDescriptionLabel,
-                                style: AppTextStyles.semiboldH7_18,
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                description!,
-                                style: AppTextStyles.mediumSH9_12.copyWith(
-                                  color: AppColors.neutral900,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                      if (status == SupervisorExpenseStatus.rejected) ...[
-                        const SizedBox(height: 20),
-                        ExpenseDetailCard(
-                          border: AppColors.red500,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: l.supervisorExpenseReasonFor,
-                                      style: AppTextStyles.semiboldH7_18,
-                                    ),
-                                    TextSpan(
-                                      text: l.supervisorExpenseRejectWord,
-                                      style: AppTextStyles.semiboldH7_18
-                                          .copyWith(color: AppColors.red500),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              const Divider(
-                                height: 1,
-                                color: AppColors.cool400,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                '${l.expenseRejectReasonLabel} : ${_displayValue(request.decisionNote, null)}',
-                                style: AppTextStyles.mediumSH8_14,
-                              ),
-                              if (request.decisionRemarks?.trim().isNotEmpty ==
-                                  true) ...[
-                                const SizedBox(height: 8),
-                                Text(
-                                  '${l.expenseRejectRemarksLabel} : ${request.decisionRemarks!.trim()}',
-                                  style: AppTextStyles.mediumSH8_14,
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
                     ],
                   ),
-                ),
+                  if (description?.isNotEmpty == true) ...[
+                    const SizedBox(height: 16),
+                    AppDetailNote(
+                      label: l.expenseDescriptionLabel,
+                      text: description!,
+                    ),
+                  ],
+                ],
               ),
             ),
-            if (pending)
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: AppLayout.pageMaxWidth,
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      8,
-                      20,
-                      MediaQuery.paddingOf(context).bottom + 12,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            key: const Key('supervisor-cash-reject'),
-                            onPressed: onReject,
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size.fromHeight(52),
-                              side: const BorderSide(color: AppColors.red500),
-                              foregroundColor: AppColors.red500,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: Text(
-                              l.verificationDetailReject,
-                              style: AppTextStyles.semiboldH8_16,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ElevatedButton(
-                            key: const Key('supervisor-cash-approve'),
-                            onPressed: onApprove,
-                            style: ElevatedButton.styleFrom(
-                              minimumSize: const Size.fromHeight(52),
-                              elevation: 0,
-                              backgroundColor: AppColors.primary500,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: Text(
-                              l.verificationDetailApprove,
-                              style: AppTextStyles.semiboldH8_16,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
           ],
         ),
       ),
@@ -1263,37 +1040,148 @@ class _CashRequestDetailScreen extends StatelessWidget {
   }
 }
 
-class _Divider extends StatelessWidget {
-  const _Divider();
+/// The status banner of an expense or a cash request: the kit's banner,
+/// with room for the remarks under the rejection reason.
+class _DecisionBanner extends StatelessWidget {
+  const _DecisionBanner({
+    required this.status,
+    required this.title,
+    this.reason,
+    this.remarks,
+  });
+
+  final SupervisorExpenseStatus status;
+  final String title;
+  final String? reason;
+  final String? remarks;
 
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 12),
-    child: Divider(height: 1, color: AppColors.cool400),
-  );
-}
-
-class _Photo extends StatelessWidget {
-  const _Photo({required this.source});
-
-  final String source;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(6),
-    child: Material(
-      color: AppColors.cool100,
-      child: InkWell(
-        onTap: () => AppImagePreviewDialog.showSource(context, source),
-        child: CachedAppImage(
-          source: source,
-          width: 109,
-          height: 70,
-          fit: BoxFit.cover,
+  Widget build(BuildContext context) {
+    final tone = switch (status) {
+      SupervisorExpenseStatus.pending => AppDetailTone.pending,
+      SupervisorExpenseStatus.approved => AppDetailTone.done,
+      SupervisorExpenseStatus.rejected => AppDetailTone.rejected,
+    };
+    final note = remarks?.trim();
+    if (reason == null) {
+      return AppDetailStatusBanner(tone: tone, title: title);
+    }
+    final label = AppTextStyles.mediumSH9_12.copyWith(
+      color: AppColors.neutral600,
+    );
+    return StatusAccent(
+      color: tone.accent,
+      radius: 14,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+        decoration: BoxDecoration(
+          color: tone.background,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: tone.accent.withValues(alpha: 0.35)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(tone.icon, size: 22, color: tone.color),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: AppTextStyles.semiboldH9_14.copyWith(
+                      color: tone.color,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(context.l10n.expenseRejectReasonLabel, style: label),
+            const SizedBox(height: 2),
+            Text(
+              reason!,
+              style: AppTextStyles.semiboldH9_14.copyWith(
+                color: AppColors.neutral950,
+              ),
+            ),
+            if (note != null && note.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(context.l10n.expenseRejectRemarksLabel, style: label),
+              const SizedBox(height: 2),
+              Text(
+                note,
+                style: AppTextStyles.regularB7_14.copyWith(
+                  color: AppColors.neutral900,
+                ),
+              ),
+            ],
+          ],
         ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+/// Reject and Approve, pinned to the bottom of a pending detail.
+class _DecisionBar extends StatelessWidget {
+  const _DecisionBar({
+    required this.rejectKey,
+    required this.approveKey,
+    required this.onReject,
+    required this.onApprove,
+    this.submitting = false,
+  });
+
+  final Key rejectKey;
+  final Key approveKey;
+  final VoidCallback onReject;
+  final VoidCallback onApprove;
+  final bool submitting;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    );
+    return AppDetailActionBar(
+      children: [
+        OutlinedButton(
+          key: rejectKey,
+          onPressed: submitting ? null : onReject,
+          style: OutlinedButton.styleFrom(
+            side: const BorderSide(color: AppColors.red500),
+            foregroundColor: AppColors.red500,
+            textStyle: AppTextStyles.semiboldH8_16,
+            shape: shape,
+          ),
+          child: Text(context.l10n.verificationDetailReject),
+        ),
+        ElevatedButton(
+          key: approveKey,
+          onPressed: submitting ? null : onApprove,
+          style: ElevatedButton.styleFrom(
+            elevation: 0,
+            backgroundColor: AppColors.primary500,
+            foregroundColor: Colors.white,
+            textStyle: AppTextStyles.semiboldH8_16,
+            shape: shape,
+          ),
+          child: submitting
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Text(context.l10n.verificationDetailApprove),
+        ),
+      ],
+    );
+  }
 }
 
 class _RejectExpenseScreen extends StatefulWidget {

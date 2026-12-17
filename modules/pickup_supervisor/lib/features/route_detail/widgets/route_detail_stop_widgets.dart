@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:intl/intl.dart';
@@ -84,6 +85,7 @@ class RouteDetailFilterChips extends StatelessWidget {
             count: counts[filter] ?? 0,
             selected: filter == selected,
             color: routeStopFilterColor(filter),
+            dotColor: _routeStopFilterDotColor(filter),
             onTap: () => onChanged(filter),
           ),
       ],
@@ -99,6 +101,7 @@ class _FilterChip extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.color,
+    this.dotColor,
   });
 
   final String label;
@@ -108,6 +111,9 @@ class _FilterChip extends StatelessWidget {
 
   /// The status colour: a dot before the name and the count's colour.
   final Color? color;
+
+  /// The dot's colour when it differs from the count's (pending).
+  final Color? dotColor;
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +134,7 @@ class _FilterChip extends StatelessWidget {
             children: [
               if (color != null) ...[
                 ModuleStatusDot(
-                  color: selected ? DriverColors.neutral50 : color!,
+                  color: selected ? DriverColors.neutral50 : dotColor ?? color!,
                 ),
                 const SizedBox(width: 5),
               ],
@@ -158,11 +164,20 @@ class _FilterChip extends StatelessWidget {
 }
 
 class _StatusStyle {
-  const _StatusStyle(this.icon, this.background, this.foreground);
+  const _StatusStyle(
+    this.icon,
+    this.background,
+    this.foreground, {
+    Color? accent,
+  }) : accent = accent ?? foreground;
 
   final String icon;
   final Color background;
   final Color foreground;
+
+  /// The card strip and filter dot (pending: the bright amber; its chip
+  /// text is the darker pending text).
+  final Color accent;
 }
 
 _StatusStyle _statusStyle(StopStatus status) => switch (status) {
@@ -188,8 +203,9 @@ _StatusStyle _statusStyle(StopStatus status) => switch (status) {
   ),
   StopStatus.pending => const _StatusStyle(
     RouteDetailAssets.chipPending,
-    DriverColors.yellow50,
-    DriverColors.yellow700,
+    AppStatusColors.pendingSoft,
+    AppStatusColors.pendingText,
+    accent: AppStatusColors.pending,
   ),
   StopStatus.inactive => const _StatusStyle(
     RouteDetailAssets.chipInactive,
@@ -213,6 +229,12 @@ Color? routeStopFilterColor(StopFilter filter) => switch (filter) {
   StopFilter.missed => _statusStyle(StopStatus.missed).foreground,
   StopFilter.cancelled => _statusStyle(StopStatus.cancelledBySource).foreground,
   StopFilter.inactive => _statusStyle(StopStatus.inactive).foreground,
+};
+
+/// The filter's dot: the card strip colour of the stops it shows.
+Color? _routeStopFilterDotColor(StopFilter filter) => switch (filter) {
+  StopFilter.pending => _statusStyle(StopStatus.pending).accent,
+  _ => routeStopFilterColor(filter),
 };
 
 String routeStopStatusLabel(DriverLocalizations l10n, StopStatus status) =>
@@ -292,7 +314,7 @@ class RouteDetailStopCard extends StatelessWidget {
       // Collected and pending get a light tint of their colour too, so
       // every status reads at a glance.
       StopStatus.collected => (DriverColors.primary50, null, 0.0),
-      StopStatus.pending => (DriverColors.yellow50, null, 0.0),
+      StopStatus.pending => (AppStatusColors.pendingSurface, null, 0.0),
     };
     final style = _statusStyle(status);
     final frequency = stop.frequency;
@@ -311,7 +333,7 @@ class RouteDetailStopCard extends StatelessWidget {
         // The strip on the left is the status colour (upcoming visits are
         // not a status yet, so they have none).
         child: ModuleStatusAccent(
-          color: _showsVisits ? Colors.transparent : style.foreground,
+          color: _showsVisits ? Colors.transparent : style.accent,
           radius: 12,
           child: Material(
             type: MaterialType.transparency,

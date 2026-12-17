@@ -1,5 +1,6 @@
 import 'package:eerl_app/core/location/device_location_service.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/collection/widgets/collection_step_indicator.dart';
 import 'package:eerl_app/shared/widgets/app_square_back_button.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
@@ -198,15 +199,38 @@ class _IecLogVisitScreenState extends State<IecLogVisitScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: AppSquareBackButton(
-                      onTap: () => Navigator.of(context).maybePop(),
-                    ),
+                  // Back and the title, as on the other IEC pages, so every
+                  // step says where it is.
+                  Row(
+                    children: [
+                      AppSquareBackButton(
+                        onTap: () => Navigator.of(context).maybePop(),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Text(
+                          l10n.logVisit,
+                          style: AppTextStyles.semiboldH6_20.copyWith(
+                            color: AppColors.neutral950,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 24),
                   CollectionStepIndicator(currentStep: _step),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.logVisitStep(_step, 3, switch (_step) {
+                      1 => l10n.visitStepDetails,
+                      2 => l10n.outcomeLabel,
+                      _ => l10n.checkAndSave,
+                    }),
+                    style: AppTextStyles.semiboldH9_14.copyWith(
+                      color: AppColors.primary700,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
                   switch (_step) {
                     1 => IecVisitDetailsStep(
                       draft: _draft,

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import '../../home/widgets/home_styles.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
@@ -147,8 +148,8 @@ class _VerificationStatusChip extends StatelessWidget {
       _ => (
         'assets/icons/records/status_pending.svg',
         context.l10n.verificationPendingApproval,
-        AppColors.yellow600,
-        AppColors.yellow50,
+        AppStatusColors.pendingText,
+        AppStatusColors.pendingSoft,
       ),
     };
 
@@ -162,7 +163,17 @@ class _VerificationStatusChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SvgPicture.asset(asset, width: 16, height: 16),
+          SvgPicture.asset(
+            asset,
+            width: 16,
+            height: 16,
+            colorFilter: foreground == AppStatusColors.pendingText
+                ? const ColorFilter.mode(
+                    AppStatusColors.pendingText,
+                    BlendMode.srcIn,
+                  )
+                : null,
+          ),
           const SizedBox(width: 6),
           Flexible(
             child: Text(

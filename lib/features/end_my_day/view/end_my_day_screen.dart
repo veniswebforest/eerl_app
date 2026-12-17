@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/network/internet_connectivity_service.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/auth/data/auth_session_storage.dart';
 import 'package:eerl_app/features/bootstrap/service/outgoing_sync_service.dart';
@@ -341,7 +342,7 @@ class _AgentEndDayContent extends StatelessWidget {
         label: l10n.endDayPendingCollections,
         value: dayClose.openDrafts.toString(),
         valueColor: dayClose.openDrafts > 0
-            ? AppColors.yellow600
+            ? AppStatusColors.pendingText
             : AppColors.neutral950,
       ),
       EndDayActivityItem(
@@ -356,7 +357,7 @@ class _AgentEndDayContent extends StatelessWidget {
         label: l10n.endDayVerificationPending,
         value: summary.collections.pendingReview.toString(),
         valueColor: summary.collections.pendingReview > 0
-            ? AppColors.yellow600
+            ? AppStatusColors.pendingText
             : AppColors.neutral950,
       ),
       if (summary.collections.rejected > 0)
@@ -369,7 +370,7 @@ class _AgentEndDayContent extends StatelessWidget {
         label: l10n.endDayOfflineSync,
         value: data.pendingSyncCount.toString(),
         valueColor: data.pendingSyncCount > 0
-            ? AppColors.yellow600
+            ? AppStatusColors.pendingText
             : AppColors.neutral950,
       ),
     ];

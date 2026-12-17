@@ -851,7 +851,10 @@ void main() {
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);
-        await tester.drag(find.byType(ListView), const Offset(0, -900));
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -900),
+        );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       },
@@ -1015,7 +1018,7 @@ void main() {
 
     expect(find.text('Slip number'), findsOneWidget);
     expect(find.text('Document number'), findsOneWidget);
-    expect(find.text('Collection Center:'), findsOneWidget);
+    expect(find.text('Collection Center'), findsOneWidget);
     expect(find.text('Vehicle Number'), findsOneWidget);
     expect(find.text('Payment Type'), findsOneWidget);
     expect(find.byKey(const Key('verification-reject-button')), findsOneWidget);

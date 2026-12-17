@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:ui';
 
-import 'package:dotted_border/dotted_border.dart';
 import 'package:eerl_app/core/utils/input_formatters.dart';
 import 'package:eerl_app/core/utils/input_validators.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
@@ -15,6 +14,7 @@ import 'package:eerl_app/features/supervisor_tasks/widgets/supervisor_task_asset
 import 'package:eerl_app/features/supervisor_tasks/widgets/supervisor_task_header.dart';
 import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
+import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:eerl_app/shared/widgets/in_app_camera_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -270,130 +270,38 @@ class _AssignSupervisorTaskScreenState
                 const SizedBox(height: 24),
                 _requiredLabel(context.l10n.supervisorTaskAttachPhoto),
                 const SizedBox(height: 8),
-                _PhotoCapture(enabled: _totalPhotos < 2, onTap: _capturePhoto),
-                if (_capturedPhotos.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      for (
-                        var index = 0;
-                        index < _capturedPhotos.length;
-                        index++
-                      ) ...[
-                        Flexible(
-                          fit: FlexFit.loose,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 143.5),
-                            child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(6),
-                                  child: Material(
-                                    color: AppColors.cool100,
-                                    child: InkWell(
-                                      key: ValueKey(
-                                        'preview-assigned-task-photo-$index',
-                                      ),
-                                      onTap: () =>
-                                          AppImagePreviewDialog.showSource(
-                                            context,
-                                            _capturedPhotos[index].path,
-                                          ),
-                                      child: Image.file(
-                                        File(_capturedPhotos[index].path),
-                                        width: double.infinity,
-                                        height: 92,
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  top: 4,
-                                  right: 4,
-                                  child: InkWell(
-                                    onTap: () => _removePhoto(index),
-                                    child: Container(
-                                      padding: const EdgeInsets.all(3),
-                                      decoration: const BoxDecoration(
-                                        color: Colors.black54,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        Icons.close,
-                                        size: 14,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        if (index < _capturedPhotos.length - 1)
-                          const SizedBox(width: 8),
-                      ],
-                    ],
-                  ),
-                ] else if (_photoCount > 0) ...[
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      for (var index = 0; index < _photoCount; index++) ...[
-                        Flexible(
-                          fit: FlexFit.loose,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 143.5),
-                            child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(6),
-                                  child: Image.asset(
-                                    SupervisorTaskAssets.referencePhoto,
-                                    width: double.infinity,
-                                    height: 92,
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
-                                Positioned(
-                                  top: 4,
-                                  right: 4,
-                                  child: InkWell(
-                                    onTap: () => _removePhoto(index),
-                                    child: Container(
-                                      padding: const EdgeInsets.all(3),
-                                      decoration: const BoxDecoration(
-                                        color: Colors.black54,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        Icons.close,
-                                        size: 14,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        if (index < _photoCount - 1) const SizedBox(width: 8),
-                      ],
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Text(
-                  _isFilled
+                AppPhotoCapture(
+                  label: context.l10n.supervisorTaskCapturePhoto,
+                  hint: _isFilled
                       ? context.l10n.supervisorTaskPhotoSupport
                       : context.l10n.supervisorTaskPhotoSupportDetailed,
-                  style: AppTextStyles.regularB8_12.copyWith(
-                    color: AppColors.neutral600,
-                  ),
+                  captureKey: const Key('supervisor-task-capture-photo'),
+                  // Up to two photos.
+                  onCapture: _totalPhotos < 2 ? _capturePhoto : null,
+                  photos: _capturedPhotos.isNotEmpty
+                      ? [
+                          for (final (index, photo) in _capturedPhotos.indexed)
+                            AppCapturedPhoto(
+                              key: ValueKey(
+                                'preview-assigned-task-photo-$index',
+                              ),
+                              image: FileImage(File(photo.path)),
+                              onTap: () => AppImagePreviewDialog.showSource(
+                                context,
+                                photo.path,
+                              ),
+                              onRemove: () => _removePhoto(index),
+                            ),
+                        ]
+                      : [
+                          for (var index = 0; index < _photoCount; index++)
+                            AppCapturedPhoto(
+                              image: const AssetImage(
+                                SupervisorTaskAssets.referencePhoto,
+                              ),
+                              onRemove: () => _removePhoto(index),
+                            ),
+                        ],
                 ),
                 const SizedBox(height: 28),
                 SizedBox(
@@ -1420,52 +1328,6 @@ class _TimePill extends StatelessWidget {
           label,
           style: AppTextStyles.regularB8_12.copyWith(
             color: selected ? Colors.white : AppColors.neutral700,
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _PhotoCapture extends StatelessWidget {
-  const _PhotoCapture({required this.enabled, required this.onTap});
-
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => DottedBorder(
-    options: RoundedRectDottedBorderOptions(
-      radius: const Radius.circular(8),
-      color: enabled ? AppColors.primary500 : AppColors.cool300,
-      dashPattern: const [5, 4],
-    ),
-    child: Material(
-      color: enabled ? AppColors.primary50 : AppColors.cool100,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        key: const Key('supervisor-task-capture-photo'),
-        onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(8),
-        child: SizedBox(
-          height: 56,
-          width: double.infinity,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SvgPicture.asset(
-                SupervisorTaskAssets.camera,
-                width: 24,
-                height: 24,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                context.l10n.supervisorTaskCapturePhoto,
-                style: AppTextStyles.mediumSH8_14.copyWith(
-                  color: enabled ? AppColors.neutral900 : AppColors.neutral400,
-                ),
-              ),
-            ],
           ),
         ),
       ),

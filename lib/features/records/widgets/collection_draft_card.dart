@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'records_assets.dart';
@@ -49,7 +50,7 @@ class CollectionDraftCard extends StatelessWidget {
                   child: Text(
                     pendingLabel,
                     style: AppTextStyles.mediumSH8_14.copyWith(
-                      color: AppColors.yellow600,
+                      color: AppStatusColors.pendingText,
                     ),
                   ),
                 ),

@@ -8,6 +8,7 @@ import 'package:eerl_app/shared/widgets/dashboard/dashboard_success_popup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:iec_executive/core/iec_assets.dart';
+import 'package:iec_executive/core/iec_layout.dart';
 import 'package:iec_executive/features/source/model/iec_source_detail.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 import 'package:iec_executive/l10n/iec_localization_scope.dart';
@@ -88,85 +89,95 @@ class _IecCancelPickupScreenState extends State<IecCancelPickupScreen> {
           20,
           padding.bottom + 20,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DashboardPageHeader(
-              title: l10n.cancelPickupTitle,
-              subtitle: l10n.theyCalledYou(widget.source.name),
-              onBack: () => Navigator.of(context).maybePop(),
-            ),
-            gap,
-            DashboardFieldLabel(l10n.whichPickup),
-            for (final (i, pickup) in widget.source.upcoming.indexed) ...[
-              const SizedBox(height: 8),
-              _PickupOption(
-                key: Key('iec-cancel-pickup-$i'),
-                selected: pickup == _pickup,
-                onTap: () => setState(() => _pickup = pickup),
-                label:
-                    [
-                      DateFormat('EEE d MMM', locale).format(pickup.date),
-                      pickup.time ?? pickup.detail,
-                    ].join(' · ') +
-                    (pickup.state == IecPickupState.extra
-                        ? ' (${l10n.extra})'
-                        : ''),
-              ),
-            ],
-            gap,
-            DashboardFieldLabel(l10n.reasonLabel),
-            const SizedBox(height: 8),
-            DashboardChoiceChips<IecCancelReason?>(
-              checkIcon: IecAssets.choiceCheck,
-              selected: _reason,
-              onSelected: (r) => setState(() => _reason = r),
-              choices: [
-                (IecCancelReason.closed, l10n.cancelClosed),
-                (IecCancelReason.noWaste, l10n.cancelNoWaste),
-                (IecCancelReason.renovation, l10n.cancelRenovation),
-                (IecCancelReason.other, l10n.kindOther),
-              ],
-            ),
-            const SizedBox(height: 8),
-            DashboardTextArea(
-              controller: _note,
-              hint: l10n.detailsHint,
-              maxLength: 150,
-            ),
-            gap,
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: AppColors.warnBackground,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.warnBorder),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SvgPicture.asset(IecAssets.info, width: 18, height: 18),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      l10n.cancelInfo(widget.source.supervisorName),
-                      style: AppTextStyles.mediumSH9_12.copyWith(
-                        color: AppColors.warnText,
-                      ),
-                    ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: IecLayout.pageMaxWidth),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DashboardPageHeader(
+                  title: l10n.cancelPickupTitle,
+                  subtitle: l10n.theyCalledYou(widget.source.name),
+                  onBack: () => Navigator.of(context).maybePop(),
+                ),
+                gap,
+                DashboardFieldLabel(l10n.whichPickup),
+                for (final (i, pickup) in widget.source.upcoming.indexed) ...[
+                  const SizedBox(height: 8),
+                  _PickupOption(
+                    key: Key('iec-cancel-pickup-$i'),
+                    selected: pickup == _pickup,
+                    onTap: () => setState(() => _pickup = pickup),
+                    label:
+                        [
+                          DateFormat('EEE d MMM', locale).format(pickup.date),
+                          pickup.time ?? pickup.detail,
+                        ].join(' · ') +
+                        (pickup.state == IecPickupState.extra
+                            ? ' (${l10n.extra})'
+                            : ''),
                   ),
                 ],
-              ),
+                gap,
+                DashboardFieldLabel(l10n.reasonLabel),
+                const SizedBox(height: 8),
+                DashboardChoiceChips<IecCancelReason?>(
+                  checkIcon: IecAssets.choiceCheck,
+                  selected: _reason,
+                  onSelected: (r) => setState(() => _reason = r),
+                  choices: [
+                    (IecCancelReason.closed, l10n.cancelClosed),
+                    (IecCancelReason.noWaste, l10n.cancelNoWaste),
+                    (IecCancelReason.renovation, l10n.cancelRenovation),
+                    (IecCancelReason.other, l10n.kindOther),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                DashboardTextArea(
+                  controller: _note,
+                  hint: l10n.detailsHint,
+                  maxLength: 150,
+                ),
+                gap,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.warnBackground,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.warnBorder),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SvgPicture.asset(IecAssets.info, width: 18, height: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.cancelInfo(widget.source.supervisorName),
+                          style: AppTextStyles.mediumSH9_12.copyWith(
+                            color: AppColors.warnText,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                gap,
+                DashboardButton(
+                  key: const Key('iec-cancel-this-pickup'),
+                  label: l10n.cancelThisPickup,
+                  variant: DashboardButtonVariant.filledDanger,
+                  radius: 12,
+                  onPressed: _pickup == null || _reason == null
+                      ? null
+                      : _cancel,
+                ),
+              ],
             ),
-            gap,
-            DashboardButton(
-              key: const Key('iec-cancel-this-pickup'),
-              label: l10n.cancelThisPickup,
-              variant: DashboardButtonVariant.filledDanger,
-              radius: 12,
-              onPressed: _pickup == null || _reason == null ? null : _cancel,
-            ),
-          ],
+          ),
         ),
       ),
     );

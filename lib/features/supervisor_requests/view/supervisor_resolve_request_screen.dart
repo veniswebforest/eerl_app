@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
@@ -9,13 +10,14 @@ import 'package:eerl_app/features/bootstrap/service/outgoing_sync_service.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/supervisor_requests/widgets/supervisor_request_assets.dart';
 import 'package:eerl_app/features/supervisor_requests/widgets/supervisor_request_detail_widgets.dart';
-import 'package:eerl_app/features/supervisor_tasks/widgets/supervisor_task_header.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
+import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
+import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/shared/widgets/in_app_camera_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:eerl_app/core/theme/app_layout.dart';
+import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 
 class SupervisorResolveRequestScreen extends StatefulWidget {
   const SupervisorResolveRequestScreen({
@@ -129,204 +131,211 @@ class _SupervisorResolveRequestScreenState
   }
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: () => FocusScope.of(context).unfocus(),
-    behavior: HitTestBehavior.opaque,
-    child: Scaffold(
-      key: const Key('supervisor-resolve-request-screen'),
-      backgroundColor: AppColors.backgroundColor,
-      appBar: SupervisorTaskHeader(
-        title: context.l10n.supervisorAgentRequestResolveTitle,
-      ),
-      body: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
-            child: Column(
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final request = widget.request;
+    final number = request.number?.trim();
+    final followUp = request.followUpAt == null
+        ? null
+        : [
+            l.requestFollowupBy(
+              IstDateTime.formatUtc(
+                request.followUpAt ?? '',
+                'dd MMM yyyy, h:mm a',
+              ),
+            ),
+            if (request.overdue) l.requestOverdue,
+          ].join('  ·  ');
+    final label = AppTextStyles.mediumSH8_14.copyWith(
+      color: AppColors.neutral950,
+    );
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      behavior: HitTestBehavior.opaque,
+      child: Scaffold(
+        key: const Key('supervisor-resolve-request-screen'),
+        backgroundColor: AppColors.backgroundColor,
+        body: SafeArea(
+          bottom: false,
+          child: AppDetailBody(
+            scrollKey: const Key('supervisor-resolve-request-scroll'),
+            header: AppDetailHeader(
+              title: l.supervisorAgentRequestResolveTitle,
+              subtitle: number?.isNotEmpty == true ? number : null,
+              backKey: const Key('supervisor-task-back'),
+            ),
+            actions: AppDetailActionBar(
               children: [
-                Expanded(
-                  child: ListView(
-                    key: const Key('supervisor-resolve-request-scroll'),
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                    children: [
-                      SupervisorRequestStatusCard(
-                        completed: false,
-                        time: widget.request.answeredAt,
-                      ),
-                      const SizedBox(height: 16),
-                      SupervisorRequestInfoCard(
-                        title: context.l10n.requestDescriptionPlain,
-                        value: widget.request.body,
-                        caption:
-                            widget.request.createdByName ??
-                            widget.request.createdBy,
-                      ),
-                      if (widget.request.followUpAt != null) ...[
-                        const SizedBox(height: 16),
-                        _FollowUpCard(request: widget.request),
-                      ],
-                      const SizedBox(height: 16),
-                      FutureBuilder<List<String>>(
-                        future: EerlLocalRepository.instance
-                            .getRequestPhotoSources(widget.request.id),
-                        initialData: widget.request.photoUrls,
-                        builder: (context, snapshot) =>
-                            SupervisorRequestInfoCard(
-                              title:
-                                  context.l10n.supervisorAgentRequestAttachment,
-                              images: snapshot.data ?? const <String>[],
-                              caption:
-                                  widget.request.createdByName ??
-                                  widget.request.createdBy,
-                            ),
-                      ),
-                      const SizedBox(height: 24),
-                      Text(
-                        context.l10n.supervisorAgentRequestProof,
-                        style: AppTextStyles.mediumSH8_14.copyWith(
-                          color: AppColors.neutral950,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      SupervisorRequestCaptureBox(
-                        active: true,
-                        onTap: _capturePhoto,
-                      ),
-                      if (_capturedPhotos.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        SupervisorRequestPhotoPair(
-                          filePhotos: _capturedPhotos,
-                          onRemove: _removePhoto,
-                        ),
-                      ],
-                      const SizedBox(height: 12),
-                      Text(
-                        context.l10n.requestPhotoSupport,
-                        style: AppTextStyles.regularB8_12.copyWith(
-                          color: AppColors.neutral600,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: context.l10n.requestDescriptionPlain,
-                            ),
-                            const TextSpan(
-                              text: ' *',
-                              style: TextStyle(color: AppColors.red600),
-                            ),
-                          ],
-                        ),
-                        style: AppTextStyles.mediumSH8_14.copyWith(
-                          color: AppColors.neutral950,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      AnimatedContainer(
-                        padding: EdgeInsetsDirectional.only(bottom: 6),
-                        duration: const Duration(milliseconds: 160),
-                        height: 133,
-                        decoration: BoxDecoration(
-                          // color: Colors.white,
-                          border: Border.all(
-                            color: _descriptionHasFocus
-                                ? AppColors.primary500
-                                : AppColors.cool400,
-                            width: _descriptionHasFocus ? 1.5 : 1,
-                          ),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: TextField(
-                          key: const Key('supervisor-request-description'),
-                          controller: _descriptionController,
-                          focusNode: _descriptionFocusNode,
-                          expands: true,
-                          maxLines: null,
-                          maxLength: 150,
-                          keyboardType: TextInputType.multiline,
-                          textInputAction: TextInputAction.newline,
-                          textCapitalization: TextCapitalization.sentences,
-                          textAlignVertical: TextAlignVertical.top,
-                          onChanged: (_) => setState(() {}),
-                          style: AppTextStyles.regularB7_14.copyWith(
-                            color: AppColors.neutral950,
-                          ),
-                          decoration: InputDecoration(
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            filled: false,
-                            errorBorder: InputBorder.none,
-                            focusedErrorBorder: InputBorder.none,
-                            hintText: context.l10n.requestDescriptionHint,
-                            hintStyle: AppTextStyles.regularB7_14.copyWith(
-                              color: AppColors.cool500,
-                            ),
-                            counterText: context.l10n.requestDescriptionCounter,
-                            counterStyle: AppTextStyles.regularB8_12.copyWith(
-                              color: AppColors.neutral400,
-                            ),
-                            contentPadding: const EdgeInsets.fromLTRB(
-                              14,
-                              12,
-                              14,
-                              8,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton(
-                      key: const Key('supervisor-resolve-request-button'),
-                      onPressed: _canResolve && !_isSubmitting
-                          ? _resolveRequest
-                          : null,
-                      style: ElevatedButton.styleFrom(
-                        elevation: 0,
-                        disabledBackgroundColor: AppColors.neutral400,
-                        backgroundColor: AppColors.primary500,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: _isSubmitting
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Text(
-                              context.l10n.supervisorAgentRequestResolveButton,
-                              style: AppTextStyles.boldH7_16.copyWith(
-                                color: Colors.white,
-                              ),
-                            ),
+                ElevatedButton(
+                  key: const Key('supervisor-resolve-request-button'),
+                  onPressed: _canResolve && !_isSubmitting
+                      ? _resolveRequest
+                      : null,
+                  style: ElevatedButton.styleFrom(
+                    elevation: 0,
+                    disabledBackgroundColor: AppColors.neutral400,
+                    disabledForegroundColor: Colors.white,
+                    backgroundColor: AppColors.primary500,
+                    foregroundColor: Colors.white,
+                    textStyle: AppTextStyles.boldH7_16,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(l.supervisorAgentRequestResolveButton),
                 ),
               ],
             ),
+            children: [
+              // Awaiting response, with the follow-up time (and whether it
+              // is overdue) right under it.
+              SupervisorRequestStatusCard(
+                completed: false,
+                time: request.answeredAt,
+                subtitle: followUp,
+              ),
+              DetailSection(
+                title: l.supervisorAgentRequestCollectionAgentDetails,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppDetailNote(
+                      label: l.requestDescriptionPlain,
+                      text: request.body,
+                      author: request.createdByName ?? request.createdBy,
+                    ),
+                    FutureBuilder<List<String>>(
+                      future: EerlLocalRepository.instance
+                          .getRequestPhotoSources(request.id),
+                      initialData: request.photoUrls,
+                      builder: (context, snapshot) {
+                        final images = snapshot.data ?? const <String>[];
+                        if (images.isEmpty) return const SizedBox.shrink();
+                        return SupervisorRequestAttachments(
+                          label: l.supervisorAgentRequestAttachment,
+                          images: images,
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              DetailSection(
+                title: l.supervisorAgentRequestResolveDetails,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(l.supervisorAgentRequestProof, style: label),
+                    const SizedBox(height: 8),
+                    AppPhotoCapture(
+                      label: l.requestCapturePhoto,
+                      hint: l.requestPhotoSupport,
+                      captureKey: const Key('supervisor-request-capture-photo'),
+                      onCapture: _capturePhoto,
+                      photos: [
+                        for (final (index, photo) in _capturedPhotos.indexed)
+                          AppCapturedPhoto(
+                            key: ValueKey(
+                              'preview-supervisor-request-photo-$index',
+                            ),
+                            image: FileImage(File(photo.path)),
+                            onTap: () => AppImagePreviewDialog.showSource(
+                              context,
+                              photo.path,
+                            ),
+                            onRemove: () => _removePhoto(index),
+                            removeKey: ValueKey(
+                              'remove-supervisor-request-photo-$index',
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: l.requestDescriptionPlain),
+                          const TextSpan(
+                            text: ' *',
+                            style: TextStyle(color: AppColors.red600),
+                          ),
+                        ],
+                      ),
+                      style: label,
+                    ),
+                    const SizedBox(height: 8),
+                    AnimatedContainer(
+                      padding: const EdgeInsetsDirectional.only(bottom: 6),
+                      duration: const Duration(milliseconds: 160),
+                      height: 133,
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: _descriptionHasFocus
+                              ? AppColors.primary500
+                              : AppColors.cool400,
+                          width: _descriptionHasFocus ? 1.5 : 1,
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: TextField(
+                        key: const Key('supervisor-request-description'),
+                        controller: _descriptionController,
+                        focusNode: _descriptionFocusNode,
+                        expands: true,
+                        maxLines: null,
+                        maxLength: 150,
+                        keyboardType: TextInputType.multiline,
+                        textInputAction: TextInputAction.newline,
+                        textCapitalization: TextCapitalization.sentences,
+                        textAlignVertical: TextAlignVertical.top,
+                        onChanged: (_) => setState(() {}),
+                        style: AppTextStyles.regularB7_14.copyWith(
+                          color: AppColors.neutral950,
+                        ),
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          filled: false,
+                          errorBorder: InputBorder.none,
+                          focusedErrorBorder: InputBorder.none,
+                          hintText: l.requestDescriptionHint,
+                          hintStyle: AppTextStyles.regularB7_14.copyWith(
+                            color: AppColors.cool500,
+                          ),
+                          counterText: l.requestDescriptionCounter,
+                          counterStyle: AppTextStyles.regularB8_12.copyWith(
+                            color: AppColors.neutral400,
+                          ),
+                          contentPadding: const EdgeInsets.fromLTRB(
+                            14,
+                            12,
+                            14,
+                            8,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   Future<void> _resolveRequest() async {
     setState(() => _isSubmitting = true);
@@ -421,60 +430,4 @@ class _SupervisorResolveRequestScreenState
       ),
     ),
   );
-}
-
-class _FollowUpCard extends StatelessWidget {
-  const _FollowUpCard({required this.request});
-
-  final RequestModel request;
-
-  @override
-  Widget build(BuildContext context) {
-    final value = IstDateTime.formatUtc(
-      request.followUpAt ?? '',
-      'dd MMM yyyy, h:mm a',
-    );
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: request.overdue ? AppColors.red50 : Colors.white,
-        border: Border.all(
-          color: request.overdue ? AppColors.red300 : AppColors.cool300,
-        ),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.schedule_rounded,
-            color: request.overdue ? AppColors.red600 : AppColors.primary500,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              context.l10n.requestFollowupBy(value),
-              style: AppTextStyles.mediumSH8_14.copyWith(
-                color: AppColors.neutral900,
-              ),
-            ),
-          ),
-          if (request.overdue)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.red100,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                context.l10n.requestOverdue,
-                style: AppTextStyles.mediumSH9_12.copyWith(
-                  color: AppColors.red600,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 }

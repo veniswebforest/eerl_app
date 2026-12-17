@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
 
 import 'package:eerl_app/core/utils/input_formatters.dart';
@@ -22,6 +21,7 @@ import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/shared/widgets/custom_app_bar.dart';
 import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
+import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:eerl_app/shared/widgets/in_app_camera_screen.dart';
 import 'package:eerl_app/shared/widgets/supervisor_avatar.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
@@ -307,87 +307,23 @@ class _RaiseRequestScreenState extends State<RaiseRequestScreen> {
                       style: AppTextStyles.mediumSH8_14,
                     ),
                     const SizedBox(height: 8),
-                    DottedBorder(
-                      options: RoundedRectDottedBorderOptions(
-                        radius: const Radius.circular(8),
-                        color: _photoPaths.isEmpty
-                            ? AppColors.primary500
-                            : AppColors.cool300,
-                        dashPattern: const [5, 4],
-                      ),
-                      child: Material(
-                        color: _photoPaths.isEmpty
-                            ? AppColors.primary50
-                            : AppColors.cool100,
-                        borderRadius: BorderRadius.circular(8),
-                        child: InkWell(
-                          key: const Key('request-capture-photo'),
-                          onTap: _photoPaths.length < 2 ? _capturePhoto : null,
-                          borderRadius: BorderRadius.circular(8),
-                          child: SizedBox(
-                            height: 56,
-                            width: double.infinity,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                SvgPicture.asset(
-                                  'assets/icons/wallet/expense_camera.svg',
-                                  width: 24,
-                                  height: 24,
-                                  colorFilter: ColorFilter.mode(
-                                    _photoPaths.isEmpty
-                                        ? AppColors.primary500
-                                        : AppColors.cool400,
-                                    BlendMode.srcIn,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  context.l10n.requestCapturePhoto,
-                                  style: AppTextStyles.mediumSH8_14.copyWith(
-                                    color: _photoPaths.isEmpty
-                                        ? AppColors.neutral900
-                                        : AppColors.neutral400,
-                                  ),
-                                ),
-                              ],
-                            ),
+                    AppPhotoCapture(
+                      label: context.l10n.requestCapturePhoto,
+                      hint: context.l10n.requestPhotoSupport,
+                      captureKey: const Key('request-capture-photo'),
+                      // Up to two photos.
+                      onCapture: _photoPaths.length < 2 ? _capturePhoto : null,
+                      photos: [
+                        for (final (index, path) in _photoPaths.indexed)
+                          AppCapturedPhoto(
+                            key: ValueKey('preview-request-photo-$index'),
+                            image: FileImage(File(path)),
+                            onTap: () => _previewPhoto(path),
+                            onRemove: () =>
+                                setState(() => _photoPaths.removeAt(index)),
+                            removeKey: ValueKey('remove-request-photo-$index'),
                           ),
-                        ),
-                      ),
-                    ),
-                    if (_photoPaths.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          for (
-                            var index = 0;
-                            index < _photoPaths.length;
-                            index++
-                          ) ...[
-                            Expanded(
-                              child: _RequestPhoto(
-                                index: index,
-                                path: _photoPaths[index],
-                                onPreview: () =>
-                                    _previewPhoto(_photoPaths[index]),
-                                onRemove: () =>
-                                    setState(() => _photoPaths.removeAt(index)),
-                              ),
-                            ),
-                            if (index < _photoPaths.length - 1)
-                              const SizedBox(width: 8),
-                          ],
-                          if (_photoPaths.length == 1) const Spacer(),
-                        ],
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    Text(
-                      context.l10n.requestPhotoSupport,
-                      style: AppTextStyles.regularB8_12.copyWith(
-                        color: AppColors.neutral600,
-                      ),
+                      ],
                     ),
                   ],
                 ),
@@ -496,8 +432,8 @@ class _SupervisorCard extends StatelessWidget {
 
     return Container(
       key: const Key('request-supervisor-card'),
-      height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      constraints: const BoxConstraints(minHeight: 56),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -526,16 +462,24 @@ class _SupervisorCard extends StatelessWidget {
                 ),
               ],
             )
-          : Center(
-              child: Text(
-                context.l10n.noSupervisorSet,
-                key: const Key('request-no-supervisor-text'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.mediumSH8_14.copyWith(
-                  color: AppColors.neutral600,
+          : Row(
+              children: [
+                const Icon(
+                  Icons.info_outline_rounded,
+                  size: 20,
+                  color: AppColors.yellow600,
                 ),
-              ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    context.l10n.noSupervisorSet,
+                    key: const Key('request-no-supervisor-text'),
+                    style: AppTextStyles.mediumSH8_14.copyWith(
+                      color: AppColors.neutral600,
+                    ),
+                  ),
+                ),
+              ],
             ),
     );
   }
@@ -586,62 +530,5 @@ class _PrioritySelector extends StatelessWidget {
           ),
         )
         .toList(growable: false),
-  );
-}
-
-class _RequestPhoto extends StatelessWidget {
-  const _RequestPhoto({
-    required this.index,
-    required this.path,
-    required this.onPreview,
-    required this.onRemove,
-  });
-
-  final int index;
-  final String path;
-  final VoidCallback onPreview;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) => AspectRatio(
-    aspectRatio: 143.5 / 92,
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(6),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Material(
-            color: AppColors.cool100,
-            child: InkWell(
-              key: ValueKey('preview-request-photo-$index'),
-              onTap: onPreview,
-              child: Image.file(
-                File(path),
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const Center(
-                  child: Icon(
-                    Icons.broken_image_outlined,
-                    color: AppColors.cool500,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: 8,
-            right: 8,
-            child: InkWell(
-              key: ValueKey('remove-request-photo-$index'),
-              onTap: onRemove,
-              child: SvgPicture.asset(
-                'assets/icons/wallet/expense_remove.svg',
-                width: 24,
-                height: 24,
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
   );
 }

@@ -9247,6 +9247,36 @@ abstract class DriverLocalizations {
   /// In en, this message translates to:
   /// **'There are no active routes yet. Add a new route, then assign this pickup point to it.'**
   String get sourcesNoRoutesMessage;
+
+  /// No description provided for @uxAddRouteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a new route'**
+  String get uxAddRouteTitle;
+
+  /// No description provided for @uxSourceDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup point details'**
+  String get uxSourceDetailTitle;
+
+  /// No description provided for @uxIssueDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Issue details'**
+  String get uxIssueDetailTitle;
+
+  /// No description provided for @uxDriverDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver details'**
+  String get uxDriverDetailsTitle;
+
+  /// No description provided for @uxLabourDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Labour details'**
+  String get uxLabourDetailsTitle;
 }
 
 class _DriverLocalizationsDelegate

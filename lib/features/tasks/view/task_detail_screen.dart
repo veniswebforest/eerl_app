@@ -1,31 +1,27 @@
 import 'dart:async';
+import 'dart:io';
 
-import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
-import 'package:eerl_app/shared/widgets/status_accent.dart';
 
 import 'package:eerl_app/core/utils/input_validators.dart';
 import 'package:eerl_app/core/utils/input_formatters.dart';
-import 'package:eerl_app/features/home/widgets/home_styles.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/logging/app_logger.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
-import 'package:eerl_app/shared/widgets/app_required_text.dart';
 import 'package:eerl_app/core/utils/image_compressor.dart';
 import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
-import 'package:eerl_app/shared/widgets/custom_app_bar.dart';
+import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
+import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/shared/widgets/in_app_camera_screen.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/tasks/model/task_list_item.dart';
-import '../widgets/task_information_card.dart';
 import '../widgets/task_photo_grid.dart';
-import 'package:eerl_app/core/theme/app_layout.dart';
+import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 
 typedef TaskDetailLoader = Future<TaskModel?> Function(String taskId);
 
@@ -172,151 +168,23 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.backgroundColor,
-    appBar: CustomAppBar(
-      title: _isClosed
-          ? context.l10n.taskDetailsTitle
-          : context.l10n.taskResolveTitle,
-      backIconAsset: 'assets/icons/records/back.svg',
-      titleStyle: AppTextStyles.semiboldH6_20,
-    ),
-    body: SafeArea(
-      top: false,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
-          child: Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Scaffold(
+      backgroundColor: AppColors.backgroundColor,
+      body: SafeArea(
+        child: AppDetailBody(
+          header: AppDetailHeader(
+            title: _isClosed ? l10n.taskDetailsTitle : l10n.taskResolveTitle,
+            subtitle: _task.number?.trim().isNotEmpty == true
+                ? _task.number!.trim()
+                : null,
+          ),
+          actions: _isClosed
+              ? null
+              : AppDetailActionBar(
                   children: [
-                    _TaskStatusRow(task: _task),
-                    if (!_isClosed) ...[
-                      const SizedBox(height: 16),
-                      TaskInformationCard(
-                        title: _task.title,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (_assignmentDescription != null) ...[
-                              Text(
-                                _assignmentDescription!,
-                                style: AppTextStyles.mediumSH8_14.copyWith(
-                                  color: AppColors.neutral950,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                            ],
-                            _BySupervisor(
-                              label: _task.assignedByName ?? _task.assignedBy,
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (_task.photoUrls.isNotEmpty) ...[
-                        const SizedBox(height: 16),
-                        TaskInformationCard(
-                          title: context.l10n.taskAttachmentTitle,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              TaskPhotoGrid(
-                                key: const Key('supervisor-task-attachments'),
-                                images: _task.photoUrls,
-                              ),
-                              const SizedBox(height: 12),
-                              _BySupervisor(
-                                label: _task.assignedByName ?? _task.assignedBy,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 24),
-                      _sectionLabel(
-                        context.l10n.taskCompletionProofPlain,
-                        style: AppTextStyles.mediumSH8_14,
-                      ),
-                      const SizedBox(height: 8),
-                      _CaptureProof(
-                        enabled: _proofImages.isEmpty,
-                        onTap: _captureProof,
-                      ),
-                      if (_proofImages.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        TaskPhotoGrid(
-                          images: _proofImages,
-                          removable: true,
-                          onRemove: (index) =>
-                              setState(() => _proofImages.removeAt(index)),
-                        ),
-                      ],
-                      const SizedBox(height: 8),
-                      Text(
-                        context.l10n.taskProofSupported,
-                        style: AppTextStyles.regularB8_12.copyWith(
-                          color: AppColors.neutral500,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      _sectionLabel(
-                        context.l10n.taskDescriptionPlain,
-                        style: AppTextStyles.mediumSH8_14,
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        key: const Key('task-description-field'),
-                        controller: _descriptionController,
-                        minLines: 5,
-                        maxLines: 5,
-                        maxLength: 150,
-                        keyboardType: TextInputType.multiline,
-                        textInputAction: TextInputAction.newline,
-                        textCapitalization: TextCapitalization.sentences,
-                        onChanged: (_) => setState(() {}),
-                        style: AppTextStyles.regularB7_14,
-                        decoration: InputDecoration(
-                          hintText: context.l10n.taskDescriptionHint,
-                          hintStyle: AppTextStyles.regularB7_14.copyWith(
-                            color: AppColors.neutral400,
-                          ),
-                          counterText: context.l10n.taskDescriptionMinimum,
-                          counterStyle: AppTextStyles.regularB8_12.copyWith(
-                            color: AppColors.neutral400,
-                          ),
-                          filled: true,
-                          fillColor: Colors.white,
-                          contentPadding: const EdgeInsets.all(16),
-                          enabledBorder: OutlineInputBorder(
-                            borderSide: const BorderSide(
-                              color: AppColors.cool400,
-                            ),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderSide: const BorderSide(
-                              color: AppColors.primary500,
-                            ),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
-                    ] else ...[
-                      ..._closedTaskContent(context),
-                    ],
-                  ],
-                ),
-              ),
-              if (!_isClosed)
-                Container(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-                  color: Colors.white,
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton(
+                    ElevatedButton(
                       key: const Key('mark-task-completed-button'),
                       onPressed: _canComplete && !_isCompleting
                           ? _completeTask
@@ -327,7 +195,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       child: _isCompleting
@@ -340,152 +208,161 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                               ),
                             )
                           : Text(
-                              context.l10n.taskMarkCompleted,
-                              style: AppTextStyles.semiboldH9_14,
+                              l10n.taskMarkCompleted,
+                              style: AppTextStyles.semiboldH8_16,
                             ),
+                    ),
+                  ],
+                ),
+          children: [
+            _TaskStatusBanner(task: _task),
+            if (_isClosed) ...[
+              if (_proofImages.isNotEmpty)
+                DetailSection(
+                  title: l10n.taskCompletionProofPlain,
+                  child: TaskPhotoGrid(images: _proofImages),
+                ),
+              _taskSection(context),
+            ] else ...[
+              _taskSection(context),
+              DetailSection(
+                title: l10n.taskCompletionProofPlain,
+                child: AppPhotoCapture(
+                  label: l10n.capturePhoto,
+                  hint: l10n.taskProofSupported,
+                  captureKey: const Key('capture-task-proof'),
+                  // One proof photo: capture stops once it is taken.
+                  onCapture: _proofImages.isEmpty ? _captureProof : null,
+                  photos: [
+                    for (final (index, path) in _proofImages.indexed)
+                      AppCapturedPhoto(
+                        key: ValueKey('preview-task-photo-$index'),
+                        image: FileImage(File(path)),
+                        onTap: () =>
+                            AppImagePreviewDialog.showSource(context, path),
+                        onRemove: () =>
+                            setState(() => _proofImages.removeAt(index)),
+                        removeKey: ValueKey('remove-task-proof-$index'),
+                      ),
+                  ],
+                ),
+              ),
+              DetailSection(
+                title: l10n.taskDescriptionPlain,
+                child: TextField(
+                  key: const Key('task-description-field'),
+                  controller: _descriptionController,
+                  minLines: 4,
+                  maxLines: 5,
+                  maxLength: 150,
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
+                  textCapitalization: TextCapitalization.sentences,
+                  onChanged: (_) => setState(() {}),
+                  style: AppTextStyles.regularB7_14,
+                  decoration: InputDecoration(
+                    hintText: l10n.taskDescriptionHint,
+                    hintStyle: AppTextStyles.regularB7_14.copyWith(
+                      color: AppColors.neutral400,
+                    ),
+                    counterText: l10n.taskDescriptionMinimum,
+                    counterStyle: AppTextStyles.regularB8_12.copyWith(
+                      color: AppColors.neutral500,
+                    ),
+                    filled: true,
+                    fillColor: AppColors.cool100,
+                    contentPadding: const EdgeInsets.all(14),
+                    enabledBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(color: AppColors.cool200),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: const BorderSide(color: AppColors.primary500),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
                 ),
+              ),
             ],
-          ),
+          ],
         ),
       ),
-    ),
-  );
+    );
+  }
 
-  Widget _sectionLabel(String label, {TextStyle? style}) => AppRequiredText(
-    label,
-    style: (style ?? AppTextStyles.mediumSH7_16).copyWith(
-      color: AppColors.neutral950,
-    ),
-  );
-
-  List<Widget> _closedTaskContent(BuildContext context) => [
-    if (!isCancelledTaskStatus(_task.status)) ...[
-      const SizedBox(height: 24),
-      _sectionLabel(context.l10n.taskCompletionProofPlain),
-      const SizedBox(height: 16),
-      _CaptureProof(enabled: false, onTap: () {}),
-      if (_proofImages.isNotEmpty) ...[
-        const SizedBox(height: 8),
-        TaskPhotoGrid(images: _proofImages),
-      ],
-      const SizedBox(height: 8),
-      Text(
-        context.l10n.taskProofSupported,
-        style: AppTextStyles.regularB8_12.copyWith(color: AppColors.neutral600),
-      ),
-      const SizedBox(height: 16),
-      _sectionLabel(
-        context.l10n.taskDescriptionPlain,
-        style: AppTextStyles.mediumSH8_14,
-      ),
-      const SizedBox(height: 8),
-      _ReadOnlyDescription(text: _task.note?.trim() ?? ''),
-    ],
-    const SizedBox(height: 24),
-    _sectionLabel(context.l10n.taskSupervisorDetails),
-    const SizedBox(height: 16),
-    TaskInformationCard(
-      title: context.l10n.taskDescriptionPlain,
-      backgroundColor: AppColors.cool200,
-      showShadow: false,
+  /// What the supervisor asked: the task's title, its priority, the
+  /// description with who sent it, and the supervisor's photos.
+  Widget _taskSection(BuildContext context) {
+    final l10n = context.l10n;
+    final supervisor = _task.assignedByName?.trim().isNotEmpty == true
+        ? _task.assignedByName!.trim()
+        : _task.assignedBy;
+    return DetailSection(
+      title: _task.title,
+      trailing: _PriorityPill(priority: _task.priority),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_assignmentDescription != null) ...[
+          if (_assignmentDescription case final description?)
+            AppDetailNote(
+              label: l10n.taskDescriptionPlain,
+              text: description,
+              author: supervisor,
+            )
+          else
+            _Author(name: supervisor),
+          if (_task.photoUrls.isNotEmpty) ...[
+            const Divider(height: 28, color: AppColors.cool200),
             Text(
-              _assignmentDescription!,
-              style: AppTextStyles.mediumSH8_14.copyWith(
-                color: AppColors.neutral950,
+              l10n.taskAttachmentTitle,
+              style: AppTextStyles.mediumSH9_12.copyWith(
+                color: AppColors.neutral500,
               ),
             ),
-            const SizedBox(height: 12),
-          ],
-          _BySupervisor(label: _task.assignedByName ?? _task.assignedBy),
-        ],
-      ),
-    ),
-    if (_task.photoUrls.isNotEmpty) ...[
-      const SizedBox(height: 16),
-      TaskInformationCard(
-        title: context.l10n.taskAttachmentTitle,
-        backgroundColor: AppColors.cool200,
-        showShadow: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+            const SizedBox(height: 8),
             TaskPhotoGrid(
-              key: const Key('closed-supervisor-task-attachments'),
+              key: Key(
+                _isClosed
+                    ? 'closed-supervisor-task-attachments'
+                    : 'supervisor-task-attachments',
+              ),
               images: _task.photoUrls,
             ),
-            const SizedBox(height: 12),
-            _BySupervisor(label: _task.assignedByName ?? _task.assignedBy),
           ],
-        ),
+        ],
       ),
-    ],
-  ];
+    );
+  }
 }
 
-class _TaskStatusRow extends StatelessWidget {
-  const _TaskStatusRow({required this.task});
+/// Where the task stands: due (amber), completed with the agent's note
+/// (green) or cancelled (red).
+class _TaskStatusBanner extends StatelessWidget {
+  const _TaskStatusBanner({required this.task});
 
   final TaskModel task;
 
   @override
-  Widget build(BuildContext context) => StatusAccent(
-    // Open amber, completed green, cancelled red.
-    color: isCancelledTaskStatus(task.status)
-        ? StatusAccentColors.rejected
-        : isClosedTaskStatus(task.status)
-        ? StatusAccentColors.done
-        : StatusAccentColors.pending,
-    radius: 12,
-    child: Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [HomeStyles.cardShadow],
-      ),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          if (isCancelledTaskStatus(task.status))
-            _DetailChip(
-              icon: Icons.cancel_outlined,
-              label: context.l10n.supervisorTaskCancelled,
-              color: AppColors.red600,
-              background: AppColors.red50,
-            )
-          else if (isClosedTaskStatus(task.status))
-            _DetailChip(
-              icon: Icons.check_circle_outline_rounded,
-              label: _completedLabel(context),
-              color: AppColors.primary600,
-              background: AppColors.primary50,
-            )
-          else ...[
-            _DetailChip(
-              icon: Icons.calendar_today_outlined,
-              label: _dueLabel(context),
-              color: AppColors.purple,
-              background: const Color(0xFFF1EDFF),
-            ),
-            _DetailChip(
-              icon: Icons.schedule_rounded,
-              label: _priorityLabel(context),
-              color: _priorityColor,
-              background: _priorityBackground,
-            ),
-          ],
-        ],
-      ),
-    ),
-  );
+  Widget build(BuildContext context) {
+    if (isCancelledTaskStatus(task.status)) {
+      return AppDetailStatusBanner(
+        tone: AppDetailTone.rejected,
+        title: context.l10n.supervisorTaskCancelled,
+      );
+    }
+    if (isClosedTaskStatus(task.status)) {
+      return AppDetailStatusBanner(
+        tone: AppDetailTone.done,
+        title: _completedLabel(context),
+        detail: task.note,
+      );
+    }
+    return AppDetailStatusBanner(
+      tone: AppDetailTone.pending,
+      icon: Icons.event_outlined,
+      title: _dueLabel(context),
+    );
+  }
 
   String _dueLabel(BuildContext context) {
     final due = DateTime.tryParse(task.dueAt ?? '')?.toLocal();
@@ -522,69 +399,6 @@ class _TaskStatusRow extends StatelessWidget {
       DateFormat('dd MMM yyyy, h:mm a').format(completed),
     );
   }
-
-  String _priorityLabel(BuildContext context) =>
-      switch (task.priority.toUpperCase()) {
-        'HIGH' => context.l10n.taskPriorityHigh,
-        'NORMAL' || 'MEDIUM' => context.l10n.taskPriorityNormal,
-        _ => context.l10n.taskPriorityLow,
-      };
-
-  Color get _priorityColor => switch (task.priority.toUpperCase()) {
-    'HIGH' => AppColors.red600,
-    'NORMAL' || 'MEDIUM' => AppColors.yellow600,
-    _ => AppColors.secondary500,
-  };
-
-  Color get _priorityBackground => switch (task.priority.toUpperCase()) {
-    'HIGH' => AppColors.red50,
-    'NORMAL' || 'MEDIUM' => const Color(0xFFFFFBEB),
-    _ => AppColors.secondary50,
-  };
-}
-
-class _ReadOnlyDescription extends StatelessWidget {
-  const _ReadOnlyDescription({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    height: 123,
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: AppColors.cool100,
-      border: Border.all(color: AppColors.cool400),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Stack(
-      children: [
-        Positioned.fill(
-          bottom: 22,
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: Text(
-              text,
-              style: AppTextStyles.regularB7_14.copyWith(
-                color: AppColors.neutral400,
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          right: 0,
-          bottom: 0,
-          child: Text(
-            context.l10n.taskDescriptionMinimum,
-            style: AppTextStyles.regularB8_12.copyWith(
-              color: AppColors.neutral400,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 class _TaskCompletedDialog extends StatelessWidget {
@@ -641,111 +455,73 @@ class _TaskCompletedDialog extends StatelessWidget {
   );
 }
 
-class _DetailChip extends StatelessWidget {
-  const _DetailChip({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.background,
-  });
+class _PriorityPill extends StatelessWidget {
+  const _PriorityPill({required this.priority});
 
-  final IconData icon;
-  final String label;
-  final Color color;
-  final Color background;
+  final String priority;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-    decoration: BoxDecoration(
-      color: background,
-      borderRadius: BorderRadius.circular(6),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 20, color: color),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Text(
+  Widget build(BuildContext context) {
+    final (label, color, background) = switch (priority.toUpperCase()) {
+      'HIGH' => (
+        context.l10n.taskPriorityHigh,
+        AppColors.red600,
+        AppColors.red50,
+      ),
+      'NORMAL' || 'MEDIUM' => (
+        context.l10n.taskPriorityNormal,
+        AppColors.yellow600,
+        const Color(0xFFFFFBEB),
+      ),
+      _ => (
+        context.l10n.taskPriorityLow,
+        AppColors.secondary500,
+        AppColors.secondary50,
+      ),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.flag_outlined, size: 14, color: color),
+          const SizedBox(width: 4),
+          Text(
             label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: AppTextStyles.semiboldH10_12.copyWith(color: color),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
-class _BySupervisor extends StatelessWidget {
-  const _BySupervisor({required this.label});
+class _Author extends StatelessWidget {
+  const _Author({required this.name});
 
-  final String label;
+  final String name;
 
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      const Text('•', style: TextStyle(color: AppColors.neutral500)),
-      const SizedBox(width: 5),
-      Text(
-        label,
-        style: AppTextStyles.mediumSH8_14.copyWith(color: AppColors.neutral700),
+      const Icon(
+        Icons.person_outline_rounded,
+        size: 14,
+        color: AppColors.neutral500,
+      ),
+      const SizedBox(width: 4),
+      Expanded(
+        child: Text(
+          name,
+          style: AppTextStyles.mediumSH9_12.copyWith(
+            color: AppColors.neutral600,
+          ),
+        ),
       ),
     ],
-  );
-}
-
-class _CaptureProof extends StatelessWidget {
-  const _CaptureProof({required this.enabled, required this.onTap});
-
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    key: const Key('capture-task-proof'),
-    onTap: enabled ? onTap : null,
-    borderRadius: BorderRadius.circular(10),
-    child: DottedBorder(
-      options: RoundedRectDottedBorderOptions(
-        radius: const Radius.circular(10),
-        color: enabled ? AppColors.primary500 : AppColors.cool400,
-        dashPattern: const [4, 3],
-        strokeWidth: 1,
-        padding: EdgeInsets.zero,
-      ),
-      child: Container(
-        height: 56,
-        width: double.infinity,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: enabled ? AppColors.primary50 : AppColors.cool100,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SvgPicture.asset(
-              'assets/icons/collection/capture_camera.svg',
-              width: 24,
-              height: 24,
-              colorFilter: ColorFilter.mode(
-                enabled ? AppColors.primary600 : AppColors.cool500,
-                BlendMode.srcIn,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              context.l10n.capturePhoto,
-              style: AppTextStyles.mediumSH8_14.copyWith(
-                color: enabled ? AppColors.neutral800 : AppColors.neutral400,
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
   );
 }

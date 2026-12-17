@@ -1659,5 +1659,10 @@
   "liveNoIssues": "કોઈ સમસ્યા નથી",
   "liveNoIssuesBody": "જ્યારે ડ્રાઇવર ટ્રિપમાં સમસ્યા જણાવે, જેમ કે વાહન બગડવું અથવા સ્રોત પર તકલીફ, ત્યારે તે અહીં દેખાશે.",
   "sourcesNoRoutesTitle": "કોઈ ડેટા મળ્યો નથી",
-  "sourcesNoRoutesMessage": "હજી કોઈ સક્રિય રૂટ નથી. નવો રૂટ ઉમેરો, પછી આ પિકઅપ પોઇન્ટ તેમાં ઉમેરો."
+  "sourcesNoRoutesMessage": "હજી કોઈ સક્રિય રૂટ નથી. નવો રૂટ ઉમેરો, પછી આ પિકઅપ પોઇન્ટ તેમાં ઉમેરો.",
+  "uxAddRouteTitle": "નવો રૂટ ઉમેરો",
+  "uxSourceDetailTitle": "પિકઅપ પોઇન્ટની વિગતો",
+  "uxIssueDetailTitle": "સમસ્યાની વિગતો",
+  "uxDriverDetailsTitle": "ડ્રાઇવરની વિગતો",
+  "uxLabourDetailsTitle": "મજૂરની વિગતો"
 }

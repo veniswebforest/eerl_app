@@ -1,4 +1,5 @@
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -41,8 +42,8 @@ class IecLeadCard extends StatelessWidget {
             DateUtils.isSameDay(followUp, today)
                 ? l10n.followUpToday
                 : l10n.followUpOverdue(day.format(followUp!)),
-            AppColors.pendingLight,
-            AppColors.pendingDeep,
+            AppStatusColors.pendingSoft,
+            AppStatusColors.pendingText,
           )
         : followUp == null
         ? (null, AppColors.mutedFill, AppColors.tagGreyDeep)
@@ -57,10 +58,10 @@ class IecLeadCard extends StatelessWidget {
     final accent = lead.closed
         ? AppColors.rejectedDeep
         : due
-        ? AppColors.pendingDeep
+        ? AppStatusColors.pending
         : switch (lead.state) {
             IecLeadState.interested => AppColors.primary500,
-            IecLeadState.needsFollowUp => AppColors.pendingDeep,
+            IecLeadState.needsFollowUp => AppStatusColors.pending,
             IecLeadState.notInterested => AppColors.rejectedDeep,
             IecLeadState.newLead => AppColors.secondary500,
           };

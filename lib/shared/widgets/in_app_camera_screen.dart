@@ -65,6 +65,20 @@ class InAppCameraScreen extends StatefulWidget {
     }
   }
 
+  /// Which camera opens first: the back camera, else an external (USB)
+  /// camera, else whichever there is. Many tablets have only a front camera.
+  @visibleForTesting
+  static int preferredCameraIndex(List<CameraDescription> cameras) {
+    for (final direction in const [
+      CameraLensDirection.back,
+      CameraLensDirection.external,
+    ]) {
+      final index = cameras.indexWhere((c) => c.lensDirection == direction);
+      if (index != -1) return index;
+    }
+    return 0;
+  }
+
   @override
   State<InAppCameraScreen> createState() => _InAppCameraScreenState();
 }
@@ -79,6 +93,7 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
   String? _errorMessage;
   FlashMode _flashMode = FlashMode.off;
   XFile? _capturedPhoto;
+  bool _triedSystemCamera = false;
 
   @override
   void initState() {
@@ -97,11 +112,20 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final controller = _controller;
+    if (state == AppLifecycleState.resumed && controller == null) {
+      if (_cameras.isNotEmpty && _capturedPhoto == null && !_isInitializing) {
+        _initCameraController(_cameras[_selectedCameraIndex]);
+      }
+      return;
+    }
     if (controller == null || !controller.value.isInitialized) return;
 
     if (state == AppLifecycleState.inactive) {
+      _controller = null;
       controller.dispose();
-    } else if (state == AppLifecycleState.resumed) {
+    } else if (state == AppLifecycleState.resumed &&
+        _cameras.isNotEmpty &&
+        _capturedPhoto == null) {
       _initCameraController(_cameras[_selectedCameraIndex]);
     }
   }
@@ -122,11 +146,7 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
         return;
       }
 
-      // Default to the first back camera if present.
-      final backIndex = _cameras.indexWhere(
-        (c) => c.lensDirection == CameraLensDirection.back,
-      );
-      _selectedCameraIndex = backIndex != -1 ? backIndex : 0;
+      _selectedCameraIndex = InAppCameraScreen.preferredCameraIndex(_cameras);
       await _initCameraController(_cameras[_selectedCameraIndex]);
     } catch (e) {
       setState(() {
@@ -136,38 +156,67 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
     }
   }
 
+  /// Picture sizes tried in turn: some tablet cameras refuse the first.
+  static const _presets = [
+    ResolutionPreset.high,
+    ResolutionPreset.medium,
+    ResolutionPreset.low,
+  ];
+
   Future<void> _initCameraController(CameraDescription description) async {
     final oldController = _controller;
     if (oldController != null) {
+      _controller = null;
       await oldController.dispose();
     }
-
-    final newController = CameraController(
-      description,
-      ResolutionPreset.high,
-      enableAudio: false,
-      imageFormatGroup: ImageFormatGroup.jpeg,
-    );
-
+    if (!mounted) return;
     setState(() {
-      _controller = newController;
       _isInitializing = true;
       _errorMessage = null;
     });
 
-    try {
-      await newController.initialize();
-      await newController.setFlashMode(_flashMode);
-      if (mounted) {
-        setState(() => _isInitializing = false);
-      }
-    } catch (e) {
-      if (mounted) {
+    Object? lastError;
+    for (final preset in _presets) {
+      final candidate = CameraController(
+        description,
+        preset,
+        enableAudio: false,
+        imageFormatGroup: ImageFormatGroup.jpeg,
+      );
+      try {
+        await candidate.initialize();
+        try {
+          await candidate.setFlashMode(_flashMode);
+        } on Object {
+          // A camera without a flash (most tablet and front cameras).
+          _flashMode = FlashMode.off;
+        }
+        if (!mounted) {
+          await candidate.dispose();
+          return;
+        }
         setState(() {
+          _controller = candidate;
           _isInitializing = false;
-          _errorMessage = 'Camera initialization error: $e';
         });
+        return;
+      } on Object catch (e) {
+        lastError = e;
+        AppLogger.error('IN_APP_CAMERA', 'Preset ${preset.name}: $e');
+        await candidate.dispose();
       }
+    }
+
+    // The camera plugin cannot drive this device's camera: the device's
+    // own camera app works on every phone and tablet, so open that instead.
+    if (!mounted) return;
+    setState(() {
+      _isInitializing = false;
+      _errorMessage = 'Camera initialization error: $lastError';
+    });
+    if (!_triedSystemCamera) {
+      _triedSystemCamera = true;
+      await _fallbackToSystemCamera(closeIfCancelled: true);
     }
   }
 
@@ -227,32 +276,36 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
     if (photo == null) return;
 
     setState(() => _isCapturing = true);
-    try {
-      // Compress the photo to guarantee < 5 MB and portrait standard dimensions.
-      final compressed = await ImageCompressor.compressFile(photo);
-      final finalResult = compressed ?? photo;
-      if (mounted) {
-        Navigator.of(context).pop(finalResult);
-      }
-    } catch (e) {
-      if (mounted) {
-        Navigator.of(context).pop(photo);
-      }
+    // Upright JPEG, at most 1080 x 1920, always under 5 MB.
+    final result = await ImageCompressor.ensureUnderLimit(photo);
+    if (!mounted) return;
+    if (result != null) {
+      Navigator.of(context).pop(result);
+      return;
     }
+    setState(() {
+      _isCapturing = false;
+      _capturedPhoto = null;
+    });
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.l10n.uiPhotoTooLarge)));
   }
 
   void _retakePhoto() {
     setState(() => _capturedPhoto = null);
   }
 
-  Future<void> _fallbackToSystemCamera() async {
+  /// Opens the device's own camera app. With [closeIfCancelled] (the
+  /// automatic switch when this camera cannot start) backing out of it also
+  /// closes this screen, so the user is not left on an error.
+  Future<void> _fallbackToSystemCamera({bool closeIfCancelled = false}) async {
     final image = await ImageCompressor.pickAndCompress(
       source: ImageSource.camera,
       recoveryId: widget.recoveryId ?? 'camera.fallback',
     );
-    if (image != null && mounted) {
-      Navigator.of(context).pop(image);
-    }
+    if (!mounted) return;
+    if (image != null || closeIfCancelled) Navigator.of(context).pop(image);
   }
 
   @override
@@ -351,21 +404,17 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
   }
 
   Widget _buildLiveCamera() {
-    final controller = _controller!;
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) {
+      return const SizedBox.shrink();
+    }
+    // CameraPreview turns and sizes the picture for the way the device is
+    // held, so it is right on a phone and on a tablet lying down; the old
+    // fixed portrait frame stretched it on a tablet in landscape.
     return Center(
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
-        child: AspectRatio(
-          aspectRatio: 1 / controller.value.aspectRatio,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              CameraPreview(controller),
-              // Viewfinder framing guide
-              _buildViewfinderGuide(),
-            ],
-          ),
-        ),
+        child: CameraPreview(controller, child: _buildViewfinderGuide()),
       ),
     );
   }

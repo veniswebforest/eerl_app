@@ -1759,5 +1759,15 @@
   "collectionDetailCollected": "एकत्र",
   "collectionDetailNotVerified": "अभी सत्यापित नहीं",
   "collectionDetailUnit": "इकाई",
-  "collectionDetailItemCount": "{count, plural, =1{1 आइटम} other{{count} आइटम}}"
+  "collectionDetailItemCount": "{count, plural, =1{1 आइटम} other{{count} आइटम}}",
+  "uiLoadErrorTitle": "डेटा लोड नहीं हो सका",
+  "uiLoadErrorMessage": "कुछ गलत हो गया। कृपया फिर से कोशिश करें।",
+  "walletCashRequestDetailTitle": "नकद अनुरोध विवरण",
+  "walletExpenseDetailTitle": "खर्च दावा विवरण",
+  "stockSubtitle": "चरण के अनुसार केंद्र का माल",
+  "roleDriver": "ड्राइवर",
+  "rolePickupSupervisor": "पिकअप सुपरवाइज़र",
+  "roleIecExecutive": "IEC एक्जीक्यूटिव",
+  "uiPhotoTooLarge": "यह फ़ोटो 5 MB से छोटी नहीं हो सकी। कृपया फिर से लें।",
+  "appBuildNumber": "बिल्ड {number}"
 }

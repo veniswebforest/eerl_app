@@ -5110,4 +5110,37 @@ class AppLocalizationsHi extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get uiLoadErrorTitle => 'डेटा लोड नहीं हो सका';
+
+  @override
+  String get uiLoadErrorMessage => 'कुछ गलत हो गया। कृपया फिर से कोशिश करें।';
+
+  @override
+  String get walletCashRequestDetailTitle => 'नकद अनुरोध विवरण';
+
+  @override
+  String get walletExpenseDetailTitle => 'खर्च दावा विवरण';
+
+  @override
+  String get stockSubtitle => 'चरण के अनुसार केंद्र का माल';
+
+  @override
+  String get roleDriver => 'ड्राइवर';
+
+  @override
+  String get rolePickupSupervisor => 'पिकअप सुपरवाइज़र';
+
+  @override
+  String get roleIecExecutive => 'IEC एक्जीक्यूटिव';
+
+  @override
+  String get uiPhotoTooLarge =>
+      'यह फ़ोटो 5 MB से छोटी नहीं हो सकी। कृपया फिर से लें।';
+
+  @override
+  String appBuildNumber(String number) {
+    return 'बिल्ड $number';
+  }
 }

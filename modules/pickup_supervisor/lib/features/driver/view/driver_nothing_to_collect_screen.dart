@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
+import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter/services.dart';
@@ -218,40 +220,30 @@ class _NothingToCollectViewState extends State<_NothingToCollectView> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          DriverCaptureArea(
-                            label: l10n.capturePhoto,
-                            icon:
-                                'assets/icons/driver/location_flow/camera.svg',
-                            active: _photos.length < _maximumPhotos,
+                          AppPhotoCapture(
                             captureKey: const Key('driver-zero-capture-photo'),
-                            onTap: _capturePhoto,
-                          ),
-                          if (_photos.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                for (
-                                  var index = 0;
-                                  index < _photos.length;
-                                  index++
-                                )
-                                  DriverPhotoThumbnail(
-                                    filePath: _photos[index].path,
-                                    removeIcon:
-                                        '$driverPickupIconRoot/photo_remove.svg',
-                                    onRemove: () =>
-                                        setState(() => _photos.removeAt(index)),
-                                    onPreview: () =>
-                                        DriverPhotoPreviewDialog.show(
-                                          context,
-                                          _photos[index].path,
-                                        ),
+                            label: l10n.capturePhoto,
+                            onCapture: _photos.length < _maximumPhotos
+                                ? _capturePhoto
+                                : null,
+                            photos: [
+                              for (
+                                var index = 0;
+                                index < _photos.length;
+                                index++
+                              )
+                                AppCapturedPhoto(
+                                  removeKey: const Key('driver-remove-photo'),
+                                  image: FileImage(File(_photos[index].path)),
+                                  onTap: () => DriverPhotoPreviewDialog.show(
+                                    context,
+                                    _photos[index].path,
                                   ),
-                              ],
-                            ),
-                          ],
+                                  onRemove: () =>
+                                      setState(() => _photos.removeAt(index)),
+                                ),
+                            ],
+                          ),
                           const SizedBox(height: 20),
                           Text(
                             l10n.noteForSupervisorOptional,

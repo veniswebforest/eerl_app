@@ -1583,4 +1583,12 @@ class IecLocalizationsEn extends IecLocalizations {
 
   @override
   String get stateMissed => 'Missed';
+
+  @override
+  String logVisitStep(int step, int total, String name) {
+    return 'Step $step of $total · $name';
+  }
+
+  @override
+  String get visitStepDetails => 'Visit details';
 }

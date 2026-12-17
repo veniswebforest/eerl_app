@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -653,7 +654,8 @@ class _TripMapIcons {
     StopStatus.zeroKg => const Color(0xFF5B6470),
     StopStatus.cancelledBySource => const Color(0xFF7A3FD1),
     StopStatus.nextStop => Colors.white,
-    StopStatus.pending || StopStatus.missed => const Color(0xFFE09A00),
+    StopStatus.pending => AppStatusColors.pending,
+    StopStatus.missed => const Color(0xFFE09A00),
     StopStatus.inactive => const Color(0xFFB8C0C8),
   };
 

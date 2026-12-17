@@ -3,6 +3,7 @@ import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/supervisor_expense/model/supervisor_expense_item.dart';
 import 'package:eerl_app/features/wallet/widgets/wallet_assets.dart';
@@ -27,8 +28,8 @@ class SupervisorExpenseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final (foreground, background, icon) = switch (item.status) {
       SupervisorExpenseStatus.pending => (
-        AppColors.yellow600,
-        AppColors.yellow50,
+        AppStatusColors.pendingText,
+        AppStatusColors.pendingSoft,
         WalletAssets.statusPending,
       ),
       SupervisorExpenseStatus.approved => (
@@ -43,13 +44,15 @@ class SupervisorExpenseCard extends StatelessWidget {
       ),
     };
     final amountColor = switch (item.status) {
-      SupervisorExpenseStatus.pending => AppColors.yellow600,
+      SupervisorExpenseStatus.pending => AppStatusColors.pendingText,
       SupervisorExpenseStatus.approved => AppColors.primary500,
       SupervisorExpenseStatus.rejected => AppColors.neutral600,
     };
     return StatusAccent(
       // Pending amber, approved green, rejected red: as its chip.
-      color: foreground,
+      color: item.status == SupervisorExpenseStatus.pending
+          ? AppStatusColors.pending
+          : foreground,
       radius: 12,
       child: Container(
         decoration: BoxDecoration(
@@ -134,7 +137,18 @@ class SupervisorExpenseCard extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            SvgPicture.asset(icon, width: 20, height: 20),
+                            SvgPicture.asset(
+                              icon,
+                              width: 20,
+                              height: 20,
+                              colorFilter:
+                                  item.status == SupervisorExpenseStatus.pending
+                                  ? const ColorFilter.mode(
+                                      AppStatusColors.pendingText,
+                                      BlendMode.srcIn,
+                                    )
+                                  : null,
+                            ),
                             const SizedBox(width: 6),
                             Text(
                               statusLabel,

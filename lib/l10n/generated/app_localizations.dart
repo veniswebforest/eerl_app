@@ -9546,6 +9546,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 item} other{{count} items}}'**
   String collectionDetailItemCount(int count);
+
+  /// No description provided for @uiLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load data'**
+  String get uiLoadErrorTitle;
+
+  /// No description provided for @uiLoadErrorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get uiLoadErrorMessage;
+
+  /// No description provided for @walletCashRequestDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Request Details'**
+  String get walletCashRequestDetailTitle;
+
+  /// No description provided for @walletExpenseDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense Claim Details'**
+  String get walletExpenseDetailTitle;
+
+  /// No description provided for @stockSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Material at your centre by stage'**
+  String get stockSubtitle;
+
+  /// No description provided for @roleDriver.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver'**
+  String get roleDriver;
+
+  /// No description provided for @rolePickupSupervisor.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup Supervisor'**
+  String get rolePickupSupervisor;
+
+  /// No description provided for @roleIecExecutive.
+  ///
+  /// In en, this message translates to:
+  /// **'IEC Executive'**
+  String get roleIecExecutive;
+
+  /// No description provided for @uiPhotoTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo could not be made smaller than 5 MB. Please take it again.'**
+  String get uiPhotoTooLarge;
+
+  /// The installed app's build number, shown after the version on the profile screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Build {number}'**
+  String appBuildNumber(String number);
 }
 
 class _AppLocalizationsDelegate

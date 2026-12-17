@@ -10,6 +10,7 @@ import 'package:eerl_app/core/logging/app_logger.dart';
 import 'package:eerl_app/core/router/app_routes.dart';
 import 'package:eerl_app/core/router/app_route_data.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/core/utils/image_compressor.dart';
 import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
@@ -473,7 +474,7 @@ class _LogExpenseScreenState extends State<LogExpenseScreen> {
                                 TextSpan(
                                   text: l10n.expensePendingStatus,
                                   style: const TextStyle(
-                                    color: AppColors.yellow600,
+                                    color: AppStatusColors.pendingText,
                                   ),
                                 ),
                                 TextSpan(text: l10n.expensePendingSuffix),

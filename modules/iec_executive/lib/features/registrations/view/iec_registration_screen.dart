@@ -1,13 +1,10 @@
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
-import 'package:eerl_app/shared/widgets/dashboard/dashboard_card.dart';
+import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:iec_executive/core/iec_assets.dart';
 import 'package:iec_executive/features/registrations/model/iec_registration.dart';
 import 'package:iec_executive/features/registrations/widgets/iec_delete_draft_popup.dart';
-import 'package:iec_executive/features/registrations/widgets/iec_registration_status_chip.dart';
 import 'package:iec_executive/features/visits/widgets/iec_lead_page.dart';
 import 'package:iec_executive/features/visits/widgets/iec_visit_labels.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
@@ -36,16 +33,7 @@ class IecRegistrationScreen extends StatelessWidget {
     final r = registration;
     final status = r.status;
     final draft = status == IecRegistrationStatus.draft;
-    final regular = AppTextStyles.regularB7_14.copyWith(
-      height: 22 / 14,
-      color: AppColors.neutral950,
-    );
-    final strong = AppTextStyles.semiboldH9_14.copyWith(
-      color: AppColors.neutral950,
-    );
-    final heading = AppTextStyles.semiboldH7_18.copyWith(
-      color: AppColors.neutral950,
-    );
+    String day(DateTime date) => DateFormat('EEE d MMM', locale).format(date);
     final note = switch (status) {
       IecRegistrationStatus.approved =>
         r.supervisorName == null
@@ -54,30 +42,26 @@ class IecRegistrationScreen extends StatelessWidget {
       IecRegistrationStatus.draft => l10n.draftOnPhone,
       _ => null,
     };
-    final rows = [
-      (
-        l10n.businessLabel,
-        [
-          r.name,
-          if (r.categoryName != null)
-            r.categoryName!
-          else if (r.type != null)
-            iecLeadTypeLabel(l10n, r.type!),
-        ].join(' · '),
-      ),
-      (
-        l10n.personSection,
-        [
-          r.contact,
-          if (r.role != null) iecRoleLabel(l10n, r.role!),
-          r.mobile,
-        ].where((part) => part.isNotEmpty).join(' · '),
-      ),
-      (
-        l10n.areaAndWarehouse,
-        '${r.area ?? l10n.notChosenYet} · ${r.warehouse ?? l10n.notChosenYet}',
-      ),
-      (l10n.scheduleSection, r.schedule ?? l10n.notChosenYet),
+    // "Sent Thu 22 Oct", as on its card in the list, with a capital.
+    final when = switch (status) {
+      IecRegistrationStatus.waiting => l10n.sentOnDay(day(r.on)),
+      IecRegistrationStatus.approved => l10n.approvedOnDay(day(r.on)),
+      IecRegistrationStatus.rejected => l10n.rejectedOnDay(day(r.on)),
+      IecRegistrationStatus.draft => l10n.savedOnDay(day(r.on)),
+    };
+    final type =
+        r.categoryName ??
+        (r.type == null ? null : iecLeadTypeLabel(l10n, r.type!));
+    final person = [
+      r.contact,
+      if (r.role != null) iecRoleLabel(l10n, r.role!),
+    ].where((part) => part.trim().isNotEmpty).join(' · ');
+    // Short facts, two to a row; the long ones below over the full width.
+    final facts = [
+      (l10n.personSection, person),
+      (l10n.mobileLabel, r.mobile),
+      (l10n.areaLabel, r.area ?? l10n.notChosenYet),
+      (l10n.warehouseLabel, r.warehouse ?? l10n.notChosenYet),
       (
         l10n.materialSection,
         // A server record names the mode in English.
@@ -88,14 +72,18 @@ class IecRegistrationScreen extends StatelessWidget {
                       .replaceFirst('Mixed', l10n.mixed)) ??
             l10n.notChosenYet,
       ),
-      (l10n.paymentSection, r.payment ?? l10n.noPayment),
       (l10n.gstinAndPan, r.documents ?? l10n.notGiven),
       (l10n.agreementShort, r.agreement ?? l10n.none),
+    ].where((fact) => fact.$2.trim().isNotEmpty).toList();
+    final long = [
+      (l10n.scheduleSection, r.schedule ?? l10n.notChosenYet),
+      (l10n.paymentSection, r.payment ?? l10n.noPayment),
     ];
 
     return IecLeadPage(
       key: const Key('iec-registration-screen'),
       title: r.name,
+      pinBottom: true,
       bottom: [
         switch (status) {
           IecRegistrationStatus.approved => DashboardButton(
@@ -143,93 +131,55 @@ class IecRegistrationScreen extends StatelessWidget {
         },
       ],
       children: [
-        DashboardCard(
-          radius: 12,
-          padding: const EdgeInsets.all(8),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.primary100,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: SvgPicture.asset(IecAssets.leadRoute),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  draft ? l10n.draftNotSent : r.number ?? l10n.numberPending,
-                  style: AppTextStyles.semiboldH8_16.copyWith(
-                    color: AppColors.neutral900,
-                  ),
-                ),
-              ),
-            ],
-          ),
+        // 1. Where it stands, with why it was rejected or what comes next.
+        AppDetailStatusBanner(
+          tone: switch (status) {
+            IecRegistrationStatus.waiting => AppDetailTone.pending,
+            IecRegistrationStatus.approved => AppDetailTone.done,
+            IecRegistrationStatus.rejected => AppDetailTone.rejected,
+            IecRegistrationStatus.draft => AppDetailTone.inactive,
+          },
+          title: switch (status) {
+            IecRegistrationStatus.waiting => l10n.waitingForApproval,
+            IecRegistrationStatus.approved => l10n.statusApproved,
+            IecRegistrationStatus.rejected => l10n.rejected,
+            IecRegistrationStatus.draft => l10n.statusDraft,
+          },
+          subtitle: when.isEmpty
+              ? null
+              : when[0].toUpperCase() + when.substring(1),
+          detailLabel: r.rejectionReason != null ? l10n.whyRejected : null,
+          detail: r.rejectionReason ?? note,
         ),
-        if (r.rejectionReason != null) ...[
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.rejectedLight.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.red400),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(l10n.whyRejected, style: heading),
-                const Divider(height: 25, color: AppColors.red400),
-                Text(r.rejectionReason!, style: strong),
-              ],
-            ),
-          ),
-        ],
-        const SizedBox(height: 16),
-        DashboardCard(
-          radius: 12,
-          // Waiting amber, approved green, rejected red, draft grey.
-          accent: iecRegistrationStatusColor(status),
-          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        const SizedBox(height: 12),
+        // 2. Its number (or that it has none yet) and what kind it is.
+        AppDetailHero(
+          icon: Icons.storefront_outlined,
+          label: type ?? l10n.businessLabel,
+          value: draft ? l10n.draftNotSent : r.number ?? l10n.numberPending,
+          chips: [
+            if (r.fromLead != null)
+              AppDetailChip(
+                icon: Icons.person_search_outlined,
+                label: l10n.fromYourLead(r.fromLead!),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        // 3. What was registered.
+        DetailSection(
+          title: l10n.whatWasRegistered,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l10n.whatWasRegistered, style: heading),
-              if (r.fromLead != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  l10n.fromYourLead(r.fromLead!),
-                  style: strong.copyWith(color: AppColors.primary500),
+              DetailInfoGrid(entries: facts),
+              for (final (label, value) in long) ...[
+                const Divider(
+                  height: 25,
+                  thickness: 1,
+                  color: AppColors.cool200,
                 ),
-              ],
-              const SizedBox(height: 12),
-              Text(l10n.statusLabel, style: strong),
-              const SizedBox(height: 6),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: IecRegistrationStatusChip(
-                  status: status,
-                  suffix: DateFormat('EEE d MMM', locale).format(r.on),
-                ),
-              ),
-              if (note != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  note,
-                  style: AppTextStyles.mediumSH9_12.copyWith(
-                    color: AppColors.neutral600,
-                  ),
-                ),
-              ],
-              for (final (label, value) in rows) ...[
-                const Divider(height: 17, color: AppColors.cool400),
-                Text(label, style: strong),
-                const SizedBox(height: 6),
-                Text(value, style: regular),
+                _Field(label: label, value: value),
               ],
             ],
           ),
@@ -237,4 +187,31 @@ class IecRegistrationScreen extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A long fact over the full width: label over value.
+class _Field extends StatelessWidget {
+  const _Field({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: AppTextStyles.mediumSH9_12.copyWith(color: AppColors.neutral500),
+      ),
+      const SizedBox(height: 3),
+      Text(
+        value,
+        style: AppTextStyles.semiboldH9_14.copyWith(
+          color: AppColors.neutral950,
+          height: 20 / 14,
+        ),
+      ),
+    ],
+  );
 }

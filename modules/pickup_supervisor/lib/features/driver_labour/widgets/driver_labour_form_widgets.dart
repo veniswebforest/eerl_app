@@ -1,7 +1,11 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:eerl_app/features/bootstrap/service/item_image_cache_service.dart';
 import 'package:eerl_app/shared/widgets/cached_app_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/forms/module_input_rules.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -199,59 +203,50 @@ class _InputBox extends StatelessWidget {
   }
 }
 
-/// Uploaded photo tile with the white remove (X) button, shown when editing.
-class DriverLabourPhotoTile extends StatelessWidget {
-  const DriverLabourPhotoTile({
-    super.key,
-    required this.asset,
-    required this.onRemove,
-    this.source,
-  });
+/// The image of a person's photo in the form's photo field: [source] (live,
+/// a URL on file or a local path just taken), else the design sample [asset].
+ImageProvider driverLabourPhotoImage(String asset, String? source) {
+  final path = source?.trim() ?? '';
+  if (path.isEmpty) {
+    return AssetImage(asset, package: DriverLabourAssets.package);
+  }
+  final uri = Uri.tryParse(path);
+  final remote = uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
+  return remote ? _CachedUrlImage(path) : FileImage(File(path));
+}
 
-  final String asset;
-  final VoidCallback onRemove;
+/// A photo URL drawn from the app's persistent image cache (downloaded once,
+/// then shown offline), as [CachedAppImage] does for a full widget.
+class _CachedUrlImage extends ImageProvider<_CachedUrlImage> {
+  const _CachedUrlImage(this.url);
 
-  /// Live: the photo as a URL or a local file; null shows [asset].
-  final String? source;
+  final String url;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 92,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            source != null
-                ? CachedAppImage(
-                    source: source,
-                    placeholder: const ColoredBox(color: DriverColors.cool200),
-                  )
-                : asset == DriverLabourAssets.profilePhoto
-                ? const DriverLabourProfilePhoto()
-                : Image.asset(
-                    asset,
-                    package: DriverLabourAssets.package,
-                    fit: BoxFit.cover,
-                  ),
-            Positioned(
-              top: 8,
-              right: 8,
-              child: GestureDetector(
-                key: Key('driver-labour-remove-$asset'),
-                onTap: onRemove,
-                child: SvgPicture.asset(
-                  DriverLabourAssets.photoRemove,
-                  package: DriverLabourAssets.package,
-                  width: 24,
-                  height: 24,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+  Future<_CachedUrlImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture<_CachedUrlImage>(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _CachedUrlImage key,
+    ImageDecoderCallback decode,
+  ) => MultiFrameImageStreamCompleter(codec: _load(decode), scale: 1);
+
+  Future<ui.Codec> _load(ImageDecoderCallback decode) async {
+    final cache = ItemImageCacheService.instance;
+    final file =
+        await cache.localFileForUrl(url) ?? await cache.cacheFileForUrl(url);
+    if (file == null) throw StateError('Photo not available: $url');
+    final buffer = await ui.ImmutableBuffer.fromUint8List(
+      await file.readAsBytes(),
     );
+    return decode(buffer);
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _CachedUrlImage && other.url == url;
+
+  @override
+  int get hashCode => url.hashCode;
 }

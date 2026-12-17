@@ -1,6 +1,8 @@
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:pickup_supervisor/core/widgets/module_empty_state.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
@@ -569,16 +571,18 @@ class _AttentionScaffold extends StatelessWidget {
       backgroundColor: DriverColors.background,
       body: SafeArea(
         bottom: false,
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            12,
-            20,
-            MediaQuery.paddingOf(context).bottom + 24,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [header, const SizedBox(height: 18), child],
+        child: DriverLayout.page(
+          SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              12,
+              20,
+              MediaQuery.paddingOf(context).bottom + 24,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [header, const SizedBox(height: 18), child],
+            ),
           ),
         ),
       ),
@@ -776,8 +780,8 @@ class _MyRequestCard extends StatelessWidget {
       _RequestStatus.waiting => (
         l10n.attentionWaiting,
         '$_assetRoot/waiting.svg',
-        const Color(0xFFB26A00),
-        const Color(0xFFFFF4E0),
+        AppStatusColors.pendingText,
+        AppStatusColors.pendingSoft,
       ),
       _RequestStatus.approved => (
         l10n.attentionApproved,
@@ -795,7 +799,9 @@ class _MyRequestCard extends StatelessWidget {
     return _Surface(
       padding: const EdgeInsets.all(14),
       // Waiting amber, approved green, declined red: as its chip.
-      accent: config.$3,
+      accent: request.status == _RequestStatus.waiting
+          ? AppStatusColors.pending
+          : config.$3,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

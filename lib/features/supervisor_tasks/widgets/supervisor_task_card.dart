@@ -1,5 +1,6 @@
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/core/utils/ist_date_time.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
@@ -184,8 +185,8 @@ class _TaskStatusChip extends StatelessWidget {
     final (label, foreground, background, asset) = switch (normalized) {
       'PENDING' => (
         context.l10n.supervisorTaskPending,
-        AppColors.yellow600,
-        AppColors.yellow50,
+        AppStatusColors.pendingText,
+        AppStatusColors.pendingSoft,
         SupervisorTaskAssets.pending,
       ),
       'COMPLETED' || 'CLOSED' => (
@@ -212,7 +213,17 @@ class _TaskStatusChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SvgPicture.asset(asset, width: 20, height: 20),
+          SvgPicture.asset(
+            asset,
+            width: 20,
+            height: 20,
+            colorFilter: normalized == 'PENDING'
+                ? const ColorFilter.mode(
+                    AppStatusColors.pendingText,
+                    BlendMode.srcIn,
+                  )
+                : null,
+          ),
           const SizedBox(width: 6),
           Flexible(
             child: Text(

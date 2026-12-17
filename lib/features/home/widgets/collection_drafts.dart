@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'home_assets.dart';
@@ -104,7 +105,7 @@ class _CollectionDraftsState extends State<CollectionDrafts> {
                     Text(
                       context.l10n.pendingSubmission,
                       style: AppTextStyles.semiboldH9_14.copyWith(
-                        color: AppColors.yellow600,
+                        color: AppStatusColors.pendingText,
                       ),
                     ),
 

@@ -20,21 +20,39 @@ void main() {
     );
   }
 
-  testWidgets('single role shows only role and center details', (tester) async {
+  testWidgets('single role: no role row, only the centre', (tester) async {
     await tester.pumpWidget(buildCard(canSwitchRole: false));
 
-    expect(find.text('Collection Point Agent'), findsOneWidget);
-    expect(find.text('Center One'), findsOneWidget);
-    expect(find.byKey(const Key('home-role-details')), findsOneWidget);
-    expect(find.text('EERL Role Switch'), findsNothing);
-    expect(find.text('Select to anchor provided role'), findsNothing);
-    expect(find.byType(Image), findsNothing);
+    // One role: nothing to choose, so the role is not shown on Home.
+    expect(find.text('Collection Point Agent'), findsNothing);
+    expect(find.byKey(const Key('home-role-details')), findsNothing);
     expect(find.byKey(const Key('home-switch-role-button')), findsNothing);
-    // Compact: one row for the role, one for the centre.
+    expect(find.byType(Divider), findsNothing);
+    expect(find.text('Center One'), findsOneWidget);
     expect(
       tester.getSize(find.byKey(const Key('home-role-switch-card'))).height,
-      lessThan(110),
+      lessThan(60),
     );
+  });
+
+  testWidgets('single role and no centre: no card at all', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const Scaffold(
+          body: RoleSwitchCard(
+            canSwitchRole: false,
+            onSwitchRoleTap: null,
+            roleTitle: 'Driver',
+            zoneName: '',
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byKey(const Key('home-role-switch-card')), findsNothing);
+    expect(find.text('Driver'), findsNothing);
   });
 
   testWidgets('multiple roles show the role switch controls', (tester) async {

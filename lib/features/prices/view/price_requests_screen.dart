@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
@@ -131,12 +132,15 @@ class PriceRequestListCard extends StatelessWidget {
     final isWaiting = request.status == 'PENDING';
     final isApproved = request.status == 'APPROVED';
     final statusColor = isWaiting
-        ? const Color(0xFFF9AE00)
+        ? AppStatusColors.pending
         : isApproved
         ? AppColors.primary500
         : AppColors.red500;
+    final statusTextColor = isWaiting
+        ? AppStatusColors.pendingText
+        : statusColor;
     final statusBackground = isWaiting
-        ? AppColors.yellow50
+        ? AppStatusColors.pendingSoft
         : isApproved
         ? AppColors.primary50
         : AppColors.red50;
@@ -145,11 +149,13 @@ class PriceRequestListCard extends StatelessWidget {
         : isApproved
         ? l10n.priceRequestApproved
         : l10n.priceRequestRejected;
+    // Built-in icons, the same as the detail screens' status card (the svg
+    // files this used were never added, so the list crashed loading them).
     final statusIcon = isWaiting
-        ? 'status_waiting.svg'
+        ? Icons.schedule_rounded
         : isApproved
-        ? 'status_approved.svg'
-        : 'status_rejected.svg';
+        ? Icons.check_circle_outline_rounded
+        : Icons.cancel_outlined;
     final itemName = request.itemName ?? request.itemId;
     final centreName = request.centerName ?? request.centerId;
     final decidedNote = isApproved
@@ -247,10 +253,10 @@ class PriceRequestListCard extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                SvgPicture.asset(
-                                  '$pricesAssetPath/$statusIcon',
-                                  width: 18,
-                                  height: 18,
+                                Icon(
+                                  statusIcon,
+                                  size: 18,
+                                  color: statusTextColor,
                                 ),
                                 const SizedBox(width: 6),
                                 Flexible(
@@ -259,7 +265,7 @@ class PriceRequestListCard extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTextStyles.mediumSH8_14.copyWith(
-                                      color: statusColor,
+                                      color: statusTextColor,
                                     ),
                                   ),
                                 ),

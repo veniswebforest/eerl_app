@@ -15,6 +15,7 @@ import '../widgets/verification_entry_card.dart';
 import '../widgets/verification_filter_chips.dart';
 import '../widgets/verification_segmented_control.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
+import 'package:eerl_app/shared/widgets/app_load_error_view.dart';
 
 class SupervisorVerificationScreen extends StatefulWidget {
   const SupervisorVerificationScreen({
@@ -166,12 +167,7 @@ class _SupervisorVerificationScreenState
                       )
                     else if (_controller.error != null)
                       SliverFillRemaining(
-                        child: Center(
-                          child: TextButton(
-                            onPressed: _controller.load,
-                            child: Text(context.l10n.uiRetry),
-                          ),
-                        ),
+                        child: AppLoadErrorView(onRetry: _controller.load),
                       )
                     else if (entries.isEmpty)
                       SliverFillRemaining(
@@ -233,6 +229,9 @@ class _SupervisorVerificationScreenState
     final selected = await showModalBottomSheet<_VerificationDateFilter>(
       context: context,
       backgroundColor: Colors.transparent,
+      // The sheet draws its own rounded panel with a close button; the
+      // theme's drag handle would float above it on the dark barrier.
+      showDragHandle: false,
       barrierColor: Colors.black.withValues(alpha: 0.56),
       builder: (context) => _VerificationDateFilterSheet(selected: _dateFilter),
     );

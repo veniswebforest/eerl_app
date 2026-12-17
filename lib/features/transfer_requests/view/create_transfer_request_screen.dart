@@ -21,6 +21,7 @@ import '../model/create_transfer_request_view.dart';
 import '../widgets/transfer_material_card.dart';
 import '../widgets/transfer_request_success_dialog.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
+import 'package:eerl_app/shared/widgets/app_load_error_view.dart';
 
 class CreateTransferRequestScreen extends StatefulWidget {
   const CreateTransferRequestScreen({
@@ -171,12 +172,7 @@ class _CreateTransferRequestScreenState
                       return const Center(child: CircularProgressIndicator());
                     }
                     if (_controller.error != null) {
-                      return Center(
-                        child: TextButton(
-                          onPressed: _controller.load,
-                          child: Text(context.l10n.uiRetry),
-                        ),
-                      );
+                      return AppLoadErrorView(onRetry: _controller.load);
                     }
                     return _content(
                       context,

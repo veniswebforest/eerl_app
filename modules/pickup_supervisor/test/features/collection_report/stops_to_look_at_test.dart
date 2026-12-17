@@ -109,6 +109,19 @@ void main() {
     expect(find.text('City Bakery'), findsOneWidget);
   });
 
+  testWidgets('Trips today opens the trips plan', (tester) async {
+    await pump(
+      tester,
+      const PickupSupervisorHomeScreen(),
+      size: const Size(375, 2200),
+    );
+    await tester.tap(
+      find.byKey(const Key('supervisor-outcome-trips_today.svg')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('trips-plan-scroll')), findsOneWidget);
+  });
+
   for (final entry in {
     'gu': [
       'ધ્યાન આપવાના સ્ટોપ',

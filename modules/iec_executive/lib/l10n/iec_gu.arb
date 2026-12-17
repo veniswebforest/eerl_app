@@ -448,5 +448,7 @@
   "registrationsCount": "{count, plural, =1{1 નોંધણી} other{{count} નોંધણી}}",
   "changesCount": "{count, plural, =1{1 ફેરફાર} other{{count} ફેરફાર}}",
   "stateZeroKg": "0 kg",
-  "stateMissed": "ચૂકાયું"
+  "stateMissed": "ચૂકાયું",
+  "logVisitStep": "પગલું {step} / {total} · {name}",
+  "visitStepDetails": "મુલાકાતની વિગતો"
 }

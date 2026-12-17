@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/l10n/generated/app_localizations.dart';
 import 'package:eerl_app/shared/widgets/app_square_back_button.dart';
 import 'package:flutter/material.dart';
@@ -74,6 +75,18 @@ void main() {
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
+  });
+
+  testWidgets('a follow-up due is the common pending colour in My visits and '
+      'its detail', (tester) async {
+    await _pump(tester, const IecDashboardShell());
+    await _tap(tester, _key('bottom-nav-${IecTab.myVisits.pageKey}'));
+    final chip = tester.widget<Text>(find.text('Follow-up today'));
+    expect(chip.style?.color, AppStatusColors.pendingText);
+
+    await _tap(tester, find.text('Hotel Rajdhani'));
+    final title = tester.widget<Text>(find.text('Needs follow-up · due today'));
+    expect(title.style?.color, AppStatusColors.pendingText);
   });
 
   testWidgets('Save waits for an answer and a note', (tester) async {

@@ -1,5 +1,5 @@
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
-import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/widgets/module_text_fields.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -11,9 +11,6 @@ import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 const _package = 'pickup_supervisor';
 const _attention = 'assets/icons/supervisor/attention';
 const _flags = 'assets/icons/supervisor/flags';
-const _shadow = [
-  BoxShadow(color: DriverColors.shadow, blurRadius: 4, offset: Offset(0, 2)),
-];
 
 Widget _svg(String asset, double size) =>
     SvgPicture.asset(asset, package: _package, width: size, height: size);
@@ -36,7 +33,7 @@ extension IssueText on DriverLocalizations {
 /// chip text and the list card's left strip use it.
 Color issueStatusColor(IssueStatus status) => switch (status) {
   IssueStatus.open => DriverColors.red600,
-  IssueStatus.escalated => DriverColors.escalatedText,
+  IssueStatus.escalated => AppStatusColors.pending,
   IssueStatus.resolved => DriverColors.resolvedText,
 };
 
@@ -50,8 +47,8 @@ class IssueStatusChip extends StatelessWidget {
     final (bg, fg) = switch (status) {
       IssueStatus.open => (DriverColors.red50, DriverColors.red600),
       IssueStatus.escalated => (
-        DriverColors.escalatedBg,
-        DriverColors.escalatedText,
+        AppStatusColors.pendingSoft,
+        AppStatusColors.pendingText,
       ),
       IssueStatus.resolved => (
         DriverColors.primary100,
@@ -172,10 +169,7 @@ class IssueListCard extends StatelessWidget {
             Positioned(
               top: 15,
               right: 15,
-              child: _svg(
-                '$_flags/arrow_muted.svg',
-                12,
-              ),
+              child: _svg('$_flags/arrow_muted.svg', 12),
             ),
             // The status colour as a strip down the left edge.
             Positioned(
@@ -190,177 +184,6 @@ class IssueListCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// White card with the Figma "drop shadow 0 2 4 12%".
-class IssueSurface extends StatelessWidget {
-  const IssueSurface({super.key, required this.child, required this.padding});
-
-  final Widget child;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: padding,
-    decoration: BoxDecoration(
-      color: DriverColors.neutral50,
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: _shadow,
-    ),
-    child: child,
-  );
-}
-
-/// Vehicle plate, raised time and status.
-class IssueVehicleCard extends StatelessWidget {
-  const IssueVehicleCard({super.key, required this.issue});
-
-  final SupervisorIssue issue;
-
-  @override
-  Widget build(BuildContext context) => ModuleStatusStrip(
-    // Open red, escalated amber, resolved green.
-    color: issueStatusColor(issue.status),
-    radius: 12,
-    child: IssueSurface(
-      padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: DriverColors.primary100,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: _svg('$_attention/truck.svg', 24),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  issue.vehicle,
-                  style: DriverTextStyles.semibold16.copyWith(
-                    color: DriverColors.neutral900,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                IssueRaisedText(time: issue.raisedAt),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          IssueStatusChip(status: issue.status),
-        ],
-      ),
-    ),
-  );
-}
-
-class _Divider extends StatelessWidget {
-  const _Divider();
-
-  @override
-  Widget build(BuildContext context) =>
-      const Divider(height: 1, thickness: 1, color: DriverColors.cool400);
-}
-
-/// Driver, contact number and route, each a label over a bulleted value.
-class IssueInfoCard extends StatelessWidget {
-  const IssueInfoCard({super.key, required this.fields});
-
-  final List<(String label, String value)> fields;
-
-  @override
-  Widget build(BuildContext context) => IssueSurface(
-    padding: const EdgeInsets.all(16),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final (i, f) in fields.indexed) ...[
-          if (i > 0) ...[
-            const SizedBox(height: 12),
-            const _Divider(),
-            const SizedBox(height: 12),
-          ],
-          Text(
-            f.$1,
-            style: DriverTextStyles.semibold14.copyWith(
-              color: DriverColors.neutral600,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Padding(
-            padding: const EdgeInsets.only(left: 8),
-            child: Text(
-              '•  ${f.$2}',
-              style: DriverTextStyles.semibold14.copyWith(
-                color: DriverColors.neutral950,
-              ),
-            ),
-          ),
-        ],
-      ],
-    ),
-  );
-}
-
-/// Bordered card with a title, a divider and "Label : value" lines (Reason
-/// for Issue, Resolved, Escalated).
-class IssueSectionCard extends StatelessWidget {
-  const IssueSectionCard({
-    super.key,
-    required this.title,
-    required this.borderColor,
-    required this.lines,
-  });
-
-  final InlineSpan title;
-  final Color borderColor;
-  final List<(String label, String value)> lines;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: DriverColors.neutral50,
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: borderColor),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text.rich(
-          title,
-          style: DriverTextStyles.semibold18.copyWith(
-            color: DriverColors.neutral950,
-          ),
-        ),
-        const SizedBox(height: 12),
-        const _Divider(),
-        const SizedBox(height: 12),
-        for (final (i, l) in lines.indexed) ...[
-          if (i > 0) const SizedBox(height: 8),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: l.$1, style: DriverTextStyles.semibold14),
-                TextSpan(text: ' ${l.$2}'),
-              ],
-            ),
-            style: DriverTextStyles.medium14.copyWith(
-              color: DriverColors.neutral950,
-            ),
-          ),
-        ],
-      ],
-    ),
-  );
 }
 
 /// Body of the "Mark as resolved" sheet. Pops with the entered text.

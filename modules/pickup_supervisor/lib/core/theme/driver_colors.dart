@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 
 /// Pickup Supervisor aliases for the host application's `AppColors` tokens.
@@ -225,9 +226,10 @@ abstract final class DriverColors {
   static const Color escalatedBorder = Color(0xFFEDA833);
   static const Color resolvedText = Color(0xFF238B3D);
   static const Color tagGrey = Color(0xFFEDF0F2);
-  static const Color outcomePendingBg = Color(0xFFFFF7E5);
-  static const Color outcomePendingBorder = Color(0xFFF7D694);
-  static const Color outcomePendingText = Color(0xFFB87305);
+  // Pending outcome: the app's one pending colour set.
+  static const Color outcomePendingBg = AppStatusColors.pendingSurface;
+  static const Color outcomePendingBorder = AppStatusColors.pendingBorder;
+  static const Color outcomePendingText = AppStatusColors.pendingText;
   static const Color outcomeNextBg = Color(0xFFF0FAF2);
   static const Color outcomeNextBorder = Color(0xFFB2E0BD);
   static const Color outcomeNextText = Color(0xFF298C40);

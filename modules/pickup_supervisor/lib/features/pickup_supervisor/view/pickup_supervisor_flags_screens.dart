@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:intl/intl.dart';
@@ -10,7 +11,7 @@ import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/core/widgets/module_button.dart';
-import 'package:pickup_supervisor/core/widgets/module_page.dart';
+import 'package:pickup_supervisor/core/widgets/module_detail_page.dart';
 import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/model/pickup_supervisor_flags.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_routes_screen.dart';
@@ -304,80 +305,77 @@ class PickupSupervisorFlagDetailScreen extends StatelessWidget {
           FlagAction.checkRoute => l10n.fgCheckRoute,
           FlagAction.addToRoute => l10n.fgAddToRoute,
         };
-        return ModulePage(
+        return ModuleDetailPage(
           key: Key('supervisor-flag-detail-${type.name}'),
-          bottom: Row(
-            children: [
-              Expanded(
-                child: ModuleButton(
-                  key: const Key('supervisor-flag-action'),
-                  label: actionLabel,
-                  variant: ModuleButtonVariant.outline,
-                  height: 52,
-                  // Live: the flag's pickup point (Add to route there);
-                  // otherwise Routes.
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => sourceId != null
-                          ? PickupSupervisorSourceDetailScreen(
-                              mixed: true,
-                              sourceName: flag.name,
-                              sourceId: sourceId,
-                            )
-                          : const PickupSupervisorRoutesScreen(
-                              showBottomNavigation: false,
-                            ),
-                    ),
-                  ),
+          backKey: const Key('supervisor-flags-back'),
+          title: flag.title,
+          actions: [
+            ModuleButton(
+              key: const Key('supervisor-flag-action'),
+              label: actionLabel,
+              variant: ModuleButtonVariant.outline,
+              height: 52,
+              // Live: the flag's pickup point (Add to route there);
+              // otherwise Routes.
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => sourceId != null
+                      ? PickupSupervisorSourceDetailScreen(
+                          mixed: true,
+                          sourceName: flag.name,
+                          sourceId: sourceId,
+                        )
+                      : const PickupSupervisorRoutesScreen(
+                          showBottomNavigation: false,
+                        ),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ModuleButton(
-                  key: const Key('supervisor-flag-mark-done'),
-                  label: l10n.flagMarkDone,
-                  height: 52,
-                  onPressed: () => Navigator.pop(context, true),
-                ),
-              ),
-            ],
-          ),
-          child: ListView(
-            clipBehavior: Clip.none,
-            padding: EdgeInsets.zero,
-            children: [
-              Row(
+            ),
+            ModuleButton(
+              key: const Key('supervisor-flag-mark-done'),
+              label: l10n.flagMarkDone,
+              height: 52,
+              onPressed: () => Navigator.pop(context, true),
+            ),
+          ],
+          children: [
+            _FlagPointCard(flag: flag),
+            DetailSection(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const _FlagsBackButton(),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      flag.title,
-                      style: DriverTextStyles.semibold20.copyWith(
-                        color: DriverColors.neutral950,
-                      ),
-                    ),
+                  AppDetailNote(
+                    label: l10n.fgWhatToDo,
+                    text: flag.whatToDo,
+                    icon: Icons.lightbulb_outline_rounded,
                   ),
+                  if (flag.closesByItself) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.info_outline_rounded,
+                          size: 18,
+                          color: DriverColors.slate600,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n.fgClosesByItself,
+                            style: DriverTextStyles.medium13.copyWith(
+                              color: DriverColors.slate600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
-              const SizedBox(height: 24),
-              _FlagPointCard(flag: flag),
-              const SizedBox(height: 16),
-              _WhatToDoCard(label: l10n.fgWhatToDo, text: flag.whatToDo),
-              if (flag.closesByItself) ...[
-                const SizedBox(height: 16),
-                Text(
-                  l10n.fgClosesByItself,
-                  style: DriverTextStyles.medium12.copyWith(
-                    fontSize: 13,
-                    color: DriverColors.slate600,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 8),
-            ],
-          ),
+            ),
+          ],
         );
       },
     ),
@@ -467,7 +465,7 @@ class _FlagTile extends StatelessWidget {
     final (icon, tile) = flag.icon;
     return ModuleStatusStrip(
       // An open flag needs your attention: amber.
-      color: DriverColors.yellow700,
+      color: AppStatusColors.pending,
       radius: 12,
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -691,137 +689,47 @@ class PickupFlagsEmptyIllustration extends StatelessWidget {
 }
 
 /// White card: pickup point name, address and the grey "what happened" box.
+/// The flagged pickup point: its name and address, and the facts of the
+/// flag in a grid.
 class _FlagPointCard extends StatelessWidget {
   const _FlagPointCard({required this.flag});
 
   final PickupFlag flag;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
-    ),
+  Widget build(BuildContext context) => DetailSection(
+    title: flag.name,
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          flag.name,
-          style: DriverTextStyles.semibold18.copyWith(
-            color: DriverColors.neutral900,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Container(
-              width: 30,
-              height: 30,
-              padding: const EdgeInsets.all(5),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-              child: SvgPicture.asset(
-                'assets/icons/route_detail/seven_pin.svg',
-                package: _assetPackage,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                flag.address,
-                style: DriverTextStyles.medium14.copyWith(
-                  color: DriverColors.neutral700,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Container(
-          key: const Key('supervisor-flag-facts'),
-          width: double.infinity,
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: DriverColors.cool100,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
+        if (flag.address.trim().isNotEmpty)
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final (i, row) in flag.rows.indexed) ...[
-                if (i > 0) const SizedBox(height: 12),
-                _LabelValue(label: row.$1, value: row.$2),
-              ],
+              SvgPicture.asset(
+                'assets/icons/route_detail/seven_pin.svg',
+                package: _assetPackage,
+                width: 20,
+                height: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  flag.address,
+                  style: DriverTextStyles.medium14.copyWith(
+                    color: DriverColors.neutral700,
+                  ),
+                ),
+              ),
             ],
           ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _LabelValue extends StatelessWidget {
-  const _LabelValue({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: DriverTextStyles.medium12.copyWith(
-          color: DriverColors.flagLabel,
-        ),
-      ),
-      const SizedBox(height: 4),
-      Text(
-        value,
-        style: DriverTextStyles.semibold14.copyWith(
-          color: DriverColors.neutral900,
-        ),
-      ),
-    ],
-  );
-}
-
-class _WhatToDoCard extends StatelessWidget {
-  const _WhatToDoCard({required this.label, required this.text});
-
-  final String label;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: DriverTextStyles.medium12.copyWith(
-            color: DriverColors.flagLabel,
+        if (flag.rows.isNotEmpty) ...[
+          const Divider(height: 24, color: DriverColors.cool300),
+          DetailInfoGrid(
+            key: const Key('supervisor-flag-facts'),
+            entries: moduleDetailFacts(flag.rows),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          text,
-          style: DriverTextStyles.medium14.copyWith(
-            color: DriverColors.neutral900,
-            height: 20 / 14,
-          ),
-        ),
+        ],
       ],
     ),
   );

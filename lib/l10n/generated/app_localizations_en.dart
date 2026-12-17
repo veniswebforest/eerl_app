@@ -5116,4 +5116,37 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get uiLoadErrorTitle => 'Could not load data';
+
+  @override
+  String get uiLoadErrorMessage => 'Something went wrong. Please try again.';
+
+  @override
+  String get walletCashRequestDetailTitle => 'Cash Request Details';
+
+  @override
+  String get walletExpenseDetailTitle => 'Expense Claim Details';
+
+  @override
+  String get stockSubtitle => 'Material at your centre by stage';
+
+  @override
+  String get roleDriver => 'Driver';
+
+  @override
+  String get rolePickupSupervisor => 'Pickup Supervisor';
+
+  @override
+  String get roleIecExecutive => 'IEC Executive';
+
+  @override
+  String get uiPhotoTooLarge =>
+      'This photo could not be made smaller than 5 MB. Please take it again.';
+
+  @override
+  String appBuildNumber(String number) {
+    return 'Build $number';
+  }
 }

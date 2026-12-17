@@ -156,7 +156,7 @@ void main() {
     await tester.tap(find.byKey(const Key('d2d-remove-vehicle-photo')));
     expect(removed, isTrue);
 
-    await tester.tap(find.byType(Image));
+    await tester.tap(find.byKey(const Key('d2d-vehicle-photo-thumb')));
     expect(previewed, isTrue);
   });
 }

@@ -27,7 +27,6 @@ import '../widgets/collection_drafts.dart';
 import '../widgets/collection_types.dart';
 import '../widgets/home_app_bar.dart';
 import '../widgets/home_drawer.dart';
-import '../widgets/online_status_banner.dart';
 import '../widgets/quick_actions.dart';
 import '../widgets/role_switch_card.dart';
 import '../widgets/supervisor_quick_actions.dart';
@@ -36,6 +35,8 @@ import 'package:eerl_app/features/verification/model/verification_entry.dart';
 import '../widgets/todays_summary.dart';
 import '../widgets/zone_selector.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
+import 'package:eerl_app/shared/widgets/app_online_status_card.dart';
+import 'package:eerl_app/features/records/model/records_view_flag.dart';
 
 /// Home screen — composes all home widgets from the widget/ folder.
 ///
@@ -166,27 +167,44 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             final status = snapshot.data;
             final hasOutbox = status?.hasOutboxEntries ?? false;
             return _CenteredHomeContent(
-              child: OnlineStatusBanner(
+              // The same card, words and Sync Now rule as every other role.
+              child: AppOnlineStatusCard(
                 isOffline: isOffline,
                 pendingCount: status?.outboxCount ?? 0,
-                onSyncNowTap: hasOutbox
-                    ? () => showSyncDataDialog(
-                        context,
-                        pendingCount: status!.outboxCount,
-                      )
-                    : null,
-                subtitle: hasOutbox
-                    ? context.l10n.syncPendingItems(status!.outboxCount)
-                    : isSupervisor
-                    ? context.l10n.supervisorLastSynced
+                // The dialog does the sending and shows its own progress,
+                // so the button isn't held busy while it is open.
+                onSyncNow: hasOutbox
+                    ? () {
+                        unawaited(
+                          showSyncDataDialog(
+                            context,
+                            pendingCount: status!.outboxCount,
+                          ),
+                        );
+                      }
                     : null,
               ),
             );
           },
         );
         final Widget summary = isSupervisor
-            ? const SupervisorTodaysSummary()
-            : TodaysSummary(onWalletTap: () => context.push(AppRoutes.wallet));
+            // Every figure opens the list behind it.
+            ? SupervisorTodaysSummary(
+                onAgentsTap: () => context.push(AppRoutes.agentStatus),
+                onTransfersTap: () => context.push(AppRoutes.transferRequests),
+                onStockTap: () => navigation.selectPage('supervisor-stock'),
+                onPendingExpensesTap: () =>
+                    context.push(AppRoutes.supervisorExpense, extra: true),
+              )
+            : TodaysSummary(
+                onCollectedTap: () =>
+                    navigation.showRecordsHistory(RecordsHistoryFocus.today),
+                onVerifiedTap: () => navigation.showRecordsHistory(
+                  RecordsHistoryFocus.verifiedToday,
+                ),
+                onTransfersTap: () => context.push(AppRoutes.transferRequests),
+                onWalletTap: () => context.push(AppRoutes.wallet),
+              );
         final drafts = CollectionDrafts(
           onViewAllTap: navigation.showSavedCollections,
           onContinueCollectionTap: () => _openCollection(

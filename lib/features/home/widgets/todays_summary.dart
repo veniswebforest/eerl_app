@@ -14,8 +14,19 @@ import 'package:eerl_app/core/utils/collection_quantity_formatter.dart';
 
 /// One-row summary section showing today's collection stats.
 class TodaysSummary extends StatefulWidget {
-  const TodaysSummary({super.key, this.onWalletTap});
+  const TodaysSummary({
+    super.key,
+    this.onCollectedTap,
+    this.onVerifiedTap,
+    this.onTransfersTap,
+    this.onWalletTap,
+  });
 
+  /// Each figure opens the list behind it: today's collections, today's
+  /// verified ones, transfer requests and the wallet.
+  final VoidCallback? onCollectedTap;
+  final VoidCallback? onVerifiedTap;
+  final VoidCallback? onTransfersTap;
   final VoidCallback? onWalletTap;
 
   @override
@@ -141,28 +152,34 @@ class _TodaysSummaryState extends State<TodaysSummary> {
                         builder: (context) {
                           final cards = [
                             SummaryCard(
+                              key: const Key('home-collected-summary-card'),
                               iconAsset: HomeAssets.collected,
                               iconColor: AppColors.orchid,
                               iconBg: AppColors.orchidLight,
                               label: context.l10n.collectedToday,
                               value: collectedValue,
                               valueColor: AppColors.orchid,
+                              onTap: widget.onCollectedTap,
                             ),
                             SummaryCard(
+                              key: const Key('home-verified-summary-card'),
                               iconAsset: HomeAssets.verified,
                               iconColor: AppColors.primary500,
                               iconBg: AppColors.primary100,
                               label: context.l10n.verifiedEntries,
                               value: '${summary?.verifiedEntries ?? 0}',
                               valueColor: AppColors.primary500,
+                              onTap: widget.onVerifiedTap,
                             ),
                             SummaryCard(
+                              key: const Key('home-transfers-summary-card'),
                               iconAsset: HomeAssets.transfer,
                               iconColor: AppColors.secondary500,
                               iconBg: AppColors.secondary100,
                               label: context.l10n.transferRequests,
                               value: '${summary?.transferRequests ?? 0}',
                               valueColor: AppColors.secondary500,
+                              onTap: widget.onTransfersTap,
                             ),
                             SummaryCard(
                               key: const Key('home-wallet-summary-card'),

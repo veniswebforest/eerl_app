@@ -10,9 +10,9 @@ import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/supervisor_tasks/model/supervisor_task_detail_status.dart';
 import 'package:eerl_app/features/supervisor_tasks/widgets/supervisor_task_assets.dart';
 import 'package:eerl_app/features/supervisor_tasks/widgets/supervisor_task_detail_widgets.dart';
-import 'package:eerl_app/features/supervisor_tasks/widgets/supervisor_task_header.dart';
+import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
+import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 import 'package:flutter/material.dart';
-import 'package:eerl_app/core/theme/app_layout.dart';
 
 class SupervisorTaskDetailScreen extends StatefulWidget {
   const SupervisorTaskDetailScreen({
@@ -66,6 +66,7 @@ class _SupervisorTaskDetailScreenState
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final effectiveStatus = _status;
     final task = _task;
     final isInProgress =
@@ -73,146 +74,138 @@ class _SupervisorTaskDetailScreenState
     final isCompleted = effectiveStatus == SupervisorTaskDetailStatus.completed;
     final completionImages = _completionImages(task, isCompleted);
     final attachmentImages = _attachmentImages(task);
+    final center = task?.centerName?.trim();
+    final description =
+        _text(task?.description) ??
+        (task == null ? l.supervisorTaskDetailDescription : null);
+    final followUp = task?.dueAt?.trim().isNotEmpty == true
+        ? IstDateTime.formatUtc(task!.dueAt!, 'dd MMM yyyy, hh:mm a')
+        : task == null
+        ? l.supervisorTaskFilledDate
+        : null;
+    final completionNote = isCompleted
+        ? _text(task?.note) ??
+              (task == null ? l.supervisorTaskCompletionDescription : null)
+        : null;
 
     return Scaffold(
       key: const Key('supervisor-task-detail-screen'),
       backgroundColor: AppColors.backgroundColor,
-      appBar: SupervisorTaskHeader(
-        title: context.l10n.supervisorTaskDetailsTitle,
-        backAsset: SupervisorTaskAssets.detailBack,
-      ),
       body: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
-            child: Column(
-              children: [
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-                    children: [
-                      SupervisorTaskStatusCard(
-                        status: effectiveStatus,
-                        label: _statusLabel(context, task, effectiveStatus),
-                      ),
-                      const SizedBox(height: 24),
-                      if (isCompleted && completionImages.isNotEmpty) ...[
-                        SupervisorTaskDetailCard(
-                          title: context.l10n.supervisorTaskCompletionProof,
-                          images: completionImages,
-                          caption: _completionOwner(context, task),
-                          emphasized: true,
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      if (isCompleted) ...[
-                        SupervisorTaskDetailCard(
-                          title: context.l10n.supervisorTaskDescriptionLabel,
-                          value: task?.note?.trim().isNotEmpty == true
-                              ? task!.note!.trim()
-                              : context
-                                    .l10n
-                                    .supervisorTaskCompletionDescription,
-                          caption: _completionOwner(context, task),
-                          emphasized: true,
-                        ),
-                        const SizedBox(height: 24),
-                      ],
-                      if (isCompleted) ...[
-                        Text(
-                          context.l10n.supervisorTaskSentDetails,
-                          style: AppTextStyles.semiboldH9_14.copyWith(
-                            color: AppColors.neutral950,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      SupervisorTaskDetailCard(
-                        title: context.l10n.supervisorTaskAssignToLabel,
-                        value:
-                            _assigneeLabel(task) ??
-                            context.l10n.supervisorTaskAgentRahul,
-                      ),
-                      const SizedBox(height: 16),
-                      SupervisorTaskDetailCard(
-                        title: context.l10n.supervisorTaskDescriptionLabel,
-                        value: task?.description?.trim().isNotEmpty == true
-                            ? task!.description!.trim()
-                            : context.l10n.supervisorTaskDetailDescription,
-                      ),
-                      const SizedBox(height: 16),
-                      SupervisorTaskDetailCard(
-                        title: context.l10n.supervisorTaskPriority,
-                        value: _priorityLabel(context, task?.priority),
-                      ),
-                      const SizedBox(height: 16),
-                      SupervisorTaskDetailCard(
-                        title: context.l10n.supervisorTaskFollowupDateTime,
-                        value: task?.dueAt?.trim().isNotEmpty == true
-                            ? IstDateTime.formatUtc(
-                                task!.dueAt!,
-                                'dd MMM yyyy, hh:mm a',
-                              )
-                            : context.l10n.supervisorTaskFilledDate,
-                      ),
-                      if (attachmentImages.isNotEmpty) ...[
-                        const SizedBox(height: 16),
-                        SupervisorTaskDetailCard(
-                          title: context.l10n.supervisorTaskAttachmentByYou,
-                          images: attachmentImages,
-                          caption: _attachmentOwner(context, task),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (isInProgress)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton(
-                        key: const Key('supervisor-task-cancel-button'),
-                        onPressed: () => _showCancelDialog(context),
-                        style: ElevatedButton.styleFrom(
-                          elevation: 0,
-                          backgroundColor: AppColors.red600,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(
-                          context.l10n.supervisorTaskCancelButton,
-                          style: AppTextStyles.boldH7_16,
+        bottom: false,
+        child: AppDetailBody(
+          header: AppDetailHeader(
+            title: l.supervisorTaskDetailsTitle,
+            subtitle: _text(task?.number),
+            backKey: const Key('supervisor-task-back'),
+          ),
+          actions: isInProgress
+              ? AppDetailActionBar(
+                  children: [
+                    ElevatedButton(
+                      key: const Key('supervisor-task-cancel-button'),
+                      onPressed: () => _showCancelDialog(context),
+                      style: ElevatedButton.styleFrom(
+                        elevation: 0,
+                        backgroundColor: AppColors.red600,
+                        foregroundColor: Colors.white,
+                        textStyle: AppTextStyles.boldH7_16,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
+                      child: Text(l.supervisorTaskCancelButton),
                     ),
+                  ],
+                )
+              : null,
+          children: [
+            AppDetailStatusBanner(
+              key: const Key('supervisor-task-detail-status'),
+              tone: switch (effectiveStatus) {
+                SupervisorTaskDetailStatus.inProgress => AppDetailTone.pending,
+                SupervisorTaskDetailStatus.completed => AppDetailTone.done,
+                SupervisorTaskDetailStatus.cancelled => AppDetailTone.rejected,
+              },
+              title: _statusLabel(context, task, effectiveStatus),
+              subtitle: isCompleted ? _completionOwner(context, task) : null,
+              detailLabel: l.supervisorTaskDescriptionLabel,
+              detail: completionNote,
+            ),
+            AppDetailHero(
+              icon: Icons.person_outline_rounded,
+              label: l.supervisorTaskAssignToLabel,
+              value: _assigneeName(task) ?? l.supervisorTaskAgentRahul,
+              chips: [
+                if (center != null && center.isNotEmpty)
+                  AppDetailChip(
+                    icon: Icons.location_on_outlined,
+                    label: center,
                   ),
               ],
             ),
-          ),
+            if (completionImages.isNotEmpty)
+              DetailSection(
+                title: l.supervisorTaskCompletionProof,
+                child: DetailPhotoStrip(
+                  paths: completionImages,
+                  size: 96,
+                  onPhotoTap: (path) =>
+                      AppImagePreviewDialog.showSource(context, path),
+                ),
+              ),
+            DetailSection(
+              title: isCompleted ? l.supervisorTaskSentDetails : null,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DetailInfoGrid(
+                    entries: [
+                      (
+                        l.supervisorTaskPriority,
+                        _priorityLabel(context, task?.priority),
+                      ),
+                      if (followUp != null)
+                        (l.supervisorTaskFollowupDateTime, followUp),
+                    ],
+                  ),
+                  if (description != null) ...[
+                    const SizedBox(height: 16),
+                    AppDetailNote(
+                      label: l.supervisorTaskDescriptionLabel,
+                      text: description,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (attachmentImages.isNotEmpty)
+              DetailSection(
+                title: l.supervisorTaskAttachmentByYou,
+                child: DetailPhotoStrip(
+                  paths: attachmentImages,
+                  size: 96,
+                  onPhotoTap: (path) =>
+                      AppImagePreviewDialog.showSource(context, path),
+                ),
+              ),
+          ],
         ),
       ),
     );
   }
 
-  String? _assigneeLabel(TaskModel? task) {
+  String? _text(String? value) =>
+      value?.trim().isNotEmpty == true ? value!.trim() : null;
+
+  String? _assigneeName(TaskModel? task) {
     if (task == null) return null;
-    final agent = task.assignedToName?.trim().isNotEmpty == true
-        ? task.assignedToName!.trim()
-        : task.assignedTo;
-    final center = task.centerName?.trim();
-    return center?.isNotEmpty == true ? '$agent ($center)' : agent;
+    return _text(task.assignedToName) ?? task.assignedTo;
   }
 
   List<String> _completionImages(TaskModel? task, bool isCompleted) {
     if (!isCompleted) return const [];
-    if (task?.referencePhotoUrls.isNotEmpty == true) {
-      return task!.referencePhotoUrls;
-    }
+    if (task != null) return task.referencePhotoUrls;
     return const [
       SupervisorTaskAssets.completionProofOne,
       SupervisorTaskAssets.completionProofTwo,
@@ -233,13 +226,6 @@ class _SupervisorTaskDetailScreenState
       : task?.assignedTo.trim().isNotEmpty == true
       ? task!.assignedTo.trim()
       : context.l10n.supervisorTaskAgentName;
-
-  String _attachmentOwner(BuildContext context, TaskModel? task) =>
-      task?.assignedByName?.trim().isNotEmpty == true
-      ? task!.assignedByName!.trim()
-      : task?.assignedBy.trim().isNotEmpty == true
-      ? task!.assignedBy.trim()
-      : context.l10n.supervisorTaskAttachmentOwner;
 
   String _priorityLabel(BuildContext context, String? priority) =>
       switch (priority?.trim().toUpperCase()) {

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_header.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/driver_labour/data/driver_labour_live_data.dart';
 import 'package:pickup_supervisor/core/widgets/module_segmented_switch.dart';
 import 'package:pickup_supervisor/core/widgets/module_page.dart';
-import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_dashboard_widgets.dart';
 import 'package:pickup_supervisor/features/driver_labour/model/driver_labour_mock_data.dart';
 import 'package:pickup_supervisor/features/driver_labour/model/driver_labour_person.dart';
@@ -11,7 +11,6 @@ import 'package:pickup_supervisor/features/driver_labour/view/driver_labour_deta
 import 'package:pickup_supervisor/features/driver_labour/view/driver_labour_form_screen.dart';
 import 'package:pickup_supervisor/features/driver_labour/widgets/driver_labour_common_widgets.dart';
 import 'package:pickup_supervisor/features/driver_labour/widgets/driver_labour_directory_widgets.dart';
-import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 
@@ -110,26 +109,11 @@ class _DirectoryViewState extends State<_DirectoryView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const ModuleBackButton(),
-              DriverLabourFilterDropdown(
-                activeLabel: l10n.dlFilterActive,
-                inactiveLabel: l10n.dlFilterInactive,
-                showActive: _showActive,
-                onChanged: (value) => setState(() => _showActive = value),
-              ),
-            ],
+          // Back and title in one row, as on the other screens.
+          ModuleHeader(
+            title: isDriver ? l10n.dlDriverDirectory : l10n.dlLabourDirectory,
           ),
-          const SizedBox(height: 24),
-          Text(
-            isDriver ? l10n.dlDriverDirectory : l10n.dlLabourDirectory,
-            style: DriverTextStyles.semibold20.copyWith(
-              color: DriverColors.neutral950,
-            ),
-          ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           ModuleSegmentedSwitch(
             keyPrefix: 'driver-labour-tab',
             labels: [
@@ -143,11 +127,25 @@ class _DirectoryViewState extends State<_DirectoryView> {
                   : DriverLabourKind.labour,
             ),
           ),
-          const SizedBox(height: 24),
-          DriverLabourSearchField(
-            hint: l10n.dlSearchHint,
-            controller: _search,
-            onChanged: (_) => setState(() {}),
+          const SizedBox(height: 16),
+          // The Active / Inactive filter sits beside the search it narrows.
+          Row(
+            children: [
+              Expanded(
+                child: DriverLabourSearchField(
+                  hint: l10n.dlSearchHint,
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(width: 12),
+              DriverLabourFilterDropdown(
+                activeLabel: l10n.dlFilterActive,
+                inactiveLabel: l10n.dlFilterInactive,
+                showActive: _showActive,
+                onChanged: (value) => setState(() => _showActive = value),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           Expanded(

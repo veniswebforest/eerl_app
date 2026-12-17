@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 
 /// The status colours every list uses for its left strip, so the same word
 /// has the same colour on every screen.
 abstract final class StatusAccentColors {
   /// Waiting, pending, awaiting response, in progress.
-  static const pending = AppColors.yellow600;
+  static const pending = AppStatusColors.pending;
 
   /// Approved, verified, completed, resolved, active.
   static const done = AppColors.primary500;

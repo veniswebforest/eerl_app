@@ -1,4 +1,5 @@
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_card.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_contact_card.dart';
@@ -30,7 +31,7 @@ class IecPickupPointCard extends StatelessWidget {
     final (attention, attentionColor) = switch (point.attention) {
       IecRequestsWaiting(:final count) => (
         l10n.requestsWaitingForYou(count),
-        AppColors.attentionAmber,
+        AppStatusColors.pendingText,
       ),
       IecMissedPickups(:final count) => (
         l10n.missedPickupsThisWeek(count),
@@ -63,7 +64,7 @@ class IecPickupPointCard extends StatelessWidget {
       onTap: onTap,
       // Requests waiting amber, missed pickups red, all fine green.
       accent: switch (point.attention) {
-        IecRequestsWaiting() => AppColors.attentionAmber,
+        IecRequestsWaiting() => AppStatusColors.pending,
         IecMissedPickups() => AppColors.red600,
         IecNoOpenIssues() => AppColors.primary500,
       },

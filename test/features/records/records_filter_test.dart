@@ -7,6 +7,7 @@ import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/home/widgets/collection_drafts.dart';
 import 'package:eerl_app/features/records/model/records_view_flag.dart';
 import 'package:eerl_app/features/records/widgets/collection_draft_card.dart';
+import 'package:eerl_app/features/records/widgets/collection_history_card.dart';
 import 'package:eerl_app/features/records/view/records_tab_screen.dart';
 import 'package:eerl_app/l10n/generated/app_localizations.dart';
 import 'package:path/path.dart' as p;
@@ -250,5 +251,57 @@ void main() {
     await database.closeForTesting();
     AppDatabase.setDatabasePathForTesting(null);
     await deleteDatabase(databasePath);
+  });
+
+  testWidgets('opened from a Home figure: History starts on its filter', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final now = DateTime.now().toUtc();
+    await tester.runAsync(() async {
+      Future<void> add(String id, String status, DateTime at) =>
+          database.insert(DatabaseTables.collections, {
+            'id': id,
+            'center_id': 'center-1',
+            'agent_id': 'agent-1',
+            'agent_name': 'Agent One',
+            'channel': 'D2D',
+            'status': status,
+            'collected_at': at.toIso8601String(),
+            'updated_at': at.toIso8601String(),
+            'sync_state': 'synced',
+          });
+      await add('today-verified', 'VERIFIED', now);
+      await add('today-submitted', 'SUBMITTED', now);
+      await add(
+        'old-verified',
+        'VERIFIED',
+        now.subtract(const Duration(days: 3)),
+      );
+    });
+
+    Future<int> cardsFor(RecordsHistoryFocus focus) async {
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: RecordsTabScreen(key: ValueKey(focus), historyFocus: focus),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      });
+      await tester.pump();
+      return find.byType(CollectionHistoryCard).evaluate().length;
+    }
+
+    // "Collected today": today's two, any status.
+    expect(await cardsFor(RecordsHistoryFocus.today), 2);
+    // "Verified entries": only today's verified one.
+    expect(await cardsFor(RecordsHistoryFocus.verifiedToday), 1);
+    // The Records tab itself: the last 7 days, every status.
+    expect(await cardsFor(RecordsHistoryFocus.recent), 3);
   });
 }

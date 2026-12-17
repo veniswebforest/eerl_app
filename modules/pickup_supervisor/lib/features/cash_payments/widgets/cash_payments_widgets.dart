@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -240,8 +241,8 @@ class CashStatusTag extends StatelessWidget {
       CashRequestStatus.waiting => (
         l10n.cpWaiting,
         CashPaymentsAssets.waiting,
-        DriverColors.yellow50,
-        DriverColors.yellow600,
+        AppStatusColors.pendingSoft,
+        AppStatusColors.pendingText,
         12.0,
       ),
       CashRequestStatus.added => (
@@ -407,7 +408,7 @@ class PointToPayCard extends StatelessWidget {
     final owed = moduleRupees(point.owed);
     return ModuleStatusStrip(
       // Due today amber, due later slate.
-      color: point.dueToday ? DriverColors.yellow700 : DriverColors.slate600,
+      color: point.dueToday ? AppStatusColors.pending : DriverColors.slate600,
       radius: 12,
       child: DecoratedBox(
         decoration: _card(),
@@ -480,13 +481,13 @@ class _DueTag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
-      color: today ? DriverColors.flagAmberTile : DriverColors.tagGrey,
+      color: today ? AppStatusColors.pendingSoft : DriverColors.tagGrey,
       borderRadius: BorderRadius.circular(48),
     ),
     child: Text(
       label,
       style: DriverTextStyles.semibold12.copyWith(
-        color: today ? DriverColors.amber800 : DriverColors.pdfMuted,
+        color: today ? AppStatusColors.pendingText : DriverColors.pdfMuted,
       ),
     ),
   );

@@ -34,6 +34,7 @@ import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
+import 'package:eerl_app/shared/widgets/app_version_label.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, this.isSupervisor = false});
@@ -297,6 +298,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           subtitle: l10n.profileDeleteAccountSubtitle,
                           destructive: true,
                         ),
+                        const AppVersionLabel(),
                       ],
                     ),
                   ),

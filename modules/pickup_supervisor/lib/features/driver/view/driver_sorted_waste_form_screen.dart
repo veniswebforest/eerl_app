@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
@@ -7,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
+import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:pickup_supervisor/features/driver/data/driver_stop_entry.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -476,36 +478,24 @@ class _SortedMaterialCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                DriverCaptureArea(
+                AppPhotoCapture(
                   captureKey: captureKey,
                   label: captureLabel,
-                  icon: canCapture
-                      ? '$driverPickupIconRoot/camera.svg'
-                      : 'assets/icons/driver/pickup/mixed_camera.svg',
-                  active: canCapture,
-                  onTap: onCapture,
-                ),
-                if (photos.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      for (var index = 0; index < photos.length; index++) ...[
-                        DriverPhotoThumbnail(
-                          key: ValueKey(photos[index].path),
-                          filePath: photos[index].path,
-                          removeIcon: '$driverPickupIconRoot/photo_remove.svg',
-                          onPreview: () => DriverPhotoPreviewDialog.show(
-                            context,
-                            photos[index].path,
-                          ),
-                          onRemove: () => onRemove(index),
+                  onCapture: canCapture ? onCapture : null,
+                  photos: [
+                    for (var index = 0; index < photos.length; index++)
+                      AppCapturedPhoto(
+                        key: ValueKey(photos[index].path),
+                        removeKey: const Key('driver-remove-photo'),
+                        image: FileImage(File(photos[index].path)),
+                        onTap: () => DriverPhotoPreviewDialog.show(
+                          context,
+                          photos[index].path,
                         ),
-                        if (index < photos.length - 1)
-                          const SizedBox(width: 12),
-                      ],
-                    ],
-                  ),
-                ],
+                        onRemove: () => onRemove(index),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),

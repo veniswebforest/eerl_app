@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/router/app_routes.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
 import 'home_assets.dart';
@@ -14,7 +15,20 @@ import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
 
 class SupervisorTodaysSummary extends StatefulWidget {
-  const SupervisorTodaysSummary({super.key});
+  const SupervisorTodaysSummary({
+    super.key,
+    this.onAgentsTap,
+    this.onTransfersTap,
+    this.onStockTap,
+    this.onPendingExpensesTap,
+  });
+
+  /// Each figure opens the list behind it. Active agents opens Agent status
+  /// when nothing else is given.
+  final VoidCallback? onAgentsTap;
+  final VoidCallback? onTransfersTap;
+  final VoidCallback? onStockTap;
+  final VoidCallback? onPendingExpensesTap;
 
   @override
   State<SupervisorTodaysSummary> createState() =>
@@ -73,7 +87,9 @@ class _SupervisorTodaysSummaryState extends State<SupervisorTodaysSummary> {
             label: context.l10n.supervisorActiveAgents,
             value: TextSpan(text: '${summary?.activeAgents ?? 0}'),
             valueColor: AppColors.secondary500,
-            onTap: () => context.push(AppRoutes.agentStatus),
+            tileKey: 'supervisor-summary-agents',
+            onTap:
+                widget.onAgentsTap ?? () => context.push(AppRoutes.agentStatus),
           ),
           _SupervisorSummaryItem(
             icon: HomeAssets.supervisorTransportsDone,
@@ -92,6 +108,8 @@ class _SupervisorTodaysSummaryState extends State<SupervisorTodaysSummary> {
               ],
             ),
             valueColor: AppColors.orchid,
+            tileKey: 'supervisor-summary-transfers',
+            onTap: widget.onTransfersTap,
           ),
           _SupervisorSummaryItem(
             icon: HomeAssets.supervisorTotalStocks,
@@ -101,13 +119,17 @@ class _SupervisorTodaysSummaryState extends State<SupervisorTodaysSummary> {
               text: '${(summary?.stockKg ?? 0).toStringAsFixed(2)} KG',
             ),
             valueColor: AppColors.purple,
+            tileKey: 'supervisor-summary-stock',
+            onTap: widget.onStockTap,
           ),
           _SupervisorSummaryItem(
             icon: HomeAssets.supervisorPendingExpenses,
-            iconBackground: AppColors.yellow50,
+            iconBackground: AppStatusColors.pendingSoft,
             label: context.l10n.supervisorPendingExpenses,
             value: TextSpan(text: '${summary?.pendingExpenses ?? 0}'),
-            valueColor: AppColors.yellow600,
+            valueColor: AppStatusColors.pendingText,
+            tileKey: 'supervisor-summary-pending-expenses',
+            onTap: widget.onPendingExpensesTap,
           ),
         ];
         return Column(
@@ -171,7 +193,12 @@ class _SupervisorTodaysSummaryState extends State<SupervisorTodaysSummary> {
                             for (final (i, item) in items.indexed) ...[
                               if (i > 0) const SizedBox(width: 8),
                               Expanded(
-                                child: _SupervisorSummaryCard(item: item),
+                                child: _SupervisorSummaryCard(
+                                  key: item.tileKey == null
+                                      ? null
+                                      : Key(item.tileKey!),
+                                  item: item,
+                                ),
                               ),
                             ],
                           ],
@@ -194,9 +221,11 @@ class _SupervisorSummaryItem {
     required this.label,
     required this.value,
     required this.valueColor,
+    this.tileKey,
     this.onTap,
   });
 
+  final String? tileKey;
   final String icon;
   final Color iconBackground;
   final String label;
@@ -207,7 +236,7 @@ class _SupervisorSummaryItem {
 
 /// One figure: icon, value and a short label, stacked so four fit a row.
 class _SupervisorSummaryCard extends StatelessWidget {
-  const _SupervisorSummaryCard({required this.item});
+  const _SupervisorSummaryCard({super.key, required this.item});
 
   final _SupervisorSummaryItem item;
 

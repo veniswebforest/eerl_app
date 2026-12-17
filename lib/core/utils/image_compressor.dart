@@ -231,6 +231,24 @@ class ImageCompressor {
     }
   }
 
+  /// [file] itself when it is already an upright photo under [maxBytes];
+  /// otherwise a compressed copy ([compressFile]). Null only when no copy
+  /// under the limit can be made, so a photo of 5 MB or more is never used.
+  static Future<XFile?> ensureUnderLimit(
+    XFile file, {
+    int maxBytes = maxFileSizeBytes,
+  }) async {
+    final compressed = await compressFile(file, maxBytes: maxBytes);
+    if (compressed != null) return compressed;
+    try {
+      final size = await file.length();
+      if (size > 0 && size < maxBytes) return file;
+    } on Object catch (error) {
+      AppLogger.error('IMAGE_COMPRESSION', error.toString());
+    }
+    return null;
+  }
+
   static XFile? _fileFromSavedRecovery(
     SharedPreferences preferences,
     String recoveryId,

@@ -1,4 +1,5 @@
 import 'package:audioplayers/audioplayers.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
@@ -212,8 +213,11 @@ class StopOutcomeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = stopOutcomeStyle(tone);
     return ModuleStatusStrip(
-      // The outcome colour as a strip down the left edge.
-      color: style.fg,
+      // The outcome colour as a strip down the left edge (pending: the
+      // bright amber strip, its title the darker pending text).
+      color: tone == StopOutcomeTone.pending
+          ? AppStatusColors.pending
+          : style.fg,
       radius: 12,
       child: Container(
         key: Key('stop-outcome-${tone.name}'),

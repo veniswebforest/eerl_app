@@ -12,7 +12,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Thu, 22 Oct · Adajan'), findsOneWidget);
-    expect(find.text('Everything is synced'), findsOneWidget);
+    // The online card every role shares.
+    expect(find.text('Data Already Synced'), findsOneWidget);
     expect(find.text('0 kg so far'), findsOneWidget);
     expect(find.text('13'), findsOneWidget);
 
@@ -168,6 +169,47 @@ void main() {
     expect(find.text('ફરી સ્વાગત છે'), findsOneWidget);
     expect(find.text('કિરણ શાહ'), findsOneWidget);
     expect(find.text('આજનો સારાંશ'), findsOneWidget);
+  });
+
+  testWidgets('every Todays Summary count opens the trip stops', (
+    tester,
+  ) async {
+    for (final tile in [
+      'check.svg',
+      'pending_clock.svg',
+      'scale.svg',
+      'cancelled.svg',
+    ]) {
+      _setDesignSize(tester);
+      // A fresh app each time, so the last tap's stops page is gone.
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(tile),
+          home: const DriverHomeScreen(viewMode: DriverHomeViewMode.morning),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final count = find.byKey(Key('driver-summary-$tile'));
+      await tester.ensureVisible(count);
+      await tester.tap(count);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('driver-stops-list')), findsOneWidget);
+    }
+  });
+
+  testWidgets('no trip today: the counts open nothing', (tester) async {
+    _setDesignSize(tester);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: DriverHomeScreen(viewMode: DriverHomeViewMode.noTrip),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final count = find.byKey(const Key('driver-summary-check.svg'));
+    await tester.ensureVisible(count);
+    await tester.tap(count);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('driver-stops-list')), findsNothing);
   });
 }
 

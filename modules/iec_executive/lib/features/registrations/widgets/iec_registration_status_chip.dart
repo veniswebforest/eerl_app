@@ -1,4 +1,5 @@
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -9,7 +10,7 @@ import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 /// A registration's status colour, shared by its chip and its card's strip.
 Color iecRegistrationStatusColor(IecRegistrationStatus status) =>
     switch (status) {
-      IecRegistrationStatus.waiting => AppColors.pendingDeep,
+      IecRegistrationStatus.waiting => AppStatusColors.pending,
       IecRegistrationStatus.approved => AppColors.primary500,
       IecRegistrationStatus.rejected => AppColors.rejectedDeep,
       IecRegistrationStatus.draft => AppColors.tagGreyDeep,
@@ -35,8 +36,8 @@ class IecRegistrationStatusChip extends StatelessWidget {
       IecRegistrationStatus.waiting => (
         l10n.waitingForApproval,
         IecAssets.statusWaitingChip,
-        AppColors.pendingLight,
-        AppColors.pendingDeep,
+        AppStatusColors.pendingSoft,
+        AppStatusColors.pendingText,
       ),
       IecRegistrationStatus.approved => (
         l10n.statusApproved,

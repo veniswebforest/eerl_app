@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:eerl_app/shared/widgets/app_language_selector.dart';
@@ -12,6 +13,7 @@ import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
+import 'package:eerl_app/shared/widgets/app_version_label.dart';
 
 const _package = 'pickup_supervisor';
 const _drawerImages = 'assets/images/supervisor/drawer';
@@ -141,60 +143,63 @@ class _PickupSupervisorProfileScreenState
       ),
       child: SafeArea(
         bottom: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 112),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _ProfileHeader(
-                onNotifications: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const DriverLocalizationScope(
-                      child: PickupSupervisorNotificationsScreen(),
+        child: DriverLayout.page(
+          SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 112),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _ProfileHeader(
+                  onNotifications: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const DriverLocalizationScope(
+                        child: PickupSupervisorNotificationsScreen(),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              _ProfileHero(l10n: l10n, live: live),
-              const SizedBox(height: 16),
-              _SectionTitle(l10n.profileAccountInformation),
-              const SizedBox(height: 8),
-              _InfoCard(l10n: l10n, live: live),
-              const SizedBox(height: 16),
-              _SectionTitle(l10n.profileActions),
-              const SizedBox(height: 8),
-              _ActionRow(
-                key: const Key('profile-sync-data'),
-                iconAsset: '$_profileIcons/sync_data.svg',
-                title: l10n.profileSyncData,
-                subtitle: l10n.profileSyncDataSubtitle,
-                onTap: _showSync,
-              ),
-              const SizedBox(height: 16),
-              _SectionTitle(l10n.profileAccount),
-              const SizedBox(height: 8),
-              _ActionRow(
-                key: const Key('profile-logout'),
-                iconAsset: '$_profileIcons/logout.svg',
-                arrowAsset: '$_profileIcons/logout_arrow_right.svg',
-                title: l10n.profileLogout,
-                subtitle: l10n.profileLogoutSubtitle,
-                destructive: true,
-                onTap: () => showDialog<void>(
-                  context: context,
-                  barrierColor: Colors.black.withValues(alpha: .58),
-                  builder: (_) => DriverLocalizationScope(
-                    child: _LogoutDialog(
-                      showPendingWarning: pending,
-                      onLogout: widget.onLogout == null
-                          ? null
-                          : () => widget.onLogout!(this.context),
+                const SizedBox(height: 16),
+                _ProfileHero(l10n: l10n, live: live),
+                const SizedBox(height: 16),
+                _SectionTitle(l10n.profileAccountInformation),
+                const SizedBox(height: 8),
+                _InfoCard(l10n: l10n, live: live),
+                const SizedBox(height: 16),
+                _SectionTitle(l10n.profileActions),
+                const SizedBox(height: 8),
+                _ActionRow(
+                  key: const Key('profile-sync-data'),
+                  iconAsset: '$_profileIcons/sync_data.svg',
+                  title: l10n.profileSyncData,
+                  subtitle: l10n.profileSyncDataSubtitle,
+                  onTap: _showSync,
+                ),
+                const SizedBox(height: 16),
+                _SectionTitle(l10n.profileAccount),
+                const SizedBox(height: 8),
+                _ActionRow(
+                  key: const Key('profile-logout'),
+                  iconAsset: '$_profileIcons/logout.svg',
+                  arrowAsset: '$_profileIcons/logout_arrow_right.svg',
+                  title: l10n.profileLogout,
+                  subtitle: l10n.profileLogoutSubtitle,
+                  destructive: true,
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    barrierColor: Colors.black.withValues(alpha: .58),
+                    builder: (_) => DriverLocalizationScope(
+                      child: _LogoutDialog(
+                        showPendingWarning: pending,
+                        onLogout: widget.onLogout == null
+                            ? null
+                            : () => widget.onLogout!(this.context),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+                const AppVersionLabel(),
+              ],
+            ),
           ),
         ),
       ),
@@ -610,7 +615,7 @@ class _SyncOfflineDialogState extends State<_SyncOfflineDialog> {
                     height: 40,
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: DriverColors.yellow50,
+                      color: AppStatusColors.pendingSoft,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: SvgPicture.asset(
@@ -851,22 +856,23 @@ class PickupSupervisorNotificationsScreen extends StatelessWidget {
     final l10n = DriverLocalizations.of(context);
     return Scaffold(
       backgroundColor: DriverColors.neutral50,
-      appBar: showEmpty
-          ? null
-          : _ProfileAppBar(title: l10n.profileNotifications),
-      body: showEmpty
-          ? const _EmptyNotifications()
-          : OutboundLiveBuilder<List<Map<String, Object?>>>(
-              load: (session) =>
-                  session.queries.roleNotifications('PICKUP_SUPERVISOR'),
-              fallback: const _NotificationsList(),
-              builder: (context, rows, session) => rows.isEmpty
-                  ? const _EmptyNotifications()
-                  : _LiveNotificationsList(
-                      rows: rows,
-                      today: session.clock.today,
-                    ),
-            ),
+      // The empty state keeps the header, so there is always a way back.
+      appBar: _ProfileAppBar(title: l10n.profileNotifications),
+      body: DriverLayout.page(
+        showEmpty
+            ? const _EmptyNotifications()
+            : OutboundLiveBuilder<List<Map<String, Object?>>>(
+                load: (session) =>
+                    session.queries.roleNotifications('PICKUP_SUPERVISOR'),
+                fallback: const _NotificationsList(),
+                builder: (context, rows, session) => rows.isEmpty
+                    ? const _EmptyNotifications()
+                    : _LiveNotificationsList(
+                        rows: rows,
+                        today: session.clock.today,
+                      ),
+              ),
+      ),
     );
   }
 }
@@ -1235,105 +1241,107 @@ class _PickupSupervisorHelpSupportScreenState
     return Scaffold(
       backgroundColor: DriverColors.neutral50,
       appBar: _ProfileAppBar(title: l10n.profileHelpSupport),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-        children: [
-          if (!_live || (_supportPhone ?? '').trim().isNotEmpty) ...[
-            _SupportCard(
-              key: const Key('supervisor-call-support'),
-              iconAsset: '$_helpIcons/call.svg',
-              externalAsset: '$_helpIcons/external_blue.svg',
-              color: DriverColors.secondary500,
-              backgroundColor: DriverColors.secondary100,
-              title: l10n.profileCallSupport,
-              subtitle: l10n.profileCallSupportSubtitle,
-              onTap: () => ContactLauncher.call(context, _supportPhone),
+      body: DriverLayout.page(
+        ListView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          children: [
+            if (!_live || (_supportPhone ?? '').trim().isNotEmpty) ...[
+              _SupportCard(
+                key: const Key('supervisor-call-support'),
+                iconAsset: '$_helpIcons/call.svg',
+                externalAsset: '$_helpIcons/external_blue.svg',
+                color: DriverColors.secondary500,
+                backgroundColor: DriverColors.secondary100,
+                title: l10n.profileCallSupport,
+                subtitle: l10n.profileCallSupportSubtitle,
+                onTap: () => ContactLauncher.call(context, _supportPhone),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (!_live || (_supportWhatsapp ?? '').trim().isNotEmpty)
+              _SupportCard(
+                key: const Key('supervisor-whatsapp-support'),
+                iconAsset: '$_helpIcons/whatsapp.svg',
+                externalAsset: '$_helpIcons/external_green.svg',
+                color: DriverColors.primary500,
+                backgroundColor: DriverColors.primary50,
+                title: l10n.profileInstantHelp,
+                subtitle: l10n.profileInstantHelpSubtitle,
+                onTap: _live
+                    ? () => ContactLauncher.whatsapp(context, _supportWhatsapp)
+                    : null,
+              ),
+            const SizedBox(height: 24),
+            Text(
+              l10n.profileFaqTitle,
+              style: DriverTextStyles.semibold18.copyWith(
+                color: DriverColors.neutral950,
+              ),
             ),
-            const SizedBox(height: 12),
-          ],
-          if (!_live || (_supportWhatsapp ?? '').trim().isNotEmpty)
-            _SupportCard(
-              key: const Key('supervisor-whatsapp-support'),
-              iconAsset: '$_helpIcons/whatsapp.svg',
-              externalAsset: '$_helpIcons/external_green.svg',
-              color: DriverColors.primary500,
-              backgroundColor: DriverColors.primary50,
-              title: l10n.profileInstantHelp,
-              subtitle: l10n.profileInstantHelpSubtitle,
-              onTap: _live
-                  ? () => ContactLauncher.whatsapp(context, _supportWhatsapp)
-                  : null,
-            ),
-          const SizedBox(height: 24),
-          Text(
-            l10n.profileFaqTitle,
-            style: DriverTextStyles.semibold18.copyWith(
-              color: DriverColors.neutral950,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: DriverColors.neutral50,
-              border: Border.all(color: DriverColors.cool400),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              children: [
-                for (var i = 0; i < faqs.length; i++) ...[
-                  InkWell(
-                    key: Key('profile-faq-$i'),
-                    onTap: () =>
-                        setState(() => _expanded = _expanded == i ? -1 : i),
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        top: i == 0 ? 0 : 16,
-                        bottom: i == faqs.length - 1 ? 0 : 16,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  faqs[i].$1,
-                                  style: DriverTextStyles.semibold14.copyWith(
-                                    color: DriverColors.neutral950,
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: DriverColors.neutral50,
+                border: Border.all(color: DriverColors.cool400),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                children: [
+                  for (var i = 0; i < faqs.length; i++) ...[
+                    InkWell(
+                      key: Key('profile-faq-$i'),
+                      onTap: () =>
+                          setState(() => _expanded = _expanded == i ? -1 : i),
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          top: i == 0 ? 0 : 16,
+                          bottom: i == faqs.length - 1 ? 0 : 16,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    faqs[i].$1,
+                                    style: DriverTextStyles.semibold14.copyWith(
+                                      color: DriverColors.neutral950,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              SvgPicture.asset(
-                                _expanded == i
-                                    ? '$_helpIcons/remove.svg'
-                                    : '$_helpIcons/add.svg',
-                                package: _package,
-                                width: 24,
-                                height: 24,
+                                SvgPicture.asset(
+                                  _expanded == i
+                                      ? '$_helpIcons/remove.svg'
+                                      : '$_helpIcons/add.svg',
+                                  package: _package,
+                                  width: 24,
+                                  height: 24,
+                                ),
+                              ],
+                            ),
+                            if (_expanded == i) ...[
+                              const SizedBox(height: 10),
+                              Text(
+                                faqs[i].$2,
+                                style: DriverTextStyles.medium14.copyWith(
+                                  color: DriverColors.neutral600,
+                                ),
                               ),
                             ],
-                          ),
-                          if (_expanded == i) ...[
-                            const SizedBox(height: 10),
-                            Text(
-                              faqs[i].$2,
-                              style: DriverTextStyles.medium14.copyWith(
-                                color: DriverColors.neutral600,
-                              ),
-                            ),
                           ],
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                  if (i != faqs.length - 1)
-                    const Divider(height: 1, color: DriverColors.cool400),
+                    if (i != faqs.length - 1)
+                      const Divider(height: 1, color: DriverColors.cool400),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1433,21 +1441,24 @@ class _ProfileAppBar extends StatelessWidget implements PreferredSizeWidget {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       leadingWidth: 68,
+      // 40 px, the same back button as every other module screen.
       leading: Padding(
         padding: const EdgeInsets.only(left: 20),
-        child: Material(
-          color: DriverColors.primary500,
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
-            onTap: () => Navigator.maybePop(context),
+        child: Center(
+          child: Material(
+            color: DriverColors.primary500,
             borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: SvgPicture.asset(
-                '$_helpIcons/back.svg',
-                package: _package,
-                width: 20,
-                height: 20,
+            child: InkWell(
+              onTap: () => Navigator.maybePop(context),
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: SvgPicture.asset(
+                  '$_helpIcons/back.svg',
+                  package: _package,
+                  width: 20,
+                  height: 20,
+                ),
               ),
             ),
           ),

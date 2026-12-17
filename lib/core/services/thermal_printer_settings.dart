@@ -106,11 +106,15 @@ class ThermalPrinterSettings {
     ThermalPrintSpeed.fast => 509,
   };
 
-  /// Pause between pieces when the printer does not answer each one.
+  /// Pause between pieces when the printer does not answer each one. Normal
+  /// and Fast send back to back: Android and iOS already wait until a piece
+  /// has gone out, and a pause after every piece (about 175 on a long slip)
+  /// let the printer run out of data and stop halfway. Safe keeps a pause for
+  /// a printer that loses data at full speed.
   Duration get bleDelay => switch (speed) {
     ThermalPrintSpeed.safe => const Duration(milliseconds: 20),
-    ThermalPrintSpeed.normal => const Duration(milliseconds: 10),
-    ThermalPrintSpeed.fast => const Duration(milliseconds: 5),
+    ThermalPrintSpeed.normal => Duration.zero,
+    ThermalPrintSpeed.fast => Duration.zero,
   };
 
   /// Safe waits for an answer to every piece; the others do not when the

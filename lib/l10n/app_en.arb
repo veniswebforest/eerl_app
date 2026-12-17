@@ -2459,5 +2459,23 @@
   "collectionDetailNotVerified": "Not verified yet",
   "collectionDetailUnit": "Unit",
   "collectionDetailItemCount": "{count, plural, =1{1 item} other{{count} items}}",
-  "@collectionDetailItemCount": {"placeholders": {"count": {"type": "int"}}}
+  "@collectionDetailItemCount": {"placeholders": {"count": {"type": "int"}}},
+  "uiLoadErrorTitle": "Could not load data",
+  "uiLoadErrorMessage": "Something went wrong. Please try again.",
+  "walletCashRequestDetailTitle": "Cash Request Details",
+  "walletExpenseDetailTitle": "Expense Claim Details",
+  "stockSubtitle": "Material at your centre by stage",
+  "roleDriver": "Driver",
+  "rolePickupSupervisor": "Pickup Supervisor",
+  "roleIecExecutive": "IEC Executive",
+  "uiPhotoTooLarge": "This photo could not be made smaller than 5 MB. Please take it again.",
+  "appBuildNumber": "Build {number}",
+  "@appBuildNumber": {
+    "description": "The installed app's build number, shown after the version on the profile screen.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  }
 }

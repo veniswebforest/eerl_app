@@ -10,6 +10,7 @@ import 'package:iec_executive/features/profile/model/iec_profile.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:iec_executive/core/iec_layout.dart';
+import 'package:eerl_app/shared/widgets/app_version_label.dart';
 
 /// IEC-M04 Profile, the fourth tab.
 class IecProfileScreen extends StatelessWidget {
@@ -232,6 +233,7 @@ class IecProfileScreen extends StatelessWidget {
                 danger: true,
                 onTap: onDeleteAccount,
               ),
+              const AppVersionLabel(),
             ],
           ),
         ),

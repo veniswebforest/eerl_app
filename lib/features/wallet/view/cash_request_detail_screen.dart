@@ -1,18 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:eerl_app/shared/widgets/status_accent.dart';
 import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
-import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/wallet/model/cash_request_detail_status.dart';
-import 'package:eerl_app/features/wallet/widgets/cash_request_detail_status_chip.dart';
-import 'package:eerl_app/features/wallet/widgets/expense_detail_cards.dart';
-import 'package:eerl_app/features/wallet/widgets/wallet_screen_header.dart';
-import 'package:eerl_app/shared/widgets/app_screen_header.dart';
-import 'package:eerl_app/core/theme/app_layout.dart';
+import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 
+/// One cash request of the agent: the supervisor's decision first (with the
+/// reason when rejected), the amount, then who asked, when and why.
 class CashRequestDetailScreen extends StatelessWidget {
   const CashRequestDetailScreen({
     super.key,
@@ -26,174 +22,80 @@ class CashRequestDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final reference = _valueOrFallback(
-      cashRequest.number,
-      fallback: cashRequest.id,
-    );
-    final reason = _valueOrFallback(cashRequest.reason);
-    final description = cashRequest.description?.trim();
-    final statusLabel = switch (status) {
-      CashRequestDetailStatus.pending => l10n.cashDetailWaitingApproval,
-      CashRequestDetailStatus.approved => l10n.cashDetailApprovedSupervisor,
-      CashRequestDetailStatus.rejected => l10n.expenseRejectedSupervisor,
-    };
+    final amount = NumberFormat.currency(
+      locale: 'en_IN',
+      symbol: '₹',
+      decimalDigits: 2,
+    ).format(cashRequest.amount);
+    final reason = _text(cashRequest.reason);
+    final description = _text(cashRequest.description);
+    final remarks = _text(cashRequest.decisionRemarks);
 
     return Scaffold(
       backgroundColor: AppColors.backgroundColor,
       body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            20,
-            AppScreenHeaderMetrics.topInset,
-            20,
-            32,
+        child: AppDetailBody(
+          header: AppDetailHeader(
+            title: l10n.walletCashRequestDetailTitle,
+            subtitle: _text(cashRequest.number) ?? cashRequest.id,
           ),
           children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppLayout.pageMaxWidth,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AppScreenHeader(
-                      leading: WalletBackButton(
-                        onPressed: () => Navigator.of(context).maybePop(),
+            switch (status) {
+              CashRequestDetailStatus.pending => AppDetailStatusBanner(
+                tone: AppDetailTone.pending,
+                title: l10n.cashDetailWaitingApproval,
+              ),
+              CashRequestDetailStatus.approved => AppDetailStatusBanner(
+                tone: AppDetailTone.done,
+                title: l10n.cashDetailApprovedSupervisor,
+                subtitle: _text(cashRequest.decidedByName),
+                detail: l10n.cashDetailApprovedNote(amount),
+              ),
+              CashRequestDetailStatus.rejected => AppDetailStatusBanner(
+                tone: AppDetailTone.rejected,
+                title: l10n.expenseRejectedSupervisor,
+                subtitle: _text(cashRequest.decidedByName),
+                detailLabel: l10n.expenseRejectReasonLabel,
+                detail: _text(cashRequest.decisionNote) ?? '—',
+                extraLabel: l10n.expenseRejectRemarksLabel,
+                extra: remarks,
+              ),
+            },
+            AppDetailHero(
+              icon: Icons.currency_rupee_rounded,
+              label: l10n.expenseDetailAmount,
+              value: amount,
+              chips: [
+                if (reason != null)
+                  AppDetailChip(icon: Icons.category_outlined, label: reason),
+              ],
+            ),
+            DetailSection(
+              title: l10n.details,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DetailInfoGrid(
+                    entries: [
+                      (
+                        l10n.expenseRequestedBy,
+                        _text(cashRequest.requestedByName) ??
+                            cashRequest.requestedBy,
                       ),
-                    ),
-                    const SizedBox(height: 24),
-                    ExpenseReferenceCard(reference: reference),
-                    const SizedBox(height: 16),
-                    ExpenseDetailCard(
-                      // Pending amber, approved green, rejected red.
-                      accent: switch (status) {
-                        CashRequestDetailStatus.pending =>
-                          StatusAccentColors.pending,
-                        CashRequestDetailStatus.approved =>
-                          StatusAccentColors.done,
-                        CashRequestDetailStatus.rejected =>
-                          StatusAccentColors.rejected,
-                      },
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ExpenseDetailRow(
-                            label: l10n.cashDetailRequestReason,
-                            value: reason,
-                          ),
-                          const _DetailDivider(),
-                          ExpenseDetailRow(
-                            label: l10n.expenseDetailAmount,
-                            value: NumberFormat.currency(
-                              locale: 'en_IN',
-                              symbol: '₹',
-                              decimalDigits: 2,
-                            ).format(cashRequest.amount),
-                          ),
-                          const _DetailDivider(),
-                          ExpenseDetailRow(
-                            label: l10n.expenseRequestedBy,
-                            value: _valueOrFallback(
-                              cashRequest.requestedByName,
-                              fallback: cashRequest.requestedBy,
-                            ),
-                          ),
-                          const _DetailDivider(),
-                          ExpenseDetailRow(
-                            label: l10n.expenseDateTime,
-                            value: _formattedDate(cashRequest.createdAt),
-                          ),
-                          const _DetailDivider(),
-                          Text(
-                            l10n.expenseRequestStatus,
-                            style: AppTextStyles.semiboldH9_14.copyWith(
-                              color: AppColors.neutral950,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          CashRequestDetailStatusChip(
-                            status: status,
-                            label: statusLabel,
-                          ),
-                          if (status == CashRequestDetailStatus.approved) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              l10n.cashDetailApprovedNote(
-                                NumberFormat.currency(
-                                  locale: 'en_IN',
-                                  symbol: '₹',
-                                  decimalDigits: 2,
-                                ).format(cashRequest.amount),
-                              ),
-                              style: AppTextStyles.mediumSH9_12.copyWith(
-                                color: AppColors.neutral700,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    if (description?.isNotEmpty == true) ...[
-                      const SizedBox(height: 16),
-                      ExpenseDetailCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.expenseDescriptionLabel,
-                              style: AppTextStyles.semiboldH7_18.copyWith(
-                                color: AppColors.neutral950,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              description!,
-                              style: AppTextStyles.mediumSH9_12.copyWith(
-                                color: AppColors.neutral900,
-                              ),
-                            ),
-                          ],
-                        ),
+                      (
+                        l10n.expenseDateTime,
+                        _formattedDate(cashRequest.createdAt),
                       ),
                     ],
-                    if (status == CashRequestDetailStatus.rejected) ...[
-                      const SizedBox(height: 16),
-                      ExpenseDetailCard(
-                        border: AppColors.red500,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.expenseRejectReasonTitle,
-                              style: AppTextStyles.semiboldH7_18.copyWith(
-                                color: AppColors.neutral950,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            const Divider(height: 1, color: AppColors.cool400),
-                            const SizedBox(height: 12),
-                            _LabeledParagraph(
-                              label: l10n.expenseRejectReasonLabel,
-                              value: _valueOrFallback(cashRequest.decisionNote),
-                            ),
-                            if (cashRequest.decisionRemarks
-                                    ?.trim()
-                                    .isNotEmpty ==
-                                true) ...[
-                              const SizedBox(height: 8),
-                              _LabeledParagraph(
-                                label: l10n.expenseRejectRemarksLabel,
-                                value: cashRequest.decisionRemarks!.trim(),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
+                  ),
+                  if (description != null) ...[
+                    const Divider(height: 28, color: AppColors.cool200),
+                    AppDetailNote(
+                      label: l10n.expenseDescriptionLabel,
+                      text: description,
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
           ],
@@ -202,48 +104,12 @@ class CashRequestDetailScreen extends StatelessWidget {
     );
   }
 
-  String _valueOrFallback(String? value, {String? fallback}) {
-    final normalized = value?.trim();
-    if (normalized?.isNotEmpty == true) return normalized!;
-    final normalizedFallback = fallback?.trim();
-    return normalizedFallback?.isNotEmpty == true ? normalizedFallback! : '—';
-  }
+  String? _text(String? value) =>
+      value?.trim().isNotEmpty == true ? value!.trim() : null;
 
-  String _formattedDate(String? value) {
-    final date = value == null ? null : DateTime.tryParse(value)?.toLocal();
-    if (date == null) return _valueOrFallback(value);
+  String _formattedDate(String value) {
+    final date = DateTime.tryParse(value)?.toLocal();
+    if (date == null) return _text(value) ?? '—';
     return DateFormat('dd MMM yyyy, hh:mm a').format(date);
   }
-}
-
-class _DetailDivider extends StatelessWidget {
-  const _DetailDivider();
-
-  @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 12),
-    child: Divider(height: 1, color: AppColors.cool400),
-  );
-}
-
-class _LabeledParagraph extends StatelessWidget {
-  const _LabeledParagraph({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Text.rich(
-    TextSpan(
-      text: '$label : ',
-      style: const TextStyle(fontWeight: FontWeight.w600),
-      children: [
-        TextSpan(
-          text: value,
-          style: const TextStyle(fontWeight: FontWeight.w500),
-        ),
-      ],
-    ),
-    style: AppTextStyles.mediumSH8_14.copyWith(color: AppColors.neutral950),
-  );
 }

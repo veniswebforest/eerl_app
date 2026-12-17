@@ -2793,6 +2793,18 @@ abstract class IecLocalizations {
   /// In en, this message translates to:
   /// **'Missed'**
   String get stateMissed;
+
+  /// Caption under the Log a visit step dots.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total} · {name}'**
+  String logVisitStep(int step, int total, String name);
+
+  /// No description provided for @visitStepDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit details'**
+  String get visitStepDetails;
 }
 
 class _IecLocalizationsDelegate

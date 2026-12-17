@@ -122,7 +122,8 @@ class _IecUpdateFollowUpScreenState extends State<IecUpdateFollowUpScreen> {
         IecFollowUpAnswer.moreTime,
         l10n.answerMoreTime,
         l10n.answerMoreTimeHelp,
-        AppColors.yellow600,
+        // Darker amber: yellow 600 text was hard to read on white.
+        AppColors.amberDeep,
       ),
       (
         IecFollowUpAnswer.notInterested,

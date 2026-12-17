@@ -208,7 +208,7 @@ void main() {
     expect(body['labourId'], 'l-1');
   });
 
-  testWidgets('pickup point detail: real values, "—" and its map point', (
+  testWidgets('pickup point detail: real values, no samples, its map point', (
     tester,
   ) async {
     await open(
@@ -220,9 +220,12 @@ void main() {
       ),
     );
     expect(find.text('Hotel Rajdhani'), findsOneWidget);
-    expect(find.text('  •  Station Road'), findsOneWidget);
-    // No schedule and no phone on this phone: a dash, not the sample.
-    expect(find.text('  •  —'), findsNWidgets(2));
+    expect(find.text('Station Road'), findsOneWidget);
+    // No schedule and no phone on this phone: left out, not the sample.
+    expect(find.text('Schedule'), findsNothing);
+    expect(find.text('Contact Number'), findsNothing);
+    expect(find.text('Mon, Thu · 8–10 am'), findsNothing);
+    expect(find.text('9876543210'), findsNothing);
 
     final opened = <Uri>[];
     MapLauncher.launcher = (uri) async {
@@ -253,8 +256,12 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const Key('source-detail-extra-pickup')), findsOneWidget);
-    expect(find.text('  •  Fri 27 Nov · 8:00 am – 10:00 am'), findsOneWidget);
-    expect(find.text('  •  Station Road'), findsOneWidget);
+    Finder inDetail(String text) => find.descendant(
+      of: find.byKey(const Key('supervisor-source-detail-mixed')),
+      matching: find.text(text),
+    );
+    expect(inDetail('Fri 27 Nov · 8:00 am – 10:00 am'), findsOneWidget);
+    expect(inDetail('Station Road'), findsOneWidget);
   });
 
   testWidgets('Add route: an empty dropdown says No data found, with a gap', (

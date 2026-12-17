@@ -442,7 +442,9 @@ class AppRouter {
     GoRoute(
       path: AppRoutes.supervisorExpense,
       parentNavigatorKey: rootNavigatorKey,
-      builder: (_, _) => const SupervisorExpenseModuleScreen(),
+      // `extra: true` (Home's "Pending expenses"): open on Pending.
+      builder: (_, state) =>
+          SupervisorExpenseModuleScreen(pendingOnly: state.extra == true),
     ),
     GoRoute(
       path: AppRoutes.supervisorMrfPeople,
