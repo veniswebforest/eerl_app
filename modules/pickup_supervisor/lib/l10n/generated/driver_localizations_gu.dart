@@ -1820,10 +1820,12 @@ class DriverLocalizationsGu extends DriverLocalizations {
   String get addRouteAddToRoute => 'રૂટમાં ઉમેરો';
 
   @override
-  String get addRouteSavedTitle => 'સફળતાપૂર્વક સાચવ્યું!';
+  String get addRouteSavedTitle => 'રૂટ સાચવ્યો!';
 
   @override
-  String get addRouteSavedSubtitle => 'અડાજણ મોર્નિંગ રૂટ સાચવાયો';
+  String addRouteSavedSubtitle(String route) {
+    return '$route તમારા રૂટમાં છે.';
+  }
 
   @override
   String get sourcesUnassignedTitle => 'ફાળવ્યા વગરના સ્રોતો';
@@ -5403,4 +5405,105 @@ class DriverLocalizationsGu extends DriverLocalizations {
 
   @override
   String get uxLabourDetailsTitle => 'મજૂરની વિગતો';
+
+  @override
+  String get toastCheckDetails => 'વિગતો તપાસો';
+
+  @override
+  String get toastIssueSent => 'સમસ્યા મોકલાઈ!';
+
+  @override
+  String get toastIssueNotSent => 'સમસ્યા મોકલાઈ નહીં';
+
+  @override
+  String get toastIssueNotUpdated => 'સમસ્યા અપડેટ થઈ નહીં';
+
+  @override
+  String get toastRouteNotSaved => 'રૂટ સેવ થયો નહીં';
+
+  @override
+  String get toastRouteNotChanged => 'રૂટ બદલાયો નહીં';
+
+  @override
+  String get toastSourceNotAdded => 'પિકઅપ પોઇન્ટ ઉમેરાયો નહીં';
+
+  @override
+  String get toastAnswerNotSent => 'જવાબ મોકલાયો નહીં';
+
+  @override
+  String get toastRequestNotSent => 'વિનંતી મોકલાઈ નહીં';
+
+  @override
+  String get toastTeamNotChanged => 'ટીમ બદલાઈ નહીં';
+
+  @override
+  String get toastTripNotCompleted => 'ટ્રિપ પૂર્ણ થઈ નહીં';
+
+  @override
+  String get toastTripNotCancelled => 'ટ્રિપ રદ થઈ નહીં';
+
+  @override
+  String get toastStopsNotMoved => 'સ્ટોપ ખસેડાયા નહીં';
+
+  @override
+  String get toastPickupNotAdded => 'વધારાનું પિકઅપ ઉમેરાયું નહીં';
+
+  @override
+  String get toastPickupNotSkipped => 'પિકઅપ છોડાયું નહીં';
+
+  @override
+  String get toastPaymentNotSaved => 'ચુકવણી સેવ થઈ નહીં';
+
+  @override
+  String get toastDriverSaved => 'ડ્રાઇવર સેવ થયો!';
+
+  @override
+  String get toastLabourSaved => 'મજૂર સેવ થયો!';
+
+  @override
+  String toastPersonSavedBody(String name) {
+    return '$name ની વિગતો સેવ થઈ.';
+  }
+
+  @override
+  String get toastDriverNotSaved => 'ડ્રાઇવર સેવ થયો નહીં';
+
+  @override
+  String get toastLabourNotSaved => 'મજૂર સેવ થયો નહીં';
+
+  @override
+  String get toastStopNotSaved => 'સ્ટોપ સેવ થયો નહીં';
+
+  @override
+  String get toastHandoverNotSaved => 'હેન્ડઓવર સેવ થયો નહીં';
+
+  @override
+  String get toastBagsNeeded => 'બેગની સંખ્યા લખો, 0 થી 10,000.';
+
+  @override
+  String get toastCannotCall => 'કૉલ થઈ શક્યો નહીં';
+
+  @override
+  String get toastCannotMessage => 'મેસેજ ખૂલ્યા નહીં';
+
+  @override
+  String get toastCannotOpenMap => 'મેપ ખૂલ્યો નહીં';
+
+  @override
+  String get toastVoiceNotRecorded => 'વોઇસ નોંધ રેકોર્ડ થઈ નહીં';
+
+  @override
+  String get toastVoiceNotPlayed => 'વોઇસ નોંધ ચાલી નહીં';
+
+  @override
+  String get toastCorrectionNotSent => 'સુધારો મોકલાયો નહીં';
+
+  @override
+  String get toastCorrectionDeclined => 'સુધારો નકાર્યો!';
+
+  @override
+  String get toastExtraDeclined => 'વધારાનું પિકઅપ નકાર્યું!';
+
+  @override
+  String get rdStatusChecking => 'ચકાસણી ચાલુ છે';
 }

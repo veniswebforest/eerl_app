@@ -21,6 +21,7 @@ class AppLabeledDropdown extends StatelessWidget {
     this.borderRadius = 12,
     this.iconSize = 20,
     this.hintColor = AppColors.neutral500,
+    this.compact = false,
   });
 
   final String label;
@@ -38,6 +39,9 @@ class AppLabeledDropdown extends StatelessWidget {
   final double iconSize;
   final Color hintColor;
 
+  /// A 48px box closer to its label, with 44px options, for the long forms.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     final value = selectedIndex >= 0 && !expanded
@@ -53,7 +57,7 @@ class AppLabeledDropdown extends StatelessWidget {
                 ? const [
                     TextSpan(
                       text: ' *',
-                      style: TextStyle(color: AppColors.red500),
+                      style: TextStyle(color: AppColors.red600),
                     ),
                   ]
                 : const [],
@@ -62,7 +66,7 @@ class AppLabeledDropdown extends StatelessWidget {
             color: AppColors.neutral950,
           ),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: compact ? 6 : 8),
         Material(
           color: Colors.white,
           borderRadius: BorderRadius.circular(borderRadius),
@@ -71,7 +75,7 @@ class AppLabeledDropdown extends StatelessWidget {
             onTap: onToggle,
             borderRadius: BorderRadius.circular(borderRadius),
             child: Container(
-              height: 55,
+              height: compact ? 48 : 55,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
                 border: Border.all(color: AppColors.cool400),
@@ -123,7 +127,7 @@ class AppLabeledDropdown extends StatelessWidget {
                     onTap: () => onSelected(index),
                     borderRadius: BorderRadius.circular(10),
                     child: SizedBox(
-                      height: 37,
+                      height: compact ? 44 : 37,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 15),
                         child: Row(

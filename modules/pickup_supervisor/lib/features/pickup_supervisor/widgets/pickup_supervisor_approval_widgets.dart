@@ -1,4 +1,5 @@
 import 'package:eerl_app/core/theme/app_status_colors.dart';
+import 'package:eerl_app/shared/widgets/app_required_text.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -257,9 +258,13 @@ class _ApprovalDeclineSheetState extends State<ApprovalDeclineSheet> {
               height: 22 / 14,
             ),
             decoration: InputDecoration(
-              hintText: widget.hint,
-              hintStyle: DriverTextStyles.regular14.copyWith(
-                color: DriverColors.neutral500,
+              // The box has no label, so the hint says it is needed.
+              hint: AppRequiredText(
+                widget.hint,
+                required: true,
+                style: DriverTextStyles.regular14.copyWith(
+                  color: DriverColors.neutral500,
+                ),
               ),
               isDense: true,
               filled: false,

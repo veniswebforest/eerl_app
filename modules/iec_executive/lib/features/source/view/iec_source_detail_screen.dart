@@ -1,3 +1,4 @@
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:eerl_app/core/utils/phone_dialer.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_status_colors.dart';
@@ -324,8 +325,11 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
                   textStyle: AppTextStyles.boldH7_16.copyWith(fontSize: 15),
                   // With nothing planned it says so instead of opening the form.
                   onPressed: _upcoming.isEmpty
-                      ? () => ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(l10n.noPickupsPlanned)),
+                      ? () => ModuleToast.show(
+                          context,
+                          kind: ModuleToastKind.info,
+                          title: l10n.noPickupsPlannedTitle,
+                          message: l10n.noPickupsPlanned,
                         )
                       : _cancelPickup,
                 ),

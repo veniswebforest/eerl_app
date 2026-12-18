@@ -32,6 +32,15 @@ For any request that touches the outbound side — the Driver, Pickup Supervisor
 - Preserve each file's source URL and snapshot date whenever it is updated.
 
 
+## Mobile design rules
+
+For any request that adds a screen, sheet, dialog, card or widget, or changes how one looks, in any of the three projects, first read `docs/MOBILE_DESIGN_RULES.md` completely and follow it.
+
+- The current request overrides these rules. If it breaks one, say which.
+- Use the shared widgets, colours, text styles and sizes it names; do not make a second version of one.
+- Go through its checklist before saying the screen is done.
+- When the user approves a new pattern, or changes a rule, update the file and its date.
+
 ## Project tags
 
 The repo holds 3 Flutter projects. When a request starts with or contains one of these tags, do the work, the checks and the tests in that project.

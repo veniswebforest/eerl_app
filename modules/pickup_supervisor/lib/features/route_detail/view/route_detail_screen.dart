@@ -2,6 +2,8 @@ import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
+import 'package:pickup_supervisor/core/widgets/trip_status_style.dart';
 import 'package:pickup_supervisor/features/driver/data/driver_live_data.dart'
     show formatKg;
 import 'package:pickup_supervisor/features/driver/service/driver_stop_location.dart';
@@ -183,9 +185,12 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
       return true;
     } on LocalWriteValidationException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.maybeOf(
+        ModuleToast.show(
           context,
-        )?.showSnackBar(SnackBar(content: Text(error.message)));
+          kind: ModuleToastKind.error,
+          title: DriverLocalizations.of(context).toastTripNotCancelled,
+          message: error.message,
+        );
       }
       return false;
     }
@@ -359,7 +364,7 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
     setState(() => _cancelReason = reason);
     ModuleToast.show(
       context,
-      kind: ModuleToastKind.success,
+      kind: ModuleToastKind.error,
       title: l10n.cxDoneTitle,
       message: l10n.cxDoneBody(
         _summary.name,
@@ -398,9 +403,12 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
         );
       } on LocalWriteValidationException catch (error) {
         if (mounted) {
-          ScaffoldMessenger.maybeOf(
+          ModuleToast.show(
             context,
-          )?.showSnackBar(SnackBar(content: Text(error.message)));
+            kind: ModuleToastKind.error,
+            title: DriverLocalizations.of(context).toastRouteNotChanged,
+            message: error.message,
+          );
         }
         return;
       }
@@ -580,7 +588,11 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
                 ? TripBadge.cancelled
                 : _notUsingApp
                 ? TripBadge.notStarted
-                : null,
+                : switch (_live?.status) {
+                    'AT_WAREHOUSE' => TripBadge.atWarehouse,
+                    'CHECKING' => TripBadge.checking,
+                    _ => null,
+                  },
             alert: _notUsingApp
                 ? DriverNotUsingAppAlert(
                     driver: _summary.driverName,
@@ -850,13 +862,24 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
   Widget _cancelledNote(DriverLocalizations l10n) {
     var reason = _cancelReason!.trim();
     if (reason.endsWith('.')) reason = reason.substring(0, reason.length - 1);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Text(
-        l10n.cxNote(reason, _stops.length, _tripDate),
-        key: const Key('route-detail-cancelled'),
-        textAlign: TextAlign.center,
-        style: DriverTextStyles.medium12.copyWith(color: DriverColors.cool600),
+    const tone = TripStatusTone.cancelled;
+    return ModuleStatusStrip(
+      color: tone.strip,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        decoration: BoxDecoration(
+          color: tone.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: tone.border),
+        ),
+        child: Text(
+          l10n.cxNote(reason, _stops.length, _tripDate),
+          key: const Key('route-detail-cancelled'),
+          style: DriverTextStyles.medium14.copyWith(
+            color: DriverColors.neutral950,
+          ),
+        ),
       ),
     );
   }

@@ -1,5 +1,6 @@
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
+import 'package:eerl_app/shared/widgets/app_required_text.dart';
 import 'package:eerl_app/shared/widgets/app_mobile_number_field.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_form_fields.dart';
 import 'package:flutter/material.dart';
@@ -225,6 +226,7 @@ class _IecVisitDetailsStepState extends State<IecVisitDetailsStep> {
         ),
         const SizedBox(height: 16),
         _PinButton(
+          required: !draft.pinned,
           label: draft.pinned
               ? l10n.pinSet(
                   (draft.lat ?? IecVisitsMockData.pin.lat).toStringAsFixed(4),
@@ -293,9 +295,16 @@ class _Warning extends StatelessWidget {
 }
 
 class _PinButton extends StatelessWidget {
-  const _PinButton({required this.label, required this.onTap});
+  const _PinButton({
+    required this.label,
+    required this.required,
+    required this.onTap,
+  });
 
   final String label;
+
+  /// A red "*" until the pin is set.
+  final bool required;
   final VoidCallback onTap;
 
   @override
@@ -309,8 +318,9 @@ class _PinButton extends StatelessWidget {
         SvgPicture.asset(IecAssets.pinTarget, width: 24, height: 24),
         const SizedBox(width: 10),
         Flexible(
-          child: Text(
+          child: AppRequiredText(
             label,
+            required: required,
             textAlign: TextAlign.center,
             style: AppTextStyles.mediumSH8_14.copyWith(
               color: AppColors.primary500,
@@ -343,8 +353,9 @@ class _AreaRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppRequiredText(
                   l10n.areaFromPin,
+                  required: true,
                   style: AppTextStyles.mediumSH9_12.copyWith(
                     color: AppColors.mutedText,
                   ),

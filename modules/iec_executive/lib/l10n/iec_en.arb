@@ -214,7 +214,7 @@
   "declineReplyHint": "Write your reply",
   "declineAndReply": "Decline and reply",
   "cancel": "Cancel",
-  "declinedToastTitle": "Declined",
+  "declinedToastTitle": "Request Declined!",
   "declinedToastMessage": "{source} sees your reply.",
   "@declinedToastMessage": {
     "placeholders": {
@@ -634,17 +634,6 @@
   "emailHint": "Enter email",
   "locationSection": "Location",
   "locationHelp": "Place the pin on the gate. The driver’s phone finds the stop from it.",
-  "pinAt": "Pin: {lat}° N, {lng}° E",
-  "@pinAt": {
-    "placeholders": {
-      "lat": {
-        "type": "String"
-      },
-      "lng": {
-        "type": "String"
-      }
-    }
-  },
   "warehouseLabel": "Warehouse",
   "scheduleSection": "Schedule",
   "pickupPatternLabel": "Pickup pattern",
@@ -741,7 +730,17 @@
       }
     }
   },
-  "documentsSection": "Documents",
+  "documentsSection": "Documents (optional)",
+  "documentsHelp": "GSTIN, PAN and the agreement",
+  "documentsHelpShort": "GSTIN and PAN",
+  "stillToFill": "Still to fill: {sections}",
+  "@stillToFill": {
+    "placeholders": {
+      "sections": {
+        "type": "String"
+      }
+    }
+  },
   "gstinLabel": "GSTIN (if they have one)",
   "panLabel": "PAN (if they have one)",
   "agreementSection": "Agreement (optional)",
@@ -1064,5 +1063,7 @@
       }
     }
   },
-  "visitStepDetails": "Visit details"
+  "visitStepDetails": "Visit details",
+  "comingSoonTitle": "Coming Soon",
+  "noPickupsPlannedTitle": "No Pickups Yet"
 }

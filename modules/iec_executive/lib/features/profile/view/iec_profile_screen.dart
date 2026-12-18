@@ -11,6 +11,7 @@ import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:iec_executive/core/iec_layout.dart';
 import 'package:eerl_app/shared/widgets/app_version_label.dart';
+import 'package:eerl_app/features/profile/widgets/profile_actions_section.dart';
 
 /// IEC-M04 Profile, the fourth tab.
 class IecProfileScreen extends StatelessWidget {
@@ -19,13 +20,15 @@ class IecProfileScreen extends StatelessWidget {
     required this.profile,
     required this.onSync,
     required this.onLogout,
-    required this.onDeleteAccount,
+    this.onDeleteAccount,
   });
 
   final IecProfile profile;
   final VoidCallback onSync;
   final VoidCallback onLogout;
-  final VoidCallback onDeleteAccount;
+
+  /// Null opens the app's own Delete Account screen.
+  final VoidCallback? onDeleteAccount;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +55,9 @@ class IecProfileScreen extends StatelessWidget {
       padding: const EdgeInsets.only(top: 16, bottom: 12),
       child: Text(
         title,
-        style: AppTextStyles.mediumSH8_14.copyWith(color: AppColors.neutral950),
+        style: AppTextStyles.semiboldH9_14.copyWith(
+          color: AppColors.neutral950,
+        ),
       ),
     );
 
@@ -207,31 +212,12 @@ class IecProfileScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              section(l10n.actions),
-              _Action(
-                key: const Key('iec-profile-sync'),
-                icon: IecAssets.profileSync,
-                title: l10n.syncNow,
-                subtitle: l10n.syncNowHelp,
-                onTap: onSync,
-              ),
-              section(l10n.account),
-              _Action(
-                key: const Key('iec-profile-logout'),
-                icon: IecAssets.profileLogout,
-                title: l10n.logout,
-                subtitle: l10n.logoutHelp,
-                danger: true,
-                onTap: onLogout,
-              ),
               const SizedBox(height: 16),
-              _Action(
-                key: const Key('iec-profile-delete'),
-                icon: IecAssets.profileDelete,
-                title: l10n.deleteAccount,
-                subtitle: l10n.deleteAccountHelp,
-                danger: true,
-                onTap: onDeleteAccount,
+              ProfileActionsSection(
+                keyPrefix: 'iec-profile',
+                onSync: onSync,
+                onLogout: onLogout,
+                onDeleteAccount: onDeleteAccount,
               ),
               const AppVersionLabel(),
             ],
@@ -243,10 +229,9 @@ class IecProfileScreen extends StatelessWidget {
 }
 
 class _IconBox extends StatelessWidget {
-  const _IconBox({required this.icon, this.danger = false});
+  const _IconBox({required this.icon});
 
   final String icon;
-  final bool danger;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -254,63 +239,9 @@ class _IconBox extends StatelessWidget {
     height: 40,
     padding: const EdgeInsets.all(8),
     decoration: BoxDecoration(
-      color: danger ? AppColors.red100 : AppColors.primary50,
+      color: AppColors.primary50,
       borderRadius: BorderRadius.circular(10),
     ),
     child: SvgPicture.asset(icon),
-  );
-}
-
-class _Action extends StatelessWidget {
-  const _Action({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.danger = false,
-  });
-
-  final String icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final bool danger;
-
-  @override
-  Widget build(BuildContext context) => DashboardCard(
-    radius: 12,
-    onTap: onTap,
-    child: Row(
-      children: [
-        _IconBox(icon: icon, danger: danger),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: AppTextStyles.semiboldH8_16.copyWith(
-                  color: danger ? AppColors.red600 : AppColors.neutral950,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                style: AppTextStyles.mediumSH8_14.copyWith(
-                  color: AppColors.neutral600,
-                ),
-              ),
-            ],
-          ),
-        ),
-        SvgPicture.asset(
-          danger ? IecAssets.profileArrowRed : IecAssets.profileArrow,
-          width: 20,
-          height: 20,
-        ),
-      ],
-    ),
   );
 }

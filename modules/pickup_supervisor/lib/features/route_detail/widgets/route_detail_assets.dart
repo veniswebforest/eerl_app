@@ -49,10 +49,12 @@ abstract final class RouteDetailAssets {
   static const stopCancelled = '$_i/stop_cancelled.svg';
   static const stopNext = '$_i/stop_next.svg';
   static const stopPending = '$_i/stop_pending.svg';
+  static const stopMissed = '$_i/stop_missed.svg';
   static const stopPaused = '$_i/stop_paused.svg';
   static const legendCollected = '$_i/legend_collected.svg';
   static const legendZero = '$_i/legend_zero.svg';
   static const legendCancelled = '$_i/legend_cancelled.svg';
+  static const legendMissed = '$_i/legend_missed.svg';
   static const legendNext = '$_i/legend_next.svg';
   static const legendPending = '$_i/legend_pending.svg';
   static const legendPaused = '$_i/legend_paused.svg';

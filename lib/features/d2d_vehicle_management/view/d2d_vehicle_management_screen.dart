@@ -204,7 +204,7 @@ class _D2dVehicleManagementScreenState
       if (!mounted) return;
       AppTopNotification.show(
         context,
-        title: context.l10n.error,
+        title: context.l10n.toastVehicleNotSaved,
         subtitle: error.toString(),
         tone: AppTopNotificationTone.error,
       );
@@ -221,7 +221,9 @@ class _D2dVehicleManagementScreenState
       context,
       key: const Key('d2d-vehicle-saved-banner'),
       title: context.l10n.d2dVehicleSaved,
-      subtitle: context.l10n.d2dVehicleSavedSubtitle,
+      subtitle: existing == null
+          ? context.l10n.d2dVehicleSavedSubtitle
+          : context.l10n.d2dVehicleUpdatedSubtitle,
       tone: AppTopNotificationTone.success,
     );
     await _load(centerId: centerId);
@@ -261,10 +263,10 @@ class _D2dVehicleManagementScreenState
       key: const Key('d2d-vehicle-status-banner'),
       title: currentlyActive
           ? context.l10n.d2dVehicleDeactivatedSuccess
-          : context.l10n.d2dVehicleSaved,
+          : context.l10n.d2dVehicleReactivated,
       subtitle: currentlyActive
           ? context.l10n.d2dVehicleDeactivatedSubtitle
-          : context.l10n.d2dVehicleSavedSubtitle,
+          : context.l10n.d2dVehicleReactivatedSubtitle,
       tone: currentlyActive
           ? AppTopNotificationTone.error
           : AppTopNotificationTone.success,

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
@@ -7,21 +5,15 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
-import 'package:eerl_app/core/logging/app_logger.dart';
-import 'package:eerl_app/core/providers/app_lock_provider.dart';
 import 'package:eerl_app/core/providers/locale_provider.dart';
 import 'package:eerl_app/core/router/app_routes.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/app_language_selector.dart';
 import 'package:eerl_app/shared/widgets/app_screen_header.dart';
-import 'package:eerl_app/shared/widgets/app_snackbar.dart';
-import 'package:eerl_app/shared/widgets/app_top_notification.dart';
 import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:go_router/go_router.dart';
-import 'package:share_plus/share_plus.dart';
-import '../service/outbox_export_service.dart';
-import '../widgets/profile_action_card.dart';
+import '../widgets/profile_actions_section.dart';
 import '../widgets/profile_assets.dart';
 import '../widgets/profile_info_card.dart';
 import '../widgets/assigned_centers_dialog.dart';
@@ -50,8 +42,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ({ProfileModel profile, List<CenterModel> centers, List<MyRoleModel> roles})
   >
   _controller;
-  final OutboxExportService _outboxExportService = OutboxExportService();
-  bool _exportingOutbox = false;
 
   bool get isSupervisor => widget.isSupervisor;
 
@@ -102,44 +92,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _refresh() {
     if (mounted) setState(() {});
-  }
-
-  Future<void> _exportOutbox(BuildContext shareContext) async {
-    if (_exportingOutbox) return;
-    setState(() => _exportingOutbox = true);
-    try {
-      final bytes = await _outboxExportService.buildTextExport();
-      if (!mounted || !shareContext.mounted) return;
-      final renderBox = shareContext.findRenderObject();
-      final shareOrigin = renderBox is RenderBox && renderBox.hasSize
-          ? renderBox.localToGlobal(Offset.zero) & renderBox.size
-          : null;
-      final timestamp = DateTime.now().toUtc().toIso8601String().replaceAll(
-        RegExp(r'[:.]'),
-        '-',
-      );
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile.fromData(bytes, mimeType: 'text/plain')],
-          fileNameOverrides: ['eerl_outbox_$timestamp.txt'],
-          title: context.l10n.profileExportOutbox,
-          subject: context.l10n.profileExportOutbox,
-          sharePositionOrigin: shareOrigin,
-        ),
-      );
-    } catch (error) {
-      AppLogger.error('OUTBOX_EXPORT', error.toString());
-      if (!mounted) return;
-      AppTopNotification.show(
-        context,
-        key: const Key('profile-export-outbox-error'),
-        title: context.l10n.error,
-        subtitle: context.l10n.profileExportOutboxFailed,
-        tone: AppTopNotificationTone.error,
-      );
-    } finally {
-      if (mounted) setState(() => _exportingOutbox = false);
-    }
   }
 
   @override
@@ -248,55 +200,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ],
                         ),
                         const SizedBox(height: 14),
-                        _SectionTitle(l10n.profileActions),
-                        const SizedBox(height: 12),
-                        ProfileActionCard(
-                          key: const Key('profile-sync-data'),
-                          icon: ProfileAssets.syncData,
-                          arrowIcon: ProfileAssets.arrowRight,
-                          title: l10n.profileSyncData,
-                          subtitle: l10n.profileSyncSubtitle,
-                          onTap: () => showSyncDataDialog(context),
-                        ),
-                        const SizedBox(height: 12),
-                        Builder(
-                          builder: (shareContext) => ProfileActionCard(
-                            key: const Key('profile-export-outbox'),
-                            icon: ProfileAssets.syncData,
-                            arrowIcon: ProfileAssets.arrowRight,
-                            title: l10n.profileExportOutbox,
-                            subtitle: l10n.profileExportOutboxSubtitle,
-                            onTap: _exportingOutbox
-                                ? null
-                                : () => unawaited(_exportOutbox(shareContext)),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        const _AppLockToggleCard(),
-                        const SizedBox(height: 14),
-                        _SectionTitle(l10n.profileAccount),
-                        const SizedBox(height: 12),
-                        ProfileActionCard(
-                          key: const Key('profile-logout'),
-                          icon: ProfileAssets.logout,
-                          arrowIcon: ProfileAssets.logoutArrowRight,
-                          title: l10n.drawerLogout,
-                          subtitle: l10n.profileLogoutSubtitle,
-                          destructive: true,
-                          onTap: () => showDialog<void>(
+                        ProfileActionsSection(
+                          onSync: () => showSyncDataDialog(context),
+                          onLogout: () => showDialog<void>(
                             context: context,
                             barrierColor: Colors.black.withValues(alpha: 0.56),
                             builder: (_) => const LogoutConfirmationDialog(),
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                        ProfileActionCard(
-                          key: const Key('profile-delete-account'),
-                          icon: ProfileAssets.deleteAccount,
-                          arrowIcon: ProfileAssets.logoutArrowRight,
-                          title: l10n.profileDeleteAccount,
-                          subtitle: l10n.profileDeleteAccountSubtitle,
-                          destructive: true,
                         ),
                         const AppVersionLabel(),
                       ],
@@ -439,88 +349,4 @@ class _SectionTitle extends StatelessWidget {
     label,
     style: AppTextStyles.semiboldH9_14.copyWith(color: AppColors.neutral950),
   );
-}
-
-class _AppLockToggleCard extends StatelessWidget {
-  const _AppLockToggleCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final appLockProvider = context.watch<AppLockProvider?>();
-    final isLocked = appLockProvider?.isLockEnabled ?? false;
-
-    return Material(
-      color: AppColors.neutral50,
-      borderRadius: BorderRadius.circular(12),
-      elevation: 2,
-      shadowColor: const Color(0x26000000),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: AppColors.primary50,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Icons.lock_outline_rounded,
-                size: 22,
-                color: AppColors.primary500,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.l10n.uiAppLock,
-                    style: AppTextStyles.semiboldH8_16.copyWith(
-                      color: AppColors.neutral950,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    isLocked
-                        ? 'Device lock enabled on open'
-                        : 'Unlock without device lock',
-                    style: AppTextStyles.mediumSH8_14.copyWith(
-                      color: AppColors.neutral600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Switch.adaptive(
-              key: const Key('profile-app-lock-switch'),
-              value: isLocked,
-              activeThumbColor: AppColors.primary500,
-              activeTrackColor: AppColors.primary500.withValues(alpha: 0.8),
-              onChanged: (value) async {
-                if (appLockProvider == null) return;
-                final success = await appLockProvider.setLockEnabled(value);
-                if (!context.mounted) return;
-                if (!success && value) {
-                  final errorMsg =
-                      appLockProvider.lastErrorMessage ??
-                      'Authentication failed. App lock not enabled.';
-                  AppSnackbar.error(context, message: errorMsg);
-                } else if (success) {
-                  AppSnackbar.success(
-                    context,
-                    message: value
-                        ? 'App lock enabled successfully'
-                        : 'App lock disabled',
-                  );
-                }
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

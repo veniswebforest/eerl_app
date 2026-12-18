@@ -543,7 +543,11 @@ class _SupervisorTransferApprovalScreenState
       if (mounted) widget.onApproved();
     } on Object catch (error) {
       if (!mounted) return;
-      AppSnackbar.error(context, message: error.toString());
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastDecisionNotSaved,
+        message: error.toString(),
+      );
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

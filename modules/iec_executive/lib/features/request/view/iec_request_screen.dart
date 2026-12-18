@@ -115,7 +115,7 @@ class IecRequestScreen extends StatelessWidget {
     final l10n = IecLocalizations.of(context);
     ModuleToast.show(
       context,
-      kind: ModuleToastKind.success,
+      kind: ModuleToastKind.error,
       title: l10n.declinedToastTitle,
       message: l10n.declinedToastMessage(request.sourceName),
     );

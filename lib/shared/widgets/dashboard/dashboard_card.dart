@@ -43,6 +43,9 @@ class DashboardCard extends StatelessWidget {
         borderRadius: borderRadius,
         clipBehavior: Clip.antiAlias,
         child: Stack(
+          // The content fills the card, so it can centre itself and the whole
+          // card takes the tap.
+          fit: StackFit.passthrough,
           children: [
             InkWell(
               onTap: onTap,

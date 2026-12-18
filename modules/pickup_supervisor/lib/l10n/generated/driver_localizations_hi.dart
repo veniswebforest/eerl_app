@@ -1822,10 +1822,12 @@ class DriverLocalizationsHi extends DriverLocalizations {
   String get addRouteAddToRoute => 'रूट में जोड़ें';
 
   @override
-  String get addRouteSavedTitle => 'सफलतापूर्वक सहेजा गया!';
+  String get addRouteSavedTitle => 'रूट सहेजा गया!';
 
   @override
-  String get addRouteSavedSubtitle => 'अडाजन मॉर्निंग रूट सहेजा गया';
+  String addRouteSavedSubtitle(String route) {
+    return '$route आपके रूट में है।';
+  }
 
   @override
   String get sourcesUnassignedTitle => 'बिना असाइन किए स्रोत';
@@ -5415,4 +5417,105 @@ class DriverLocalizationsHi extends DriverLocalizations {
 
   @override
   String get uxLabourDetailsTitle => 'श्रमिक की जानकारी';
+
+  @override
+  String get toastCheckDetails => 'विवरण जाँचें';
+
+  @override
+  String get toastIssueSent => 'समस्या भेजी गई!';
+
+  @override
+  String get toastIssueNotSent => 'समस्या नहीं भेजी गई';
+
+  @override
+  String get toastIssueNotUpdated => 'समस्या अपडेट नहीं हुई';
+
+  @override
+  String get toastRouteNotSaved => 'रूट सेव नहीं हुआ';
+
+  @override
+  String get toastRouteNotChanged => 'रूट नहीं बदला';
+
+  @override
+  String get toastSourceNotAdded => 'पिकअप पॉइंट नहीं जुड़ा';
+
+  @override
+  String get toastAnswerNotSent => 'जवाब नहीं भेजा गया';
+
+  @override
+  String get toastRequestNotSent => 'अनुरोध नहीं भेजा गया';
+
+  @override
+  String get toastTeamNotChanged => 'टीम नहीं बदली';
+
+  @override
+  String get toastTripNotCompleted => 'ट्रिप पूरी नहीं हुई';
+
+  @override
+  String get toastTripNotCancelled => 'ट्रिप रद्द नहीं हुई';
+
+  @override
+  String get toastStopsNotMoved => 'स्टॉप मूव नहीं हुए';
+
+  @override
+  String get toastPickupNotAdded => 'अतिरिक्त पिकअप नहीं जुड़ा';
+
+  @override
+  String get toastPickupNotSkipped => 'पिकअप नहीं छोड़ा गया';
+
+  @override
+  String get toastPaymentNotSaved => 'भुगतान सेव नहीं हुआ';
+
+  @override
+  String get toastDriverSaved => 'ड्राइवर सहेजा गया!';
+
+  @override
+  String get toastLabourSaved => 'श्रमिक सहेजा गया!';
+
+  @override
+  String toastPersonSavedBody(String name) {
+    return '$name का विवरण सहेजा गया।';
+  }
+
+  @override
+  String get toastDriverNotSaved => 'ड्राइवर सेव नहीं हुआ';
+
+  @override
+  String get toastLabourNotSaved => 'श्रमिक सेव नहीं हुआ';
+
+  @override
+  String get toastStopNotSaved => 'स्टॉप सेव नहीं हुआ';
+
+  @override
+  String get toastHandoverNotSaved => 'हैंडओवर सेव नहीं हुआ';
+
+  @override
+  String get toastBagsNeeded => 'बैग की संख्या लिखें, 0 से 10,000।';
+
+  @override
+  String get toastCannotCall => 'कॉल नहीं हो सकी';
+
+  @override
+  String get toastCannotMessage => 'मैसेज नहीं खुले';
+
+  @override
+  String get toastCannotOpenMap => 'मैप नहीं खुला';
+
+  @override
+  String get toastVoiceNotRecorded => 'वॉइस नोट रिकॉर्ड नहीं हुआ';
+
+  @override
+  String get toastVoiceNotPlayed => 'वॉइस नोट नहीं चला';
+
+  @override
+  String get toastCorrectionNotSent => 'सुधार नहीं भेजा गया';
+
+  @override
+  String get toastCorrectionDeclined => 'सुधार अस्वीकार किया!';
+
+  @override
+  String get toastExtraDeclined => 'अतिरिक्त पिकअप अस्वीकार किया!';
+
+  @override
+  String get rdStatusChecking => 'जाँच हो रही है';
 }

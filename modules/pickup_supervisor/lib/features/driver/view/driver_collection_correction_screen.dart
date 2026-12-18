@@ -1,3 +1,5 @@
+import 'package:eerl_app/shared/widgets/app_top_notification.dart';
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'dart:math' as math;
 
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
@@ -130,9 +132,13 @@ class _CollectionCorrectionViewState extends State<_CollectionCorrectionView> {
   Future<void> _send(DriverLocalizations l10n) async {
     final live = widget.live!;
     final session = widget.session!;
-    final messenger = ScaffoldMessenger.of(context);
-    void say(String text) =>
-        messenger.showSnackBar(SnackBar(content: Text(text)));
+    final overlay = AppTopNotification.overlayOf(context);
+    void say(String text) => ModuleToast.showOn(
+      overlay,
+      kind: ModuleToastKind.error,
+      title: l10n.toastCorrectionNotSent,
+      message: text,
+    );
     final note = _noteController.text.trim();
     if (_selected.isEmpty || note.isEmpty) {
       say(l10n.liveCorrectionNeedsNote);

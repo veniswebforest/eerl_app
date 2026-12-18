@@ -68,8 +68,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('supervisor-routes-screen')), findsOneWidget);
-    expect(find.byKey(const Key('add-route-saved-banner')), findsOneWidget);
-    expect(find.text('Successfully Saved!'), findsOneWidget);
+    expect(find.byKey(const Key('module-toast')), findsOneWidget);
+    expect(find.text('Route Saved!'), findsOneWidget);
   });
 
   testWidgets(

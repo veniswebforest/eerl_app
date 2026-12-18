@@ -1,3 +1,4 @@
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
@@ -120,9 +121,12 @@ class _LiveCompleteTripState extends State<_LiveCompleteTrip> {
     } on LocalWriteValidationException catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.maybeOf(
+      ModuleToast.show(
         context,
-      )?.showSnackBar(SnackBar(content: Text(error.message)));
+        kind: ModuleToastKind.error,
+        title: DriverLocalizations.of(context).toastTripNotCompleted,
+        message: error.message,
+      );
     }
   }
 

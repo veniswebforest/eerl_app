@@ -1,3 +1,4 @@
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
@@ -137,9 +138,12 @@ class _MoveStopsViewState extends State<_MoveStopsView> {
       } on LocalWriteValidationException catch (error) {
         if (mounted) {
           setState(() => _saving = false);
-          ScaffoldMessenger.maybeOf(
+          ModuleToast.show(
             context,
-          )?.showSnackBar(SnackBar(content: Text(error.message)));
+            kind: ModuleToastKind.error,
+            title: DriverLocalizations.of(context).toastStopsNotMoved,
+            message: error.message,
+          );
         }
         return;
       }
@@ -230,11 +234,9 @@ class _MoveStopsViewState extends State<_MoveStopsView> {
                   ),
                 ],
                 const SizedBox(height: 20),
-                Text(
+                ModuleFieldLabel(
                   l10n.msStopsToMove(_ticked.length),
-                  style: DriverTextStyles.medium14.copyWith(
-                    color: DriverColors.neutral950,
-                  ),
+                  required: true,
                 ),
                 const SizedBox(height: 8),
                 for (final (i, stop) in s.stops.indexed) ...[

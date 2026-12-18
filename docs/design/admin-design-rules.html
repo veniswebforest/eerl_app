@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EERL admin design rules</title>
+<meta name="claude:search" content="Design rules for the EERL admin panel, taken from the EERL mobile app: status colours, brand colours, text sizes, spacing, cards, lists, detail pages, forms and behaviour. Opens with a working sample admin list that can be filtered. Colour values and CSS tokens can be copied. Also known as a style guide, UI guidelines or design tokens reference.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--g950:#0B2812;--g900:#1D4A28;--g700:#247134;--g500:#39AE51;--g100:#E0F8E4;--g50:#F2FBF3;
+--bg:#FAFAF8;--card:#fff;--ink:#111213;--ink2:#5D5D5D;--ink3:#6D6D6D;--line:#E6EBEE;--fill:#F2F5F5;--shadow:0 5px 2px rgba(17,18,19,.12)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(32px,5vw,60px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:700;margin:0 0 14px;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.15;margin:0 0 10px;text-wrap:balance}
+h3{font-size:18px;line-height:1.3;margin:0 0 8px}
+p{margin:0 0 14px;max-width:68ch}ul,ol{margin:0;padding-left:20px}li{margin:0 0 8px;max-width:68ch}
+code{font:600 14px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+button{font:700 14px/18px Manrope,system-ui,sans-serif;cursor:pointer}
+:focus-visible{outline:3px solid #357AC2;outline-offset:2px}
+.hero{background:var(--g100);padding-bottom:0}.hero p{color:#215A2D;font-size:17px}
+.act{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 28px}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--g700);background:var(--g700);color:#fff}
+.btn.o{background:#fff;color:var(--g700)}
+nav.links{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);display:flex;gap:4px;padding:6px max(5vw,16px);white-space:nowrap}
+nav.links a{flex:none;color:var(--g700);text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;border-radius:10px}nav.links a:hover{background:var(--g50)}
+.white{background:#fff}.deep{background:var(--g900);color:#fff}.deep p{color:#C3EFCB}
+table{border-collapse:collapse;width:100%;font-size:15px}th{text-align:left;font-size:13px;font-weight:600;color:var(--ink3);padding:8px 12px 8px 0;vertical-align:bottom}
+td{padding:12px 12px 12px 0;border-top:1px solid var(--line);vertical-align:top}
+.sw{display:inline-flex;align-items:center;gap:8px}.sw i{flex:none;width:22px;height:22px;border-radius:6px;border:1px solid rgba(17,18,19,.16)}
+.chip{display:inline-flex;align-items:center;padding:4px 10px;border-radius:20px;font:600 12px/16px Manrope,sans-serif;white-space:nowrap}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:28px 48px}
+.note{background:#FFFBEB;border:1px solid rgba(249,174,0,.35);border-radius:14px;padding:14px 16px;margin-top:20px;max-width:76ch}.note p:last-child{margin:0}
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:16px 0 0}
+.pal div{border-radius:14px;overflow:hidden;background:#fff;border:1px solid var(--line);font-size:14px;line-height:1.4}.pal b{display:block;height:64px}.pal span{display:block;padding:10px 12px}.pal code{display:block}
+/* sample admin screen */
+.adm{background:var(--bg);border-radius:20px 20px 0 0;display:grid;grid-template-columns:190px minmax(0,1fr);overflow:hidden;border:1px solid #C3EFCB;border-bottom:0;font-size:14px;line-height:18px}
+.side{background:var(--g900);color:#C3EFCB;padding:20px 12px}.side b{display:block;color:#fff;font-size:16px;padding:0 12px 16px}.side span{display:block;padding:11px 12px;border-radius:10px;margin-bottom:2px}.side .on{background:var(--g500);color:#0B2812;font-weight:700}
+.main{padding:20px}.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.top strong{display:block;font-size:20px;line-height:24px;font-weight:600}.top small,.lab{font-size:12px;line-height:16px;color:var(--ink3)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.tile{text-align:left;background:#fff;border:1.5px solid transparent;border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;color:var(--ink)}.tile[aria-pressed=true]{border-color:var(--g500);background:var(--g50)}
+.tile b{display:block;font-size:20px;line-height:24px;margin-bottom:2px}.tile span{font-weight:500;font-size:12px;line-height:16px}
+.list{background:#fff;border-radius:14px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:24px}
+.list th{padding:10px 14px;background:var(--fill);font-size:12px}.list td{padding:13px 14px;font-size:14px;vertical-align:middle}.list td:first-child{box-shadow:inset 4px 0 var(--s);font-weight:600}.list th:last-child,.list td:last-child{text-align:right}
+/* detail sample */
+.det{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:20px;font-size:14px;line-height:18px;display:grid;gap:12px;align-content:start}
+.c{background:#fff;border-radius:14px;box-shadow:var(--shadow);padding:14px}
+.hd{display:flex;gap:12px;align-items:center}.bk{flex:none;width:40px;height:40px;border-radius:12px;background:var(--g500);display:grid;place-items:center}
+.ban{background:#FFFBEB;border:1px solid rgba(249,174,0,.35);border-radius:14px;box-shadow:inset 4px 0 #F9AE00;padding:12px 14px 12px 16px;color:#9A5B00;font-weight:600}.ban small{display:block;color:var(--ink2);font-weight:500;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}.grid b{display:block;font-weight:600;margin-top:3px}
+.bar{display:flex;gap:12px}.bar button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--g500);background:var(--g500);color:#fff}.bar button:first-child{background:#fff;color:#E22424;border-color:#E22424}
+.steps{list-style:none;padding:0;counter-reset:n}.steps li{counter-increment:n;display:grid;grid-template-columns:32px 1fr;gap:12px;margin-bottom:14px}.steps li::before{content:counter(n);width:28px;height:28px;border-radius:50%;background:var(--g100);color:var(--g700);font-weight:700;font-size:14px;display:grid;place-items:center}
+.f label{display:block;font-size:14px;line-height:18px;margin-bottom:6px}.f label em{color:#E22424;font-style:normal}
+.f input{width:100%;font:500 16px/20px Manrope,sans-serif;padding:11px 14px;border:1px solid #D3DBDF;border-radius:10px;background:#fff;color:var(--ink)}.f input:focus{outline:0;border:1.5px solid var(--g500)}.f .bad{border-color:#F43F3F}.f small{display:block;color:#E22424;font-size:13px;margin:4px 0 16px}
+pre{background:var(--g950);color:#E0F8E4;border-radius:14px;padding:18px;font:500 14px/1.6 ui-monospace,Menlo,monospace;margin:14px 0 0}
+.type div{border-top:1px solid var(--line);padding:12px 0;display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;justify-content:space-between}.type small{font-size:14px;color:var(--ink2)}
+@media(max-width:760px){.adm{grid-template-columns:minmax(0,1fr)}.side{display:none}.main{padding:16px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--ink3);font-size:13px;font-weight:500}
+.list .stack tr,.list.stack tr{box-shadow:inset 4px 0 var(--s);padding-inline:16px 12px}.list td:first-child{box-shadow:none}.list td{padding:3px 0 3px 8em}}
+</style></head><body>
+
+<header class="band hero"><div class="in">
+<h1>EERL admin panel design rules</h1>
+<p>The mobile app now uses one set of colours, cards and page layouts for every role. Follow these rules in the admin panel so both look like one product. The screen below is built with them: click a count to filter the list.</p>
+<div class="act"><button class="btn" id="copyall">Copy all rules as text</button><button class="btn o" id="copycss2">Copy CSS colours</button></div>
+<div class="adm">
+ <div class="side"><b>EERL Admin</b><span>Dashboard</span><span class="on">Collections</span><span>Transfers</span><span>Expenses</span><span>Stock</span><span>People</span></div>
+ <div class="main">
+  <div class="top"><div><strong>Collections</strong><small>Sample data</small></div></div>
+  <div class="tiles" id="tiles"></div>
+  <table class="list stack"><thead><tr><th>Number</th><th>Centre</th><th>Agent</th><th>Weight</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table>
+ </div>
+</div></div></header>
+
+<nav class="links scroll" aria-label="Sections"><a href="#status">Status colours</a><a href="#brand">Brand colours</a><a href="#text">Text</a><a href="#cards">Cards and spacing</a><a href="#pages">Page types</a><a href="#forms">Forms</a><a href="#behave">Behaviour</a><a href="#css">CSS</a><a href="#check">Checklist</a></nav>
+
+<main id="rules">
+<section class="band white" id="status"><div class="in">
+<h2>One status, one colour, on every page</h2>
+<p>This is the most important rule. A status keeps the same colour in the list, the chip, the filter, the dashboard and the detail page.</p>
+<table class="stack"><thead><tr><th>Status</th><th>Use it for</th><th>Strip, dot, solid badge</th><th>Words and icons</th><th>Background</th></tr></thead><tbody id="st"></tbody></table>
+<div class="two" style="margin-top:28px"><ul>
+<li>Always show the status word with the colour. Never use colour alone.</li>
+<li>Pending is amber. Never use red or reddish orange for pending: red means rejected.</li>
+<li>Bright amber <code>#F9AE00</code> is for strips, dots and badges only. Write the word in <code>#9A5B00</code>, or it is hard to read.</li>
+</ul><ul>
+<li>List rows and cards carry a 4 px strip on the left edge in the status colour.</li>
+<li>Keep the colours in one shared file. No page should define its own yellow, green or red.</li>
+<li>A priority (High, Normal, Low) is not a status. Do not style it like a pending chip.</li>
+</ul></div>
+<div class="note"><p><strong>Two shades differ from the phone app.</strong> For Done and On the way, the words here are darker than in the app (<code>#2E9E45</code> and <code>#357AC2</code>), because admin tables use small text and the darker shades are easier to read.</p></div>
+</div></section>
+
+<section class="band" id="brand"><div class="in">
+<h2>Green leads, grey supports</h2>
+<p>Green is for the main action and the selected item. Most of the page stays white and light grey.</p>
+<div class="pal" id="pal"></div>
+<h3 style="margin-top:36px">Module icon colours</h3>
+<p>Each module keeps one colour. Draw the icon in that colour on a 12% tint of the same colour, with 8 to 10 px corners.</p>
+<div class="pal" id="mod"></div>
+<div class="note"><p><strong>White on the main green is low contrast (2.9 to 1).</strong> The app uses it on buttons with bold text. For small text, links and icons on white, use <code>#247134</code>. If the panel must meet accessibility rules (WCAG AA), use <code>#247134</code> for button fills too.</p></div>
+</div></section>
+
+<section class="band white" id="text"><div class="in">
+<h2>Manrope everywhere, in five sizes</h2>
+<div class="type" id="type"></div>
+<ul style="margin-top:20px"><li>Use sentence case. Do not use all capitals.</li><li>Put the small grey label above, and the darker value below it.</li><li>Use the same word for the same thing on every page: for example “Pending”, not “Waiting” on one page and “Open” on another.</li><li>Long names wrap to two lines, then cut with “…”. Numbers and amounts never cut.</li></ul>
+</div></section>
+
+<section class="band" id="cards"><div class="in">
+<h2>White cards on a light page, evenly spaced</h2>
+<table class="stack"><thead><tr><th>Part</th><th>Value</th></tr></thead><tbody id="sz"></tbody></table>
+</div></section>
+
+<section class="band white" id="pages"><div class="in">
+<h2>Four page types, each with a fixed order</h2>
+<div class="two">
+<div><h3>Detail page</h3>
+<p>Every detail page reads in this order, from top to bottom.</p>
+<ol class="steps"><li><span>Back button, title, and the record number under the title.</span></li><li><span>Status banner in the status colour. Put the reject reason and remarks inside it.</span></li><li><span>The one main figure, large: an amount, a weight or a count.</span></li><li><span>Facts in a grid: small label above, value below. 2 columns, 3 from 560 px, 4 from 900 px.</span></li><li><span>Notes, then photos as 64 px squares that open large on click, then history.</span></li><li><span>Action buttons in one bar that stays visible at the bottom.</span></li></ol></div>
+<div class="det" aria-label="Sample detail page">
+<div class="hd"><span class="bk"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span><div><strong style="font-size:20px;line-height:24px;font-weight:600">Expense claim</strong><div class="lab">EXP-2026-0118 · sample</div></div></div>
+<div class="ban">Pending approval<small>Sent 17 Dec 2026, 10:30 am</small></div>
+<div class="c"><span class="lab">Amount claimed</span><div style="font-size:20px;line-height:26px;font-weight:600">₹2,500</div></div>
+<div class="c"><strong style="font-size:16px;display:block;margin-bottom:12px">Claim details</strong><div class="grid"><div><span class="lab">Category</span><b>Fuel</b></div><div><span class="lab">Centre</span><b>Adajan</b></div><div><span class="lab">Agent</span><b>Ramesh Patel</b></div><div><span class="lab">Vehicle</span><b>GJ-XX-1234</b></div></div></div>
+<div class="bar"><button type="button">Reject</button><button type="button">Approve</button></div></div>
+</div>
+<div class="two" style="margin-top:40px">
+<div><h3>Dashboard</h3><ul><li>Counts sit in one row: icon, number, short label.</li><li>Every count opens its list, already filtered to what it counted.</li><li>The number on the count and the number of rows in that list must match.</li><li>Modules are a compact icon grid, not large picture cards.</li></ul></div>
+<div><h3>List page</h3><ul><li>Order: title, search, status filters, then the list.</li><li>Each row shows the name or number, one or two key facts, and the status chip on the right.</li><li>The whole row opens the detail page.</li><li>Short lists do not need search. Select Items to Transfer shows it only above 3 items.</li></ul></div>
+</div></div></section>
+
+<section class="band" id="forms"><div class="in">
+<h2>Forms show what is needed and what is wrong</h2>
+<div class="two"><ul>
+<li>Label above the field, 14 px, with a 6 px gap. Required fields have a red star.</li>
+<li>White field, 10 px corners, 1 px grey border <code>#D3DBDF</code>.</li>
+<li>When active, the border turns green <code>#39AE51</code> at 1.5 px.</li>
+<li>On an error, the border turns red <code>#F43F3F</code> with a short message under the field.</li>
+<li>A chosen option has a light green background, green border and a tick.</li>
+<li>Group related fields in one white card.</li>
+<li>Photo upload is one small row, not a large empty box. Added photos show as 64 px squares.</li>
+<li>Save stays grey until the form is valid, and shows a spinner while saving.</li>
+</ul><div class="c f"><label for="f1">Material <em>*</em></label><input id="f1" value="Clear PET" style="margin-bottom:16px"><label for="f2">Total KG <em>*</em></label><input id="f2" class="bad" value="300" inputmode="decimal"><small>Cannot enter more than available stock</small><label for="f3">Note</label><input id="f3" placeholder="Add note (optional)"></div></div>
+</div></section>
+
+<section class="band white" id="behave"><div class="in">
+<h2>Show only what the person can use</h2>
+<div class="two"><ul>
+<li>Show an action only when there is something to do. The app shows Sync Now only when items are waiting.</li>
+<li>If a user has one role, do not show the role name or Switch Role on the home page.</li>
+<li>One main green button per page. Other actions are outlined. Reject and delete are red.</li>
+<li>Buttons show a spinner and ignore extra clicks while working.</li>
+</ul><ul>
+<li>An empty list shows an icon and one clear sentence, never a blank page.</li>
+<li>A failed load shows what went wrong and a Retry button.</li>
+<li>The same widget looks and reads the same for every role.</li>
+<li>All text comes from the language files, so English, Hindi and Gujarati all fit. Check the longest one.</li>
+</ul></div></div></section>
+
+<section class="band deep" id="css"><div class="in">
+<h2>CSS values to paste into the admin panel</h2>
+<p>Add this once, then use the names instead of typing colour codes on each page.</p>
+<button class="btn o" id="copycss">Copy CSS</button>
+<pre id="csst" tabindex="0">:root {
+  /* Brand */
+  --primary: #39AE51;
+  --primary-dark: #247134;
+  --primary-deep: #1D4A28;
+  --primary-100: #E0F8E4;
+  --primary-50: #F2FBF3;
+  --secondary: #357AC2;
+
+  /* Page and text */
+  --page: #FAFAF8;
+  --card: #FFFFFF;
+  --fill: #F2F5F5;
+  --line: #E6EBEE;
+  --field-border: #D3DBDF;
+  --text: #111213;
+  --text-2: #5D5D5D;
+  --label: #6D6D6D;
+
+  /* Status: strip, words, background */
+  --pending: #F9AE00;
+  --pending-text: #9A5B00;
+  --pending-chip: #FFF2C6;
+  --pending-card: #FFFBEB;
+  --pending-border: rgba(249, 174, 0, .35);
+  --done: #39AE51;
+  --done-text: #247134;
+  --done-bg: #F2FBF3;
+  --rejected: #E22424;
+  --rejected-text: #E22424;
+  --rejected-bg: #FEF2F2;
+  --moving: #357AC2;
+  --moving-text: #255FA4;
+  --moving-bg: #EFF4FA;
+  --inactive: #888888;
+  --inactive-text: #6D6D6D;
+  --inactive-bg: #F2F5F5;
+
+  /* Shape */
+  --radius-card: 14px;
+  --radius-button: 12px;
+  --radius-field: 10px;
+  --radius-chip: 20px;
+  --shadow-card: 0 5px 2px rgba(17, 18, 19, .12);
+
+  font-family: Manrope, system-ui, sans-serif;
+}</pre></div></section>
+
+<section class="band" id="check"><div class="in">
+<h2>Check every page before it is done</h2>
+<div class="two"><ul><li>Does each status use the shared colour in the list and the detail page?</li><li>Can you read every status without the colour?</li><li>Are all colours taken from the shared CSS names?</li><li>Is the order the same as the other pages of that type?</li></ul><ul><li>Does every count open a list with the same number of rows?</li><li>Are the loading, empty and error views in place?</li><li>Does it work on a laptop, a tablet and a phone, with no sideways scroll?</li><li>Do Hindi and Gujarati fit without cutting words?</li></ul></div>
+</div></section>
+</main>
+
+<script>{
+const $=i=>document.getElementById(i);
+const S={pending:['Pending','#F9AE00','#9A5B00','#FFF2C6'],done:['Verified','#39AE51','#247134','#F2FBF3'],rejected:['Rejected','#E22424','#E22424','#FEF2F2'],inactive:['Draft','#888888','#6D6D6D','#F2F5F5']};
+const R=[['COL-1042','Adajan','Ramesh Patel','245.5 kg','pending'],['COL-1041','Vesu','Nisha Mehta','120 kg','done'],['COL-1040','Pal','Suresh Rana','88.2 kg','rejected'],['COL-1039','Adajan','Ramesh Patel','64 kg','pending'],['COL-1038','Vesu','Kiran Shah','310 kg','done'],['COL-1037','Pal','Suresh Rana','32 kg','done']];
+const chip=(t,c,b)=>`<span class="chip" style="color:${c};background:${b}">${t}</span>`;
+let on='all';
+const draw=()=>{
+ $('tiles').innerHTML=[['all','All','#111213'],['pending','Pending','#9A5B00'],['done','Verified','#247134'],['rejected','Rejected','#E22424']].map(([k,l,c])=>`<button class="tile" id="t-${k}" data-k="${k}" aria-pressed="${on===k}"><b style="color:${c}">${k==='all'?R.length:R.filter(r=>r[4]===k).length}</b><span>${l}</span></button>`).join('');
+ $('rows').innerHTML=R.filter(r=>on==='all'||r[4]===on).map(r=>{const s=S[r[4]];return `<tr style="--s:${s[1]}">${r.slice(0,4).map((v,i)=>`<td data-l="${['Number','Centre','Agent','Weight'][i]}">${v}</td>`).join('')}<td data-l="Status">${chip(s[0],s[2],s[3])}</td></tr>`}).join('')};
+draw();
+$('tiles').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;on=b.dataset.k;draw();$('t-'+on).focus()});
+const sw=(h,t='')=>`<span class="sw"><i style="background:${h}"></i><span><code>${h}</code>${t?' '+t:''}</span></span>`;
+$('st').innerHTML=[
+['Pending','Pending, waiting, awaiting approval, in progress, follow-up due, unassigned','#F9AE00','#9A5B00','#FFF2C6','#FFFBEB'],
+['Done','Approved, verified, completed, resolved, active','#39AE51','#247134','#F2FBF3'],
+['Rejected','Rejected, declined, missed','#E22424','#E22424','#FEF2F2'],
+['On the way','Dispatched, on the way','#357AC2','#255FA4','#EFF4FA'],
+['Inactive','Cancelled, closed, offline, deactivated, draft','#888888','#6D6D6D','#F2F5F5']
+].map(r=>`<tr><td data-l="Status">${chip(r[0],r[3],r[4])}</td><td data-l="Use it for">${r[1]}</td><td data-l="Strip, dot">${sw(r[2])}</td><td data-l="Words">${sw(r[3])}</td><td data-l="Background">${r[5]?sw(r[4],'chip')+'<br>'+sw(r[5],'card'):sw(r[4])}</td></tr>`).join('');
+const pal=a=>a.map(([h,n,u])=>`<div><b style="background:${h}"></b><span><strong>${n}</strong><code>${h}</code>${u}</span></div>`).join('');
+$('pal').innerHTML=pal([['#39AE51','Main green','Main button, selected item'],['#247134','Dark green','Links, small green text'],['#1D4A28','Deep green','Side menu'],['#F2FBF3','Light green','Selected background'],['#357AC2','Blue','Second brand colour'],['#FAFAF8','Page','Behind all cards'],['#FFFFFF','Card','Cards, fields, tables'],['#F2F5F5','Light grey','Table head, grey chips'],['#E6EBEE','Line','Borders and dividers'],['#111213','Text','Titles and values'],['#5D5D5D','Second text','Dates, descriptions'],['#6D6D6D','Label','Small labels']]);
+$('mod').innerHTML=pal([['#FF7B33','Orange','Tasks, approvals'],['#357AC2','Blue','Transfers, agents'],['#F9AE00','Yellow','Requests'],['#6644DD','Purple','Records, stock'],['#CB5ED5','Orchid','Materials, MRF people'],['#39AE51','Green','Verification, wallet, ragpickers']]);
+$('type').innerHTML=[[20,600,'Page title and main figure','20 px, semibold'],[18,600,'Section title on the dashboard','18 px, semibold'],[16,600,'Card title and item name','16 px, semibold'],[14,600,'Values, buttons and body text','14 px: values semibold, buttons bold, body medium'],[12,500,'Small labels, dates and chips','12 px, medium. Nothing smaller']].map(([s,w,t,d])=>`<div><span style="font-size:${s}px;font-weight:${w}">${t}</span><small>${d}</small></div>`).join('');
+$('sz').innerHTML=[['Card','White, 14 px corners, 14 px inside padding, shadow 0 5px 2px at 12% black'],['Gap between cards','12 px. 16 px under the page title'],['Page side margin','20 px'],['Page width','Forms and detail pages stop at 840 px, centred. Suggested for admin: tables may use the full width'],['Dialog width','560 px at most. Slide-up or side panels 640 px'],['Choice row','At least 64 px high: 40 px icon, text, 22 px tick'],['Button','12 px corners. 52 px high on phones. Suggested for admin: 44 px'],['Field','10 px corners'],['Chip','Fully rounded, 12 px text, 10 px side padding'],['Back button','40 px green square, 12 px corners, on the same row as the title'],['Click area','At least 44 px high'],['Icons','Outline style, one line thickness (1.7), never mixed with filled icons']].map(r=>`<tr><td data-l="Part"><strong>${r[0]}</strong></td><td data-l="Value">${r[1]}</td></tr>`).join('');
+const copy=async(b,t)=>{const o=b.dataset.o||(b.dataset.o=b.textContent);try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent='Copy not allowed here'}setTimeout(()=>b.textContent=o,1800)};
+for(const i of ['copycss','copycss2'])$(i).addEventListener('click',e=>copy(e.currentTarget,$('csst').textContent));
+$('copyall').addEventListener('click',e=>copy(e.currentTarget,'EERL admin panel design rules\n\n'+[...document.querySelectorAll('#rules section')].map(s=>s.innerText.replace('Copy CSS\n','')).join('\n\n')));
+}</script>
+</body></html>

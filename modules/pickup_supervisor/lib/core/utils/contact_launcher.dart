@@ -1,3 +1,5 @@
+import 'package:eerl_app/shared/widgets/app_top_notification.dart';
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -34,15 +36,18 @@ class ContactLauncher {
   /// A WhatsApp chat with [phone] (`https://wa.me/<digits>`): the app when
   /// installed, else the browser.
   static Future<bool> whatsapp(BuildContext context, String? phone) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    final overlay = AppTopNotification.overlayOf(context);
     final l10n = Localizations.of<DriverLocalizations>(
       context,
       DriverLocalizations,
     );
     final digits = cleanNumber(phone).replaceAll('+', '');
     if (digits.isEmpty) {
-      messenger?.showSnackBar(
-        SnackBar(content: Text(l10n?.liveNoPhone ?? 'No phone number')),
+      ModuleToast.showOn(
+        overlay,
+        kind: ModuleToastKind.error,
+        title: l10n?.toastCannotMessage ?? 'Cannot Open Messages',
+        message: l10n?.liveNoPhone ?? 'No phone number',
       );
       return false;
     }
@@ -53,13 +58,13 @@ class ContactLauncher {
       opened = false;
     }
     if (!opened) {
-      messenger?.showSnackBar(
-        SnackBar(
-          content: Text(
+      ModuleToast.showOn(
+        overlay,
+        kind: ModuleToastKind.error,
+        title: l10n?.toastCannotMessage ?? 'Cannot Open Messages',
+        message:
             l10n?.liveCannotMessage(digits) ??
-                'Could not open messages for $digits',
-          ),
-        ),
+            'Could not open messages for $digits',
       );
     }
     return opened;
@@ -70,15 +75,20 @@ class ContactLauncher {
     String? phone,
     String scheme,
   ) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    final overlay = AppTopNotification.overlayOf(context);
     final l10n = Localizations.of<DriverLocalizations>(
       context,
       DriverLocalizations,
     );
     final number = cleanNumber(phone);
     if (number.isEmpty) {
-      messenger?.showSnackBar(
-        SnackBar(content: Text(l10n?.liveNoPhone ?? 'No phone number')),
+      ModuleToast.showOn(
+        overlay,
+        kind: ModuleToastKind.error,
+        title: scheme == 'tel'
+            ? (l10n?.toastCannotCall ?? 'Cannot Call')
+            : (l10n?.toastCannotMessage ?? 'Cannot Open Messages'),
+        message: l10n?.liveNoPhone ?? 'No phone number',
       );
       return false;
     }
@@ -89,16 +99,17 @@ class ContactLauncher {
       opened = false;
     }
     if (!opened) {
-      messenger?.showSnackBar(
-        SnackBar(
-          content: Text(
-            scheme == 'tel'
-                ? (l10n?.liveCannotCall(number) ??
-                      'Could not open the dialer for $number')
-                : (l10n?.liveCannotMessage(number) ??
-                      'Could not open messages for $number'),
-          ),
-        ),
+      ModuleToast.showOn(
+        overlay,
+        kind: ModuleToastKind.error,
+        title: scheme == 'tel'
+            ? (l10n?.toastCannotCall ?? 'Cannot Call')
+            : (l10n?.toastCannotMessage ?? 'Cannot Open Messages'),
+        message: scheme == 'tel'
+            ? (l10n?.liveCannotCall(number) ??
+                  'Could not open the dialer for $number')
+            : (l10n?.liveCannotMessage(number) ??
+                  'Could not open messages for $number'),
       );
     }
     return opened;

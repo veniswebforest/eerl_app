@@ -7,19 +7,26 @@ import 'package:eerl_app/core/theme/app_text_styles.dart';
 class ProfileActionCard extends StatelessWidget {
   const ProfileActionCard({
     super.key,
-    required this.icon,
-    required this.arrowIcon,
+    this.icon,
+    this.iconData,
+    this.arrowIcon,
     required this.title,
     required this.subtitle,
     this.onTap,
+    this.trailing,
     this.destructive = false,
-  });
+  }) : assert((icon == null) != (iconData == null), 'Give one icon');
 
-  final String icon;
-  final String arrowIcon;
+  /// An SVG, or [iconData].
+  final String? icon;
+  final IconData? iconData;
+  final String? arrowIcon;
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
+
+  /// In place of the arrow, e.g. a switch.
+  final Widget? trailing;
   final bool destructive;
 
   @override
@@ -45,7 +52,9 @@ class ProfileActionCard extends StatelessWidget {
                   color: destructive ? AppColors.red50 : AppColors.primary50,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: SvgPicture.asset(icon, width: 24, height: 24),
+                child: icon == null
+                    ? Icon(iconData, size: 22, color: accent)
+                    : SvgPicture.asset(icon!, width: 24, height: 24),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -68,8 +77,10 @@ class ProfileActionCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (onTap != null)
-                SvgPicture.asset(arrowIcon, width: 24, height: 24),
+              if (trailing != null)
+                trailing!
+              else if (onTap != null && arrowIcon != null)
+                SvgPicture.asset(arrowIcon!, width: 24, height: 24),
             ],
           ),
         ),

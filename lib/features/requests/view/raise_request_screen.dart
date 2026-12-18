@@ -123,6 +123,7 @@ class _RaiseRequestScreenState extends State<RaiseRequestScreen> {
     if (!selected.isAfter(IstDateTime.now())) {
       AppSnackbar.error(
         context,
+        title: context.l10n.toastCheckDetails,
         message: context.l10n.requestFollowupFutureError,
       );
       return;
@@ -161,7 +162,11 @@ class _RaiseRequestScreenState extends State<RaiseRequestScreen> {
       await _showRequestSentDialog();
     } catch (error) {
       if (!mounted) return;
-      AppSnackbar.error(context, message: error.toString());
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastRequestNotSaved,
+        message: error.toString(),
+      );
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

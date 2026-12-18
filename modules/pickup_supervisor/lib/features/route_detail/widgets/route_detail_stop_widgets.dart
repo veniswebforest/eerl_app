@@ -86,6 +86,7 @@ class RouteDetailFilterChips extends StatelessWidget {
             selected: filter == selected,
             color: routeStopFilterColor(filter),
             dotColor: _routeStopFilterDotColor(filter),
+            selectedColor: _routeStopFilterStyle(filter)?.background,
             onTap: () => onChanged(filter),
           ),
       ],
@@ -102,6 +103,7 @@ class _FilterChip extends StatelessWidget {
     required this.onTap,
     this.color,
     this.dotColor,
+    this.selectedColor,
   });
 
   final String label;
@@ -115,13 +117,22 @@ class _FilterChip extends StatelessWidget {
   /// The dot's colour when it differs from the count's (pending).
   final Color? dotColor;
 
+  /// Behind a picked status chip: the soft colour of that status, with its
+  /// outline. All has none and stays solid green.
+  final Color? selectedColor;
+
   @override
   Widget build(BuildContext context) {
+    final solid = selected && selectedColor == null;
     return Material(
-      color: selected ? DriverColors.primary500 : DriverColors.neutral50,
+      color: selected
+          ? selectedColor ?? DriverColors.primary500
+          : DriverColors.neutral50,
       shape: StadiumBorder(
-        side: selected
+        side: solid
             ? BorderSide.none
+            : selected
+            ? BorderSide(color: dotColor!, width: 1.5)
             : const BorderSide(color: DriverColors.border),
       ),
       child: InkWell(
@@ -133,16 +144,16 @@ class _FilterChip extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (color != null) ...[
-                ModuleStatusDot(
-                  color: selected ? DriverColors.neutral50 : dotColor ?? color!,
-                ),
+                ModuleStatusDot(color: dotColor ?? color!),
                 const SizedBox(width: 5),
               ],
               Text(
                 label,
                 style: DriverTextStyles.semibold12.copyWith(
-                  color: selected
+                  color: solid
                       ? DriverColors.neutral50
+                      : selected
+                      ? color
                       : DriverColors.neutral900,
                 ),
               ),
@@ -150,7 +161,7 @@ class _FilterChip extends StatelessWidget {
               Text(
                 '$count',
                 style: DriverTextStyles.bold12.copyWith(
-                  color: selected
+                  color: solid
                       ? DriverColors.neutral50
                       : color ?? DriverColors.neutral400,
                 ),
@@ -184,7 +195,8 @@ _StatusStyle _statusStyle(StopStatus status) => switch (status) {
   StopStatus.collected => const _StatusStyle(
     RouteDetailAssets.chipCollected,
     DriverColors.primary100,
-    DriverColors.primary500,
+    DriverColors.primary600,
+    accent: DriverColors.primary500,
   ),
   StopStatus.zeroKg => const _StatusStyle(
     RouteDetailAssets.chipZero,
@@ -210,7 +222,8 @@ _StatusStyle _statusStyle(StopStatus status) => switch (status) {
   StopStatus.inactive => const _StatusStyle(
     RouteDetailAssets.chipInactive,
     DriverColors.cool200,
-    DriverColors.neutral400,
+    DriverColors.neutral500,
+    accent: DriverColors.neutral400,
   ),
   StopStatus.missed => const _StatusStyle(
     RouteDetailAssets.chipMissed,
@@ -231,11 +244,19 @@ Color? routeStopFilterColor(StopFilter filter) => switch (filter) {
   StopFilter.inactive => _statusStyle(StopStatus.inactive).foreground,
 };
 
-/// The filter's dot: the card strip colour of the stops it shows.
-Color? _routeStopFilterDotColor(StopFilter filter) => switch (filter) {
-  StopFilter.pending => _statusStyle(StopStatus.pending).accent,
-  _ => routeStopFilterColor(filter),
+_StatusStyle? _routeStopFilterStyle(StopFilter filter) => switch (filter) {
+  StopFilter.all => null,
+  StopFilter.collected => _statusStyle(StopStatus.collected),
+  StopFilter.pending => _statusStyle(StopStatus.pending),
+  StopFilter.zeroKg => _statusStyle(StopStatus.zeroKg),
+  StopFilter.missed => _statusStyle(StopStatus.missed),
+  StopFilter.cancelled => _statusStyle(StopStatus.cancelledBySource),
+  StopFilter.inactive => _statusStyle(StopStatus.inactive),
 };
+
+/// The filter's dot: the card strip colour of the stops it shows.
+Color? _routeStopFilterDotColor(StopFilter filter) =>
+    _routeStopFilterStyle(filter)?.accent;
 
 String routeStopStatusLabel(DriverLocalizations l10n, StopStatus status) =>
     switch (status) {
@@ -278,44 +299,44 @@ class RouteDetailStopCard extends StatelessWidget {
     final l10n = DriverLocalizations.of(context);
     final status = stop.status;
     final special =
+        status == StopStatus.nextStop ||
         status == StopStatus.zeroKg ||
         status == StopStatus.cancelledBySource ||
         status == StopStatus.inactive;
-    final (
-      Color background,
-      Color? border,
-      double borderWidth,
-    ) = switch (status) {
-      StopStatus.zeroKg => (
-        DriverColors.stopZeroBackground,
-        DriverColors.stopZeroBorder,
-        1.0,
-      ),
-      StopStatus.cancelledBySource => (
-        DriverColors.stopCancelledBackground,
-        DriverColors.stopCancelledBorder,
-        1.0,
-      ),
-      StopStatus.inactive => (
-        DriverColors.stopInactiveBackground,
-        DriverColors.stopInactiveBorder,
-        1.0,
-      ),
-      StopStatus.nextStop => (
-        DriverColors.neutral50,
-        DriverColors.primary500,
-        2.0,
-      ),
-      StopStatus.missed => (
-        DriverColors.missedCard,
-        DriverColors.missedCardBorder,
-        1.0,
-      ),
-      // Collected and pending get a light tint of their colour too, so
-      // every status reads at a glance.
-      StopStatus.collected => (DriverColors.primary50, null, 0.0),
-      StopStatus.pending => (AppStatusColors.pendingSurface, null, 0.0),
-    };
+    final (Color background, Color? border, double borderWidth) = _showsVisits
+        // A coming visit has no status yet: a plain white card.
+        ? (DriverColors.neutral50, null, 0.0)
+        : switch (status) {
+            StopStatus.zeroKg => (
+              DriverColors.stopZeroBackground,
+              DriverColors.stopZeroBorder,
+              1.0,
+            ),
+            StopStatus.cancelledBySource => (
+              DriverColors.stopCancelledBackground,
+              DriverColors.stopCancelledBorder,
+              1.0,
+            ),
+            StopStatus.inactive => (
+              DriverColors.stopInactiveBackground,
+              DriverColors.stopInactiveBorder,
+              1.0,
+            ),
+            StopStatus.nextStop => (
+              DriverColors.secondary50,
+              DriverColors.secondary200,
+              1.0,
+            ),
+            StopStatus.missed => (
+              DriverColors.missedCard,
+              DriverColors.missedCardBorder,
+              1.0,
+            ),
+            // Collected and pending get a light tint of their colour too, so
+            // every status reads at a glance.
+            StopStatus.collected => (DriverColors.primary50, null, 0.0),
+            StopStatus.pending => (AppStatusColors.pendingSurface, null, 0.0),
+          };
     final style = _statusStyle(status);
     final frequency = stop.frequency;
 
@@ -381,7 +402,7 @@ class RouteDetailStopCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     _DetailsBox(
-                      white: special && status != StopStatus.nextStop,
+                      white: !_showsVisits && special,
                       rows: [
                         (RouteDetailAssets.pin, stop.address),
                         (

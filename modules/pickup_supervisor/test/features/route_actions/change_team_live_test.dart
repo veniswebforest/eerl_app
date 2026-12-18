@@ -312,7 +312,12 @@ void main() {
     await tester.pump();
     await tester.ensureVisible(find.byKey(const Key('change-team-save')));
     await tester.tap(find.byKey(const Key('change-team-save')));
-    await settle(tester);
+    // The save is a real database write: wait for the screen to close, as a
+    // busy computer can take longer than one settle.
+    for (var i = 0; i < 40; i++) {
+      await settle(tester);
+      if (find.byType(ChangeTeamScreen).evaluate().isEmpty) break;
+    }
     expect(find.byType(ChangeTeamScreen), findsNothing);
     final saved = await tester.runAsync(
       () => db.query('pickup_trips', where: "id = 't-1'"),

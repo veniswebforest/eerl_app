@@ -26,6 +26,7 @@ class _BlurBarrier extends StatelessWidget {
 }
 
 /// Centered rounded popup (radius 24, 16px padding) over a blurred backdrop.
+/// It stays above the keyboard.
 Future<T?> showModulePopup<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -36,18 +37,23 @@ Future<T?> showModulePopup<T>(
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.transparent,
     transitionDuration: const Duration(milliseconds: 200),
-    pageBuilder: (dialogContext, _, _) => SafeArea(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: Material(
-              color: DriverColors.neutral50,
-              borderRadius: BorderRadius.circular(24),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: builder(dialogContext),
+    pageBuilder: (dialogContext, _, _) => Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(dialogContext).bottom,
+      ),
+      child: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Material(
+                color: DriverColors.neutral50,
+                borderRadius: BorderRadius.circular(24),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: builder(dialogContext),
+                ),
               ),
             ),
           ),

@@ -102,7 +102,7 @@ void main() {
     await _tap(tester, _key('iec-popup-cancel'));
     expect(_loggedOut, isFalse);
 
-    await _tap(tester, _key('iec-profile-sync'));
+    await _tap(tester, _key('iec-profile-sync-data'));
     await _tap(tester, _key('iec-sync-now'));
     expect(find.text('Everything is sent'), findsOneWidget);
     await _tap(tester, _key('iec-sync-back'));
@@ -117,16 +117,12 @@ void main() {
     tester,
   ) async {
     await _profileTab(tester);
-    await _tap(tester, _key('iec-profile-delete'));
+    await _tap(tester, _key('iec-profile-delete-account'));
     await _tap(tester, _key('iec-delete-continue'));
     await _tap(tester, _key('iec-popup-confirm'));
     expect(_key('iec-delete-code-screen'), findsOneWidget);
 
-    final boxes = find.byType(TextField);
-    for (var i = 0; i < 6; i++) {
-      await tester.enterText(boxes.at(i), '${i + 1}');
-      await tester.pump();
-    }
+    await tester.enterText(_key('otp-field'), '123456');
     await tester.pumpAndSettle();
     await _tap(tester, _key('iec-delete-verify'));
     expect(find.text('Account deleted'), findsOneWidget);

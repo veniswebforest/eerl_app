@@ -1,3 +1,4 @@
+import 'package:eerl_app/shared/widgets/app_top_notification.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -135,18 +136,30 @@ class _State extends State<VerificationDetailScreen> {
             ? VerificationDetailStatus.approved
             : VerificationDetailStatus.rejected;
       });
-      if (approved) {
-        AppSnackbar.success(
-          context,
-          message: context.l10n.collectionApprovalSuccess,
-        );
-      }
+      AppTopNotification.show(
+        context,
+        key: Key(
+          approved
+              ? 'collection-approved-notification'
+              : 'collection-rejected-notification',
+        ),
+        title: approved
+            ? context.l10n.toastCollectionApproved
+            : context.l10n.toastCollectionRejected,
+        subtitle: approved
+            ? context.l10n.collectionApprovalSuccess
+            : context.l10n.toastCollectionRejectedMessage,
+        tone: approved
+            ? AppTopNotificationTone.success
+            : AppTopNotificationTone.error,
+      );
       unawaited(BootstrapSyncService.instance.triggerAfterLocalMutation());
     } on Object catch (error) {
       if (!mounted) return;
       AppSnackbar.error(
         context,
-        message: context.l10n.uiReviewNotSaved('$error'),
+        title: context.l10n.toastReviewNotSaved,
+        message: AppTopNotification.readableError('$error'),
       );
     } finally {
       if (mounted) setState(() => reviewing = false);

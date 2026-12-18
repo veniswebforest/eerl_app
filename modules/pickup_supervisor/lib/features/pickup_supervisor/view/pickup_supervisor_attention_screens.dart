@@ -1,3 +1,4 @@
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
@@ -267,9 +268,12 @@ class _PickupSupervisorApprovalRequestsScreenState
       return true;
     } on LocalWriteValidationException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.maybeOf(
+        ModuleToast.show(
           context,
-        )?.showSnackBar(SnackBar(content: Text(error.message)));
+          kind: ModuleToastKind.error,
+          title: DriverLocalizations.of(context).toastAnswerNotSent,
+          message: error.message,
+        );
       }
       return false;
     }
@@ -309,7 +313,18 @@ class _PickupSupervisorApprovalRequestsScreenState
       ),
     );
     if (reply == null || live == null || !mounted) return;
-    await _decide(live, approve: false, reply: reply);
+    if (!await _decide(live, approve: false, reply: reply)) return;
+    if (!mounted) return;
+    ModuleToast.show(
+      this.context,
+      kind: ModuleToastKind.error,
+      title: correction
+          ? l10n.toastCorrectionDeclined
+          : l10n.toastExtraDeclined,
+      message: correction
+          ? l10n.liveDeclineCorrectionBody(_orThey(l10n, live.raisedBy))
+          : l10n.liveDeclineExtraBody(_orThey(l10n, live.sourceName)),
+    );
   }
 
   Future<void> _approve(

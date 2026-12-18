@@ -93,7 +93,7 @@ void main() {
       find.byKey(const Key('supervisor-transfer-rejected-banner')),
       findsOneWidget,
     );
-    expect(find.text('Request Rejected!'), findsOneWidget);
+    expect(find.text('Transfer Rejected!'), findsOneWidget);
     expect(find.text('Rejected'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Reason for Reject'), 300);
     expect(

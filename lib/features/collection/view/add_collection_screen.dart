@@ -1236,7 +1236,7 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
       AppTopNotification.show(
         context,
         key: const Key('ramp-ragpicker-status-error-notification'),
-        title: context.l10n.error,
+        title: context.l10n.toastRagpickerNotUpdated,
         subtitle: context.l10n.ragpickerStatusChangeFailed,
         tone: AppTopNotificationTone.error,
       );
@@ -1284,7 +1284,7 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
     AppTopNotification.show(
       context,
       key: const Key('collection-submit-error-notification'),
-      title: context.l10n.error,
+      title: context.l10n.toastCollectionNotSaved,
       subtitle: message,
       tone: AppTopNotificationTone.error,
     );
@@ -1965,11 +1965,31 @@ class _PhotoMaterialCard extends StatelessWidget {
   );
 }
 
-class _WeightBox extends StatelessWidget {
+class _WeightBox extends StatefulWidget {
   const _WeightBox({required this.label, required this.value, this.onChanged});
 
   final String label, value;
   final ValueChanged<String>? onChanged;
+
+  @override
+  State<_WeightBox> createState() => _WeightBoxState();
+}
+
+class _WeightBoxState extends State<_WeightBox> {
+  late final _controller = TextEditingController(text: widget.value);
+
+  @override
+  void didUpdateWidget(covariant _WeightBox oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A weight set from outside, never the one being typed here.
+    if (widget.value != _controller.text) _controller.text = widget.value;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Column(
@@ -1977,15 +1997,14 @@ class _WeightBox extends StatelessWidget {
     children: [
       Text.rich(
         TextSpan(
-          text: label,
-          children: label == context.l10n.collectionWeight
-              ? const [
-                  TextSpan(
-                    text: ' *',
-                    style: TextStyle(color: AppColors.red600),
-                  ),
-                ]
-              : const [],
+          text: widget.label,
+          // Both weights are needed before Continue.
+          children: const [
+            TextSpan(
+              text: ' *',
+              style: TextStyle(color: AppColors.red600),
+            ),
+          ],
         ),
         style: AppTextStyles.mediumSH8_14,
       ),
@@ -1993,11 +2012,10 @@ class _WeightBox extends StatelessWidget {
       SizedBox(
         height: 44,
         child: TextFormField(
-          key: ValueKey('$label-$value'),
-          initialValue: value,
-          onChanged: onChanged,
+          controller: _controller,
+          onChanged: widget.onChanged,
           keyboardType: AppKeyboards.decimal,
-          textInputAction: label == context.l10n.collectionWeight
+          textInputAction: widget.label == context.l10n.collectionWeight
               ? TextInputAction.next
               : TextInputAction.done,
           inputFormatters: AppInputFormatters.quantity(),
@@ -2219,7 +2237,6 @@ class _ReviewMaterial extends StatelessWidget {
                     : context.l10n.collectionPieces,
                 value: collectionWeight,
                 color: AppColors.cool200,
-                required: true,
                 unit: unitLabel,
               ),
             ),
@@ -2275,13 +2292,11 @@ class _ReviewWeightBox extends StatelessWidget {
     required this.value,
     required this.color,
     required this.unit,
-    this.required = false,
   });
 
   final String label, value;
   final Color color;
   final String unit;
-  final bool required;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -2290,14 +2305,12 @@ class _ReviewWeightBox extends StatelessWidget {
       Text.rich(
         TextSpan(
           text: label,
-          children: required
-              ? const [
-                  TextSpan(
-                    text: ' *',
-                    style: TextStyle(color: AppColors.red600),
-                  ),
-                ]
-              : const [],
+          children: const [
+            TextSpan(
+              text: ' *',
+              style: TextStyle(color: AppColors.red600),
+            ),
+          ],
         ),
         style: AppTextStyles.mediumSH8_14,
       ),

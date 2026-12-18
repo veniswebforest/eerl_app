@@ -101,7 +101,11 @@ class _LoginScreenState extends State<LoginScreen>
     setState(() => _hasEmailError = !isValid);
     if (!isValid) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    AppSnackbar.error(context, message: context.l10n.emailLoginUnavailable);
+    AppSnackbar.error(
+      context,
+      title: context.l10n.toastLoginFailed,
+      message: context.l10n.emailLoginUnavailable,
+    );
   }
 
   void _onContinue() async {
@@ -116,7 +120,11 @@ class _LoginScreenState extends State<LoginScreen>
 
     final errorMessage = authProvider.errorMessage;
     if (errorMessage != null && errorMessage.isNotEmpty) {
-      AppSnackbar.error(context, message: errorMessage);
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastOtpNotSent,
+        message: errorMessage,
+      );
     }
   }
 

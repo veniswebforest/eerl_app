@@ -149,7 +149,11 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     } catch (error) {
       AppLogger.error('TASK_COMPLETE', error.toString());
       if (mounted) {
-        AppSnackbar.error(context, message: error.toString());
+        AppSnackbar.error(
+          context,
+          title: context.l10n.toastTaskNotSaved,
+          message: error.toString(),
+        );
       }
     } finally {
       if (mounted && _isCompleting) {

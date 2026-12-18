@@ -4,10 +4,11 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
+import 'package:eerl_app/shared/widgets/app_required_text.dart';
 
 const Color _valueColor = AppColors.inkSoft;
 
-/// Label above a form field, with " *" when it is required.
+/// Label above a form field, with a red " *" when it is required.
 class DashboardFieldLabel extends StatelessWidget {
   const DashboardFieldLabel(this.label, {super.key, this.required = true});
 
@@ -15,11 +16,15 @@ class DashboardFieldLabel extends StatelessWidget {
   final bool required;
 
   @override
-  Widget build(BuildContext context) => Text(
-    required ? '$label *' : label,
+  Widget build(BuildContext context) => AppRequiredText(
+    label,
+    required: required,
     style: AppTextStyles.mediumSH8_14.copyWith(color: AppColors.neutral950),
   );
 }
+
+/// Height of a compact field on the long forms; the others are 55.
+const double dashboardCompactFieldHeight = 48;
 
 /// 55px bordered box that opens a picker: its value and a trailing icon.
 class DashboardPickerBox extends StatelessWidget {
@@ -29,6 +34,7 @@ class DashboardPickerBox extends StatelessWidget {
     this.icon,
     required this.onTap,
     this.iconQuarterTurns = 0,
+    this.compact = false,
   });
 
   final String value;
@@ -37,6 +43,7 @@ class DashboardPickerBox extends StatelessWidget {
   final String? icon;
   final int iconQuarterTurns;
   final VoidCallback onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +57,9 @@ class DashboardPickerBox extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 55),
+          constraints: BoxConstraints(
+            minHeight: compact ? dashboardCompactFieldHeight : 55,
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
@@ -176,6 +185,7 @@ class DashboardTextField extends StatelessWidget {
     this.hasError = false,
     this.formatters,
     this.keyboardType,
+    this.compact = false,
   });
 
   final TextEditingController controller;
@@ -184,6 +194,7 @@ class DashboardTextField extends StatelessWidget {
   final bool hasError;
   final List<TextInputFormatter>? formatters;
   final TextInputType? keyboardType;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -210,9 +221,10 @@ class DashboardTextField extends StatelessWidget {
         counterText: '',
         filled: true,
         fillColor: AppColors.neutral50,
-        contentPadding: const EdgeInsets.symmetric(
+        isDense: compact,
+        contentPadding: EdgeInsets.symmetric(
           horizontal: 16,
-          vertical: 17,
+          vertical: compact ? 13 : 17,
         ),
         enabledBorder: border(hasError ? AppColors.red600 : AppColors.cool400),
         focusedBorder: border(

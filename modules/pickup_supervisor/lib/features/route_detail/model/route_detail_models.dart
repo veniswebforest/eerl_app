@@ -283,6 +283,12 @@ enum TripBadge {
   cancelled,
   switchedOff,
 
+  /// Handed over, the weights are not in yet.
+  atWarehouse,
+
+  /// Both weights are in; the incharge has not approved it.
+  checking,
+
   /// The shift started but the driver's app recorded nothing ("Planned").
   notStarted,
 }

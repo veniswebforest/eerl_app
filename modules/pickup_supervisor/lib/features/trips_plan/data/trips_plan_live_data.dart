@@ -64,6 +64,7 @@ class LiveTripsPlan {
             'APPROVED' => TripStatus.approved,
             _ => TripStatus.onRoute,
           },
+          liveStatus: status,
           vehicleKind: contract
               ? TripVehicleKind.contract
               : TripVehicleKind.own,

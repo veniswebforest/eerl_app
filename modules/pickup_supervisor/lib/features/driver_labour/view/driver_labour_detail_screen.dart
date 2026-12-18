@@ -1,3 +1,4 @@
+import 'package:eerl_app/shared/widgets/app_top_notification.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -53,11 +54,14 @@ class _DetailViewState extends State<_DetailView> {
     final warehouseId = person.warehouseId;
     // The design preview only changes the screen.
     if (session == null || person.id == null) return true;
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    final overlay = AppTopNotification.overlayOf(context);
     final l10n = DriverLocalizations.of(context);
     if (id == null || warehouseId == null) {
-      messenger?.showSnackBar(
-        SnackBar(content: Text(l10n.liveSaveFailedTryAgain)),
+      ModuleToast.showOn(
+        overlay,
+        kind: ModuleToastKind.error,
+        title: _isDriver ? l10n.toastDriverNotSaved : l10n.toastLabourNotSaved,
+        message: l10n.liveSaveFailedTryAgain,
       );
       return false;
     }
@@ -86,12 +90,22 @@ class _DetailViewState extends State<_DetailView> {
           confirmRadius: 12,
         );
       } else {
-        messenger?.showSnackBar(SnackBar(content: Text(error.message)));
+        ModuleToast.showOn(
+          overlay,
+          kind: ModuleToastKind.error,
+          title: _isDriver
+              ? l10n.toastDriverNotSaved
+              : l10n.toastLabourNotSaved,
+          message: error.message,
+        );
       }
       return false;
     } catch (_) {
-      messenger?.showSnackBar(
-        SnackBar(content: Text(l10n.liveSaveFailedTryAgain)),
+      ModuleToast.showOn(
+        overlay,
+        kind: ModuleToastKind.error,
+        title: _isDriver ? l10n.toastDriverNotSaved : l10n.toastLabourNotSaved,
+        message: l10n.liveSaveFailedTryAgain,
       );
       return false;
     }

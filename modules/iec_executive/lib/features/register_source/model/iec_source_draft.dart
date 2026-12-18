@@ -167,8 +167,22 @@ class IecSourceDraft extends ChangeNotifier {
 
   bool _filled(TextEditingController c) => c.text.trim().isNotEmpty;
 
-  bool get _scheduleComplete =>
+  /// Whether each card of the form is filled; [complete] needs them all.
+  bool get businessComplete =>
+      _filled(business) && (live ? category != null : type != null);
+
+  bool get personComplete => _filled(contact) && mobile.text.length == 10;
+
+  bool get locationComplete =>
+      pinned && (!live || area != null) && warehouse != null;
+
+  bool get materialComplete =>
+      material != null &&
+      (material != IecMaterialMode.sorted || items.isNotEmpty);
+
+  bool get scheduleComplete =>
       pattern != null &&
+      !(live && isEvent && pattern == IecPickupPattern.onCall) &&
       (pattern != IecPickupPattern.weekly || days.isNotEmpty) &&
       window != null &&
       (window != IecTimeWindow.custom ||
@@ -178,7 +192,7 @@ class IecSourceDraft extends ChangeNotifier {
       startsOn != null &&
       (!isEvent || pattern == IecPickupPattern.oneTime || eventEndsOn != null);
 
-  bool get _paymentComplete {
+  bool get paymentComplete {
     if (payment == IecPaymentType.none) return true;
     final figure = payment == IecPaymentType.perKg ? rate : amount;
     if ((double.tryParse(figure.text.trim()) ?? 0) <= 0) return false;
@@ -197,18 +211,12 @@ class IecSourceDraft extends ChangeNotifier {
 
   /// Whether "Submit for approval" can be pressed.
   bool get complete =>
-      _filled(business) &&
-      (live ? category != null : type != null) &&
-      (!live || area != null) &&
-      !(live && isEvent && pattern == IecPickupPattern.onCall) &&
-      _filled(contact) &&
-      mobile.text.length == 10 &&
-      pinned &&
-      warehouse != null &&
-      _scheduleComplete &&
-      material != null &&
-      (material != IecMaterialMode.sorted || items.isNotEmpty) &&
-      _paymentComplete;
+      businessComplete &&
+      personComplete &&
+      locationComplete &&
+      scheduleComplete &&
+      materialComplete &&
+      paymentComplete;
 
   /// The next [count] pickup days from the start date.
   List<DateTime> nextPickups([int count = 5]) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/trip_status_style.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -90,40 +91,15 @@ class RouteDetailHeaderCard extends StatelessWidget {
             summary.pausedSources,
           )
         : l10n.rdAssignedSources(summary.assignedSources);
-    final (String statusLabel, Color statusBg, Color statusFg) = switch ((
-      badge,
-      state,
-    )) {
-      (TripBadge.cancelled, _) => (
-        l10n.rdStatusCancelled,
-        DriverColors.red100,
-        DriverColors.red600,
-      ),
-      (TripBadge.notStarted, _) => (
-        l10n.tpStatusPlanned,
-        DriverColors.tagGrey,
-        DriverColors.pdfMuted,
-      ),
-      (TripBadge.switchedOff, _) => (
-        l10n.rdStatusSwitchedOff,
-        DriverColors.cool200,
-        DriverColors.cool600,
-      ),
-      (null, TripState.onRoute) => (
-        l10n.tpStatusOnRoute,
-        DriverColors.secondary100,
-        DriverColors.secondary500,
-      ),
-      (null, TripState.planned) => (
-        l10n.tpStatusPlanned,
-        DriverColors.tagGrey,
-        DriverColors.pdfMuted,
-      ),
-      (null, TripState.approved) => (
-        l10n.rdStatusApprovedTrip,
-        DriverColors.primary50,
-        DriverColors.primary500,
-      ),
+    final tone = switch ((badge, state)) {
+      (TripBadge.cancelled, _) => TripStatusTone.cancelled,
+      (TripBadge.notStarted, _) => TripStatusTone.planned,
+      (TripBadge.switchedOff, _) => TripStatusTone.switchedOff,
+      (TripBadge.atWarehouse, _) => TripStatusTone.atWarehouse,
+      (TripBadge.checking, _) => TripStatusTone.checking,
+      (null, TripState.onRoute) => TripStatusTone.onRoute,
+      (null, TripState.planned) => TripStatusTone.planned,
+      (null, TripState.approved) => TripStatusTone.approved,
     };
     final frequencies = [
       if (summary.daily > 0) l10n.tpDaily(summary.daily),
@@ -133,14 +109,16 @@ class RouteDetailHeaderCard extends StatelessWidget {
       if (summary.onCall > 0) l10n.tpOnCall(summary.onCall),
     ].join(' · ');
     return ModuleStatusStrip(
-      // The trip status colour as a strip down the left edge.
-      color: statusFg,
+      // The whole card wears the trip status: strip, tint and border.
+      color: tone.strip,
       radius: 12,
       child: Container(
         width: double.infinity,
+        key: Key('route-detail-header-${tone.name}'),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: DriverColors.neutral50,
+          color: tone.surface,
+          border: Border.all(color: tone.border),
           borderRadius: BorderRadius.circular(12),
           boxShadow: const [
             BoxShadow(
@@ -163,21 +141,11 @@ class RouteDetailHeaderCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Container(
-                  height: 30,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: statusBg,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    statusLabel,
-                    key: const Key('route-detail-status'),
-                    style: DriverTextStyles.semibold14.copyWith(
-                      color: statusFg,
-                    ),
-                  ),
+                const SizedBox(width: 8),
+                TripStatusChip(
+                  tone: tone,
+                  large: true,
+                  textKey: const Key('route-detail-status'),
                 ),
               ],
             ),
@@ -227,7 +195,7 @@ class RouteDetailHeaderCard extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 12),
-            const _GreenDivider(),
+            Divider(height: 1, thickness: 1, color: tone.border),
             const SizedBox(height: 12),
             _InfoRow(RouteDetailAssets.plate, summary.plate),
             const SizedBox(height: 6),
@@ -267,21 +235,11 @@ class RouteDetailHeaderCard extends StatelessWidget {
                 summary.hasLabour ? summary.labourName : l10n.rdLabourNone,
               ),
             ),
-            const SizedBox(height: 12),
-            const _GreenDivider(),
           ],
         ),
       ),
     );
   }
-}
-
-class _GreenDivider extends StatelessWidget {
-  const _GreenDivider();
-
-  @override
-  Widget build(BuildContext context) =>
-      const Divider(height: 1, thickness: 1, color: DriverColors.primary500);
 }
 
 class _InfoRow extends StatelessWidget {
@@ -299,7 +257,7 @@ class _InfoRow extends StatelessWidget {
           height: 30,
           alignment: Alignment.center,
           decoration: const BoxDecoration(
-            color: DriverColors.primary100,
+            color: DriverColors.neutral50,
             shape: BoxShape.circle,
           ),
           child: routeDetailIcon(icon, 20),
@@ -342,50 +300,54 @@ class RouteDetailWarehouseCard extends StatelessWidget {
         height: 1.37,
       ),
     );
-    return Container(
-      key: const Key('route-detail-warehouse'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: DriverColors.neutral50,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1F000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.rdAtWarehouse,
-            style: DriverTextStyles.semibold16.copyWith(
-              color: DriverColors.neutral950,
-              height: 1.37,
+    return ModuleStatusStrip(
+      // Only an approved trip has a result: green.
+      color: TripStatusTone.approved.strip,
+      child: Container(
+        key: const Key('route-detail-warehouse'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: DriverColors.neutral50,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1F000000),
+              blurRadius: 8,
+              offset: Offset(0, 2),
             ),
-          ),
-          const SizedBox(height: 8),
-          line(l10n.rdWeighbridge, l10n.tpWeightKg(result.netKg)),
-          const SizedBox(height: 8),
-          line(
-            l10n.rdDriversTotal,
-            l10n.rdDriversTotalValue(
-              result.driverKg,
-              result.differenceKg,
-              result.differencePct,
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.rdAtWarehouse,
+              style: DriverTextStyles.semibold16.copyWith(
+                color: DriverColors.neutral950,
+                height: 1.37,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          line(l10n.rdBagsReceived, '${result.bags}'),
-          const SizedBox(height: 8),
-          line(
-            l10n.rdApprovedBy,
-            l10n.rdApprovedByValue(result.approvedBy, result.approvedAt),
-          ),
-        ],
+            const SizedBox(height: 8),
+            line(l10n.rdWeighbridge, l10n.tpWeightKg(result.netKg)),
+            const SizedBox(height: 8),
+            line(
+              l10n.rdDriversTotal,
+              l10n.rdDriversTotalValue(
+                result.driverKg,
+                result.differenceKg,
+                result.differencePct,
+              ),
+            ),
+            const SizedBox(height: 8),
+            line(l10n.rdBagsReceived, '${result.bags}'),
+            const SizedBox(height: 8),
+            line(
+              l10n.rdApprovedBy,
+              l10n.rdApprovedByValue(result.approvedBy, result.approvedAt),
+            ),
+          ],
+        ),
       ),
     );
   }

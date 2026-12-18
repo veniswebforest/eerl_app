@@ -2,7 +2,11 @@ import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Six-digit OTP input with auto-focus and auto-next behavior.
+/// Code input drawn as [length] boxes (six by default).
+///
+/// The boxes are only drawn: one real text field lies over all of them and
+/// holds the whole code. The keyboard therefore opens once and stays open from
+/// the first digit to the last, and pasting or SMS autofill fills every box.
 class OtpInput extends StatefulWidget {
   const OtpInput({
     super.key,
@@ -26,21 +30,19 @@ class OtpInput extends StatefulWidget {
 }
 
 class _OtpInputState extends State<OtpInput> {
-  late List<TextEditingController> _controllers;
-  late List<FocusNode> _focusNodes;
+  static const _height = 56.0;
+
+  final _controller = TextEditingController();
+  final _focusNode = FocusNode();
 
   @override
   void initState() {
     super.initState();
-    _controllers = List.generate(widget.length, (_) => TextEditingController());
-    _focusNodes = List.generate(widget.length, (_) => FocusNode());
-    for (final node in _focusNodes) {
-      node.addListener(() => setState(() {}));
-    }
+    _controller.addListener(_keepCaretAtEnd);
 
     final initialOtp = widget.initialOtp;
     if (_isValidOtp(initialOtp)) {
-      _populateControllers(initialOtp!);
+      _controller.text = initialOtp!;
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -53,18 +55,23 @@ class _OtpInputState extends State<OtpInput> {
   @override
   void didUpdateWidget(covariant OtpInput oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.initialOtp != oldWidget.initialOtp) {
-      if (_isValidOtp(widget.initialOtp)) {
-        _populateControllers(widget.initialOtp!);
-      } else if (widget.initialOtp?.isEmpty == true) {
-        for (final controller in _controllers) {
-          controller.clear();
-        }
-        if (_focusNodes.every((node) => !node.hasFocus)) {
-          _focusNodes.first.requestFocus();
-        }
+    if (widget.initialOtp == oldWidget.initialOtp) return;
+    if (_isValidOtp(widget.initialOtp)) {
+      // The parent hands back what was just typed; only a new code is set.
+      if (_controller.text != widget.initialOtp) {
+        _controller.text = widget.initialOtp!;
       }
+    } else if (widget.initialOtp?.isEmpty == true) {
+      if (_controller.text.isNotEmpty) _controller.clear();
+      if (!_focusNode.hasFocus) _focusNode.requestFocus();
     }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
   }
 
   bool _isValidOtp(String? value) =>
@@ -72,154 +79,162 @@ class _OtpInputState extends State<OtpInput> {
       value.length == widget.length &&
       RegExp(r'^\d+$').hasMatch(value);
 
-  void _populateControllers(String otp) {
-    for (var i = 0; i < widget.length; i++) {
-      _controllers[i].text = otp[i];
-    }
+  /// The field's own caret is hidden, so typing always goes on at the end,
+  /// whichever box was tapped.
+  void _keepCaretAtEnd() {
+    final end = TextSelection.collapsed(offset: _controller.text.length);
+    if (_controller.selection != end) _controller.selection = end;
   }
 
-  @override
-  void dispose() {
-    for (final c in _controllers) {
-      c.dispose();
-    }
-    for (final f in _focusNodes) {
-      f.dispose();
-    }
-    super.dispose();
-  }
-
-  String get _otp => _controllers.map((c) => c.text).join();
-
-  void _onChanged(int index, String value) {
-    if (value.length == 1 && index < widget.length - 1) {
-      _focusNodes[index + 1].requestFocus();
-    }
-
-    final otp = _otp;
+  void _onChanged(String otp) {
     widget.onChanged?.call(otp);
-
-    if (otp.length == widget.length) {
-      widget.onCompleted(otp);
-    }
-    setState(() {});
-  }
-
-  void _onKeyEvent(int index, KeyEvent event) {
-    if (event is KeyDownEvent &&
-        event.logicalKey == LogicalKeyboardKey.backspace &&
-        _controllers[index].text.isEmpty &&
-        index > 0) {
-      _controllers[index - 1].clear();
-      _focusNodes[index - 1].requestFocus();
-      setState(() {});
-    }
+    if (otp.length == widget.length) widget.onCompleted(otp);
   }
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
-    final isComplete = _otp.length == widget.length;
+    return SizedBox(
+      height: _height,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ExcludeSemantics(
+            child: ListenableBuilder(
+              listenable: Listenable.merge([_controller, _focusNode]),
+              builder: (context, _) => _buildBoxes(context),
+            ),
+          ),
+          TextSelectionTheme(
+            data: const TextSelectionThemeData(
+              selectionColor: Colors.transparent,
+              selectionHandleColor: Colors.transparent,
+            ),
+            child: TextField(
+              key: const Key('otp-field'),
+              controller: _controller,
+              focusNode: _focusNode,
+              autofocus: widget.initialOtp?.isEmpty ?? true,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              enableSuggestions: false,
+              autocorrect: false,
+              showCursor: false,
+              onChanged: _onChanged,
+              inputFormatters: [_OtpFormatter(widget.length)],
+              // The boxes below draw the digits.
+              style: const TextStyle(fontSize: 18, color: Colors.transparent),
+              decoration: const InputDecoration(
+                filled: false,
+                counterText: '',
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                contentPadding: EdgeInsets.zero,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final spacing = constraints.maxWidth < 340 ? 6.0 : 10.0;
-        return Row(
-          children: List.generate(widget.length, (index) {
-            final isFocused = _focusNodes[index].hasFocus;
+  Widget _buildBoxes(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final palette = context.palette;
+      final otp = _controller.text;
+      final isComplete = otp.length == widget.length;
+      final activeIndex = isComplete ? widget.length - 1 : otp.length;
+      final spacing = constraints.maxWidth < 340 ? 6.0 : 10.0;
 
-            final Color borderColor;
-            if (widget.hasError) {
-              borderColor = palette.error;
-            } else if (widget.isVerified || isComplete) {
-              borderColor = palette.success;
-            } else if (isFocused) {
-              borderColor = palette.primary;
-            } else {
-              borderColor = palette.border;
-            }
+      final textColor = widget.isVerified
+          ? palette.success
+          : widget.hasError
+          ? palette.error
+          : palette.textPrimary;
 
-            final Color textColor;
-            if (widget.isVerified) {
-              textColor = palette.success;
-            } else if (widget.hasError) {
-              textColor = palette.error;
-            } else {
-              textColor = palette.textPrimary;
-            }
+      return Row(
+        spacing: spacing,
+        children: List.generate(widget.length, (index) {
+          final isActive = _focusNode.hasFocus && index == activeIndex;
+          final digit = index < otp.length ? otp[index] : null;
 
-            return Expanded(
-              child: Container(
-                key: Key('otp-digit-container-$index'),
-                height: 56,
-                margin: EdgeInsets.only(
-                  right: index < widget.length - 1 ? spacing : 0,
-                ),
-                child: Focus(
-                  onKeyEvent: (_, event) {
-                    _onKeyEvent(index, event);
-                    return KeyEventResult.ignored;
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: borderColor,
-                        width:
-                            (widget.isVerified || widget.hasError || isFocused)
-                            ? 1.3
-                            : 1,
-                      ),
-                      // color: palette.surface,
-                    ),
-                    child: TextField(
-                      key: Key('otp-digit-$index'),
-                      controller: _controllers[index],
-                      focusNode: _focusNodes[index],
-                      autofocus:
-                          index == 0 && (widget.initialOtp?.isEmpty ?? true),
-                      textAlign: TextAlign.center,
-                      keyboardType: TextInputType.number,
-                      textInputAction: index == widget.length - 1
-                          ? TextInputAction.done
-                          : TextInputAction.next,
-                      autofillHints: index == 0
-                          ? const [AutofillHints.oneTimeCode]
-                          : null,
-                      maxLength: 1,
-                      onChanged: (value) => _onChanged(index, value),
-                      onSubmitted: (_) {
-                        if (index == widget.length - 1) {
-                          _focusNodes[index].unfocus();
-                        }
-                      },
-                      cursorColor: palette.primary,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        color: textColor,
-                      ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(1),
-                      ],
-                      decoration: const InputDecoration(
-                        filled: false,
-                        counterText: '',
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                    ),
+          final Color borderColor;
+          if (widget.hasError) {
+            borderColor = palette.error;
+          } else if (widget.isVerified || isComplete) {
+            borderColor = palette.success;
+          } else if (isActive) {
+            borderColor = palette.primary;
+          } else {
+            borderColor = palette.border;
+          }
+
+          return Expanded(
+            child: SizedBox(
+              key: Key('otp-digit-container-$index'),
+              height: _height,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: borderColor,
+                    width: (widget.isVerified || widget.hasError || isActive)
+                        ? 1.3
+                        : 1,
                   ),
                 ),
+                child: digit != null
+                    ? Text(
+                        digit,
+                        key: Key('otp-digit-$index'),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: textColor,
+                        ),
+                      )
+                    : isActive
+                    ? Container(
+                        key: const Key('otp-caret'),
+                        width: 2,
+                        height: 22,
+                        color: palette.primary,
+                      )
+                    : null,
               ),
-            );
-          }),
-        );
-      },
+            ),
+          );
+        }),
+      );
+    },
+  );
+}
+
+/// Digits only, at most [length]. A whole code pasted over an old one
+/// replaces it.
+class _OtpFormatter extends TextInputFormatter {
+  const _OtpFormatter(this.length);
+
+  final int length;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    var digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    if (digits.length > length && digits.startsWith(oldValue.text)) {
+      final added = digits.substring(oldValue.text.length);
+      if (added.length >= length) digits = added;
+    }
+    if (digits.length > length) digits = digits.substring(0, length);
+    if (digits == newValue.text) return newValue;
+    return TextEditingValue(
+      text: digits,
+      selection: TextSelection.collapsed(offset: digits.length),
     );
   }
 }

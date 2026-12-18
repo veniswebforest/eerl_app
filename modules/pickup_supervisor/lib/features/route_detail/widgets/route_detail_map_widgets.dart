@@ -81,6 +81,7 @@ class RouteDetailMapCard extends StatelessWidget {
                 RouteDetailAssets.legendPending,
                 l10n.rdLegendPending,
               ),
+              _LegendItem(RouteDetailAssets.legendMissed, l10n.rdStatusMissed),
               _LegendItem(RouteDetailAssets.legendPaused, l10n.rdLegendPaused),
               _LegendItem(
                 RouteDetailAssets.legendWarehouse,
@@ -313,7 +314,7 @@ class _MapCanvas extends StatelessWidget {
           Text(
             '${point.number}',
             style: DriverTextStyles.bold12.copyWith(
-              color: next ? DriverColors.primary500 : DriverColors.neutral50,
+              color: next ? DriverColors.blue600 : DriverColors.neutral50,
             ),
           ),
         ],
@@ -327,7 +328,8 @@ String _stopAsset(StopStatus status) => switch (status) {
   StopStatus.zeroKg => RouteDetailAssets.stopZero,
   StopStatus.cancelledBySource => RouteDetailAssets.stopCancelled,
   StopStatus.nextStop => RouteDetailAssets.stopNext,
-  StopStatus.pending || StopStatus.missed => RouteDetailAssets.stopPending,
+  StopStatus.pending => RouteDetailAssets.stopPending,
+  StopStatus.missed => RouteDetailAssets.stopMissed,
   StopStatus.inactive => RouteDetailAssets.stopPaused,
 };
 
@@ -655,7 +657,7 @@ class _TripMapIcons {
     StopStatus.cancelledBySource => const Color(0xFF7A3FD1),
     StopStatus.nextStop => Colors.white,
     StopStatus.pending => AppStatusColors.pending,
-    StopStatus.missed => const Color(0xFFE09A00),
+    StopStatus.missed => DriverColors.red600,
     StopStatus.inactive => const Color(0xFFB8C0C8),
   };
 
@@ -668,7 +670,7 @@ class _TripMapIcons {
       canvas.drawCircle(
         centre,
         size / 2,
-        Paint()..color = next ? DriverColors.primary500 : Colors.white,
+        Paint()..color = next ? DriverColors.blue600 : Colors.white,
       );
       canvas.drawCircle(
         centre,
@@ -680,7 +682,7 @@ class _TripMapIcons {
         '${pin.number}',
         DriverTextStyles.bold12.copyWith(
           fontSize: next ? 14 : 12,
-          color: next ? DriverColors.primary500 : Colors.white,
+          color: next ? DriverColors.blue600 : Colors.white,
         ),
         Rect.fromLTWH(0, 0, size, size),
       );

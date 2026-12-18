@@ -35,17 +35,22 @@ class ModuleFieldError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (errorText == null) return child;
+    // Always the same Column: without it the field is rebuilt when the message
+    // comes or goes while typing, and the keyboard closes.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         child,
-        const SizedBox(height: 6),
-        Text(
-          errorText!,
-          style: DriverTextStyles.medium12.copyWith(color: DriverColors.red600),
-        ),
+        if (errorText case final message?) ...[
+          const SizedBox(height: 6),
+          Text(
+            message,
+            style: DriverTextStyles.medium12.copyWith(
+              color: DriverColors.red600,
+            ),
+          ),
+        ],
       ],
     );
   }

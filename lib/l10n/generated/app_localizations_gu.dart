@@ -1236,7 +1236,7 @@ class AppLocalizationsGu extends AppLocalizations {
   }
 
   @override
-  String get uiRequestRejected => 'વિનંતી નામંજૂર!';
+  String get uiRequestRejected => 'ટ્રાન્સફર નામંજૂર!';
 
   @override
   String uiNumberRejected(String number) {
@@ -3499,7 +3499,7 @@ class AppLocalizationsGu extends AppLocalizations {
   String get ragpickerReactiveButton => 'ફરી સક્રિય કરો';
 
   @override
-  String get ragpickerDeactivatedSuccess => 'સફળતાપૂર્વક નિષ્ક્રિય કર્યું!';
+  String get ragpickerDeactivatedSuccess => 'રેગપિકર નિષ્ક્રિય થયા!';
 
   @override
   String get ragpickerDeactivatedSubtitle => 'રેગપિકર પ્રોફાઇલ નિષ્ક્રિય થઈ.';
@@ -3584,7 +3584,7 @@ class AppLocalizationsGu extends AppLocalizations {
   String get ragpickerYes => 'હા';
 
   @override
-  String get ragpickerReactivatedSuccess => 'સફળતાપૂર્વક ફરી સક્રિય કર્યું!';
+  String get ragpickerReactivatedSuccess => 'રેગપિકર ફરી સક્રિય થયા!';
 
   @override
   String get ragpickerReactivatedSubtitle => 'રેગપિકર પ્રોફાઇલ ફરી સક્રિય થઈ.';
@@ -3953,7 +3953,7 @@ class AppLocalizationsGu extends AppLocalizations {
   String get supervisorExpenseNoCashRequests => 'કોઈ રોકડ વિનંતી ઉપલબ્ધ નથી';
 
   @override
-  String get supervisorExpenseApprovedTitle => 'સફળતાપૂર્વક મંજૂર!';
+  String get supervisorExpenseApprovedTitle => 'ખર્ચ મંજૂર થયો!';
 
   @override
   String get supervisorExpenseApprovedMessage => 'વિનંતી સફળતાપૂર્વક મંજૂર થઈ';
@@ -4518,16 +4518,20 @@ class AppLocalizationsGu extends AppLocalizations {
   String get supervisorMrfYes => 'હા';
 
   @override
-  String get supervisorMrfRemovedTitle => 'MRF વ્યક્તિ દૂર થઈ';
+  String get supervisorMrfRemovedTitle => 'MRF વ્યક્તિ દૂર થઈ!';
 
   @override
-  String get supervisorMrfRemovedSubtitle => 'MRF-2026-089 માટે પ્રવેશ રદ થયો';
+  String supervisorMrfRemovedSubtitle(String name) {
+    return '$name નો પ્રવેશ રદ થયો.';
+  }
 
   @override
-  String get supervisorMrfAddedTitle => 'MRF વ્યક્તિ ઉમેરાઈ';
+  String get supervisorMrfAddedTitle => 'MRF વ્યક્તિ ઉમેરાઈ!';
 
   @override
-  String get supervisorMrfAddedSubtitle => 'MRF-2026-089 ને સોંપાઈ';
+  String supervisorMrfAddedSubtitle(String name, String center) {
+    return '$name ને $center સોંપાયું.';
+  }
 
   @override
   String get supervisorMrfPersonChunilal => 'ચુનીલાલ યાદવ';
@@ -5126,4 +5130,181 @@ class AppLocalizationsGu extends AppLocalizations {
   String appBuildNumber(String number) {
     return 'બિલ્ડ $number';
   }
+
+  @override
+  String get toastCheckDetails => 'વિગતો તપાસો';
+
+  @override
+  String get toastOtpSent => 'કોડ મોકલાયો!';
+
+  @override
+  String get toastOtpNotSent => 'કોડ મોકલાયો નહીં';
+
+  @override
+  String get toastLoginFailed => 'લૉગિન થયું નહીં';
+
+  @override
+  String get toastAppLockOn => 'એપ લૉક ચાલુ થયું!';
+
+  @override
+  String get toastAppLockOnMessage => 'એપ હવે તમારા ફોનના લૉકથી ખૂલશે.';
+
+  @override
+  String get toastAppLockOff => 'એપ લૉક બંધ થયું!';
+
+  @override
+  String get toastAppLockOffMessage => 'એપ હવે લૉક વગર ખૂલશે.';
+
+  @override
+  String get toastAppLockNotOn => 'એપ લૉક ચાલુ થયું નહીં';
+
+  @override
+  String get toastCollectionApproved => 'કલેક્શન મંજૂર થયું!';
+
+  @override
+  String get toastCollectionRejected => 'કલેક્શન નામંજૂર થયું!';
+
+  @override
+  String get toastCollectionRejectedMessage =>
+      'કલેક્શન સફળતાપૂર્વક નામંજૂર થયું.';
+
+  @override
+  String get toastCollectionNotSaved => 'કલેક્શન સેવ થયું નહીં';
+
+  @override
+  String get toastReviewNotSaved => 'રિવ્યૂ સેવ થયો નહીં';
+
+  @override
+  String get toastSequenceSaved => 'ક્રમ સેવ થયો!';
+
+  @override
+  String get toastSequenceNotSaved => 'ક્રમ સેવ થયો નહીં';
+
+  @override
+  String get toastTaskNotSaved => 'કાર્ય સેવ થયું નહીં';
+
+  @override
+  String get toastExpenseNotSaved => 'ખર્ચ સેવ થયો નહીં';
+
+  @override
+  String get toastCategoryRequested => 'કેટેગરીની વિનંતી કરી!';
+
+  @override
+  String get toastCategoryNotRequested => 'કેટેગરીની વિનંતી થઈ નહીં';
+
+  @override
+  String get toastCashRequestNotSaved => 'રોકડ વિનંતી સેવ થઈ નહીં';
+
+  @override
+  String get toastRequestNotSaved => 'વિનંતી સેવ થઈ નહીં';
+
+  @override
+  String get toastAnswerNotSaved => 'જવાબ સેવ થયો નહીં';
+
+  @override
+  String get toastDecisionNotSaved => 'નિર્ણય સેવ થયો નહીં';
+
+  @override
+  String get toastTransferNotSaved => 'ટ્રાન્સફર સેવ થયું નહીં';
+
+  @override
+  String get toastRagpickerSaved => 'રેગપિકર સેવ થયા!';
+
+  @override
+  String toastRagpickerSavedMessage(String name) {
+    return '$name સક્રિય યાદીમાં છે.';
+  }
+
+  @override
+  String get toastRagpickerNotSaved => 'રેગપિકર સેવ થયા નહીં';
+
+  @override
+  String get toastRagpickerNotUpdated => 'રેગપિકર અપડેટ થયા નહીં';
+
+  @override
+  String get toastVehicleNotSaved => 'વાહન સેવ થયું નહીં';
+
+  @override
+  String get toastPriceRequestSaved => 'ભાવ વિનંતી સેવ થઈ!';
+
+  @override
+  String get toastPriceRequestNotSaved => 'ભાવ વિનંતી સેવ થઈ નહીં';
+
+  @override
+  String get toastLocationNotFound => 'લોકેશન મળ્યું નહીં';
+
+  @override
+  String get toastExportFailed => 'Export થયું નહીં';
+
+  @override
+  String get toastCannotCall => 'કૉલ થઈ શક્યો નહીં';
+
+  @override
+  String get toastPhotoNotTaken => 'ફોટો લેવાયો નહીં';
+
+  @override
+  String get d2dVehicleUpdatedSubtitle => 'SMC વાહનની વિગતો અપડેટ થઈ.';
+
+  @override
+  String get d2dVehicleReactivated => 'વાહન ફરી સક્રિય થયું!';
+
+  @override
+  String get d2dVehicleReactivatedSubtitle => 'SMC વાહન ફરી સક્રિય યાદીમાં છે.';
+
+  @override
+  String get supervisorMrfUpdatedTitle => 'MRF વ્યક્તિ અપડેટ થઈ!';
+
+  @override
+  String supervisorMrfUpdatedSubtitle(String name) {
+    return '$name ની ટીમની વિગતો સેવ થઈ.';
+  }
+
+  @override
+  String get profileAppLockOn => 'તમારા ફોનના લૉકથી ખૂલે છે';
+
+  @override
+  String get profileAppLockOff => 'લૉક વગર ખૂલે છે';
+
+  @override
+  String get profileAppLockNotConfirmed => 'તમારા ફોનનું લૉક પાકું થયું નહીં.';
+
+  @override
+  String get deleteAccountQuestion => 'તમારું એકાઉન્ટ કાઢી નાખવું છે?';
+
+  @override
+  String get deleteAccountPermanent => 'આ કાયમ માટે છે.';
+
+  @override
+  String get deleteAccountLoseAccess => 'તમે આ એપ વાપરી શકશો નહીં.';
+
+  @override
+  String get deleteAccountDataRemoved =>
+      'તમારું નામ અને નંબર એપમાંથી કાઢી નખાશે.';
+
+  @override
+  String get deleteAccountCannotUndo => 'આ પાછું ફેરવી શકાશે નહીં.';
+
+  @override
+  String get deleteAccountSyncFirst =>
+      'પહેલાં આને સિંક કરો, નહીં તો તે ખોવાઈ જશે.';
+
+  @override
+  String get deleteAccountHowTitle => 'કેવી રીતે કાઢી નાખવું';
+
+  @override
+  String get deleteAccountHowMessage =>
+      'તમારું એકાઉન્ટ EERL ઓફિસે બનાવ્યું છે, તેથી ઓફિસ જ તેને કાઢી નાખે છે. તેમને કૉલ કરીને કહો.';
+
+  @override
+  String get deleteAccountOffice => 'EERL ઓફિસ';
+
+  @override
+  String get deleteAccountNoPhone =>
+      'આ ફોનમાં હજી કોઈ નંબર નથી. એક વાર સિંક કરો, પછી ફરી પ્રયાસ કરો.';
+
+  @override
+  String get deleteAccountKeep => 'એકાઉન્ટ રાખો';
+
+  @override
+  String get deleteAccountCall => 'કાઢવા માટે કૉલ કરો';
 }

@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
+import 'package:eerl_app/shared/widgets/app_required_text.dart';
 import 'package:eerl_app/core/utils/input_formatters.dart';
 import 'package:eerl_app/core/utils/input_validators.dart';
 import 'package:eerl_app/shared/widgets/custom_app_bar.dart';
@@ -155,8 +156,10 @@ class _SupervisorTransferRejectScreenState
                 if (index != _reasons.length - 1) const SizedBox(height: 8),
               ],
               const SizedBox(height: 24),
-              Text(
+              // Needed only with "Other".
+              AppRequiredText(
                 context.l10n.uiRemarks,
+                required: _otherSelected,
                 style: AppTextStyles.mediumSH8_14.copyWith(
                   color: AppColors.neutral950,
                 ),

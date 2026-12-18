@@ -178,7 +178,7 @@ void main() {
       ),
     );
 
-    await tester.showKeyboard(find.byKey(const Key('otp-digit-5')));
+    await tester.showKeyboard(find.byKey(const Key('otp-field')));
     expect(tester.testTextInput.isVisible, isTrue);
 
     await tester.tap(find.text('Verify'));
@@ -222,11 +222,10 @@ void main() {
     expect(repository.sendCalls, 1);
     expect(authProvider.otp, isEmpty);
     expect(authProvider.resendSeconds, 45);
+    final field = tester.widget<TextField>(find.byKey(const Key('otp-field')));
+    expect(field.controller?.text, isEmpty);
     for (var index = 0; index < 6; index++) {
-      final field = tester.widget<TextField>(
-        find.byKey(Key('otp-digit-$index')),
-      );
-      expect(field.controller?.text, isEmpty);
+      expect(find.byKey(Key('otp-digit-$index')), findsNothing);
     }
     expect(find.text('A new login code has been sent.'), findsOneWidget);
     authProvider.cancelTimer();

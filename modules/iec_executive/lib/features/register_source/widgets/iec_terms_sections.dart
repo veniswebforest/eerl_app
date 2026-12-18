@@ -11,7 +11,6 @@ import 'package:iec_executive/features/visits/widgets/iec_dashed_box.dart';
 import 'package:iec_executive/features/visits/widgets/iec_visit_fields.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 
-const _gap = SizedBox(height: 16);
 final _money = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))];
 final _code = [
   FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
@@ -29,35 +28,30 @@ class IecMaterialSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = IecLocalizations.of(context);
     final open = draft.open == 'items';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return IecFormSection(
+      icon: Icons.inventory_2_outlined,
+      title: l10n.materialSection,
+      complete: draft.materialComplete,
       children: [
-        IecSectionHeading(l10n.materialSection),
-        _gap,
-        IecDropdown<IecMaterialMode>(
+        IecChipField<IecMaterialMode>(
           id: 'source-material',
           label: l10n.sortedOrMixedLabel,
-          hint: l10n.select,
           values: IecMaterialMode.values,
           value: draft.material,
           labelOf: (m) =>
               m == IecMaterialMode.sorted ? l10n.sorted : l10n.mixed,
-          expanded: draft.open == 'material',
-          onToggle: () => draft.toggle('material'),
-          onSelected: (m) => draft.update(() {
-            draft.material = m;
-            draft.open = null;
-          }),
+          onSelected: (m) => draft.update(() => draft.material = m),
         ),
-        if (draft.material == IecMaterialMode.sorted) ...[
-          _gap,
+        if (draft.material == IecMaterialMode.sorted)
           IecField(
             label: l10n.itemsLabel,
+            compact: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 DashboardPickerBox(
                   key: const Key('iec-source-items'),
+                  compact: true,
                   value: draft.items.isEmpty
                       ? l10n.select
                       : l10n.itemsInKg(draft.items.join(', ')),
@@ -100,7 +94,6 @@ class IecMaterialSection extends StatelessWidget {
               ],
             ),
           ),
-        ],
       ],
     );
   }
@@ -143,13 +136,14 @@ class IecPaymentSection extends StatelessWidget {
     final l10n = IecLocalizations.of(context);
     final perKg = draft.payment == IecPaymentType.perKg;
     final summary = _summary(l10n);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return IecFormSection(
+      icon: Icons.payments_outlined,
+      title: l10n.paymentSection,
+      complete: draft.paymentComplete,
       children: [
-        IecSectionHeading(l10n.paymentSection),
-        const SizedBox(height: 12),
         DashboardChoiceChips<IecPaymentType>(
           checkIcon: IecAssets.choiceCheck,
+          minHeight: 44,
           selected: draft.payment,
           onSelected: (type) => draft.update(() => draft.payment = type),
           choices: [
@@ -159,147 +153,163 @@ class IecPaymentSection extends StatelessWidget {
           ],
         ),
         if (draft.payment != IecPaymentType.none) ...[
-          const SizedBox(height: 12),
-          IecTextRow(
-            key: ValueKey(draft.payment),
-            id: perKg ? 'rate' : 'amount',
-            label: perKg ? l10n.ratePerKgLabel : l10n.amountLabel,
-            controller: perKg ? draft.rate : draft.amount,
-            hint: perKg ? l10n.rateHint : l10n.amountHint,
-            maxLength: 8,
-            formatters: _money,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          IecFieldPair(
+            IecTextRow(
+              key: ValueKey(draft.payment),
+              id: perKg ? 'rate' : 'amount',
+              label: perKg ? l10n.ratePerKgLabel : l10n.amountLabel,
+              controller: perKg ? draft.rate : draft.amount,
+              hint: perKg ? l10n.rateHint : l10n.amountHint,
+              maxLength: 8,
+              formatters: _money,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+            ),
+            IecDropdown<IecPayWhen>(
+              id: 'source-when',
+              label: l10n.howOftenLabel,
+              hint: l10n.select,
+              compact: true,
+              values: IecPayWhen.values,
+              value: draft.payWhen,
+              labelOf: (w) => _when(l10n, w),
+              expanded: draft.open == 'when',
+              onToggle: () => draft.toggle('when'),
+              onSelected: (w) => draft.update(() {
+                draft.payWhen = w;
+                draft.open = null;
+              }),
+            ),
           ),
-          _gap,
-          IecDropdown<IecPayWhen>(
-            id: 'source-when',
-            label: l10n.howOftenLabel,
-            hint: l10n.select,
-            values: IecPayWhen.values,
-            value: draft.payWhen,
-            labelOf: (w) => _when(l10n, w),
-            expanded: draft.open == 'when',
-            onToggle: () => draft.toggle('when'),
-            onSelected: (w) => draft.update(() {
-              draft.payWhen = w;
-              draft.open = null;
-            }),
-          ),
-          _gap,
-          IecDropdown<IecPayMethod>(
+          IecChipField<IecPayMethod>(
             id: 'source-method',
             label: l10n.howLabel,
-            hint: l10n.select,
             values: IecPayMethod.values,
             value: draft.method,
             labelOf: (m) => _method(l10n, m),
-            expanded: draft.open == 'method',
-            onToggle: () => draft.toggle('method'),
-            onSelected: (m) => draft.update(() {
-              draft.method = m;
-              draft.open = null;
-            }),
+            onSelected: (m) => draft.update(() => draft.method = m),
           ),
-          if (draft.method == IecPayMethod.upi) ...[
-            _gap,
+          if (draft.method == IecPayMethod.upi)
             IecTextRow(
               id: 'upi',
               label: l10n.upiIdLabel,
               controller: draft.upiId,
               hint: 'name@bank',
             ),
+          if (draft.method == IecPayMethod.bank) ...[
+            IecFieldPair(
+              _bank('bank', l10n.bankNameLabel, draft.bankName),
+              _bank('account-name', l10n.accountNameLabel, draft.accountName),
+            ),
+            IecFieldPair(
+              _bank('account', l10n.accountNumberLabel, draft.accountNumber),
+              _bank('ifsc', l10n.ifscLabel, draft.ifsc),
+            ),
           ],
-          if (draft.method == IecPayMethod.bank)
-            for (final (id, label, controller) in [
-              ('bank', l10n.bankNameLabel, draft.bankName),
-              ('account-name', l10n.accountNameLabel, draft.accountName),
-              ('account', l10n.accountNumberLabel, draft.accountNumber),
-              ('ifsc', l10n.ifscLabel, draft.ifsc),
-            ]) ...[
-              _gap,
-              IecTextRow(
-                id: id,
-                label: label,
-                controller: controller,
-                hint: label,
-              ),
-            ],
         ],
-        if (summary != null) ...[
-          const SizedBox(height: 12),
-          IecSummaryBox(text: summary),
-        ],
+        if (summary != null) IecSummaryBox(text: summary),
       ],
     );
   }
+
+  Widget _bank(String id, String label, TextEditingController controller) =>
+      IecTextRow(id: id, label: label, controller: controller, hint: label);
 }
 
-/// GSTIN, PAN and the agreement: all optional.
-class IecDocumentsSection extends StatelessWidget {
+/// GSTIN, PAN and the agreement: all optional, so folded away until opened
+/// or already filled.
+class IecDocumentsSection extends StatefulWidget {
   const IecDocumentsSection({super.key, required this.draft});
 
   final IecSourceDraft draft;
 
   @override
+  State<IecDocumentsSection> createState() => _IecDocumentsSectionState();
+}
+
+class _IecDocumentsSectionState extends State<IecDocumentsSection> {
+  late var _expanded =
+      widget.draft.gstin.text.isNotEmpty ||
+      widget.draft.pan.text.isNotEmpty ||
+      widget.draft.agreementFile != null ||
+      widget.draft.agreementTill != null;
+
+  @override
   Widget build(BuildContext context) {
     final l10n = IecLocalizations.of(context);
+    final draft = widget.draft;
     final file = draft.agreementFile;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return IecFormSection(
+      key: const Key('iec-source-documents'),
+      icon: Icons.description_outlined,
+      title: l10n.documentsSection,
+      help: draft.live ? l10n.documentsHelpShort : l10n.documentsHelp,
+      expanded: _expanded,
+      onToggle: () => setState(() => _expanded = !_expanded),
       children: [
-        IecSectionHeading(l10n.documentsSection),
-        _gap,
-        IecTextRow(
-          id: 'gstin',
-          label: l10n.gstinLabel,
-          required: false,
-          controller: draft.gstin,
-          hint: '22AAAAA0000A1Z5',
-          maxLength: 15,
-          formatters: _code,
-        ),
-        _gap,
-        IecTextRow(
-          id: 'pan',
-          label: l10n.panLabel,
-          required: false,
-          controller: draft.pan,
-          hint: 'ABCPS1234A',
-          maxLength: 10,
-          formatters: _code,
+        IecFieldPair(
+          IecTextRow(
+            id: 'gstin',
+            label: l10n.gstinLabel,
+            required: false,
+            controller: draft.gstin,
+            hint: '22AAAAA0000A1Z5',
+            maxLength: 15,
+            formatters: _code,
+          ),
+          IecTextRow(
+            id: 'pan',
+            label: l10n.panLabel,
+            required: false,
+            controller: draft.pan,
+            hint: 'ABCPS1234A',
+            maxLength: 10,
+            formatters: _code,
+          ),
         ),
         // The file upload is not joined yet.
         if (!draft.live) ...[
-          const SizedBox(height: 24),
-          IecSectionHeading(l10n.agreementSection, help: l10n.agreementHelp),
-          const SizedBox(height: 12),
-          IecDashedBox(
-            key: const Key('iec-source-agreement'),
-            minHeight: 76,
-            // Static: stands for the picked file.
-            onTap: () => draft.update(
-              () => draft.agreementFile =
-                  'Agreement_${draft.business.text.replaceAll(' ', '')}.pdf',
-            ),
-            child: Column(
-              children: [
-                const Icon(
-                  Icons.file_upload_outlined,
-                  size: 22,
-                  color: AppColors.primary500,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  file == null ? l10n.uploadAgreement : l10n.fileUploaded(file),
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.mediumSH8_14.copyWith(
-                    color: AppColors.neutral950,
+          IecField(
+            label: l10n.agreementSection,
+            required: false,
+            compact: true,
+            child: IecDashedBox(
+              key: const Key('iec-source-agreement'),
+              minHeight: 48,
+              // Static: stands for the picked file.
+              onTap: () => draft.update(
+                () => draft.agreementFile =
+                    'Agreement_${draft.business.text.replaceAll(' ', '')}.pdf',
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.file_upload_outlined,
+                    size: 20,
+                    color: AppColors.primary500,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      file == null
+                          ? l10n.uploadAgreement
+                          : l10n.fileUploaded(file),
+                      style: AppTextStyles.mediumSH8_14.copyWith(
+                        color: AppColors.neutral950,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          _gap,
+          Text(
+            l10n.agreementHelp,
+            style: AppTextStyles.mediumSH9_12.copyWith(
+              color: AppColors.neutral600,
+            ),
+          ),
           IecDateRow(
             id: 'agreement-till',
             label: l10n.agreementTillLabel,

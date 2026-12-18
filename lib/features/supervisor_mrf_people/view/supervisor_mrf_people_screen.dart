@@ -209,7 +209,11 @@ class _SupervisorMrfPeopleScreenState extends State<SupervisorMrfPeopleScreen> {
   Future<void> _saveForm() async {
     final error = _formValidationError();
     if (error != null) {
-      AppSnackbar.error(context, message: error);
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastCheckDetails,
+        message: error,
+      );
       return;
     }
     final existingSupervisor = _selectedPerson;
@@ -279,8 +283,15 @@ class _SupervisorMrfPeopleScreenState extends State<SupervisorMrfPeopleScreen> {
       AppTopNotification.show(
         context,
         key: const Key('supervisor-mrf-banner'),
-        title: context.l10n.supervisorMrfAddedTitle,
-        subtitle: context.l10n.supervisorMrfAddedSubtitle,
+        title: existingSupervisor == null
+            ? context.l10n.supervisorMrfAddedTitle
+            : context.l10n.supervisorMrfUpdatedTitle,
+        subtitle: existingSupervisor == null
+            ? context.l10n.supervisorMrfAddedSubtitle(
+                supervisor.name,
+                selectedCenter.name,
+              )
+            : context.l10n.supervisorMrfUpdatedSubtitle(supervisor.name),
         tone: AppTopNotificationTone.success,
       );
       await _loadPeople();
@@ -695,7 +706,7 @@ class _SupervisorMrfPeopleScreenState extends State<SupervisorMrfPeopleScreen> {
           context,
           key: const Key('supervisor-mrf-banner'),
           title: context.l10n.supervisorMrfRemovedTitle,
-          subtitle: context.l10n.supervisorMrfRemovedSubtitle,
+          subtitle: context.l10n.supervisorMrfRemovedSubtitle(person.name),
           tone: AppTopNotificationTone.error,
         );
         await _loadPeople();

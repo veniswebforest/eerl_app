@@ -120,8 +120,6 @@ class IecHomeScreen extends StatelessWidget {
                         onLogVisit: onLogVisit,
                         onRegisterSource: onRegisterSource,
                       ),
-                      // The Collection Head is called now and then, so the
-                      // contact sits below the everyday actions.
                       if (head != null) ...[
                         const SizedBox(height: 16),
                         DashboardContactCard(

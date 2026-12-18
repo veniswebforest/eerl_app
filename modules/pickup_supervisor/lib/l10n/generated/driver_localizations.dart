@@ -3535,14 +3535,14 @@ abstract class DriverLocalizations {
   /// No description provided for @addRouteSavedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Successfully Saved!'**
+  /// **'Route Saved!'**
   String get addRouteSavedTitle;
 
   /// No description provided for @addRouteSavedSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Adajan Morning Route Saved'**
-  String get addRouteSavedSubtitle;
+  /// **'{route} is in Your Routes.'**
+  String addRouteSavedSubtitle(String route);
 
   /// No description provided for @sourcesUnassignedTitle.
   ///
@@ -9277,6 +9277,204 @@ abstract class DriverLocalizations {
   /// In en, this message translates to:
   /// **'Labour details'**
   String get uxLabourDetailsTitle;
+
+  /// No description provided for @toastCheckDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the Details'**
+  String get toastCheckDetails;
+
+  /// No description provided for @toastIssueSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Issue Sent!'**
+  String get toastIssueSent;
+
+  /// No description provided for @toastIssueNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Issue Not Sent'**
+  String get toastIssueNotSent;
+
+  /// No description provided for @toastIssueNotUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Issue Not Updated'**
+  String get toastIssueNotUpdated;
+
+  /// No description provided for @toastRouteNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Route Not Saved'**
+  String get toastRouteNotSaved;
+
+  /// No description provided for @toastRouteNotChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Route Not Changed'**
+  String get toastRouteNotChanged;
+
+  /// No description provided for @toastSourceNotAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup Point Not Added'**
+  String get toastSourceNotAdded;
+
+  /// No description provided for @toastAnswerNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer Not Sent'**
+  String get toastAnswerNotSent;
+
+  /// No description provided for @toastRequestNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Request Not Sent'**
+  String get toastRequestNotSent;
+
+  /// No description provided for @toastTeamNotChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Team Not Changed'**
+  String get toastTeamNotChanged;
+
+  /// No description provided for @toastTripNotCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip Not Completed'**
+  String get toastTripNotCompleted;
+
+  /// No description provided for @toastTripNotCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip Not Cancelled'**
+  String get toastTripNotCancelled;
+
+  /// No description provided for @toastStopsNotMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops Not Moved'**
+  String get toastStopsNotMoved;
+
+  /// No description provided for @toastPickupNotAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra Pickup Not Added'**
+  String get toastPickupNotAdded;
+
+  /// No description provided for @toastPickupNotSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup Not Skipped'**
+  String get toastPickupNotSkipped;
+
+  /// No description provided for @toastPaymentNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Not Saved'**
+  String get toastPaymentNotSaved;
+
+  /// No description provided for @toastDriverSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver Saved!'**
+  String get toastDriverSaved;
+
+  /// No description provided for @toastLabourSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Labour Saved!'**
+  String get toastLabourSaved;
+
+  /// No description provided for @toastPersonSavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s details are saved.'**
+  String toastPersonSavedBody(String name);
+
+  /// No description provided for @toastDriverNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver Not Saved'**
+  String get toastDriverNotSaved;
+
+  /// No description provided for @toastLabourNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Labour Not Saved'**
+  String get toastLabourNotSaved;
+
+  /// No description provided for @toastStopNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop Not Saved'**
+  String get toastStopNotSaved;
+
+  /// No description provided for @toastHandoverNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Handover Not Saved'**
+  String get toastHandoverNotSaved;
+
+  /// No description provided for @toastBagsNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the number of bags, 0 to 10,000.'**
+  String get toastBagsNeeded;
+
+  /// No description provided for @toastCannotCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot Call'**
+  String get toastCannotCall;
+
+  /// No description provided for @toastCannotMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot Open Messages'**
+  String get toastCannotMessage;
+
+  /// No description provided for @toastCannotOpenMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot Open Map'**
+  String get toastCannotOpenMap;
+
+  /// No description provided for @toastVoiceNotRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice Note Not Recorded'**
+  String get toastVoiceNotRecorded;
+
+  /// No description provided for @toastVoiceNotPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice Note Not Played'**
+  String get toastVoiceNotPlayed;
+
+  /// No description provided for @toastCorrectionNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Correction Not Sent'**
+  String get toastCorrectionNotSent;
+
+  /// No description provided for @toastCorrectionDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Correction Declined!'**
+  String get toastCorrectionDeclined;
+
+  /// No description provided for @toastExtraDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra Pickup Declined!'**
+  String get toastExtraDeclined;
+
+  /// No description provided for @rdStatusChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Being checked'**
+  String get rdStatusChecking;
 }
 
 class _DriverLocalizationsDelegate

@@ -323,7 +323,11 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
       }
     } catch (error) {
       if (!mounted) return;
-      AppSnackbar.error(context, message: error.toString());
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastCollectionNotSaved,
+        message: error.toString(),
+      );
     }
   }
 

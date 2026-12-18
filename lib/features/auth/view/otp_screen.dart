@@ -139,7 +139,11 @@ class _OtpScreenState extends State<OtpScreen>
 
     final errorMessage = authProvider.errorMessage;
     if (errorMessage != null && errorMessage.isNotEmpty) {
-      AppSnackbar.error(context, message: errorMessage);
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastLoginFailed,
+        message: errorMessage,
+      );
     }
   }
 
@@ -149,12 +153,20 @@ class _OtpScreenState extends State<OtpScreen>
     final success = await authProvider.resendOtp();
     if (!mounted) return;
     if (success) {
-      AppSnackbar.success(context, message: context.l10n.otpResentSuccess);
+      AppSnackbar.success(
+        context,
+        title: context.l10n.toastOtpSent,
+        message: context.l10n.otpResentSuccess,
+      );
       return;
     }
     final message = authProvider.errorMessage;
     if (message != null && message.isNotEmpty) {
-      AppSnackbar.error(context, message: message);
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastOtpNotSent,
+        message: message,
+      );
     }
   }
 

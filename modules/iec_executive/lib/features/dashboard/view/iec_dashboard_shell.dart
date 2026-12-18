@@ -440,8 +440,9 @@ class _IecDashboardShellState extends State<IecDashboardShell> {
     if (yes == true && mounted) await widget.onLogout?.call(context);
   }
 
+  /// The design sample only: its code step needs a server call that does not
+  /// exist yet. A signed-in user gets the app's own Delete Account screen.
   Future<void> _deleteAccount() async {
-    if (_notJoined()) return;
     final deleted = await pushIecScreen<bool>(
       context,
       (_) => IecDeleteAccountFlow(profile: IecProfileMockData.profile),
@@ -574,7 +575,7 @@ class _IecDashboardShellState extends State<IecDashboardShell> {
           profile: _isLive ? _liveProfile : IecProfileMockData.profile,
           onSync: _sync,
           onLogout: _logout,
-          onDeleteAccount: _deleteAccount,
+          onDeleteAccount: widget.live ? null : _deleteAccount,
         ),
       ),
     ];

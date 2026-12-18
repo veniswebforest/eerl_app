@@ -1,5 +1,6 @@
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
+import 'package:eerl_app/shared/widgets/app_required_text.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
 import 'package:flutter/material.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
@@ -77,8 +78,12 @@ class _DeclineFormState extends State<_DeclineForm> {
                     null,
             style: style,
             decoration: InputDecoration(
-              hintText: l10n.declineReplyHint,
-              hintStyle: style.copyWith(color: AppColors.neutral400),
+              // The box has no label, so the hint says it is needed.
+              hint: AppRequiredText(
+                l10n.declineReplyHint,
+                required: true,
+                style: style.copyWith(color: AppColors.neutral400),
+              ),
               filled: true,
               fillColor: AppColors.neutral50,
               contentPadding: const EdgeInsets.all(12),

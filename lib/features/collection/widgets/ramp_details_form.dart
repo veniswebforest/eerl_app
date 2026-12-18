@@ -130,7 +130,7 @@ class _RampDetailsFormState extends State<RampDetailsForm> {
       children: const [
         TextSpan(
           text: ' *',
-          style: TextStyle(color: AppColors.red500),
+          style: TextStyle(color: AppColors.red600),
         ),
       ],
     ),

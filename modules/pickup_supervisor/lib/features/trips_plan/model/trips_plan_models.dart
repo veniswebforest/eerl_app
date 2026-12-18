@@ -1,3 +1,5 @@
+import 'package:pickup_supervisor/core/widgets/trip_status_style.dart';
+
 enum TripsPlanChoice { today, tomorrow, week, date }
 
 /// [expected] is a day after tomorrow: trips are made the day before.
@@ -72,7 +74,21 @@ class TripPlanTrip {
     this.progress,
     this.weightKg,
     this.driverPhone,
+    this.liveStatus,
   });
+
+  /// `pickup_trips.status`; null in the design samples.
+  final String? liveStatus;
+
+  /// The status word and colours, the same as on the trip's own screen.
+  TripStatusTone get tone => liveStatus != null
+      ? TripStatusTone.of(liveStatus)
+      : switch (status) {
+          TripStatus.onRoute => TripStatusTone.onRoute,
+          TripStatus.approved => TripStatusTone.approved,
+          TripStatus.planned => TripStatusTone.planned,
+          TripStatus.expected => TripStatusTone.expected,
+        };
 
   /// The live trip id; null in the design samples.
   final String? id;

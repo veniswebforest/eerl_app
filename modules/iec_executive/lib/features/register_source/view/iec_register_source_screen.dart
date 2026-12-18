@@ -1,10 +1,7 @@
-import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
-import 'package:eerl_app/shared/widgets/dashboard/dashboard_card.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:iec_executive/core/iec_assets.dart';
 import 'package:iec_executive/features/register_source/model/iec_source_draft.dart';
 import 'package:iec_executive/features/register_source/widgets/iec_business_sections.dart';
 import 'package:iec_executive/features/register_source/widgets/iec_schedule_section.dart';
@@ -80,80 +77,93 @@ class _IecRegisterSourceScreenState extends State<IecRegisterSourceScreen> {
   Widget build(BuildContext context) {
     final l10n = IecLocalizations.of(context);
     final lead = _draft.lead;
-    const gap = SizedBox(height: 24);
+    const gap = SizedBox(height: 12);
 
     return ListenableBuilder(
       listenable: _draft,
-      builder: (context, _) => IecLeadPage(
-        key: const Key('iec-register-source-screen'),
-        title: l10n.registerSourceButton,
-        bottom: [
-          // Grey until every required field is filled.
-          DashboardButton(
-            key: const Key('iec-source-submit'),
-            label: l10n.submitForApproval,
-            variant: _draft.complete
-                ? DashboardButtonVariant.filled
-                : DashboardButtonVariant.muted,
-            radius: 12,
-            onPressed: _draft.complete ? _submit : null,
-          ),
-          // A draft has no table on the phone yet, so it is not offered
-          // with server data.
-          if (!_draft.live) const SizedBox(height: 12),
-          if (!_draft.live)
-            DashboardButton(
-              key: const Key('iec-source-draft'),
-              label: l10n.saveAsDraft,
-              variant: DashboardButtonVariant.outlined,
-              radius: 12,
-              onPressed: () => _leave(IecRegisterResult.draft),
-            ),
-        ],
-        children: [
-          if (lead != null) ...[
-            DashboardCard(
-              radius: 12,
-              padding: const EdgeInsets.all(8),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary100,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: SvgPicture.asset(IecAssets.leadRoute),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      l10n.fromYourLead(lead.name),
-                      style: AppTextStyles.semiboldH8_16.copyWith(
-                        color: AppColors.neutral900,
-                      ),
-                    ),
-                  ),
-                ],
+      builder: (context, _) {
+        // Says why Submit is grey.
+        final missing = [
+          if (!_draft.businessComplete) l10n.businessLabel,
+          if (!_draft.personComplete) l10n.personSection,
+          if (!_draft.locationComplete) l10n.locationSection,
+          if (!_draft.scheduleComplete) l10n.scheduleSection,
+          if (!_draft.materialComplete) l10n.materialSection,
+          if (!_draft.paymentComplete) l10n.paymentSection,
+        ].join(', ');
+        return IecLeadPage(
+          key: const Key('iec-register-source-screen'),
+          title: l10n.registerSourceButton,
+          subtitle: lead == null ? null : l10n.fromYourLead(lead.name),
+          headerGap: 16,
+          pinBottom: true,
+          bottom: [
+            // Leaves its room to the form while the keyboard is open.
+            if (missing.isNotEmpty &&
+                MediaQuery.viewInsetsOf(context).bottom == 0) ...[
+              Text(
+                l10n.stillToFill(missing),
+                key: const Key('iec-source-missing'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.mediumSH9_12.copyWith(
+                  color: AppStatusColors.pendingText,
+                ),
               ),
+              const SizedBox(height: 8),
+            ],
+            Row(
+              children: [
+                // A draft has no table on the phone yet, so it is not offered
+                // with server data.
+                if (!_draft.live) ...[
+                  Expanded(
+                    flex: 2,
+                    child: DashboardButton(
+                      key: const Key('iec-source-draft'),
+                      label: l10n.saveAsDraft,
+                      variant: DashboardButtonVariant.outlined,
+                      radius: 12,
+                      textStyle: AppTextStyles.boldH8_14,
+                      onPressed: () => _leave(IecRegisterResult.draft),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                // Grey until every required field is filled.
+                Expanded(
+                  flex: 3,
+                  child: DashboardButton(
+                    key: const Key('iec-source-submit'),
+                    label: l10n.submitForApproval,
+                    variant: _draft.complete
+                        ? DashboardButtonVariant.filled
+                        : DashboardButtonVariant.muted,
+                    radius: 12,
+                    textStyle: AppTextStyles.boldH8_14,
+                    onPressed: _draft.complete ? _submit : null,
+                  ),
+                ),
+              ],
             ),
-            gap,
           ],
-          IecBusinessSection(draft: _draft),
-          gap,
-          IecLocationSection(draft: _draft),
-          gap,
-          IecScheduleSection(draft: _draft),
-          gap,
-          IecMaterialSection(draft: _draft),
-          gap,
-          IecPaymentSection(draft: _draft),
-          gap,
-          IecDocumentsSection(draft: _draft),
-        ],
-      ),
+          children: [
+            IecBusinessSection(draft: _draft),
+            gap,
+            IecPersonSection(draft: _draft),
+            gap,
+            IecLocationSection(draft: _draft),
+            gap,
+            IecScheduleSection(draft: _draft),
+            gap,
+            IecMaterialSection(draft: _draft),
+            gap,
+            IecPaymentSection(draft: _draft),
+            gap,
+            IecDocumentsSection(draft: _draft),
+          ],
+        );
+      },
     );
   }
 }

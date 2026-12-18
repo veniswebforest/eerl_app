@@ -1,3 +1,4 @@
+import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'dart:io';
 
@@ -264,8 +265,10 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
     } catch (e) {
       if (mounted) {
         setState(() => _isCapturing = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.uiCaptureFailed('$e'))),
+        AppSnackbar.error(
+          context,
+          title: context.l10n.toastPhotoNotTaken,
+          message: context.l10n.uiCaptureFailed('$e'),
         );
       }
     }
@@ -287,9 +290,11 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
       _isCapturing = false;
       _capturedPhoto = null;
     });
-    ScaffoldMessenger.of(
+    AppSnackbar.error(
       context,
-    ).showSnackBar(SnackBar(content: Text(context.l10n.uiPhotoTooLarge)));
+      title: context.l10n.toastPhotoNotTaken,
+      message: context.l10n.uiPhotoTooLarge,
+    );
   }
 
   void _retakePhoto() {

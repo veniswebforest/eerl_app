@@ -7,35 +7,86 @@ import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/shared/widgets/app_message_banner.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
 
+// The Driver & Pickup Supervisor package's copies: they load from every
+// project, so one bar serves all roles.
+const _tickIcon =
+    'packages/pickup_supervisor/assets/icons/supervisor/add_route/success_tick.svg';
+const _stopIcon =
+    'packages/pickup_supervisor/assets/icons/driver_labour/toast_error_mark.svg';
+const _closeIcon =
+    'packages/pickup_supervisor/assets/icons/driver_labour/toast_close.svg';
+
+/// What the toast bar is about.
+///
+/// * [success]: saved, sent, approved, switched on. Green with a tick.
+/// * [error]: rejected, declined, cancelled, deactivated, removed, not
+///   saved. Red with a stop sign.
+/// * [info]: nothing was done; just something to know. Blue.
 enum AppTopNotificationTone { success, error, info }
 
-/// Displays a transient notification above the current screen without taking
-/// part in its layout. Only one notification is visible at a time.
+/// The one toast bar of the app, for every role and module.
+///
+/// It slides down from the top while fading in, stays for [defaultDuration]
+/// and slides back up, on its own or with ✕. It lies above the screen (and
+/// above dialogs and sheets) and never moves the page. Only one is on screen
+/// at a time.
+///
+/// The icon, colours, layout and timing are fixed by the [AppTopNotificationTone];
+/// a module gives only its title and subtitle.
 abstract final class AppTopNotification {
+  /// How long the bar stays, in every module.
+  static const defaultDuration = Duration(seconds: 3);
+
   static OverlayEntry? _activeEntry;
+  static _AppTopNotificationEntryState? _activeState;
 
   static void show(
     BuildContext context, {
     required String title,
     required String subtitle,
     AppTopNotificationTone tone = AppTopNotificationTone.info,
-    Duration duration = const Duration(seconds: 2),
+    Duration duration = defaultDuration,
     Key? key,
     Key? closeButtonKey,
-    Widget? icon,
+  }) => showOn(
+    overlayOf(context),
+    title: title,
+    subtitle: subtitle,
+    tone: tone,
+    duration: duration,
+    key: key,
+    closeButtonKey: closeButtonKey,
+  );
+
+  /// The layer the bar is drawn on. Take it before an `await` or a pop, then
+  /// call [showOn], when the calling screen may be gone by then.
+  static OverlayState? overlayOf(BuildContext context) =>
+      Overlay.maybeOf(context, rootOverlay: true);
+
+  /// [show] on a layer taken earlier with [overlayOf].
+  static void showOn(
+    OverlayState? overlay, {
+    required String title,
+    required String subtitle,
+    AppTopNotificationTone tone = AppTopNotificationTone.info,
+    Duration duration = defaultDuration,
+    Key? key,
+    Key? closeButtonKey,
   }) {
-    final overlay = Overlay.of(context, rootOverlay: true);
-    _activeEntry?.remove();
+    if (overlay == null || !overlay.mounted) return;
+    // A new bar takes the place of the one on screen.
+    _removeNow();
 
     late final OverlayEntry entry;
     entry = OverlayEntry(
       builder: (overlayContext) => _AppTopNotificationEntry(
         notificationKey: key,
         title: title,
-        subtitle: subtitle,
+        subtitle: tone == AppTopNotificationTone.error
+            ? readableError(subtitle)
+            : subtitle,
         tone: tone,
         duration: duration,
-        icon: icon,
         closeButtonKey: closeButtonKey,
         onRemoved: () {
           if (entry.mounted) entry.remove();
@@ -47,10 +98,25 @@ abstract final class AppTopNotification {
     overlay.insert(entry);
   }
 
+  /// Slides the bar on screen away, as ✕ does.
   static void dismiss() {
-    _activeEntry?.remove();
-    _activeEntry = null;
+    final state = _activeState;
+    state == null ? _removeNow() : state._dismiss();
   }
+
+  static void _removeNow() {
+    final entry = _activeEntry;
+    _activeEntry = null;
+    _activeState = null;
+    if (entry != null && entry.mounted) entry.remove();
+  }
+
+  /// An error's own words, without Dart's class name in front
+  /// ("Bad state: A ragpicker is required." → "A ragpicker is required.").
+  static String readableError(String message) => message.trim().replaceFirst(
+    RegExp(r'^(Exception|FormatException|Bad state|Invalid argument\(s\)): '),
+    '',
+  );
 }
 
 class _AppTopNotificationEntry extends StatefulWidget {
@@ -60,7 +126,6 @@ class _AppTopNotificationEntry extends StatefulWidget {
     required this.subtitle,
     required this.tone,
     required this.duration,
-    required this.icon,
     required this.closeButtonKey,
     required this.onRemoved,
   });
@@ -70,7 +135,6 @@ class _AppTopNotificationEntry extends StatefulWidget {
   final String subtitle;
   final AppTopNotificationTone tone;
   final Duration duration;
-  final Widget? icon;
   final Key? closeButtonKey;
   final VoidCallback onRemoved;
 
@@ -90,6 +154,7 @@ class _AppTopNotificationEntryState extends State<_AppTopNotificationEntry>
   @override
   void initState() {
     super.initState();
+    AppTopNotification._activeState = this;
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 280),
@@ -113,11 +178,14 @@ class _AppTopNotificationEntryState extends State<_AppTopNotificationEntry>
   void dispose() {
     _timer?.cancel();
     _controller.dispose();
+    if (identical(AppTopNotification._activeState, this)) {
+      AppTopNotification._activeState = null;
+    }
     super.dispose();
   }
 
   Future<void> _dismiss() async {
-    if (_dismissing) return;
+    if (_dismissing || !mounted) return;
     _dismissing = true;
     _timer?.cancel();
     await _controller.reverse();
@@ -131,8 +199,8 @@ class _AppTopNotificationEntryState extends State<_AppTopNotificationEntry>
         color: AppColors.primary400,
         background: AppColors.primary50,
         iconPadding: EdgeInsets.zero,
-        defaultIcon: SvgPicture.asset(
-          'assets/icons/toast_approved.svg',
+        icon: SvgPicture.asset(
+          _tickIcon,
           key: const Key('app-top-notification-approved-icon'),
         ),
       ),
@@ -140,8 +208,8 @@ class _AppTopNotificationEntryState extends State<_AppTopNotificationEntry>
         color: AppColors.red500,
         background: AppColors.red50,
         iconPadding: const EdgeInsets.all(5.25),
-        defaultIcon: SvgPicture.asset(
-          'packages/pickup_supervisor/assets/icons/driver_labour/toast_error_mark.svg',
+        icon: SvgPicture.asset(
+          _stopIcon,
           key: const Key('app-top-notification-rejected-icon'),
         ),
       ),
@@ -149,9 +217,10 @@ class _AppTopNotificationEntryState extends State<_AppTopNotificationEntry>
         color: AppColors.secondary500,
         background: AppColors.secondary50,
         iconPadding: const EdgeInsets.all(5),
-        defaultIcon: const Icon(
+        icon: const Icon(
           Icons.info_outline_rounded,
-          size: 18,
+          key: Key('app-top-notification-info-icon'),
+          size: 20,
           color: Colors.white,
         ),
       ),
@@ -162,6 +231,7 @@ class _AppTopNotificationEntryState extends State<_AppTopNotificationEntry>
       right: 16,
       child: SafeArea(
         top: false,
+        bottom: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
@@ -171,32 +241,45 @@ class _AppTopNotificationEntryState extends State<_AppTopNotificationEntry>
               position: _slide,
               child: FadeTransition(
                 opacity: _opacity,
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: AppMessageBanner(
-                    key: widget.notificationKey,
-                    title: widget.title,
-                    subtitle: widget.subtitle,
-                    color: palette.color,
-                    backgroundColor: palette.background,
-                    borderColor: AppColors.cool400,
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x24000000),
-                        blurRadius: 18,
-                        offset: Offset(0, 6),
+                // Screen readers say it when it appears.
+                child: Semantics(
+                  container: true,
+                  liveRegion: true,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: AppMessageBanner(
+                      key: widget.notificationKey,
+                      title: widget.title,
+                      subtitle: widget.subtitle,
+                      // A longer error, or Hindi / Gujarati, wraps in full.
+                      titleMaxLines: 2,
+                      subtitleMaxLines: 8,
+                      color: palette.color,
+                      backgroundColor: palette.background,
+                      borderColor: AppColors.cool400,
+                      padding: const EdgeInsets.fromLTRB(12, 10, 2, 10),
+                      leadingGap: 12,
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x24000000),
+                          blurRadius: 18,
+                          offset: Offset(0, 6),
+                        ),
+                      ],
+                      iconBackgroundColor: palette.color,
+                      iconPadding: palette.iconPadding,
+                      icon: palette.icon,
+                      autoDismiss: false,
+                      closeButtonKey: widget.closeButtonKey,
+                      closePadding: const EdgeInsets.all(12),
+                      closeIcon: SvgPicture.asset(
+                        _closeIcon,
+                        key: const Key('app-top-notification-close-icon'),
+                        width: 20,
+                        height: 20,
                       ),
-                    ],
-                    iconBackgroundColor: palette.color,
-                    iconPadding: palette.iconPadding,
-                    icon: widget.icon ?? palette.defaultIcon,
-                    autoDismiss: false,
-                    closeButtonKey: widget.closeButtonKey,
-                    closeIcon: SvgPicture.asset(
-                      'assets/icons/toast_close.svg',
-                      key: const Key('app-top-notification-close-icon'),
+                      onClose: _dismiss,
                     ),
-                    onClose: _dismiss,
                   ),
                 ),
               ),

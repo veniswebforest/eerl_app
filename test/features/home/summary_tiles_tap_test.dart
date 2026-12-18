@@ -92,4 +92,31 @@ void main() {
     }
     expect(opened, ['agents', 'transfers', 'stock', 'expenses']);
   });
+
+  /// Everything written in [tile] stands in the middle of it.
+  void expectCentred(WidgetTester tester, Finder tile) {
+    final texts = find.descendant(of: tile, matching: find.byType(Text));
+    expect(texts, findsNWidgets(2));
+    for (var i = 0; i < 2; i++) {
+      expect(
+        tester.getCenter(texts.at(i)).dx,
+        closeTo(tester.getCenter(tile).dx, 0.5),
+      );
+    }
+  }
+
+  testWidgets('each figure stands in the middle of its tile', (tester) async {
+    await pump(
+      tester,
+      const Column(children: [TodaysSummary(), SupervisorTodaysSummary()]),
+    );
+    for (final key in [
+      'home-collected-summary-card',
+      'home-wallet-summary-card',
+      'supervisor-summary-agents',
+      'supervisor-summary-pending-expenses',
+    ]) {
+      expectCentred(tester, find.byKey(Key(key)));
+    }
+  });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/trip_status_style.dart';
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -46,7 +47,6 @@ class _PickupSupervisorRoutesScreenState
     extends State<PickupSupervisorRoutesScreen> {
   var _selectedFilter = 0;
   var _query = '';
-  var _showSavedBanner = false;
 
   /// A context inside [DriverLocalizationScope], for the switch toast.
   BuildContext? _scopedContext;
@@ -156,15 +156,13 @@ class _PickupSupervisorRoutesScreenState
   }
 
   Future<void> _openAddRoute() async {
-    final saved = await Navigator.push<bool>(
+    // Saving shows the toast bar over this page.
+    await Navigator.push<bool>(
       context,
       MaterialPageRoute<bool>(
         builder: (_) => const PickupSupervisorAddRouteScreen(),
       ),
     );
-    if (saved == true && mounted) {
-      setState(() => _showSavedBanner = true);
-    }
   }
 
   /// Live route names, for the switch toast.
@@ -299,16 +297,6 @@ class _PickupSupervisorRoutesScreenState
                 bottom: 92,
                 child: _AddRouteButton(onTap: _openAddRoute),
               ),
-              if (_showSavedBanner)
-                Positioned(
-                  top: MediaQuery.paddingOf(context).top + 8,
-                  left: 15,
-                  right: 15,
-                  child: _SavedRouteBanner(
-                    l10n: l10n,
-                    onClose: () => setState(() => _showSavedBanner = false),
-                  ),
-                ),
             ],
           ),
           bottomNavigationBar: widget.showBottomNavigation
@@ -547,7 +535,7 @@ class _RouteCard extends StatelessWidget {
         ),
         // The strip on the left is the trip status colour.
         child: ModuleStatusAccent(
-          color: _routeStatusColor(route.status),
+          color: route.tone.strip,
           child: Material(
             type: MaterialType.transparency,
             borderRadius: BorderRadius.circular(12),
@@ -572,10 +560,7 @@ class _RouteCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         // The status sits beside the name.
-                        _StatusChip(
-                          status: route.status,
-                          text: route.statusText,
-                        ),
+                        TripStatusChip(tone: route.tone),
                         const SizedBox(width: 8),
                         SvgPicture.asset(
                           'assets/icons/supervisor/flags/arrow_green.svg',
@@ -752,43 +737,6 @@ class _RouteInfoRow extends StatelessWidget {
   }
 }
 
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status, required this.text});
-
-  final _RouteStatus status;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final (background, foreground) = switch (status) {
-      _RouteStatus.onRoute => (DriverColors.secondary100, DriverColors.blue600),
-      _RouteStatus.planned => (DriverColors.purple50, DriverColors.purple600),
-      _RouteStatus.approved => (
-        DriverColors.primary100,
-        DriverColors.primary800,
-      ),
-      _RouteStatus.switchedOff => (
-        DriverColors.cool200,
-        DriverColors.neutral700,
-      ),
-    };
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Text(
-          text,
-          style: DriverTextStyles.semibold12.copyWith(color: foreground),
-        ),
-      ),
-    );
-  }
-}
-
 class _AddRouteButton extends StatelessWidget {
   const _AddRouteButton({required this.onTap});
 
@@ -841,82 +789,7 @@ class _AddRouteButton extends StatelessWidget {
   }
 }
 
-class _SavedRouteBanner extends StatelessWidget {
-  const _SavedRouteBanner({required this.l10n, required this.onClose});
-
-  final DriverLocalizations l10n;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      key: const Key('add-route-saved-banner'),
-      color: DriverColors.primary50,
-      elevation: 3,
-      shadowColor: DriverColors.shadow,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-        decoration: BoxDecoration(
-          border: Border.all(color: DriverColors.primary200),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Row(
-          children: [
-            SvgPicture.asset(
-              'assets/icons/supervisor/add_route/success_tick.svg',
-              package: _assetPackage,
-              width: 30,
-              height: 30,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.addRouteSavedTitle,
-                    style: DriverTextStyles.semibold14.copyWith(
-                      color: DriverColors.neutral950,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    l10n.addRouteSavedSubtitle,
-                    style: DriverTextStyles.regular12.copyWith(
-                      color: DriverColors.neutral600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            IconButton(
-              key: const Key('close-add-route-saved-banner'),
-              onPressed: onClose,
-              visualDensity: VisualDensity.compact,
-              icon: SvgPicture.asset(
-                'assets/icons/driver_labour/toast_close.svg',
-                package: _assetPackage,
-                width: 20,
-                height: 20,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 enum _RouteStatus { onRoute, planned, approved, switchedOff }
-
-/// A route's status colour, shared by its chip and its card's strip.
-Color _routeStatusColor(_RouteStatus status) => switch (status) {
-  _RouteStatus.onRoute => DriverColors.blue600,
-  _RouteStatus.planned => DriverColors.purple600,
-  _RouteStatus.approved => DriverColors.primary800,
-  _RouteStatus.switchedOff => DriverColors.neutral700,
-};
 
 /// The route cards from SQLite, each with its trip today (outbound doc,
 /// Pickup Supervisor screens · Your Routes).
@@ -984,12 +857,6 @@ Future<List<_RouteItem>> _loadLiveRoutes(
         vehicleNumber: r['vehicle'] as String? ?? '',
         time: time,
         status: status,
-        statusText: switch (status) {
-          _RouteStatus.switchedOff => l10n.routesSwitchedOff,
-          _RouteStatus.approved => l10n.routesApproved,
-          _RouteStatus.onRoute => l10n.routesOnRoute,
-          _RouteStatus.planned => l10n.routesPlanned,
-        },
         progressText: !active
             ? l10n.routesNoTripsUntilOn
             : tripId == null
@@ -998,6 +865,7 @@ Future<List<_RouteItem>> _loadLiveRoutes(
         isContract: contract,
         driverNotUsingApp: notUsing.contains(tripId),
         progress: stops == 0 ? 0 : collected / stops,
+        liveStatus: trip?['status'] as String?,
         liveTripId: tripId,
         liveNextTripId: active ? tomorrowTrips[id] : null,
         liveSummary: RouteSummary(
@@ -1039,7 +907,6 @@ class _RouteItem {
     required this.vehicleNumber,
     required this.time,
     required this.status,
-    required this.statusText,
     required this.progressText,
     required this.isContract,
     this.secondaryTag,
@@ -1049,7 +916,20 @@ class _RouteItem {
     this.liveTripId,
     this.liveSummary,
     this.liveNextTripId,
+    this.liveStatus,
   });
+
+  /// Live: today's trip's `status`; null when it has none.
+  final String? liveStatus;
+
+  /// The status word and colours, the same as on Trip details.
+  TripStatusTone get tone => switch (status) {
+    _RouteStatus.switchedOff => TripStatusTone.switchedOff,
+    _ when liveStatus != null => TripStatusTone.of(liveStatus),
+    _RouteStatus.onRoute => TripStatusTone.onRoute,
+    _RouteStatus.planned => TripStatusTone.planned,
+    _RouteStatus.approved => TripStatusTone.approved,
+  };
 
   /// Live: the route's trip tomorrow, opened when it has none today.
   final String? liveNextTripId;
@@ -1064,7 +944,6 @@ class _RouteItem {
   final String vehicleNumber;
   final String time;
   final _RouteStatus status;
-  final String statusText;
   final String progressText;
   final bool isContract;
   final bool driverNotUsingApp;
@@ -1073,7 +952,6 @@ class _RouteItem {
 
   _RouteItem copyWith({
     _RouteStatus? status,
-    String? statusText,
     String? progressText,
     bool? highlighted,
     double? progress,
@@ -1085,7 +963,6 @@ class _RouteItem {
     vehicleNumber: vehicleNumber,
     time: time,
     status: status ?? this.status,
-    statusText: statusText ?? this.statusText,
     progressText: progressText ?? this.progressText,
     isContract: isContract,
     driverNotUsingApp: driverNotUsingApp,
@@ -1109,14 +986,12 @@ List<_RouteItem> _routes(DriverLocalizations l10n) {
       if (off.contains(r.keyName))
         r.copyWith(
           status: _RouteStatus.switchedOff,
-          statusText: l10n.routesSwitchedOff,
           progressText: l10n.routesNoTripsUntilOn,
           progress: 0,
         )
       else if (r.status == _RouteStatus.switchedOff)
         r.copyWith(
           status: _RouteStatus.planned,
-          statusText: l10n.routesPlanned,
           progressText: l10n.routesCollectedZero,
           highlighted: true,
         )
@@ -1138,7 +1013,6 @@ List<_RouteItem> _baseRoutes(DriverLocalizations l10n) => [
     vehicleNumber: l10n.routesVehicle5678,
     time: l10n.routesPalGamTime,
     status: _RouteStatus.onRoute,
-    statusText: l10n.routesOnRoute,
     progressText: l10n.routesRecordedZero,
     isContract: false,
     driverNotUsingApp: true,
@@ -1151,7 +1025,6 @@ List<_RouteItem> _baseRoutes(DriverLocalizations l10n) => [
     vehicleNumber: l10n.routesVehicle1234,
     time: l10n.routesAdajanTime,
     status: _RouteStatus.planned,
-    statusText: l10n.routesPlanned,
     progressText: l10n.routesCollectedZero,
     isContract: false,
     highlighted: true,
@@ -1164,7 +1037,6 @@ List<_RouteItem> _baseRoutes(DriverLocalizations l10n) => [
     vehicleNumber: l10n.routesVehicle5678,
     time: l10n.routesFullDayTime,
     status: _RouteStatus.approved,
-    statusText: l10n.routesApproved,
     progressText: l10n.routesCollectedEight,
     isContract: true,
     progress: 1,
@@ -1177,7 +1049,6 @@ List<_RouteItem> _baseRoutes(DriverLocalizations l10n) => [
     vehicleNumber: l10n.routesVehicle9012,
     time: l10n.routesEveningTime,
     status: _RouteStatus.switchedOff,
-    statusText: l10n.routesSwitchedOff,
     progressText: l10n.routesCollectedZero,
     isContract: true,
   ),

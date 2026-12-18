@@ -129,14 +129,20 @@ class IecCountTile extends StatelessWidget {
             style: AppTextStyles.boldH6_20.copyWith(color: valueColor),
           ),
           const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 3,
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.mediumSH9_12.copyWith(
-              color: AppColors.neutral900,
-              height: 1.2,
+          // A short label sits in the middle of the room a longer one takes,
+          // so the icons and figures of the row stay level.
+          Expanded(
+            child: Center(
+              child: Text(
+                label,
+                maxLines: 3,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.mediumSH9_12.copyWith(
+                  color: AppColors.neutral900,
+                  height: 1.2,
+                ),
+              ),
             ),
           ),
         ],

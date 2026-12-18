@@ -186,7 +186,7 @@ class _EmptyRow extends StatelessWidget {
                                 if (field.isRequired)
                                   const TextSpan(
                                     text: ' *',
-                                    style: TextStyle(color: AppColors.red500),
+                                    style: TextStyle(color: AppColors.red600),
                                   ),
                               ],
                             ),

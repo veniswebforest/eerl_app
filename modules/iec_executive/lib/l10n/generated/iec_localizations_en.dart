@@ -340,7 +340,7 @@ class IecLocalizationsEn extends IecLocalizations {
   String get cancel => 'Cancel';
 
   @override
-  String get declinedToastTitle => 'Declined';
+  String get declinedToastTitle => 'Request Declined!';
 
   @override
   String declinedToastMessage(String source) {
@@ -936,11 +936,6 @@ class IecLocalizationsEn extends IecLocalizations {
       'Place the pin on the gate. The driver’s phone finds the stop from it.';
 
   @override
-  String pinAt(String lat, String lng) {
-    return 'Pin: $lat° N, $lng° E';
-  }
-
-  @override
   String get warehouseLabel => 'Warehouse';
 
   @override
@@ -1117,7 +1112,18 @@ class IecLocalizationsEn extends IecLocalizations {
   }
 
   @override
-  String get documentsSection => 'Documents';
+  String get documentsSection => 'Documents (optional)';
+
+  @override
+  String get documentsHelp => 'GSTIN, PAN and the agreement';
+
+  @override
+  String get documentsHelpShort => 'GSTIN and PAN';
+
+  @override
+  String stillToFill(String sections) {
+    return 'Still to fill: $sections';
+  }
 
   @override
   String get gstinLabel => 'GSTIN (if they have one)';
@@ -1591,4 +1597,10 @@ class IecLocalizationsEn extends IecLocalizations {
 
   @override
   String get visitStepDetails => 'Visit details';
+
+  @override
+  String get comingSoonTitle => 'Coming Soon';
+
+  @override
+  String get noPickupsPlannedTitle => 'No Pickups Yet';
 }

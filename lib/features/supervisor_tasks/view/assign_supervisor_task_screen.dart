@@ -409,7 +409,11 @@ class _AssignSupervisorTaskScreenState
     } catch (error) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
-      AppSnackbar.error(context, message: error.toString());
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastTaskNotSaved,
+        message: error.toString(),
+      );
     }
   }
 

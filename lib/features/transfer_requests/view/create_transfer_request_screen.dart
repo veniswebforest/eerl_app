@@ -15,12 +15,11 @@ import 'package:eerl_app/features/local_data/data/eerl_local_data_source.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
-import 'package:eerl_app/shared/widgets/custom_app_bar.dart';
+import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import '../model/create_transfer_request_view.dart';
 import '../widgets/transfer_material_card.dart';
 import '../widgets/transfer_request_success_dialog.dart';
-import 'package:eerl_app/core/theme/app_layout.dart';
 import 'package:eerl_app/shared/widgets/app_load_error_view.dart';
 
 class CreateTransferRequestScreen extends StatefulWidget {
@@ -140,11 +139,19 @@ class _CreateTransferRequestScreenState
       AppLogger.diagnostic('TRANSFER_VALIDATION', error.toString());
       await _controller.load();
       if (!mounted) return;
-      AppSnackbar.error(context, message: context.l10n.transferStockValidation);
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastTransferNotSaved,
+        message: context.l10n.transferStockValidation,
+      );
     } catch (error) {
       if (!mounted) return;
       AppLogger.error('TRANSFER_SAVE', error.toString());
-      AppSnackbar.error(context, message: context.l10n.uiTransferNotSaved);
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastTransferNotSaved,
+        message: context.l10n.uiTransferNotSaved,
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -153,47 +160,61 @@ class _CreateTransferRequestScreenState
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.backgroundColor,
-    appBar: CustomAppBar(
-      title: null,
-      backIconAsset: 'assets/icons/records/back.svg',
-    ),
     body: SafeArea(
-      top: false,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
-          child: Column(
+      bottom: false,
+      child: ListenableBuilder(
+        listenable: _controller,
+        builder: (context, _) {
+          // The same header, spacing and pinned button as the other
+          // redesigned screens (Select Role, the detail screens).
+          final header = AppDetailHeader(
+            title: context.l10n.transferSelectItemsTitle,
+            backKey: const Key('create-transfer-back'),
+          );
+          final action = AppDetailActionBar(
             children: [
-              Expanded(
-                child: ListenableBuilder(
-                  listenable: _controller,
-                  builder: (context, _) {
-                    if (_controller.isLoading && !_controller.hasData) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    if (_controller.error != null) {
-                      return AppLoadErrorView(onRetry: _controller.load);
-                    }
-                    return _content(
-                      context,
-                      _controller.data ?? const <StockModel>[],
-                    );
-                  },
-                ),
-              ),
-              _BottomAction(
+              _ContinueButton(
                 onPressed: _hasValidQuantities && _hasValidExpense && !_saving
                     ? _continue
                     : null,
+                busy: _saving,
               ),
             ],
-          ),
-        ),
+          );
+          if (_controller.isLoading && !_controller.hasData) {
+            return AppDetailBody(
+              header: header,
+              actions: action,
+              children: const [
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 60),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+              ],
+            );
+          }
+          if (_controller.error != null) {
+            return AppDetailBody(
+              header: header,
+              children: [AppLoadErrorView(onRetry: _controller.load)],
+            );
+          }
+          return AppDetailBody(
+            scrollKey: const Key('create-transfer-scroll'),
+            onRefresh: _controller.load,
+            header: header,
+            actions: action,
+            children: _content(
+              context,
+              _controller.data ?? const <StockModel>[],
+            ),
+          );
+        },
       ),
     ),
   );
 
-  Widget _content(BuildContext context, List<StockModel> stocks) {
+  List<Widget> _content(BuildContext context, List<StockModel> stocks) {
     final normalizedQuery = _query.trim().toLowerCase();
     final visibleStocks = stocks
         .where(
@@ -206,84 +227,107 @@ class _CreateTransferRequestScreenState
         )
         .toList(growable: false);
 
-    return RefreshIndicator(
-      onRefresh: _controller.load,
-      child: SingleChildScrollView(
-        key: const Key('create-transfer-scroll'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    Widget card(StockModel stock) {
+      final selected = _selectedItemId == stock.itemId;
+      final enteredQuantity = double.tryParse(
+        _quantityControllers[stock.itemId]?.text ?? '',
+      );
+      return TransferMaterialCard(
+        key: Key('transfer-material-${stock.itemId}'),
+        name: stock.displayName ?? stock.itemId,
+        standardName: stock.standardNameBeneathAlias,
+        capacity: context.l10n.transferAvailableStock(
+          '${stock.qty.toStringAsFixed(2)} ${stock.unitCode ?? 'KG'}',
+        ),
+        selected: selected,
+        onTap: () => _toggleItem(stock.itemId),
+        child: _QuantityField(
+          itemId: stock.itemId,
+          controller: _quantityController(stock.itemId),
+          errorText: enteredQuantity != null && enteredQuantity > stock.qty
+              ? context.l10n.transferStockValidation
+              : null,
+        ),
+      );
+    }
+
+    return [
+      // What to do, in full (the header keeps one line).
+      Text(
+        context.l10n.transferSelectItemsSubtitle,
+        style: AppTextStyles.mediumSH8_14.copyWith(color: AppColors.neutral600),
+      ),
+      if (stocks.length > 3)
+        _SearchField(
+          hint: context.l10n.transferSearchHint,
+          onChanged: (value) => setState(() => _query = value),
+        ),
+      if (visibleStocks.isEmpty)
+        DetailSectionCardShell(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 32),
+          child: Text(
+            context.l10n.transferEmptyMessage,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.mediumSH8_14.copyWith(
+              color: AppColors.neutral600,
+            ),
+          ),
+        )
+      else
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              context.l10n.transferSelectItemsTitle,
-              style: AppTextStyles.semiboldH7_18.copyWith(
-                color: AppColors.neutral950,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              context.l10n.transferSelectItemsSubtitle,
-              style: AppTextStyles.mediumSH8_14.copyWith(
-                color: AppColors.neutral600,
-              ),
-            ),
-            const SizedBox(height: 24),
-            _SearchField(
-              hint: context.l10n.transferSearchHint,
-              onChanged: (value) => setState(() => _query = value),
-            ),
-            const SizedBox(height: 16),
-            if (visibleStocks.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 60),
-                child: Center(child: Text(context.l10n.transferEmptyMessage)),
-              )
-            else
-              for (var index = 0; index < visibleStocks.length; index++) ...[
-                Builder(
-                  builder: (context) {
-                    final stock = visibleStocks[index];
-                    final selected = _selectedItemId == stock.itemId;
-                    final enteredQuantity = double.tryParse(
-                      _quantityControllers[stock.itemId]?.text ?? '',
-                    );
-                    return TransferMaterialCard(
-                      key: Key('transfer-material-${stock.itemId}'),
-                      name: stock.displayName ?? stock.itemId,
-                      standardName: stock.standardNameBeneathAlias,
-                      capacity: context.l10n.transferAvailableStock(
-                        '${stock.qty.toStringAsFixed(2)} ${stock.unitCode ?? 'KG'}',
-                      ),
-                      selected: selected,
-                      onTap: () => _toggleItem(stock.itemId),
-                      child: _QuantityField(
-                        itemId: stock.itemId,
-                        controller: _quantityController(stock.itemId),
-                        errorText:
-                            enteredQuantity != null &&
-                                enteredQuantity > stock.qty
-                            ? context.l10n.transferStockValidation
-                            : null,
-                      ),
-                    );
-                  },
-                ),
-                if (index != visibleStocks.length - 1)
-                  const SizedBox(height: 12),
-              ],
-            const SizedBox(height: 20),
-            _TransferRequestFields(
-              estimatedExpenseController: _estimatedExpenseController,
-              noteController: _noteController,
-            ),
+            for (final (i, stock) in visibleStocks.indexed) ...[
+              if (i > 0) const SizedBox(height: 10),
+              card(stock),
+            ],
           ],
         ),
+      DetailSectionCardShell(
+        child: _TransferRequestFields(
+          estimatedExpenseController: _estimatedExpenseController,
+          noteController: _noteController,
+        ),
       ),
-    );
+    ];
   }
 }
 
+/// The outline every field on this screen uses: white, 10 px corners, grey
+/// until focused, red on an error.
+InputDecoration _fieldDecoration(String hint, {String? errorText}) =>
+    InputDecoration(
+      hintText: hint,
+      errorText: errorText,
+      hintStyle: AppTextStyles.regularB7_14.copyWith(
+        color: AppColors.neutral400,
+      ),
+      isDense: true,
+      filled: true,
+      fillColor: AppColors.neutral50,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      enabledBorder: OutlineInputBorder(
+        borderSide: const BorderSide(color: AppColors.cool300),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderSide: const BorderSide(color: AppColors.primary500, width: 1.5),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderSide: const BorderSide(color: AppColors.red500),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderSide: const BorderSide(color: AppColors.red500, width: 1.5),
+        borderRadius: BorderRadius.circular(10),
+      ),
+    );
+
+TextStyle get _labelStyle =>
+    AppTextStyles.mediumSH8_14.copyWith(color: AppColors.neutral950);
+
+/// Estimated expense and note, in one white card under the materials.
 class _TransferRequestFields extends StatelessWidget {
   const _TransferRequestFields({
     required this.estimatedExpenseController,
@@ -299,9 +343,9 @@ class _TransferRequestFields extends StatelessWidget {
     children: [
       AppRequiredText(
         context.l10n.transferDetailEstimatedExpense,
-        style: AppTextStyles.mediumSH8_14.copyWith(color: AppColors.neutral950),
+        style: _labelStyle,
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: 6),
       TextField(
         key: const Key('transfer-estimated-expense'),
         controller: estimatedExpenseController,
@@ -310,43 +354,29 @@ class _TransferRequestFields extends StatelessWidget {
         inputFormatters: AppInputFormatters.money(
           maxValue: AppInputLimits.maxWalletAmount,
         ),
-        decoration: _inputDecoration(context.l10n.transferEstimatedExpenseHint),
+        style: AppTextStyles.regularB7_14,
+        decoration: _fieldDecoration(
+          context.l10n.transferEstimatedExpenseHint,
+        ).copyWith(prefixText: '₹ '),
       ),
-      const SizedBox(height: 16),
-      Text(
-        context.l10n.transferNoteLabel,
-        style: AppTextStyles.mediumSH8_14.copyWith(color: AppColors.neutral950),
-      ),
-      const SizedBox(height: 8),
+      const SizedBox(height: 14),
+      Text(context.l10n.transferNoteLabel, style: _labelStyle),
+      const SizedBox(height: 6),
       TextField(
         key: const Key('transfer-note'),
         controller: noteController,
-        maxLines: 3,
+        minLines: 2,
+        maxLines: 4,
         keyboardType: AppKeyboards.multiline,
         textInputAction: TextInputAction.newline,
         textCapitalization: TextCapitalization.sentences,
         inputFormatters: [
           LengthLimitingTextInputFormatter(AppInputLimits.shortText),
         ],
-        decoration: _inputDecoration(context.l10n.transferNoteHint),
+        style: AppTextStyles.regularB7_14,
+        decoration: _fieldDecoration(context.l10n.transferNoteHint),
       ),
     ],
-  );
-
-  InputDecoration _inputDecoration(String hint) => InputDecoration(
-    hintText: hint,
-    hintStyle: AppTextStyles.regularB7_14.copyWith(color: AppColors.neutral400),
-    filled: true,
-    fillColor: AppColors.neutral50,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-    enabledBorder: OutlineInputBorder(
-      borderSide: const BorderSide(color: AppColors.cool400),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderSide: const BorderSide(color: AppColors.primary500),
-      borderRadius: BorderRadius.circular(10),
-    ),
   );
 }
 
@@ -356,36 +386,34 @@ class _SearchField extends StatelessWidget {
   final ValueChanged<String> onChanged;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 55,
-    child: TextField(
-      textInputAction: TextInputAction.search,
-      onChanged: onChanged,
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: AppTextStyles.regularB7_14.copyWith(
-          color: AppColors.neutral400,
+  Widget build(BuildContext context) => TextField(
+    key: const Key('create-transfer-search'),
+    textInputAction: TextInputAction.search,
+    onChanged: onChanged,
+    style: AppTextStyles.regularB7_14,
+    decoration: _fieldDecoration(hint).copyWith(
+      prefixIcon: Padding(
+        padding: const EdgeInsets.all(12),
+        child: SvgPicture.asset(
+          'assets/icons/wallet/search.svg',
+          width: 20,
+          height: 20,
         ),
-        prefixIcon: Padding(
-          padding: const EdgeInsets.all(15),
-          child: SvgPicture.asset('assets/icons/wallet/search.svg'),
-        ),
-        filled: true,
-        fillColor: AppColors.neutral50,
-        contentPadding: EdgeInsets.zero,
-        enabledBorder: OutlineInputBorder(
-          borderSide: const BorderSide(color: AppColors.cool400),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderSide: const BorderSide(color: AppColors.primary500),
-          borderRadius: BorderRadius.circular(12),
-        ),
+      ),
+      prefixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      enabledBorder: OutlineInputBorder(
+        borderSide: const BorderSide(color: AppColors.cool200),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderSide: const BorderSide(color: AppColors.primary500, width: 1.5),
+        borderRadius: BorderRadius.circular(12),
       ),
     ),
   );
 }
 
+/// How much to send, under the picked material.
 class _QuantityField extends StatelessWidget {
   const _QuantityField({
     required this.itemId,
@@ -400,90 +428,63 @@ class _QuantityField extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      AppRequiredText(
-        context.l10n.transferTotalKgLabel,
-        style: AppTextStyles.mediumSH8_14.copyWith(color: AppColors.neutral950),
-      ),
-      const SizedBox(height: 8),
-      SizedBox(
-        height: errorText == null ? 55 : 78,
-        child: TextField(
-          key: Key('transfer-item-kg-$itemId'),
-          controller: controller,
-          keyboardType: AppKeyboards.decimal,
-          textInputAction: TextInputAction.next,
-          inputFormatters: AppInputFormatters.quantity(),
-          style: AppTextStyles.regularB7_14,
-          decoration: InputDecoration(
-            errorText: errorText,
-            hintText: context.l10n.transferTotalKgHint,
-            hintStyle: AppTextStyles.regularB7_14.copyWith(
-              color: AppColors.neutral400,
-            ),
-            filled: true,
-            fillColor: AppColors.neutral50,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-            enabledBorder: OutlineInputBorder(
-              borderSide: const BorderSide(color: AppColors.cool400),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderSide: const BorderSide(color: AppColors.primary500),
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
+      const Divider(height: 1, color: AppColors.primary100),
+      const SizedBox(height: 12),
+      AppRequiredText(context.l10n.transferTotalKgLabel, style: _labelStyle),
+      const SizedBox(height: 6),
+      TextField(
+        key: Key('transfer-item-kg-$itemId'),
+        controller: controller,
+        autofocus: controller.text.isEmpty,
+        keyboardType: AppKeyboards.decimal,
+        textInputAction: TextInputAction.next,
+        inputFormatters: AppInputFormatters.quantity(),
+        style: AppTextStyles.semiboldH8_16.copyWith(
+          color: AppColors.neutral950,
+        ),
+        decoration: _fieldDecoration(
+          context.l10n.transferTotalKgHint,
+          errorText: errorText,
         ),
       ),
     ],
   );
 }
 
-class _BottomAction extends StatelessWidget {
-  const _BottomAction({required this.onPressed});
+class _ContinueButton extends StatelessWidget {
+  const _ContinueButton({required this.onPressed, this.busy = false});
   final VoidCallback? onPressed;
+  final bool busy;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-    color: AppColors.backgroundColor,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: ElevatedButton(
-            key: const Key('transfer-continue'),
-            onPressed: onPressed,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary500,
-              foregroundColor: AppColors.neutral50,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  context.l10n.transferContinuePlain,
-                  style: AppTextStyles.semiboldH9_14,
-                ),
-                const SizedBox(width: 8),
-                SvgPicture.asset(
-                  'packages/pickup_supervisor/assets/icons/supervisor/profile/arrow_right.svg',
-                  width: 20,
-                  height: 20,
-                  colorFilter: const ColorFilter.mode(
-                    AppColors.neutral50,
-                    BlendMode.srcIn,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
+  Widget build(BuildContext context) => FilledButton(
+    key: const Key('transfer-continue'),
+    onPressed: onPressed,
+    style: FilledButton.styleFrom(
+      backgroundColor: AppColors.primary500,
+      foregroundColor: AppColors.neutral50,
+      disabledBackgroundColor: AppColors.cool200,
+      disabledForegroundColor: AppColors.neutral500,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
+    child: busy
+        ? const SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: Colors.white,
+            ),
+          )
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                context.l10n.transferContinuePlain,
+                style: AppTextStyles.semiboldH9_14,
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.arrow_forward_rounded, size: 20),
+            ],
+          ),
   );
 }

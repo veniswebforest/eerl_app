@@ -430,7 +430,11 @@ class _TransferDispatchFlowScreenState
       return;
     } catch (error) {
       if (!mounted) return;
-      AppSnackbar.error(context, message: error.toString());
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastTransferNotSaved,
+        message: error.toString(),
+      );
       setState(() => _saving = false);
       return;
     }

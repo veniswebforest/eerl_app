@@ -397,7 +397,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _locationCheckRunning = false;
     if (!mounted) return;
     if (state == HomeLocationState.unavailable && !quiet) {
-      AppSnackbar.error(context, message: context.l10n.locationUnavailable);
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastLocationNotFound,
+        message: context.l10n.locationUnavailable,
+      );
     }
   }
 

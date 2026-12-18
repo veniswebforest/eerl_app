@@ -2401,7 +2401,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiRequestRejected.
   ///
   /// In en, this message translates to:
-  /// **'Request Rejected!'**
+  /// **'Transfer Rejected!'**
   String get uiRequestRejected;
 
   /// No description provided for @uiNumberRejected.
@@ -6623,7 +6623,7 @@ abstract class AppLocalizations {
   /// No description provided for @ragpickerDeactivatedSuccess.
   ///
   /// In en, this message translates to:
-  /// **'Deactivated Successfully!'**
+  /// **'Ragpicker Deactivated!'**
   String get ragpickerDeactivatedSuccess;
 
   /// No description provided for @ragpickerDeactivatedSubtitle.
@@ -6785,7 +6785,7 @@ abstract class AppLocalizations {
   /// No description provided for @ragpickerReactivatedSuccess.
   ///
   /// In en, this message translates to:
-  /// **'Reactive Successfully!'**
+  /// **'Ragpicker Reactivated!'**
   String get ragpickerReactivatedSuccess;
 
   /// No description provided for @ragpickerReactivatedSubtitle.
@@ -7511,7 +7511,7 @@ abstract class AppLocalizations {
   /// No description provided for @supervisorExpenseApprovedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Successfully Approved!'**
+  /// **'Expense Approved!'**
   String get supervisorExpenseApprovedTitle;
 
   /// No description provided for @supervisorExpenseApprovedMessage.
@@ -8573,26 +8573,26 @@ abstract class AppLocalizations {
   /// No description provided for @supervisorMrfRemovedTitle.
   ///
   /// In en, this message translates to:
-  /// **'MRF Person Removed'**
+  /// **'MRF Person Removed!'**
   String get supervisorMrfRemovedTitle;
 
   /// No description provided for @supervisorMrfRemovedSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Access revoked for MRF-2026-089'**
-  String get supervisorMrfRemovedSubtitle;
+  /// **'{name} no longer has access.'**
+  String supervisorMrfRemovedSubtitle(String name);
 
   /// No description provided for @supervisorMrfAddedTitle.
   ///
   /// In en, this message translates to:
-  /// **'MRF Person Added'**
+  /// **'MRF Person Added!'**
   String get supervisorMrfAddedTitle;
 
   /// No description provided for @supervisorMrfAddedSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'assigned to MRF-2026-089'**
-  String get supervisorMrfAddedSubtitle;
+  /// **'{name} is assigned to {center}.'**
+  String supervisorMrfAddedSubtitle(String name, String center);
 
   /// No description provided for @supervisorMrfPersonChunilal.
   ///
@@ -9606,6 +9606,342 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Build {number}'**
   String appBuildNumber(String number);
+
+  /// No description provided for @toastCheckDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the Details'**
+  String get toastCheckDetails;
+
+  /// No description provided for @toastOtpSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Code Sent!'**
+  String get toastOtpSent;
+
+  /// No description provided for @toastOtpNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Code Not Sent'**
+  String get toastOtpNotSent;
+
+  /// No description provided for @toastLoginFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Login Failed'**
+  String get toastLoginFailed;
+
+  /// No description provided for @toastAppLockOn.
+  ///
+  /// In en, this message translates to:
+  /// **'App Lock On!'**
+  String get toastAppLockOn;
+
+  /// No description provided for @toastAppLockOnMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The app now opens with your phone’s lock.'**
+  String get toastAppLockOnMessage;
+
+  /// No description provided for @toastAppLockOff.
+  ///
+  /// In en, this message translates to:
+  /// **'App Lock Off!'**
+  String get toastAppLockOff;
+
+  /// No description provided for @toastAppLockOffMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The app now opens without a lock.'**
+  String get toastAppLockOffMessage;
+
+  /// No description provided for @toastAppLockNotOn.
+  ///
+  /// In en, this message translates to:
+  /// **'App Lock Not On'**
+  String get toastAppLockNotOn;
+
+  /// No description provided for @toastCollectionApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection Approved!'**
+  String get toastCollectionApproved;
+
+  /// No description provided for @toastCollectionRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection Rejected!'**
+  String get toastCollectionRejected;
+
+  /// No description provided for @toastCollectionRejectedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection rejected successfully.'**
+  String get toastCollectionRejectedMessage;
+
+  /// No description provided for @toastCollectionNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection Not Saved'**
+  String get toastCollectionNotSaved;
+
+  /// No description provided for @toastReviewNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Review Not Saved'**
+  String get toastReviewNotSaved;
+
+  /// No description provided for @toastSequenceSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Sequence Saved!'**
+  String get toastSequenceSaved;
+
+  /// No description provided for @toastSequenceNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Sequence Not Saved'**
+  String get toastSequenceNotSaved;
+
+  /// No description provided for @toastTaskNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Task Not Saved'**
+  String get toastTaskNotSaved;
+
+  /// No description provided for @toastExpenseNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense Not Saved'**
+  String get toastExpenseNotSaved;
+
+  /// No description provided for @toastCategoryRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Category Requested!'**
+  String get toastCategoryRequested;
+
+  /// No description provided for @toastCategoryNotRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Category Not Requested'**
+  String get toastCategoryNotRequested;
+
+  /// No description provided for @toastCashRequestNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Request Not Saved'**
+  String get toastCashRequestNotSaved;
+
+  /// No description provided for @toastRequestNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Request Not Saved'**
+  String get toastRequestNotSaved;
+
+  /// No description provided for @toastAnswerNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer Not Saved'**
+  String get toastAnswerNotSaved;
+
+  /// No description provided for @toastDecisionNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision Not Saved'**
+  String get toastDecisionNotSaved;
+
+  /// No description provided for @toastTransferNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer Not Saved'**
+  String get toastTransferNotSaved;
+
+  /// No description provided for @toastRagpickerSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Ragpicker Saved!'**
+  String get toastRagpickerSaved;
+
+  /// No description provided for @toastRagpickerSavedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is in the active list.'**
+  String toastRagpickerSavedMessage(String name);
+
+  /// No description provided for @toastRagpickerNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Ragpicker Not Saved'**
+  String get toastRagpickerNotSaved;
+
+  /// No description provided for @toastRagpickerNotUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Ragpicker Not Updated'**
+  String get toastRagpickerNotUpdated;
+
+  /// No description provided for @toastVehicleNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle Not Saved'**
+  String get toastVehicleNotSaved;
+
+  /// No description provided for @toastPriceRequestSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Price Request Saved!'**
+  String get toastPriceRequestSaved;
+
+  /// No description provided for @toastPriceRequestNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Price Request Not Saved'**
+  String get toastPriceRequestNotSaved;
+
+  /// No description provided for @toastLocationNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Location Not Found'**
+  String get toastLocationNotFound;
+
+  /// No description provided for @toastExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Failed'**
+  String get toastExportFailed;
+
+  /// No description provided for @toastCannotCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot Call'**
+  String get toastCannotCall;
+
+  /// No description provided for @toastPhotoNotTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo Not Taken'**
+  String get toastPhotoNotTaken;
+
+  /// No description provided for @d2dVehicleUpdatedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SMC vehicle details updated.'**
+  String get d2dVehicleUpdatedSubtitle;
+
+  /// No description provided for @d2dVehicleReactivated.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle Reactivated!'**
+  String get d2dVehicleReactivated;
+
+  /// No description provided for @d2dVehicleReactivatedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SMC vehicle is back in the active list.'**
+  String get d2dVehicleReactivatedSubtitle;
+
+  /// No description provided for @supervisorMrfUpdatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'MRF Person Updated!'**
+  String get supervisorMrfUpdatedTitle;
+
+  /// No description provided for @supervisorMrfUpdatedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s team details are saved.'**
+  String supervisorMrfUpdatedSubtitle(String name);
+
+  /// No description provided for @profileAppLockOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens with your phone’s lock'**
+  String get profileAppLockOn;
+
+  /// No description provided for @profileAppLockOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens without a lock'**
+  String get profileAppLockOff;
+
+  /// No description provided for @profileAppLockNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone’s lock was not confirmed.'**
+  String get profileAppLockNotConfirmed;
+
+  /// No description provided for @deleteAccountQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get deleteAccountQuestion;
+
+  /// No description provided for @deleteAccountPermanent.
+  ///
+  /// In en, this message translates to:
+  /// **'This is permanent.'**
+  String get deleteAccountPermanent;
+
+  /// No description provided for @deleteAccountLoseAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'You can no longer use this app.'**
+  String get deleteAccountLoseAccess;
+
+  /// No description provided for @deleteAccountDataRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name and number are removed from the app.'**
+  String get deleteAccountDataRemoved;
+
+  /// No description provided for @deleteAccountCannotUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'It cannot be undone.'**
+  String get deleteAccountCannotUndo;
+
+  /// No description provided for @deleteAccountSyncFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync them first, or they are lost.'**
+  String get deleteAccountSyncFirst;
+
+  /// No description provided for @deleteAccountHowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to delete it'**
+  String get deleteAccountHowTitle;
+
+  /// No description provided for @deleteAccountHowMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The EERL office made your account, so the office deletes it. Call and ask them.'**
+  String get deleteAccountHowMessage;
+
+  /// No description provided for @deleteAccountOffice.
+  ///
+  /// In en, this message translates to:
+  /// **'EERL office'**
+  String get deleteAccountOffice;
+
+  /// No description provided for @deleteAccountNoPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'No number on this phone yet. Sync once, then try again.'**
+  String get deleteAccountNoPhone;
+
+  /// No description provided for @deleteAccountKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep account'**
+  String get deleteAccountKeep;
+
+  /// No description provided for @deleteAccountCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call to delete'**
+  String get deleteAccountCall;
 }
 
 class _AppLocalizationsDelegate

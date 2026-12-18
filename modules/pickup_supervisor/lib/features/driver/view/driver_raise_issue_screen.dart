@@ -1,3 +1,5 @@
+import 'package:eerl_app/shared/widgets/app_top_notification.dart';
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'dart:math' as math;
 
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
@@ -8,6 +10,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
+import 'package:pickup_supervisor/core/widgets/module_text_fields.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_stops_widgets.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
@@ -65,7 +68,7 @@ class _DriverRaiseIssueViewState extends State<_DriverRaiseIssueView> {
   Future<void> _submit() async {
     final session = OutboundLiveSession.of(context);
     if (session == null) return;
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    final overlay = AppTopNotification.overlayOf(context);
     final l10n = DriverLocalizations.of(context);
     final navigator = Navigator.of(context);
     setState(() => _saving = true);
@@ -82,10 +85,20 @@ class _DriverRaiseIssueViewState extends State<_DriverRaiseIssueView> {
           note: note.isEmpty ? null : note,
         ),
       );
-      messenger?.showSnackBar(SnackBar(content: Text(l10n.liveSaved)));
+      ModuleToast.showOn(
+        overlay,
+        kind: ModuleToastKind.success,
+        title: l10n.toastIssueSent,
+        message: l10n.liveSaved,
+      );
       navigator.pop();
     } on LocalWriteValidationException catch (error) {
-      messenger?.showSnackBar(SnackBar(content: Text(error.message)));
+      ModuleToast.showOn(
+        overlay,
+        kind: ModuleToastKind.error,
+        title: l10n.toastIssueNotSent,
+        message: error.message,
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -176,10 +189,11 @@ class _DriverRaiseIssueViewState extends State<_DriverRaiseIssueView> {
                               const SizedBox(height: 8),
                           ],
                           const SizedBox(height: 24),
-                          Text(
+                          // Needed only with "Other".
+                          ModuleFieldLabel(
                             l10n.remarks,
-                            style: DriverTextStyles.medium14.copyWith(
-                              color: DriverColors.neutral950,
+                            required: _selectedIssues.contains(
+                              _DriverIssueType.other,
                             ),
                           ),
                           const SizedBox(height: 8),

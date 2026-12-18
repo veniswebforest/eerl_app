@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:iec_executive/features/dashboard/view/iec_dashboard_shell.dart';
 import 'package:iec_executive/features/register_source/view/iec_register_source_screen.dart';
 import 'package:iec_executive/features/visits/data/iec_visits_mock_data.dart';
+import 'package:iec_executive/features/visits/view/iec_update_follow_up_screen.dart';
 import 'package:iec_executive/l10n/iec_localization_scope.dart';
 
 Future<void> _pump(
@@ -41,6 +42,10 @@ Future<void> _choose(WidgetTester tester, String id, int option) async {
   await _tap(tester, _key('iec-source-$id-option-$option'));
 }
 
+/// Short answers are pills, all in sight: one tap picks one.
+Future<void> _pick(WidgetTester tester, String id, int option) =>
+    _tap(tester, _key('iec-source-$id-option-$option'));
+
 Future<void> _type(WidgetTester tester, String id, String text) async {
   await tester.enterText(
     find.descendant(
@@ -68,12 +73,12 @@ Widget _fromLead() => IecLocalizationScope(
 /// Warehouse, weekly Monday and Thursday mornings, mixed material.
 Future<void> _fillRest(WidgetTester tester) async {
   await _choose(tester, 'warehouse', 0);
-  await _choose(tester, 'pattern', 0);
+  await _pick(tester, 'pattern', 0);
   await _tap(tester, _key('iec-source-day-1'));
   await _tap(tester, _key('iec-source-day-4'));
   await _tap(tester, find.text('Morning 8 am–12 pm'));
   await _pickDay(tester, 'start', 26);
-  await _choose(tester, 'material', 1);
+  await _pick(tester, 'material', 1);
 }
 
 void main() {
@@ -108,7 +113,7 @@ void main() {
     expect(_key('iec-sent-for-approval-popup'), findsNothing);
     await _type(tester, 'rate', '12');
     await _choose(tester, 'when', 0);
-    await _choose(tester, 'method', 0);
+    await _pick(tester, 'method', 0);
     expect(
       find.text('Paid ₹12 per kg · Weekly, every Monday · Cash'),
       findsOneWidget,
@@ -118,11 +123,49 @@ void main() {
     expect(_key('iec-sent-for-approval-popup'), findsOneWidget);
   });
 
+  testWidgets('the bar names the cards still to fill', (tester) async {
+    await _pump(tester, _fromLead());
+    final missing = _key('iec-source-missing');
+    expect(
+      tester.widget<Text>(missing).data,
+      'Still to fill: Location, Schedule, Material',
+    );
+    await _tap(tester, _key('iec-source-pin'));
+    await _fillRest(tester);
+    expect(missing, findsNothing);
+    await _tap(tester, _key('iec-source-submit'));
+    expect(_key('iec-sent-for-approval-popup'), findsOneWidget);
+  });
+
+  testWidgets('the optional documents open on a tap', (tester) async {
+    await _pump(tester, _fromLead());
+    expect(_key('iec-source-gstin'), findsNothing);
+    await _tap(tester, find.text('Documents (optional)'));
+    for (final id in ['gstin', 'pan', 'agreement', 'agreement-till']) {
+      expect(_key('iec-source-$id'), findsOneWidget, reason: id);
+    }
+    await _type(tester, 'gstin', '24abcde1234f1z5');
+    // Folding away keeps what was typed.
+    await _tap(tester, find.text('Documents (optional)'));
+    await _tap(tester, find.text('Documents (optional)'));
+    expect(find.text('24ABCDE1234F1Z5'), findsOneWidget);
+  });
+
+  testWidgets('a tablet shows two fields side by side', (tester) async {
+    await _pump(tester, _fromLead(), size: const Size(1024, 1366));
+    double top(String id) => tester.getTopLeft(_key('iec-source-$id')).dy;
+    expect(top('business'), closeTo(top('type'), 40));
+    expect(
+      tester.getTopLeft(_key('iec-source-type')).dx,
+      greaterThan(tester.getTopRight(_key('iec-source-business')).dx),
+    );
+  });
+
   testWidgets('One time asks a date, with no days or extra pickups', (
     tester,
   ) async {
     await _pump(tester, _fromLead());
-    await _choose(tester, 'pattern', 1);
+    await _pick(tester, 'pattern', 1);
     expect(_key('iec-source-day-1'), findsNothing);
     expect(_key('iec-source-extra'), findsNothing);
     await _tap(tester, find.text('Morning 8 am–12 pm'));
@@ -139,7 +182,7 @@ void main() {
     await _choose(tester, 'type', 6);
     expect(_key('iec-source-event-end'), findsOneWidget);
 
-    await _choose(tester, 'material', 0);
+    await _pick(tester, 'material', 0);
     await _tap(tester, _key('iec-source-items'));
     await _tap(tester, _key('iec-source-item-Cardboard'));
     expect(find.text('Cardboard (all in kg)'), findsOneWidget);
@@ -171,9 +214,40 @@ void main() {
         locale: Locale(code),
         size: const Size(320, 700),
       );
-      await _choose(tester, 'pattern', 0);
-      await _choose(tester, 'material', 0);
+      await _pick(tester, 'pattern', 0);
+      await _pick(tester, 'material', 0);
       await _tap(tester, _key('iec-source-items'));
+      expect(tester.takeException(), isNull, reason: code);
+    }
+  });
+
+  testWidgets('Update follow-up: one tap picks, then Save asks the note', (
+    tester,
+  ) async {
+    for (final code in ['en', 'gu', 'hi']) {
+      await _pump(
+        tester,
+        IecLocalizationScope(
+          child: IecUpdateFollowUpScreen(
+            today: IecVisitsMockData.visits.today,
+            lead: IecVisitsMockData.visits.leads.first,
+          ),
+        ),
+        locale: Locale(code),
+        size: const Size(320, 568),
+      );
+      expect(find.text('Hotel Rajdhani'), findsOneWidget);
+      // Nothing chosen yet: Save does nothing.
+      await _tap(tester, _key('iec-follow-up-save'));
+      expect(find.byIcon(Icons.check_rounded), findsNothing);
+
+      await _tap(tester, _key('iec-answer-agreed'));
+      await _tap(tester, _key('iec-answer-moreTime'));
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+      // No note yet, so it stays here and says so.
+      await _tap(tester, _key('iec-follow-up-save'));
+      expect(_key('iec-update-follow-up-screen'), findsOneWidget);
+      if (code == 'en') expect(find.text('This is required.'), findsOneWidget);
       expect(tester.takeException(), isNull, reason: code);
     }
   });

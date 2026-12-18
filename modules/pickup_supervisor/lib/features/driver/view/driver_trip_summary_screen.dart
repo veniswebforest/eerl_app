@@ -1,3 +1,5 @@
+import 'package:eerl_app/shared/widgets/app_top_notification.dart';
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'dart:math' as math;
 
 import 'package:eerl_app/core/theme/app_status_colors.dart';
@@ -304,10 +306,15 @@ class _WarehouseHandoverViewState extends State<_WarehouseHandoverView> {
       return;
     }
     final bags = int.tryParse(_bagsController.text.trim());
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    final overlay = AppTopNotification.overlayOf(context);
     final l10n = DriverLocalizations.of(context);
     if (bags == null || bags < 0 || bags > 10000) {
-      messenger?.showSnackBar(SnackBar(content: Text(l10n.numberOfBags)));
+      ModuleToast.showOn(
+        overlay,
+        kind: ModuleToastKind.error,
+        title: l10n.toastCheckDetails,
+        message: l10n.toastBagsNeeded,
+      );
       return;
     }
     setState(() => _saving = true);
@@ -319,7 +326,12 @@ class _WarehouseHandoverViewState extends State<_WarehouseHandoverView> {
         setState(() => _status = DriverWarehouseHandoverStatus.waiting);
       }
     } on LocalWriteValidationException catch (error) {
-      messenger?.showSnackBar(SnackBar(content: Text(error.message)));
+      ModuleToast.showOn(
+        overlay,
+        kind: ModuleToastKind.error,
+        title: l10n.toastHandoverNotSaved,
+        message: error.message,
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }

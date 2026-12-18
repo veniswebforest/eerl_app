@@ -73,9 +73,12 @@ class _IssueDetailViewState extends State<_IssueDetailView> {
       return true;
     } on LocalWriteValidationException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.maybeOf(
+        ModuleToast.show(
           context,
-        )?.showSnackBar(SnackBar(content: Text(error.message)));
+          kind: ModuleToastKind.error,
+          title: DriverLocalizations.of(context).toastIssueNotUpdated,
+          message: error.message,
+        );
       }
       return false;
     }

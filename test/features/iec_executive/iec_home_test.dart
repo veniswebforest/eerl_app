@@ -4,6 +4,7 @@ import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
 import 'package:eerl_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iec_executive/features/home/widgets/iec_todays_summary.dart';
 import 'package:iec_executive/features/dashboard/view/iec_dashboard_shell.dart';
 import 'package:iec_executive/features/home/data/iec_home_mock_data.dart';
 import 'package:iec_executive/features/home/model/iec_home_data.dart';
@@ -278,4 +279,37 @@ void main() {
       }
     });
   }
+
+  // "Rejected" is shorter than its neighbours, and on a tablet every tile is
+  // wider than its words.
+  testWidgets('each count stands in the middle of its tile', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    for (final size in const [Size(375, 812), Size(1024, 768)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const IecDashboardShell(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final tiles = find.byType(IecCountTile);
+      expect(tiles, findsNWidgets(4));
+      for (var i = 0; i < 4; i++) {
+        final texts = find.descendant(
+          of: tiles.at(i),
+          matching: find.byType(Text),
+        );
+        for (var t = 0; t < 2; t++) {
+          expect(
+            tester.getCenter(texts.at(t)).dx,
+            closeTo(tester.getCenter(tiles.at(i)).dx, 0.5),
+          );
+        }
+      }
+    }
+  });
 }

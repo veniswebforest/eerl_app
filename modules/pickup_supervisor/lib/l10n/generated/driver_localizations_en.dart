@@ -1825,10 +1825,12 @@ class DriverLocalizationsEn extends DriverLocalizations {
   String get addRouteAddToRoute => 'Add to route';
 
   @override
-  String get addRouteSavedTitle => 'Successfully Saved!';
+  String get addRouteSavedTitle => 'Route Saved!';
 
   @override
-  String get addRouteSavedSubtitle => 'Adajan Morning Route Saved';
+  String addRouteSavedSubtitle(String route) {
+    return '$route is in Your Routes.';
+  }
 
   @override
   String get sourcesUnassignedTitle => 'Unassigned sources';
@@ -5427,4 +5429,105 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String get uxLabourDetailsTitle => 'Labour details';
+
+  @override
+  String get toastCheckDetails => 'Check the Details';
+
+  @override
+  String get toastIssueSent => 'Issue Sent!';
+
+  @override
+  String get toastIssueNotSent => 'Issue Not Sent';
+
+  @override
+  String get toastIssueNotUpdated => 'Issue Not Updated';
+
+  @override
+  String get toastRouteNotSaved => 'Route Not Saved';
+
+  @override
+  String get toastRouteNotChanged => 'Route Not Changed';
+
+  @override
+  String get toastSourceNotAdded => 'Pickup Point Not Added';
+
+  @override
+  String get toastAnswerNotSent => 'Answer Not Sent';
+
+  @override
+  String get toastRequestNotSent => 'Request Not Sent';
+
+  @override
+  String get toastTeamNotChanged => 'Team Not Changed';
+
+  @override
+  String get toastTripNotCompleted => 'Trip Not Completed';
+
+  @override
+  String get toastTripNotCancelled => 'Trip Not Cancelled';
+
+  @override
+  String get toastStopsNotMoved => 'Stops Not Moved';
+
+  @override
+  String get toastPickupNotAdded => 'Extra Pickup Not Added';
+
+  @override
+  String get toastPickupNotSkipped => 'Pickup Not Skipped';
+
+  @override
+  String get toastPaymentNotSaved => 'Payment Not Saved';
+
+  @override
+  String get toastDriverSaved => 'Driver Saved!';
+
+  @override
+  String get toastLabourSaved => 'Labour Saved!';
+
+  @override
+  String toastPersonSavedBody(String name) {
+    return '$name’s details are saved.';
+  }
+
+  @override
+  String get toastDriverNotSaved => 'Driver Not Saved';
+
+  @override
+  String get toastLabourNotSaved => 'Labour Not Saved';
+
+  @override
+  String get toastStopNotSaved => 'Stop Not Saved';
+
+  @override
+  String get toastHandoverNotSaved => 'Handover Not Saved';
+
+  @override
+  String get toastBagsNeeded => 'Enter the number of bags, 0 to 10,000.';
+
+  @override
+  String get toastCannotCall => 'Cannot Call';
+
+  @override
+  String get toastCannotMessage => 'Cannot Open Messages';
+
+  @override
+  String get toastCannotOpenMap => 'Cannot Open Map';
+
+  @override
+  String get toastVoiceNotRecorded => 'Voice Note Not Recorded';
+
+  @override
+  String get toastVoiceNotPlayed => 'Voice Note Not Played';
+
+  @override
+  String get toastCorrectionNotSent => 'Correction Not Sent';
+
+  @override
+  String get toastCorrectionDeclined => 'Correction Declined!';
+
+  @override
+  String get toastExtraDeclined => 'Extra Pickup Declined!';
+
+  @override
+  String get rdStatusChecking => 'Being checked';
 }

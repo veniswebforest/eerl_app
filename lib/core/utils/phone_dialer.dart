@@ -1,3 +1,4 @@
+import 'package:eerl_app/shared/widgets/app_top_notification.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -25,12 +26,15 @@ class PhoneDialer {
   }
 
   static Future<bool> call(BuildContext context, String? phone) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    final overlay = AppTopNotification.overlayOf(context);
     final l10n = AppLocalizations.of(context);
     final number = cleanNumber(phone);
     if (number.isEmpty) {
-      messenger?.showSnackBar(
-        SnackBar(content: Text(l10n?.dialerNoPhone ?? 'No phone number')),
+      AppTopNotification.showOn(
+        overlay,
+        title: l10n?.toastCannotCall ?? 'Cannot Call',
+        subtitle: l10n?.dialerNoPhone ?? 'No phone number',
+        tone: AppTopNotificationTone.error,
       );
       return false;
     }
@@ -41,13 +45,13 @@ class PhoneDialer {
       opened = false;
     }
     if (!opened) {
-      messenger?.showSnackBar(
-        SnackBar(
-          content: Text(
+      AppTopNotification.showOn(
+        overlay,
+        title: l10n?.toastCannotCall ?? 'Cannot Call',
+        subtitle:
             l10n?.dialerCannotOpen(number) ??
-                'Could not open the dialer for $number',
-          ),
-        ),
+            'Could not open the dialer for $number',
+        tone: AppTopNotificationTone.error,
       );
     }
     return opened;

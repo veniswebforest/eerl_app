@@ -218,7 +218,7 @@ class _RagpickerDirectoryScreenState extends State<RagpickerDirectoryScreen> {
       AppTopNotification.show(
         context,
         key: const Key('ragpicker-status-error-notification'),
-        title: context.l10n.error,
+        title: context.l10n.toastRagpickerNotUpdated,
         subtitle: context.l10n.ragpickerStatusChangeFailed,
         tone: AppTopNotificationTone.error,
       );
@@ -690,7 +690,11 @@ class _RagpickerDirectoryScreenState extends State<RagpickerDirectoryScreen> {
       isRequired: _phoneRequired,
     );
     if (phoneError != null) {
-      AppSnackbar.error(context, message: phoneError);
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastRagpickerNotSaved,
+        message: phoneError,
+      );
       return;
     }
     if (_centers.isEmpty) return;
@@ -703,7 +707,11 @@ class _RagpickerDirectoryScreenState extends State<RagpickerDirectoryScreen> {
     }
     if (!mounted) return;
     if (centerIndex < 0 || centerIndex >= _centers.length) {
-      AppSnackbar.error(context, message: context.l10n.uiSelectCenter);
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastRagpickerNotSaved,
+        message: context.l10n.uiSelectCenter,
+      );
       return;
     }
     final localPhotoPaths = _photoSources
@@ -745,11 +753,20 @@ class _RagpickerDirectoryScreenState extends State<RagpickerDirectoryScreen> {
         _view = RagpickerDirectoryView.activeList;
         _photoSources = const [];
       });
+      AppSnackbar.success(
+        context,
+        title: context.l10n.toastRagpickerSaved,
+        message: context.l10n.toastRagpickerSavedMessage(name),
+      );
       await _load(centerId: _centers[centerIndex].id);
     } catch (error) {
       AppLogger.error('RAGPICKER_SAVE', error.toString());
       if (mounted) {
-        AppSnackbar.error(context, message: error.toString());
+        AppSnackbar.error(
+          context,
+          title: context.l10n.toastRagpickerNotSaved,
+          message: error.toString(),
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);

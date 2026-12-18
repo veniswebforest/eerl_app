@@ -481,6 +481,7 @@ class _SortedMaterialCard extends StatelessWidget {
                 AppPhotoCapture(
                   captureKey: captureKey,
                   label: captureLabel,
+                  isRequired: true,
                   onCapture: canCapture ? onCapture : null,
                   photos: [
                     for (var index = 0; index < photos.length; index++)

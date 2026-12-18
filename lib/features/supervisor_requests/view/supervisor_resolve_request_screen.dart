@@ -112,6 +112,7 @@ class _SupervisorResolveRequestScreenState
       if (!mounted) return;
       AppSnackbar.error(
         context,
+        title: context.l10n.toastPhotoNotTaken,
         message: context.l10n.supervisorRequestSaveError,
       );
     }
@@ -351,7 +352,11 @@ class _SupervisorResolveRequestScreenState
     } catch (error) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
-      AppSnackbar.error(context, message: error.toString());
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastAnswerNotSaved,
+        message: error.toString(),
+      );
     }
   }
 

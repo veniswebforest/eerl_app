@@ -1,3 +1,4 @@
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'dart:io';
 
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
@@ -189,9 +190,12 @@ class _PayViewState extends State<_PayView> {
       } on LocalWriteValidationException catch (error) {
         if (mounted) {
           setState(() => _saving = false);
-          ScaffoldMessenger.maybeOf(
+          ModuleToast.show(
             context,
-          )?.showSnackBar(SnackBar(content: Text(error.message)));
+            kind: ModuleToastKind.error,
+            title: DriverLocalizations.of(context).toastPaymentNotSaved,
+            message: error.message,
+          );
         }
         return;
       }

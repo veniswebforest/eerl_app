@@ -10,6 +10,7 @@ import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
+import 'package:eerl_app/shared/widgets/app_required_text.dart';
 import 'package:eerl_app/features/supervisor_expense/model/supervisor_expense_item.dart';
 import 'package:eerl_app/features/supervisor_expense/widgets/supervisor_expense_widgets.dart';
 import 'package:eerl_app/features/supervisor_category_request/view/supervisor_category_request_screen.dart';
@@ -788,7 +789,11 @@ class _ExpenseDetailScreenState extends State<_ExpenseDetailScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _submitting = false);
-      AppSnackbar.error(context, message: error.toString());
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastDecisionNotSaved,
+        message: error.toString(),
+      );
     }
   }
 
@@ -1242,7 +1247,11 @@ class _RejectExpenseScreenState extends State<_RejectExpenseScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _submitting = false);
-      AppSnackbar.error(context, message: error.toString());
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastDecisionNotSaved,
+        message: error.toString(),
+      );
     }
   }
 
@@ -1304,7 +1313,7 @@ class _RejectExpenseScreenState extends State<_RejectExpenseScreen> {
                                 TextSpan(
                                   text: ' *',
                                   style: AppTextStyles.mediumSH8_14.copyWith(
-                                    color: AppColors.red500,
+                                    color: AppColors.red600,
                                   ),
                                 ),
                               ],
@@ -1371,7 +1380,10 @@ class _RejectExpenseScreenState extends State<_RejectExpenseScreen> {
                               textInputAction: TextInputAction.next,
                               onChanged: (_) => setState(() {}),
                               decoration: InputDecoration(
-                                labelText: l.verificationRejectOther,
+                                label: AppRequiredText(
+                                  l.verificationRejectOther,
+                                  required: true,
+                                ),
                                 errorText: _otherReasonError(),
                                 filled: true,
                                 fillColor: Colors.white,

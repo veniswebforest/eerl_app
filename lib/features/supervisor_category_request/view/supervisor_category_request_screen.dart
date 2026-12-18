@@ -582,7 +582,11 @@ class _CategoryRequestDetailScreen extends StatelessWidget {
       await onApprove();
     } catch (error) {
       if (!context.mounted) return;
-      AppSnackbar.error(context, message: error.toString());
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastDecisionNotSaved,
+        message: error.toString(),
+      );
       return;
     }
     if (!context.mounted) return;
@@ -674,7 +678,11 @@ class _CategoryRequestRejectScreenState
     } catch (error) {
       if (!mounted) return;
       setState(() => _submitting = false);
-      AppSnackbar.error(context, message: error.toString());
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastDecisionNotSaved,
+        message: error.toString(),
+      );
     }
   }
 
@@ -722,7 +730,7 @@ class _CategoryRequestRejectScreenState
                                 TextSpan(
                                   text: ' *',
                                   style: AppTextStyles.mediumSH8_14.copyWith(
-                                    color: AppColors.red500,
+                                    color: AppColors.red600,
                                   ),
                                 ),
                               ],

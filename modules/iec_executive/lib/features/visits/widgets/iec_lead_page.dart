@@ -13,9 +13,17 @@ class IecLeadPage extends StatelessWidget {
     required this.children,
     required this.bottom,
     this.pinBottom = false,
+    this.subtitle,
+    this.headerGap = 24,
   });
 
   final String title;
+
+  /// One small line under the title.
+  final String? subtitle;
+
+  /// Space between the header and the content.
+  final double headerGap;
   final List<Widget> children;
   final List<Widget> bottom;
 
@@ -51,16 +59,30 @@ class IecLeadPage extends StatelessWidget {
                     ),
                     const SizedBox(width: 16),
                     Expanded(
-                      child: Text(
-                        title,
-                        style: AppTextStyles.semiboldH6_20.copyWith(
-                          color: AppColors.neutral950,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: AppTextStyles.semiboldH6_20.copyWith(
+                              color: AppColors.neutral950,
+                            ),
+                          ),
+                          if (subtitle != null)
+                            Text(
+                              subtitle!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.mediumSH9_12.copyWith(
+                                color: AppColors.neutral600,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
+                SizedBox(height: headerGap),
                 ...children,
                 if (!pinned) ...[const SizedBox(height: 32), ...bottom],
               ],

@@ -1,3 +1,4 @@
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -158,7 +159,10 @@ class _DriverVoiceNoteRecorderState extends State<DriverVoiceNoteRecorder> {
       }
     } catch (_) {
       if (mounted) {
-        _showMessage(DriverLocalizations.of(context).voiceNotePlaybackFailed);
+        _showMessage(
+          DriverLocalizations.of(context).voiceNotePlaybackFailed,
+          playing: true,
+        );
       }
     }
   }
@@ -186,10 +190,14 @@ class _DriverVoiceNoteRecorderState extends State<DriverVoiceNoteRecorder> {
     widget.onRecordingChanged?.call(null);
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  void _showMessage(String message, {bool playing = false}) {
+    final l10n = DriverLocalizations.of(context);
+    ModuleToast.show(
+      context,
+      kind: ModuleToastKind.error,
+      title: playing ? l10n.toastVoiceNotPlayed : l10n.toastVoiceNotRecorded,
+      message: message,
+    );
   }
 
   String _formatDuration(Duration duration) {

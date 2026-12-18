@@ -96,7 +96,7 @@ class D2dVehicleForm extends StatelessWidget {
                         children: const [
                           TextSpan(
                             text: ' *',
-                            style: TextStyle(color: AppColors.red500),
+                            style: TextStyle(color: AppColors.red600),
                           ),
                         ],
                       ),

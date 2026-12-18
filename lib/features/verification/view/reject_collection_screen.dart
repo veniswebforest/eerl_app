@@ -8,6 +8,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
+import 'package:eerl_app/shared/widgets/app_required_text.dart';
 import 'package:eerl_app/features/records/widgets/collection_detail_assets.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
 
@@ -125,7 +126,10 @@ class _RejectCollectionScreenState extends State<RejectCollectionScreen> {
                     textInputAction: TextInputAction.next,
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
-                      labelText: context.l10n.verificationRejectOther,
+                      label: AppRequiredText(
+                        context.l10n.verificationRejectOther,
+                        required: true,
+                      ),
                       errorText: _otherReasonError(),
                       filled: true,
                       fillColor: AppColors.neutral50,

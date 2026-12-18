@@ -1,3 +1,4 @@
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
@@ -118,9 +119,12 @@ class _ExtraPickupViewState extends State<_ExtraPickupView> {
         );
       } on LocalWriteValidationException catch (error) {
         if (mounted) {
-          ScaffoldMessenger.maybeOf(
+          ModuleToast.show(
             context,
-          )?.showSnackBar(SnackBar(content: Text(error.message)));
+            kind: ModuleToastKind.error,
+            title: DriverLocalizations.of(context).toastPickupNotAdded,
+            message: error.message,
+          );
         }
         return;
       }

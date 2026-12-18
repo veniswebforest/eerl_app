@@ -133,7 +133,7 @@ void main() {
     await pump(tester, const RouteDetailScreen(tripState: TripState.planned));
     await openAction(tester, 'move-stops');
     expect(find.byType(MoveStopsScreen), findsOneWidget);
-    expect(find.text('Stops to move (3 ticked)'), findsOneWidget);
+    expect(find.text('Stops to move (3 ticked) *'), findsOneWidget);
     await tap(tester, find.byKey(const Key('move-stop-0')));
     expect(find.text('Move 4 stops'), findsOneWidget);
     await tap(tester, find.byKey(const Key('move-stop-0')));
@@ -195,6 +195,10 @@ void main() {
     await tester.pump();
     await tap(tester, find.byKey(const Key('confirm-popup-confirm')));
     expect(find.text('Trip Cancelled!'), findsOneWidget);
+    expect(
+      find.byKey(const Key('app-top-notification-rejected-icon')),
+      findsOneWidget,
+    );
     expect(find.text('Cancelled'), findsOneWidget);
     expect(find.byKey(const Key('route-detail-cancelled')), findsOneWidget);
     expect(find.byKey(const Key('route-detail-more')), findsNothing);

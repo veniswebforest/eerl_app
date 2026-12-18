@@ -21,7 +21,7 @@ abstract final class OrientationPolicy {
   /// The orientations allowed for a screen of [logicalSize].
   static List<DeviceOrientation> orientationsFor(Size logicalSize) =>
       isTablet(logicalSize)
-      ? const <DeviceOrientation>[]
+      ? const [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]
       : const [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown];
 
   /// Locks phones to portrait and frees tablets. An empty [logicalSize]

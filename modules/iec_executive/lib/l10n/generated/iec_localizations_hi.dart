@@ -339,7 +339,7 @@ class IecLocalizationsHi extends IecLocalizations {
   String get cancel => 'रद्द करें';
 
   @override
-  String get declinedToastTitle => 'अस्वीकार किया';
+  String get declinedToastTitle => 'अनुरोध अस्वीकार किया!';
 
   @override
   String declinedToastMessage(String source) {
@@ -934,11 +934,6 @@ class IecLocalizationsHi extends IecLocalizations {
       'पिन गेट पर लगाएँ। ड्राइवर का फ़ोन इसी से स्टॉप ढूँढता है।';
 
   @override
-  String pinAt(String lat, String lng) {
-    return 'पिन: $lat° N, $lng° E';
-  }
-
-  @override
   String get warehouseLabel => 'वेयरहाउस';
 
   @override
@@ -1114,7 +1109,18 @@ class IecLocalizationsHi extends IecLocalizations {
   }
 
   @override
-  String get documentsSection => 'दस्तावेज़';
+  String get documentsSection => 'दस्तावेज़ (वैकल्पिक)';
+
+  @override
+  String get documentsHelp => 'GSTIN, PAN और अनुबंध';
+
+  @override
+  String get documentsHelpShort => 'GSTIN और PAN';
+
+  @override
+  String stillToFill(String sections) {
+    return 'अभी भरना बाकी: $sections';
+  }
 
   @override
   String get gstinLabel => 'GSTIN (हो तो)';
@@ -1586,4 +1592,10 @@ class IecLocalizationsHi extends IecLocalizations {
 
   @override
   String get visitStepDetails => 'विज़िट की जानकारी';
+
+  @override
+  String get comingSoonTitle => 'जल्द आ रहा है';
+
+  @override
+  String get noPickupsPlannedTitle => 'अभी कोई पिकअप नहीं';
 }

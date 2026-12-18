@@ -263,6 +263,7 @@ class _LogExpenseScreenState extends State<LogExpenseScreen> {
         setState(() => _walletBalance = error.availableBalance);
         AppSnackbar.error(
           context,
+          title: context.l10n.toastExpenseNotSaved,
           message: context.l10n.expenseAmountExceedsWalletBalance(
             error.availableBalance.toStringAsFixed(2),
           ),
@@ -271,7 +272,11 @@ class _LogExpenseScreenState extends State<LogExpenseScreen> {
     } catch (error) {
       AppLogger.error('EXPENSE_SAVE', error.toString());
       if (mounted) {
-        AppSnackbar.error(context, message: error.toString());
+        AppSnackbar.error(
+          context,
+          title: context.l10n.toastExpenseNotSaved,
+          message: error.toString(),
+        );
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -354,6 +359,7 @@ class _LogExpenseScreenState extends State<LogExpenseScreen> {
                             if (saved == true && context.mounted) {
                               AppSnackbar.success(
                                 context,
+                                title: context.l10n.toastCategoryRequested,
                                 message: context
                                     .l10n
                                     .expenseCategoryRequestSavedForSync,

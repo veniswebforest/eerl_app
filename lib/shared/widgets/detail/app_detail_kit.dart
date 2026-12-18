@@ -79,6 +79,7 @@ class AppDetailBody extends StatelessWidget {
     required this.children,
     this.actions,
     this.scrollKey,
+    this.onRefresh,
   });
 
   final Widget header;
@@ -88,10 +89,15 @@ class AppDetailBody extends StatelessWidget {
   final Widget? actions;
   final Key? scrollKey;
 
+  /// Pull down to reload, for a screen that reads a list.
+  final Future<void> Function()? onRefresh;
+
   @override
   Widget build(BuildContext context) {
-    final scroll = SingleChildScrollView(
+    final refresh = onRefresh;
+    Widget scroll = SingleChildScrollView(
       key: scrollKey,
+      physics: refresh == null ? null : const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(
         20,
         AppScreenHeaderMetrics.topInset,
@@ -112,6 +118,9 @@ class AppDetailBody extends StatelessWidget {
         ),
       ),
     );
+    if (refresh != null) {
+      scroll = RefreshIndicator(onRefresh: refresh, child: scroll);
+    }
     final bar = actions;
     if (bar == null) return scroll;
     return Column(

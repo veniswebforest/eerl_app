@@ -201,7 +201,11 @@ class _TransferRequestDetailScreenState
       await _controller.load();
     } on Object catch (error) {
       if (!mounted) return;
-      AppSnackbar.error(context, message: error.toString());
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastDecisionNotSaved,
+        message: error.toString(),
+      );
     }
   }
 

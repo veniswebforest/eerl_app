@@ -12,19 +12,21 @@ class IecField extends StatelessWidget {
     required this.child,
     this.required = true,
     this.error,
+    this.compact = false,
   });
 
   final String label;
   final bool required;
   final Widget child;
   final String? error;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       DashboardFieldLabel(label, required: required),
-      const SizedBox(height: 8),
+      SizedBox(height: compact ? 6 : 8),
       child,
       if (error != null) IecFieldError(error!),
     ],
@@ -61,6 +63,7 @@ class IecDropdown<T> extends StatelessWidget {
     required this.onSelected,
     this.required = true,
     this.error,
+    this.compact = false,
   });
 
   /// Names the keys of the box and its options.
@@ -75,6 +78,7 @@ class IecDropdown<T> extends StatelessWidget {
   final VoidCallback onToggle;
   final ValueChanged<T> onSelected;
   final String? error;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -83,8 +87,8 @@ class IecDropdown<T> extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppLabeledDropdown(
-          // Black asterisk, as the other labels of the form.
-          label: required ? '$label *' : label,
+          label: label,
+          requiredField: required,
           // Shown while open too, so the chosen value stays in the box.
           hint: selected == null ? hint : labelOf(selected),
           options: [for (final option in values) labelOf(option)],
@@ -96,6 +100,7 @@ class IecDropdown<T> extends StatelessWidget {
           optionKeyPrefix: 'iec-$id-option',
           borderRadius: 10,
           iconSize: 24,
+          compact: compact,
         ),
         if (error != null) IecFieldError(error!),
       ],

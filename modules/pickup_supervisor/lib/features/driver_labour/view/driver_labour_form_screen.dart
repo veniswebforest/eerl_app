@@ -1,3 +1,5 @@
+import 'package:eerl_app/shared/widgets/app_top_notification.dart';
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'dart:async';
 
 import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
@@ -125,10 +127,15 @@ class _FormViewState extends State<_FormView> {
   Future<void> _saveLive(DriverLocalizations l10n) async {
     final session = _session!;
     final warehouseId = _warehouseId;
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    final overlay = AppTopNotification.overlayOf(context);
     if (warehouseId == null) {
       // No warehouse on this phone at all (the field asks otherwise).
-      messenger?.showSnackBar(SnackBar(content: Text(l10n.liveNoWarehouse)));
+      ModuleToast.showOn(
+        overlay,
+        kind: ModuleToastKind.error,
+        title: _isDriver ? l10n.toastDriverNotSaved : l10n.toastLabourNotSaved,
+        message: l10n.liveNoWarehouse,
+      );
       return;
     }
     setState(() => _saving = true);
@@ -154,19 +161,33 @@ class _FormViewState extends State<_FormView> {
       );
     } on WarehousePersonException catch (error) {
       if (mounted) setState(() => _saving = false);
-      messenger?.showSnackBar(SnackBar(content: Text(error.message)));
+      ModuleToast.showOn(
+        overlay,
+        kind: ModuleToastKind.error,
+        title: _isDriver ? l10n.toastDriverNotSaved : l10n.toastLabourNotSaved,
+        message: error.message,
+      );
       return;
     } catch (_) {
       // Anything unexpected: say so, and let them try again.
       if (mounted) setState(() => _saving = false);
-      messenger?.showSnackBar(
-        SnackBar(content: Text(l10n.liveSaveFailedTryAgain)),
+      ModuleToast.showOn(
+        overlay,
+        kind: ModuleToastKind.error,
+        title: _isDriver ? l10n.toastDriverNotSaved : l10n.toastLabourNotSaved,
+        message: l10n.liveSaveFailedTryAgain,
       );
       return;
     }
     unawaited(session.syncNow().catchError((_) {}));
     if (!mounted) return;
     setState(() => _saving = false);
+    ModuleToast.show(
+      context,
+      kind: ModuleToastKind.success,
+      title: _isDriver ? l10n.toastDriverSaved : l10n.toastLabourSaved,
+      message: l10n.toastPersonSavedBody(_name.text.trim()),
+    );
     Navigator.of(context).maybePop();
   }
 

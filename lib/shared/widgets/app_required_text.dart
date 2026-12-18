@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 
 /// Renders a trailing required-field asterisk in red while preserving the
-/// supplied label style for all other text.
+/// supplied label style for all other text. The asterisk comes from the text
+/// itself ("Full Name *") or from [required].
 class AppRequiredText extends StatelessWidget {
   const AppRequiredText(
     this.text, {
     super.key,
+    this.required = false,
     this.style,
     this.maxLines,
     this.overflow,
@@ -15,6 +17,9 @@ class AppRequiredText extends StatelessWidget {
   });
 
   final String text;
+
+  /// Adds the asterisk to a text written without one.
+  final bool required;
   final TextStyle? style;
   final int? maxLines;
   final TextOverflow? overflow;
@@ -23,8 +28,8 @@ class AppRequiredText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final trimmed = text.trimRight();
-    final isRequired = trimmed.endsWith('*');
-    if (!isRequired) {
+    final hasAsterisk = trimmed.endsWith('*');
+    if (!hasAsterisk && !required) {
       return Text(
         text,
         style: style,
@@ -34,7 +39,9 @@ class AppRequiredText extends StatelessWidget {
       );
     }
 
-    final label = trimmed.substring(0, trimmed.length - 1).trimRight();
+    final label = hasAsterisk
+        ? trimmed.substring(0, trimmed.length - 1).trimRight()
+        : trimmed;
     return Text.rich(
       TextSpan(
         text: label,

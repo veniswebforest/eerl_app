@@ -118,7 +118,7 @@ void main() {
     await tester.tap(find.byKey(const Key('supervisor-expense-approve')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Successfully Approved!'), findsOneWidget);
+    expect(find.text('Expense Approved!'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('supervisor-expense-pending')),
       findsOneWidget,

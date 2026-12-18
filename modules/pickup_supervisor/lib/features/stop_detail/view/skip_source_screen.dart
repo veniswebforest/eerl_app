@@ -1,3 +1,4 @@
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
 import 'package:flutter/material.dart';
@@ -106,9 +107,12 @@ class _SkipSourceViewState extends State<_SkipSourceView> {
         );
       } on LocalWriteValidationException catch (error) {
         if (mounted) {
-          ScaffoldMessenger.maybeOf(
+          ModuleToast.show(
             context,
-          )?.showSnackBar(SnackBar(content: Text(error.message)));
+            kind: ModuleToastKind.error,
+            title: DriverLocalizations.of(context).toastPickupNotSkipped,
+            message: error.message,
+          );
         }
         return;
       }
@@ -196,11 +200,10 @@ class _SkipSourceViewState extends State<_SkipSourceView> {
             const SizedBox(height: 8),
           ],
           const SizedBox(height: 16),
-          Text(
+          // Needed only with "Other".
+          ModuleFieldLabel(
             l10n.skRemarks,
-            style: DriverTextStyles.medium14.copyWith(
-              color: DriverColors.neutral950,
-            ),
+            required: _reasons.contains(SkipReason.other),
           ),
           const SizedBox(height: 8),
           ModuleRemarksField(

@@ -13,6 +13,7 @@ import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
 import 'package:pickup_supervisor/features/driver/data/driver_stop_entry.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
+import 'package:pickup_supervisor/core/widgets/module_text_fields.dart';
 import 'package:pickup_supervisor/features/driver/service/driver_photo_capture.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_dashboard_widgets.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_pickup_form_widgets.dart';
@@ -245,12 +246,11 @@ class _NothingToCollectViewState extends State<_NothingToCollectView> {
                             ],
                           ),
                           const SizedBox(height: 20),
-                          Text(
-                            l10n.noteForSupervisorOptional,
-                            style: DriverTextStyles.medium14.copyWith(
-                              color: DriverColors.neutral950,
-                            ),
-                          ),
+                          // "Other" needs a note; any other reason may go without.
+                          if (_reason == _NothingReason.other)
+                            ModuleFieldLabel(l10n.cpNote, required: true)
+                          else
+                            ModuleFieldLabel(l10n.noteForSupervisorOptional),
                           const SizedBox(height: 8),
                           _NoteField(
                             controller: _noteController,

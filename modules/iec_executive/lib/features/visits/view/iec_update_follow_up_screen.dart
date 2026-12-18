@@ -1,16 +1,19 @@
 import 'package:eerl_app/core/theme/app_colors.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
-import 'package:eerl_app/shared/widgets/dashboard/dashboard_card.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_form_fields.dart';
+import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:iec_executive/core/iec_assets.dart';
 import 'package:iec_executive/core/iec_navigation.dart';
 import 'package:iec_executive/features/visits/model/iec_lead.dart';
 import 'package:iec_executive/features/visits/model/iec_lead_change.dart';
 import 'package:iec_executive/features/visits/view/iec_not_interested_screen.dart';
+import 'package:iec_executive/features/visits/widgets/iec_choice_row.dart';
 import 'package:iec_executive/features/visits/widgets/iec_follow_up_dialog.dart';
 import 'package:iec_executive/features/visits/widgets/iec_lead_page.dart';
-import 'package:iec_executive/features/visits/widgets/iec_radio_card.dart';
 import 'package:iec_executive/features/visits/widgets/iec_visit_fields.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 
@@ -107,106 +110,122 @@ class _IecUpdateFollowUpScreenState extends State<IecUpdateFollowUpScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = IecLocalizations.of(context);
-    final regular = AppTextStyles.regularB7_14.copyWith(
-      height: 22 / 14,
-      color: AppColors.neutral950,
-    );
+    final lead = widget.lead;
+    final about = [
+      lead.area,
+      lead.contact,
+    ].where((part) => part.trim().isNotEmpty).join(' · ');
     final answers = [
       (
         IecFollowUpAnswer.agreed,
+        Icons.handshake_outlined,
+        AppColors.primary600,
         l10n.answerAgreed,
         l10n.answerAgreedHelp,
-        AppColors.primary500,
       ),
       (
         IecFollowUpAnswer.moreTime,
+        Icons.event_repeat_outlined,
+        AppStatusColors.pendingText,
         l10n.answerMoreTime,
         l10n.answerMoreTimeHelp,
-        // Darker amber: yellow 600 text was hard to read on white.
-        AppColors.amberDeep,
       ),
       (
         IecFollowUpAnswer.notInterested,
+        Icons.cancel_outlined,
+        AppColors.red600,
         l10n.outcomeNotInterested,
         l10n.answerNoHelp,
-        AppColors.red600,
       ),
     ];
 
     return IecLeadPage(
       key: const Key('iec-update-follow-up-screen'),
       title: l10n.updateFollowUp,
+      headerGap: 16,
+      pinBottom: true,
       bottom: [
+        // Grey until an answer is chosen. The header's arrow goes back.
         DashboardButton(
           key: const Key('iec-follow-up-save'),
           label: l10n.save,
+          variant: _answer == null
+              ? DashboardButtonVariant.muted
+              : DashboardButtonVariant.filled,
           radius: 12,
           onPressed: _answer == null ? null : _save,
         ),
-        const SizedBox(height: 12),
-        DashboardButton(
-          label: l10n.back,
-          variant: DashboardButtonVariant.neutral,
-          radius: 12,
-          textStyle: AppTextStyles.semiboldH8_16,
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
       ],
       children: [
-        DashboardCard(
-          radius: 12,
+        // 1. Who this is about.
+        DetailSectionCardShell(
           padding: const EdgeInsets.all(12),
-          color: AppColors.primary50,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Row(
             children: [
-              Text(
-                l10n.leadLabel,
-                style: AppTextStyles.semiboldH9_14.copyWith(
-                  color: AppColors.neutral950,
+              Container(
+                width: 40,
+                height: 40,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.primary100,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: SvgPicture.asset(IecAssets.leadRoute),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      lead.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.semiboldH8_16.copyWith(
+                        color: AppColors.neutral950,
+                      ),
+                    ),
+                    if (about.isNotEmpty)
+                      Text(
+                        about,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.mediumSH9_12.copyWith(
+                          color: AppColors.neutral600,
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 6),
-              Text('${widget.lead.name} · ${widget.lead.area}', style: regular),
             ],
           ),
         ),
-        const SizedBox(height: 32),
-        Text(
-          l10n.whatWasOutcome,
-          style: AppTextStyles.semiboldH9_14.copyWith(color: AppColors.inkSoft),
-        ),
-        for (final (answer, title, help, color) in answers) ...[
-          const SizedBox(height: 16),
-          IecRadioCard(
+        const SizedBox(height: 16),
+        // 2. The answer, each with what happens next.
+        DashboardFieldLabel(l10n.whatWasOutcome),
+        for (final (answer, icon, color, title, help) in answers) ...[
+          const SizedBox(height: 8),
+          IecChoiceRow(
             key: Key('iec-answer-${answer.name}'),
+            icon: icon,
+            color: color,
+            title: title,
+            help: help,
             selected: answer == _answer,
             onTap: () => setState(() => _answer = answer),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: AppTextStyles.boldH7_16.copyWith(
-                    fontSize: 14,
-                    color: color,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(help, style: regular),
-              ],
-            ),
           ),
         ],
         const SizedBox(height: 16),
+        // 3. What was said.
         IecField(
           label: l10n.noteLabel,
           error: _noteMissing ? l10n.fieldRequired : null,
+          compact: true,
           child: DashboardTextArea(
             key: const Key('iec-follow-up-note'),
             controller: _note,
             hint: l10n.notesHint,
-            height: 104,
+            height: 88,
             maxLength: 150,
             footnote: l10n.maxCharacters(150),
             hasError: _noteMissing,

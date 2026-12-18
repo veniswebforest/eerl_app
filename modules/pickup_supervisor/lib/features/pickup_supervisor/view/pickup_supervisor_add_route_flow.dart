@@ -1,3 +1,4 @@
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -904,19 +905,34 @@ extension on _PickupSupervisorAddRouteReviewScreen {
     final session = OutboundLiveSession.of(context);
     final save = this.save;
     if (save == null || session == null) {
-      Navigator.pop(context, true);
+      _saved(context);
       return;
     }
     try {
       await save(session);
     } on LocalWriteValidationException catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
+      ModuleToast.show(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.message)));
+        kind: ModuleToastKind.error,
+        title: DriverLocalizations.of(context).toastRouteNotSaved,
+        message: error.message,
+      );
       return;
     }
-    if (context.mounted) Navigator.pop(context, true);
+    if (context.mounted) _saved(context);
+  }
+
+  /// Back to Your Routes, with the toast over it.
+  void _saved(BuildContext context) {
+    final l10n = DriverLocalizations.of(context);
+    ModuleToast.show(
+      context,
+      kind: ModuleToastKind.success,
+      title: l10n.addRouteSavedTitle,
+      message: l10n.addRouteSavedSubtitle(routeName),
+    );
+    Navigator.pop(context, true);
   }
 }
 

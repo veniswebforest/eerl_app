@@ -208,12 +208,20 @@ class _RequestCashScreenState extends State<RequestCashScreen> {
     } on CashRequestBalanceUnavailableException catch (error) {
       AppLogger.diagnostic('CASH_REQUEST_VALIDATION', error.toString());
       if (mounted) {
-        AppSnackbar.error(context, message: error.toString());
+        AppSnackbar.error(
+          context,
+          title: context.l10n.toastCashRequestNotSaved,
+          message: error.toString(),
+        );
       }
     } catch (error) {
       AppLogger.error('CASH_REQUEST_SAVE', error.toString());
       if (mounted) {
-        AppSnackbar.error(context, message: error.toString());
+        AppSnackbar.error(
+          context,
+          title: context.l10n.toastCashRequestNotSaved,
+          message: error.toString(),
+        );
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);

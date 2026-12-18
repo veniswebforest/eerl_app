@@ -172,7 +172,12 @@ void main() {
     await tapKey(tester, 'iec-decline-and-reply');
 
     expect(find.byKey(const Key('iec-request-screen')), findsNothing);
-    expect(find.text('Declined'), findsOneWidget);
+    expect(find.text('Request Declined!'), findsOneWidget);
+    // A reject is red, as in every role.
+    expect(
+      find.byKey(const Key('app-top-notification-rejected-icon')),
+      findsOneWidget,
+    );
     expect(find.text('Shree Sai Dairy sees your reply.'), findsOneWidget);
     expect(find.text('Schedule change'), findsNothing);
     expect(find.text('13'), findsOneWidget);

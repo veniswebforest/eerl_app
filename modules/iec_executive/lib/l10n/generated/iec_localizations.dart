@@ -643,7 +643,7 @@ abstract class IecLocalizations {
   /// No description provided for @declinedToastTitle.
   ///
   /// In en, this message translates to:
-  /// **'Declined'**
+  /// **'Request Declined!'**
   String get declinedToastTitle;
 
   /// No description provided for @declinedToastMessage.
@@ -1666,12 +1666,6 @@ abstract class IecLocalizations {
   /// **'Place the pin on the gate. The driver’s phone finds the stop from it.'**
   String get locationHelp;
 
-  /// No description provided for @pinAt.
-  ///
-  /// In en, this message translates to:
-  /// **'Pin: {lat}° N, {lng}° E'**
-  String pinAt(String lat, String lng);
-
   /// No description provided for @warehouseLabel.
   ///
   /// In en, this message translates to:
@@ -2005,8 +1999,26 @@ abstract class IecLocalizations {
   /// No description provided for @documentsSection.
   ///
   /// In en, this message translates to:
-  /// **'Documents'**
+  /// **'Documents (optional)'**
   String get documentsSection;
+
+  /// No description provided for @documentsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'GSTIN, PAN and the agreement'**
+  String get documentsHelp;
+
+  /// No description provided for @documentsHelpShort.
+  ///
+  /// In en, this message translates to:
+  /// **'GSTIN and PAN'**
+  String get documentsHelpShort;
+
+  /// No description provided for @stillToFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Still to fill: {sections}'**
+  String stillToFill(String sections);
 
   /// No description provided for @gstinLabel.
   ///
@@ -2805,6 +2817,18 @@ abstract class IecLocalizations {
   /// In en, this message translates to:
   /// **'Visit details'**
   String get visitStepDetails;
+
+  /// No description provided for @comingSoonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming Soon'**
+  String get comingSoonTitle;
+
+  /// No description provided for @noPickupsPlannedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No Pickups Yet'**
+  String get noPickupsPlannedTitle;
 }
 
 class _IecLocalizationsDelegate

@@ -1,3 +1,4 @@
+import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
+import 'package:eerl_app/shared/widgets/app_required_text.dart';
 import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/prices/model/price_ui_models.dart';
@@ -118,9 +120,11 @@ class _AskPriceChangeScreenState extends State<AskPriceChangeScreen> {
       }
       unawaited(BootstrapSyncService.instance.triggerAfterLocalMutation());
       if (!mounted) return;
-      ScaffoldMessenger.of(
+      AppSnackbar.success(
         context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.priceRequestSaved)));
+        title: context.l10n.toastPriceRequestSaved,
+        message: context.l10n.priceRequestSaved,
+      );
       await Navigator.pushReplacement(
         context,
         MaterialPageRoute<void>(
@@ -134,13 +138,17 @@ class _AskPriceChangeScreenState extends State<AskPriceChangeScreen> {
           : error.field == 'requestedRate'
           ? context.l10n.priceAskInvalidRate
           : context.l10n.priceAskInvalidReason;
-      ScaffoldMessenger.of(
+      AppSnackbar.error(
         context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+        title: context.l10n.toastPriceRequestNotSaved,
+        message: message,
+      );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.priceAskSubmitFailed)),
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastPriceRequestNotSaved,
+        message: context.l10n.priceAskSubmitFailed,
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -177,7 +185,7 @@ class _PriceField extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
+      AppRequiredText(
         label,
         style: AppTextStyles.mediumSH8_14.copyWith(color: AppColors.neutral950),
       ),

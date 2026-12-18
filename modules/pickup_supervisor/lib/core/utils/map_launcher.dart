@@ -1,3 +1,5 @@
+import 'package:eerl_app/shared/widgets/app_top_notification.dart';
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
@@ -51,18 +53,17 @@ class MapLauncher {
     required double? lng,
     String? label,
   }) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    final overlay = AppTopNotification.overlayOf(context);
     final l10n = Localizations.of<DriverLocalizations>(
       context,
       DriverLocalizations,
     );
     if (lat == null || lng == null) {
-      messenger?.showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n?.liveNoMapLocation ?? 'No map location for this place',
-          ),
-        ),
+      ModuleToast.showOn(
+        overlay,
+        kind: ModuleToastKind.error,
+        title: l10n?.toastCannotOpenMap ?? 'Cannot Open Map',
+        message: l10n?.liveNoMapLocation ?? 'No map location for this place',
       );
       return false;
     }
@@ -73,10 +74,11 @@ class MapLauncher {
         // Try the next link.
       }
     }
-    messenger?.showSnackBar(
-      SnackBar(
-        content: Text(l10n?.liveCannotOpenMaps ?? 'Could not open Google Maps'),
-      ),
+    ModuleToast.showOn(
+      overlay,
+      kind: ModuleToastKind.error,
+      title: l10n?.toastCannotOpenMap ?? 'Cannot Open Map',
+      message: l10n?.liveCannotOpenMaps ?? 'Could not open Google Maps',
     );
     return false;
   }

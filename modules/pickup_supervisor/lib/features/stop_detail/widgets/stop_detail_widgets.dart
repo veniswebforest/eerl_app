@@ -163,9 +163,9 @@ enum StopOutcomeTone {
     icon: StopDetailAssets.outcomeNext,
   ),
   StopOutcomeTone.collected => (
-    bg: DriverColors.outcomeNextBg,
-    border: DriverColors.outcomeNextBorder,
-    fg: DriverColors.outcomeNextText,
+    bg: DriverColors.outcomeCollectedBg,
+    border: DriverColors.outcomeCollectedBorder,
+    fg: DriverColors.outcomeCollectedText,
     icon: StopDetailAssets.outcomeCollected,
   ),
   StopOutcomeTone.zero => (
@@ -251,7 +251,7 @@ class StopOutcomeCard extends StatelessWidget {
   }
 }
 
-/// Amber "Pending" or green "Next stop" box with Due / On the trip rows.
+/// Amber "Pending" or blue "Next stop" box with Due / On the trip rows.
 class StopOutcomeBox extends StatelessWidget {
   const StopOutcomeBox({
     super.key,

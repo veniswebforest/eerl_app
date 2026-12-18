@@ -1,3 +1,6 @@
+import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
+import 'package:eerl_app/shared/widgets/app_top_notification.dart';
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
 import 'package:flutter/material.dart';
@@ -99,7 +102,8 @@ Future<bool> recordDriverStop(
 }) async {
   final session = OutboundLiveSession.of(context);
   if (session == null) return false;
-  final messenger = ScaffoldMessenger.maybeOf(context);
+  final overlay = AppTopNotification.overlayOf(context);
+  final l10n = DriverLocalizations.of(context);
   try {
     Future<String> stage(String path, String field) => session.stagePhoto(
       localPath: path,
@@ -173,7 +177,12 @@ Future<bool> recordDriverStop(
     );
     return true;
   } on LocalWriteValidationException catch (error) {
-    messenger?.showSnackBar(SnackBar(content: Text(error.message)));
+    ModuleToast.showOn(
+      overlay,
+      kind: ModuleToastKind.error,
+      title: l10n.toastStopNotSaved,
+      message: error.message,
+    );
     return false;
   }
 }

@@ -14,6 +14,7 @@ import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:eerl_app/shared/widgets/app_version_label.dart';
+import 'package:eerl_app/features/profile/widgets/profile_actions_section.dart';
 
 const _package = 'pickup_supervisor';
 const _drawerImages = 'assets/images/supervisor/drawer';
@@ -165,26 +166,9 @@ class _PickupSupervisorProfileScreenState
                 const SizedBox(height: 8),
                 _InfoCard(l10n: l10n, live: live),
                 const SizedBox(height: 16),
-                _SectionTitle(l10n.profileActions),
-                const SizedBox(height: 8),
-                _ActionRow(
-                  key: const Key('profile-sync-data'),
-                  iconAsset: '$_profileIcons/sync_data.svg',
-                  title: l10n.profileSyncData,
-                  subtitle: l10n.profileSyncDataSubtitle,
-                  onTap: _showSync,
-                ),
-                const SizedBox(height: 16),
-                _SectionTitle(l10n.profileAccount),
-                const SizedBox(height: 8),
-                _ActionRow(
-                  key: const Key('profile-logout'),
-                  iconAsset: '$_profileIcons/logout.svg',
-                  arrowAsset: '$_profileIcons/logout_arrow_right.svg',
-                  title: l10n.profileLogout,
-                  subtitle: l10n.profileLogoutSubtitle,
-                  destructive: true,
-                  onTap: () => showDialog<void>(
+                ProfileActionsSection(
+                  onSync: _showSync,
+                  onLogout: () => showDialog<void>(
                     context: context,
                     barrierColor: Colors.black.withValues(alpha: .58),
                     builder: (_) => DriverLocalizationScope(
@@ -466,86 +450,6 @@ class _InfoRow extends StatelessWidget {
         ),
       ),
     ],
-  );
-}
-
-class _ActionRow extends StatelessWidget {
-  const _ActionRow({
-    super.key,
-    required this.iconAsset,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.arrowAsset = '$_profileIcons/arrow_right.svg',
-    this.destructive = false,
-  });
-  final String iconAsset;
-  final String arrowAsset;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final bool destructive;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: DriverColors.neutral50,
-    borderRadius: BorderRadius.circular(12),
-    elevation: 2,
-    shadowColor: const Color(0x26000000),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: destructive
-                    ? DriverColors.red50
-                    : DriverColors.primary50,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: SvgPicture.asset(iconAsset, package: _package),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: DriverTextStyles.semibold16.copyWith(
-                      color: destructive
-                          ? DriverColors.red600
-                          : DriverColors.neutral950,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: DriverTextStyles.medium14.copyWith(
-                      color: DriverColors.neutral600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SvgPicture.asset(
-              arrowAsset,
-              package: _package,
-              width: 24,
-              height: 24,
-            ),
-          ],
-        ),
-      ),
-    ),
   );
 }
 

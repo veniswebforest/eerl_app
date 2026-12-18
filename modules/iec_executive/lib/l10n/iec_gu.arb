@@ -90,7 +90,7 @@
   "declineReplyHint": "તમારો જવાબ લખો",
   "declineAndReply": "નામંજૂર કરી જવાબ આપો",
   "cancel": "રદ કરો",
-  "declinedToastTitle": "નામંજૂર કર્યું",
+  "declinedToastTitle": "વિનંતી નામંજૂર કરી!",
   "declinedToastMessage": "{source} ને તમારો જવાબ દેખાશે.",
   "pickupPointsSubtitle": "તમે નોંધેલા અથવા તમને સોંપેલા",
   "searchByNameOrArea": "નામ કે વિસ્તારથી શોધો",
@@ -261,7 +261,6 @@
   "emailHint": "ઈમેલ લખો",
   "locationSection": "સ્થાન",
   "locationHelp": "પિન ગેટ પર મૂકો. ડ્રાઇવરનો ફોન તેનાથી સ્ટોપ શોધે છે.",
-  "pinAt": "પિન: {lat}° N, {lng}° E",
   "warehouseLabel": "વેરહાઉસ",
   "scheduleSection": "સમયપત્રક",
   "pickupPatternLabel": "પિકઅપની રીત",
@@ -317,7 +316,10 @@
   "noPaymentSummary": "ચુકવણી નહીં: અમે મફત લઈ જઈએ",
   "perKgFigure": "પ્રતિ kg ₹{rate}",
   "paidSummary": "ચુકવણી {what} · {when} · {method}",
-  "documentsSection": "દસ્તાવેજ",
+  "documentsSection": "દસ્તાવેજ (વૈકલ્પિક)",
+  "documentsHelp": "GSTIN, PAN અને કરાર",
+  "documentsHelpShort": "GSTIN અને PAN",
+  "stillToFill": "હજી ભરવાનું બાકી: {sections}",
   "gstinLabel": "GSTIN (હોય તો)",
   "panLabel": "PAN (હોય તો)",
   "agreementSection": "કરાર (વૈકલ્પિક)",
@@ -450,5 +452,7 @@
   "stateZeroKg": "0 kg",
   "stateMissed": "ચૂકાયું",
   "logVisitStep": "પગલું {step} / {total} · {name}",
-  "visitStepDetails": "મુલાકાતની વિગતો"
+  "visitStepDetails": "મુલાકાતની વિગતો",
+  "comingSoonTitle": "ટૂંક સમયમાં",
+  "noPickupsPlannedTitle": "હજી કોઈ પિકઅપ નથી"
 }

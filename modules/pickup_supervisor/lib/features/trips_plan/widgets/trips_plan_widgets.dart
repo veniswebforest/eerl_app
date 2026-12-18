@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/trip_status_style.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
@@ -272,12 +273,7 @@ class TripsPlanTripCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
-    final status = switch (trip.status) {
-      TripStatus.onRoute => (l10n.tpStatusOnRoute, ModuleTagTone.blue),
-      TripStatus.approved => (l10n.tpStatusApproved, ModuleTagTone.green),
-      TripStatus.planned => (l10n.tpStatusPlanned, ModuleTagTone.grey),
-      TripStatus.expected => (l10n.tpStatusExpected, ModuleTagTone.grey),
-    };
+    final tone = trip.tone;
     final isOwn = trip.vehicleKind == TripVehicleKind.own;
     final vehicleLabel = l10n.tpVehicleTag(
       trip.plate,
@@ -285,12 +281,8 @@ class TripsPlanTripCard extends StatelessWidget {
     );
 
     return TripsPlanCard(
-      // On route blue, approved green, planned grey: as its status tag.
-      accent: switch (trip.status) {
-        TripStatus.onRoute => DriverColors.blue600,
-        TripStatus.approved => DriverColors.primary500,
-        TripStatus.planned || TripStatus.expected => DriverColors.neutral400,
-      },
+      // The same colour as on the trip's own screen.
+      accent: tone.strip,
       onTap: () => Navigator.push(
         context,
         // Real trips open the route; an expected day opens its next 7 days.
@@ -345,7 +337,7 @@ class TripsPlanTripCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              ModuleTag(label: status.$1, tone: status.$2),
+              TripStatusChip(tone: tone),
               const SizedBox(width: 8),
               // Call driver sits beside the name to keep the card short.
               _CallDriverButton(phone: trip.driverPhone),

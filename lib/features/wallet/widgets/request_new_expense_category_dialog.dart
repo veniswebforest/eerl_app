@@ -83,6 +83,7 @@ class _RequestNewExpenseCategoryDialogState
       if (!mounted) return;
       AppSnackbar.error(
         context,
+        title: context.l10n.toastCategoryNotRequested,
         message: context.l10n.expenseCategoryRequestSaveFailed,
       );
       setState(() => _saving = false);

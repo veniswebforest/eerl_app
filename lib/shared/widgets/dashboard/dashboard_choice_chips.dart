@@ -12,6 +12,8 @@ class DashboardChoiceChips<T> extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.checkIcon,
+    this.keyPrefix,
+    this.minHeight = 0,
   });
 
   /// Value and label, in order.
@@ -22,14 +24,22 @@ class DashboardChoiceChips<T> extends StatelessWidget {
   /// SVG asset key of the 14px tick; no tick when left out.
   final String? checkIcon;
 
+  /// Keys the pills `<prefix>-0`, `<prefix>-1`, …
+  final String? keyPrefix;
+
+  /// Least height of a pill, e.g. 44 for an easy tap.
+  final double minHeight;
+
   @override
   Widget build(BuildContext context) {
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       children: [
-        for (final (value, label) in choices)
+        for (final (i, (value, label)) in choices.indexed)
           _Chip(
+            key: keyPrefix == null ? null : Key('$keyPrefix-$i'),
+            minHeight: minHeight,
             label: label,
             selected: value == selected,
             checkIcon: checkIcon,
@@ -42,12 +52,15 @@ class DashboardChoiceChips<T> extends StatelessWidget {
 
 class _Chip extends StatelessWidget {
   const _Chip({
+    super.key,
+    required this.minHeight,
     required this.label,
     required this.selected,
     required this.checkIcon,
     required this.onTap,
   });
 
+  final double minHeight;
   final String label;
   final bool selected;
   final String? checkIcon;
@@ -75,7 +88,8 @@ class _Chip extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: Padding(
+          child: Container(
+            constraints: BoxConstraints(minHeight: minHeight),
             // 8px plus the 1px border.
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
             child: Row(

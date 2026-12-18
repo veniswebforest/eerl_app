@@ -1,3 +1,4 @@
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
@@ -395,9 +396,12 @@ class _PickupSupervisorAssignSourceRouteScreenState
     } on LocalWriteValidationException catch (error) {
       if (!context.mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.maybeOf(
+      ModuleToast.show(
         context,
-      )?.showSnackBar(SnackBar(content: Text(error.message)));
+        kind: ModuleToastKind.error,
+        title: DriverLocalizations.of(context).toastSourceNotAdded,
+        message: error.message,
+      );
       return;
     }
     if (!context.mounted) return;

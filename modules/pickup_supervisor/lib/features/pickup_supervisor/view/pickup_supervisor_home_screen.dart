@@ -2,6 +2,7 @@ import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
+import 'package:pickup_supervisor/core/widgets/trip_status_style.dart';
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
@@ -572,24 +573,27 @@ class _AttentionCard extends StatelessWidget {
             title: l10n.supervisorNeedsAttention,
           ),
           const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (i, item) in items.indexed) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(
-                  child: _CountTile(
-                    key: Key('supervisor-attention-${item.label}'),
-                    label: item.label,
-                    value: item.value,
-                    asset: item.asset,
-                    background: item.background,
-                    valueColor: item.valueColor,
-                    onTap: item.onTap,
+          // IntrinsicHeight gives the four tiles one height.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, item) in items.indexed) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: _CountTile(
+                      key: Key('supervisor-attention-${item.label}'),
+                      label: item.label,
+                      value: item.value,
+                      asset: item.asset,
+                      background: item.background,
+                      valueColor: item.valueColor,
+                      onTap: item.onTap,
+                    ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
         ],
       ),
@@ -954,14 +958,10 @@ class _TripsCard extends StatelessWidget {
                     : l10n.supervisorOwnVehicle,
                 secondTag: trip.driverNotUsingApp
                     ? l10n.supervisorDriverNotSetUp
-                    : switch (trip.status) {
-                        'PLANNED' => l10n.routesPlanned,
-                        'ON_ROUTE' => l10n.routesOnRoute,
-                        'AT_WAREHOUSE' || 'CHECKING' => l10n.rdAtWarehouse,
-                        'APPROVED' => l10n.routesApproved,
-                        'CANCELLED' => l10n.cancelled,
-                        _ => trip.status,
-                      },
+                    : TripStatusTone.of(trip.status).label(l10n),
+                secondTagTone: trip.driverNotUsingApp
+                    ? null
+                    : TripStatusTone.of(trip.status),
                 secondTagWarning: trip.driverNotUsingApp,
                 button: l10n.supervisorCallDriver,
                 tripId: trip.id,
@@ -1020,6 +1020,7 @@ class _TripTile extends StatelessWidget {
     required this.firstTag,
     required this.secondTag,
     required this.secondTagWarning,
+    this.secondTagTone,
     required this.button,
     this.tripId,
     this.phone,
@@ -1035,6 +1036,9 @@ class _TripTile extends StatelessWidget {
   final String firstTag;
   final String secondTag;
   final bool secondTagWarning;
+
+  /// Live: the trip status colours of [secondTag].
+  final TripStatusTone? secondTagTone;
   final String button;
 
   @override
@@ -1133,10 +1137,10 @@ class _TripTile extends StatelessWidget {
                     icon: secondTagWarning ? '$_assetRoot/phone_red.svg' : null,
                     background: secondTagWarning
                         ? DriverColors.red100
-                        : DriverColors.slate50,
+                        : secondTagTone?.chip ?? DriverColors.slate50,
                     foreground: secondTagWarning
                         ? DriverColors.red600
-                        : DriverColors.slate600,
+                        : secondTagTone?.text ?? DriverColors.slate600,
                   ),
                 ],
               ),
@@ -1412,7 +1416,7 @@ class _CountTile extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _Svg(asset, size: 20),
                 const SizedBox(height: 2),
@@ -1421,17 +1425,28 @@ class _CountTile extends StatelessWidget {
                   style: DriverTextStyles.bold20.copyWith(color: valueColor),
                 ),
                 if (oneLineLabel)
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(label, maxLines: 1, style: labelStyle),
+                  // One height even when a long label shrinks, so the icons and
+                  // counts of the row stay level.
+                  SizedBox(
+                    height: MediaQuery.textScalerOf(context).scale(15),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(label, maxLines: 1, style: labelStyle),
+                    ),
                   )
                 else
-                  Text(
-                    label,
-                    maxLines: 2,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: labelStyle,
+                  // A one-line label sits in the middle of the room a two-line
+                  // one takes, so the icons and counts stay level.
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        label,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: labelStyle,
+                      ),
+                    ),
                   ),
               ],
             ),

@@ -1238,7 +1238,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get uiRequestRejected => 'Request Rejected!';
+  String get uiRequestRejected => 'Transfer Rejected!';
 
   @override
   String uiNumberRejected(String number) {
@@ -3503,7 +3503,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ragpickerReactiveButton => 'Reactive';
 
   @override
-  String get ragpickerDeactivatedSuccess => 'Deactivated Successfully!';
+  String get ragpickerDeactivatedSuccess => 'Ragpicker Deactivated!';
 
   @override
   String get ragpickerDeactivatedSubtitle => 'Ragpicker profile deactivated.';
@@ -3588,7 +3588,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ragpickerYes => 'Yes';
 
   @override
-  String get ragpickerReactivatedSuccess => 'Reactive Successfully!';
+  String get ragpickerReactivatedSuccess => 'Ragpicker Reactivated!';
 
   @override
   String get ragpickerReactivatedSubtitle => 'Ragpicker profile reactivated.';
@@ -3958,7 +3958,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get supervisorExpenseNoCashRequests => 'No cash requests available';
 
   @override
-  String get supervisorExpenseApprovedTitle => 'Successfully Approved!';
+  String get supervisorExpenseApprovedTitle => 'Expense Approved!';
 
   @override
   String get supervisorExpenseApprovedMessage =>
@@ -4542,16 +4542,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get supervisorMrfYes => 'Yes';
 
   @override
-  String get supervisorMrfRemovedTitle => 'MRF Person Removed';
+  String get supervisorMrfRemovedTitle => 'MRF Person Removed!';
 
   @override
-  String get supervisorMrfRemovedSubtitle => 'Access revoked for MRF-2026-089';
+  String supervisorMrfRemovedSubtitle(String name) {
+    return '$name no longer has access.';
+  }
 
   @override
-  String get supervisorMrfAddedTitle => 'MRF Person Added';
+  String get supervisorMrfAddedTitle => 'MRF Person Added!';
 
   @override
-  String get supervisorMrfAddedSubtitle => 'assigned to MRF-2026-089';
+  String supervisorMrfAddedSubtitle(String name, String center) {
+    return '$name is assigned to $center.';
+  }
 
   @override
   String get supervisorMrfPersonChunilal => 'Chunilal Yadav';
@@ -5149,4 +5153,183 @@ class AppLocalizationsEn extends AppLocalizations {
   String appBuildNumber(String number) {
     return 'Build $number';
   }
+
+  @override
+  String get toastCheckDetails => 'Check the Details';
+
+  @override
+  String get toastOtpSent => 'Code Sent!';
+
+  @override
+  String get toastOtpNotSent => 'Code Not Sent';
+
+  @override
+  String get toastLoginFailed => 'Login Failed';
+
+  @override
+  String get toastAppLockOn => 'App Lock On!';
+
+  @override
+  String get toastAppLockOnMessage =>
+      'The app now opens with your phone’s lock.';
+
+  @override
+  String get toastAppLockOff => 'App Lock Off!';
+
+  @override
+  String get toastAppLockOffMessage => 'The app now opens without a lock.';
+
+  @override
+  String get toastAppLockNotOn => 'App Lock Not On';
+
+  @override
+  String get toastCollectionApproved => 'Collection Approved!';
+
+  @override
+  String get toastCollectionRejected => 'Collection Rejected!';
+
+  @override
+  String get toastCollectionRejectedMessage =>
+      'Collection rejected successfully.';
+
+  @override
+  String get toastCollectionNotSaved => 'Collection Not Saved';
+
+  @override
+  String get toastReviewNotSaved => 'Review Not Saved';
+
+  @override
+  String get toastSequenceSaved => 'Sequence Saved!';
+
+  @override
+  String get toastSequenceNotSaved => 'Sequence Not Saved';
+
+  @override
+  String get toastTaskNotSaved => 'Task Not Saved';
+
+  @override
+  String get toastExpenseNotSaved => 'Expense Not Saved';
+
+  @override
+  String get toastCategoryRequested => 'Category Requested!';
+
+  @override
+  String get toastCategoryNotRequested => 'Category Not Requested';
+
+  @override
+  String get toastCashRequestNotSaved => 'Cash Request Not Saved';
+
+  @override
+  String get toastRequestNotSaved => 'Request Not Saved';
+
+  @override
+  String get toastAnswerNotSaved => 'Answer Not Saved';
+
+  @override
+  String get toastDecisionNotSaved => 'Decision Not Saved';
+
+  @override
+  String get toastTransferNotSaved => 'Transfer Not Saved';
+
+  @override
+  String get toastRagpickerSaved => 'Ragpicker Saved!';
+
+  @override
+  String toastRagpickerSavedMessage(String name) {
+    return '$name is in the active list.';
+  }
+
+  @override
+  String get toastRagpickerNotSaved => 'Ragpicker Not Saved';
+
+  @override
+  String get toastRagpickerNotUpdated => 'Ragpicker Not Updated';
+
+  @override
+  String get toastVehicleNotSaved => 'Vehicle Not Saved';
+
+  @override
+  String get toastPriceRequestSaved => 'Price Request Saved!';
+
+  @override
+  String get toastPriceRequestNotSaved => 'Price Request Not Saved';
+
+  @override
+  String get toastLocationNotFound => 'Location Not Found';
+
+  @override
+  String get toastExportFailed => 'Export Failed';
+
+  @override
+  String get toastCannotCall => 'Cannot Call';
+
+  @override
+  String get toastPhotoNotTaken => 'Photo Not Taken';
+
+  @override
+  String get d2dVehicleUpdatedSubtitle => 'SMC vehicle details updated.';
+
+  @override
+  String get d2dVehicleReactivated => 'Vehicle Reactivated!';
+
+  @override
+  String get d2dVehicleReactivatedSubtitle =>
+      'SMC vehicle is back in the active list.';
+
+  @override
+  String get supervisorMrfUpdatedTitle => 'MRF Person Updated!';
+
+  @override
+  String supervisorMrfUpdatedSubtitle(String name) {
+    return '$name’s team details are saved.';
+  }
+
+  @override
+  String get profileAppLockOn => 'Opens with your phone’s lock';
+
+  @override
+  String get profileAppLockOff => 'Opens without a lock';
+
+  @override
+  String get profileAppLockNotConfirmed =>
+      'Your phone’s lock was not confirmed.';
+
+  @override
+  String get deleteAccountQuestion => 'Delete your account?';
+
+  @override
+  String get deleteAccountPermanent => 'This is permanent.';
+
+  @override
+  String get deleteAccountLoseAccess => 'You can no longer use this app.';
+
+  @override
+  String get deleteAccountDataRemoved =>
+      'Your name and number are removed from the app.';
+
+  @override
+  String get deleteAccountCannotUndo => 'It cannot be undone.';
+
+  @override
+  String get deleteAccountSyncFirst => 'Sync them first, or they are lost.';
+
+  @override
+  String get deleteAccountHowTitle => 'How to delete it';
+
+  @override
+  String get deleteAccountHowMessage =>
+      'The EERL office made your account, so the office deletes it. Call and ask them.';
+
+  @override
+  String get deleteAccountOffice => 'EERL office';
+
+  @override
+  String get deleteAccountNoPhone =>
+      'No number on this phone yet. Sync once, then try again.';
+
+  @override
+  String get deleteAccountKeep => 'Keep account';
+
+  @override
+  String get deleteAccountCall => 'Call to delete';
 }

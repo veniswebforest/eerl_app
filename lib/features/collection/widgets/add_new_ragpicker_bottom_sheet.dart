@@ -127,7 +127,11 @@ class _AddNewRagpickerBottomSheetState
     final phone = _mobileController.text.replaceAll(RegExp(r'[^0-9]'), '');
     final l10n = context.l10n;
     if (name.isEmpty) {
-      AppSnackbar.error(context, message: l10n.ragpickerNameRequired);
+      AppSnackbar.error(
+        context,
+        title: l10n.toastRagpickerNotSaved,
+        message: l10n.ragpickerNameRequired,
+      );
       return;
     }
     final nameError = InputValidators.text(
@@ -137,11 +141,19 @@ class _AddNewRagpickerBottomSheetState
       maxLength: AppInputLimits.personName,
     );
     if (nameError != null) {
-      AppSnackbar.error(context, message: nameError);
+      AppSnackbar.error(
+        context,
+        title: l10n.toastRagpickerNotSaved,
+        message: nameError,
+      );
       return;
     }
     if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone)) {
-      AppSnackbar.error(context, message: l10n.invalidMobileNumber);
+      AppSnackbar.error(
+        context,
+        title: l10n.toastRagpickerNotSaved,
+        message: l10n.invalidMobileNumber,
+      );
       return;
     }
     final idError = InputValidators.text(
@@ -150,7 +162,11 @@ class _AddNewRagpickerBottomSheetState
       maxLength: AppInputLimits.idNumber,
     );
     if (idError != null) {
-      AppSnackbar.error(context, message: idError);
+      AppSnackbar.error(
+        context,
+        title: l10n.toastRagpickerNotSaved,
+        message: idError,
+      );
       return;
     }
     if (_saving) return;

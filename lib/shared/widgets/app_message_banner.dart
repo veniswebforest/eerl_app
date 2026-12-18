@@ -6,7 +6,9 @@ import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 
 /// Shared notification/status banner used for success, warning, and error UI.
-/// Automatically hides after 3 seconds by default when [onClose] or [autoDismiss] is enabled.
+/// Hides itself after 3 seconds, and on ✕, while [autoDismiss] is on. With
+/// [autoDismiss] off, [onClose] decides how it goes away: the toast bar
+/// (`AppTopNotification`) slides it out.
 class AppMessageBanner extends StatefulWidget {
   const AppMessageBanner({
     super.key,
@@ -28,7 +30,9 @@ class AppMessageBanner extends StatefulWidget {
     this.iconPadding = EdgeInsets.zero,
     this.titleStyle,
     this.subtitleStyle,
+    this.titleMaxLines = 1,
     this.subtitleMaxLines = 2,
+    this.closePadding = const EdgeInsets.all(4),
     this.gradient,
     this.boxShadow,
     this.borderWidth = 1,
@@ -53,7 +57,11 @@ class AppMessageBanner extends StatefulWidget {
   final EdgeInsetsGeometry iconPadding;
   final TextStyle? titleStyle;
   final TextStyle? subtitleStyle;
+  final int titleMaxLines;
   final int subtitleMaxLines;
+
+  /// Space around ✕ that also takes the tap.
+  final EdgeInsetsGeometry closePadding;
   final Gradient? gradient;
   final List<BoxShadow>? boxShadow;
   final double borderWidth;
@@ -109,7 +117,9 @@ class _AppMessageBannerState extends State<AppMessageBanner> {
 
   void _handleDismiss() {
     _dismissTimer?.cancel();
-    if (mounted) {
+    // With autoDismiss off the parent owns hiding: gone at once would cut its
+    // way-out animation.
+    if (mounted && widget.autoDismiss) {
       setState(() {
         _isVisible = false;
       });
@@ -166,7 +176,7 @@ class _AppMessageBannerState extends State<AppMessageBanner> {
               children: [
                 Text(
                   widget.title,
-                  maxLines: 1,
+                  maxLines: widget.titleMaxLines,
                   overflow: TextOverflow.ellipsis,
                   style:
                       widget.titleStyle ??
@@ -196,7 +206,7 @@ class _AppMessageBannerState extends State<AppMessageBanner> {
               key: widget.closeButtonKey,
               onTap: _handleDismiss,
               child: Padding(
-                padding: const EdgeInsets.all(4),
+                padding: widget.closePadding,
                 child:
                     widget.closeIcon ??
                     const Icon(

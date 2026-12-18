@@ -230,9 +230,13 @@ abstract final class DriverColors {
   static const Color outcomePendingBg = AppStatusColors.pendingSurface;
   static const Color outcomePendingBorder = AppStatusColors.pendingBorder;
   static const Color outcomePendingText = AppStatusColors.pendingText;
-  static const Color outcomeNextBg = Color(0xFFF0FAF2);
-  static const Color outcomeNextBorder = Color(0xFFB2E0BD);
-  static const Color outcomeNextText = Color(0xFF298C40);
+  // The next stop is blue everywhere: list, map and stop detail.
+  static const Color outcomeNextBg = secondary50;
+  static const Color outcomeNextBorder = secondary200;
+  static const Color outcomeNextText = blue600;
+  static const Color outcomeCollectedBg = Color(0xFFF0FAF2);
+  static const Color outcomeCollectedBorder = Color(0xFFB2E0BD);
+  static const Color outcomeCollectedText = Color(0xFF298C40);
   static const Color infoBannerBg = Color(0xFFFFF8E6);
   static const Color infoBannerBorder = Color(0xFFF5D48A);
   static const Color infoBannerText = Color(0xFF5D4300);
