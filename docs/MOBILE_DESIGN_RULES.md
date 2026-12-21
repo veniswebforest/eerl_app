@@ -2,7 +2,7 @@
 
 Read this before you design a new screen or change an old one. It covers every role and all three projects (`@main`, `@driver-ps`, `@iec`) on iPhone, iPad, Android phone and Android tablet.
 
-**Last updated:** 18 Dec 2026. The admin panel has its own version: `docs/design/admin-design-rules.html`.
+**Last updated:** 21 Dec 2026. The admin panel has its own version: `docs/design/admin-design-rules.html`.
 
 ## How to use this file
 
@@ -148,6 +148,7 @@ Keep it compact: no large empty boxes, no picture cards where an icon row is eno
 
 ## 6. Phone and tablet
 
+- The app is portrait only, on phones and tablets.
 - Widths come from `AppLayout` (`DriverLayout` in `@driver-ps`, `IecLayout` in `@iec`): page 840, bottom sheet 640, dialog 560, always centred.
 - The page, its header and its bottom button line up at the same width.
 - `DetailInfoGrid` shows 2 columns, 3 from 560 and 4 from 900. Use it instead of setting columns yourself.

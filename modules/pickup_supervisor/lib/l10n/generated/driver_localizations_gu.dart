@@ -5506,4 +5506,18 @@ class DriverLocalizationsGu extends DriverLocalizations {
 
   @override
   String get rdStatusChecking => 'ચકાસણી ચાલુ છે';
+
+  @override
+  String get rpNotSharedTitle => 'રિપોર્ટ શેર થયો નહીં';
+
+  @override
+  String get rpNotSharedOffline =>
+      'ઇન્ટરનેટ જોઈએ. તમારું કનેક્શન તપાસો અને ફરી પ્રયાસ કરો.';
+
+  @override
+  String get rpNotSharedPeriod => '366 કે તેથી ઓછા દિવસ પસંદ કરો, પછી શેર કરો.';
+
+  @override
+  String get rpNotSharedFailed =>
+      'PDF બની શક્યું નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.';
 }

@@ -38,7 +38,8 @@ DateTime reportToday(OutboundLiveSession session) =>
 /// The Collection Report worked out on the phone from `trip_stops` and
 /// `due_pickups` (what the phone holds: the supervisor's last 30 days).
 abstract final class CollectionReportLive {
-  static String _day(DateTime d) =>
+  /// `YYYY-MM-DD`.
+  static String day(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-'
       '${d.month.toString().padLeft(2, '0')}-'
       '${d.day.toString().padLeft(2, '0')}';
@@ -48,8 +49,8 @@ abstract final class CollectionReportLive {
     DateTimeRange range,
   ) async {
     final q = session.queries;
-    final from = _day(range.start);
-    final to = _day(range.end);
+    final from = day(range.start);
+    final to = day(range.end);
     final today = session.clock.today;
     final rows = await q.reportVisits(from: from, to: to);
     final trips = (await q.collectionSummary(from: from, to: to))?['trips'];

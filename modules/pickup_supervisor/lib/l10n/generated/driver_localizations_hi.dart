@@ -5518,4 +5518,17 @@ class DriverLocalizationsHi extends DriverLocalizations {
 
   @override
   String get rdStatusChecking => 'जाँच हो रही है';
+
+  @override
+  String get rpNotSharedTitle => 'रिपोर्ट शेयर नहीं हुई';
+
+  @override
+  String get rpNotSharedOffline =>
+      'इंटरनेट चाहिए। अपना कनेक्शन जाँचें और फिर कोशिश करें।';
+
+  @override
+  String get rpNotSharedPeriod => '366 या उससे कम दिन चुनें, फिर शेयर करें।';
+
+  @override
+  String get rpNotSharedFailed => 'PDF नहीं बन सका। कृपया फिर से कोशिश करें।';
 }

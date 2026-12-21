@@ -9475,6 +9475,30 @@ abstract class DriverLocalizations {
   /// In en, this message translates to:
   /// **'Being checked'**
   String get rdStatusChecking;
+
+  /// No description provided for @rpNotSharedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report Not Shared'**
+  String get rpNotSharedTitle;
+
+  /// No description provided for @rpNotSharedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a connection. Check your internet and try again.'**
+  String get rpNotSharedOffline;
+
+  /// No description provided for @rpNotSharedPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick 366 days or fewer, then share again.'**
+  String get rpNotSharedPeriod;
+
+  /// No description provided for @rpNotSharedFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The PDF could not be made. Please try again.'**
+  String get rpNotSharedFailed;
 }
 
 class _DriverLocalizationsDelegate

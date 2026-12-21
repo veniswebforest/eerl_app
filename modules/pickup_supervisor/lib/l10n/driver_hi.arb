@@ -1697,5 +1697,9 @@
   "toastCorrectionNotSent": "सुधार नहीं भेजा गया",
   "toastCorrectionDeclined": "सुधार अस्वीकार किया!",
   "toastExtraDeclined": "अतिरिक्त पिकअप अस्वीकार किया!",
-  "rdStatusChecking": "जाँच हो रही है"
+  "rdStatusChecking": "जाँच हो रही है",
+  "rpNotSharedTitle": "रिपोर्ट शेयर नहीं हुई",
+  "rpNotSharedOffline": "इंटरनेट चाहिए। अपना कनेक्शन जाँचें और फिर कोशिश करें।",
+  "rpNotSharedPeriod": "366 या उससे कम दिन चुनें, फिर शेयर करें।",
+  "rpNotSharedFailed": "PDF नहीं बन सका। कृपया फिर से कोशिश करें।"
 }

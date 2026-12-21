@@ -86,8 +86,8 @@ void main() async {
     }
   });
 
-  // Phones stay portrait; iPad and Android tablets may turn.
-  OrientationPolicy.applyFromFirstView();
+  // Portrait only, on phones and tablets.
+  OrientationPolicy.apply();
   await Future.wait([
     themeProvider.loadTheme(),
     localeProvider.loadLocale(),
@@ -165,7 +165,6 @@ class _EerlAppState extends State<EerlApp> with WidgetsBindingObserver {
       builder: (context, child) {
         // Dates (month and day names) follow the chosen language too.
         Intl.defaultLocale = Localizations.localeOf(context).languageCode;
-        OrientationPolicy.apply(MediaQuery.sizeOf(context));
         return DriverPhotoCaptureScope(
           // Driver / Pickup Supervisor photos: this app's in-app camera,
           // compression and recovery.

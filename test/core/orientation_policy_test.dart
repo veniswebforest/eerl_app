@@ -1,24 +1,51 @@
+import 'dart:io';
+
 import 'package:eerl_app/core/utils/orientation_policy.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// Portrait only on every phone and tablet, in the app and in both native
+/// files: iPadOS and Android 16 go by those on a tablet.
 void main() {
-  const portrait = [
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ];
-
-  test('phones stay portrait', () {
-    expect(OrientationPolicy.orientationsFor(const Size(375, 812)), portrait);
-    expect(OrientationPolicy.orientationsFor(const Size(430, 932)), portrait);
-    // A phone lying down is still a phone.
-    expect(OrientationPolicy.orientationsFor(const Size(932, 430)), portrait);
+  testWidgets('the app asks for portrait only', (tester) async {
+    final calls = <MethodCall>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      calls.add(call);
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await OrientationPolicy.apply();
+    expect(calls.single.method, 'SystemChrome.setPreferredOrientations');
+    expect(calls.single.arguments, [
+      'DeviceOrientation.portraitUp',
+      'DeviceOrientation.portraitDown',
+    ]);
   });
 
-  test('iPad and Android tablets may turn every way', () {
-    expect(OrientationPolicy.orientationsFor(const Size(744, 1133)), isEmpty);
-    expect(OrientationPolicy.orientationsFor(const Size(820, 1180)), isEmpty);
-    expect(OrientationPolicy.orientationsFor(const Size(1280, 800)), isEmpty);
-    expect(OrientationPolicy.orientationsFor(const Size(600, 960)), isEmpty);
+  test('iPhone and iPad list no landscape, and iPad runs full screen', () {
+    final plist = File('ios/Runner/Info.plist').readAsStringSync();
+    expect(plist, isNot(contains('UIInterfaceOrientationLandscape')));
+    expect(
+      plist,
+      matches(RegExp(r'<key>UIRequiresFullScreen</key>\s*<true/>')),
+    );
+  });
+
+  test('Android 16 keeps the lock on a tablet', () {
+    final manifest = File(
+      'android/app/src/main/AndroidManifest.xml',
+    ).readAsStringSync();
+    expect(
+      manifest,
+      matches(
+        RegExp(
+          r'PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"\s+'
+          'android:value="true"',
+        ),
+      ),
+    );
   });
 }

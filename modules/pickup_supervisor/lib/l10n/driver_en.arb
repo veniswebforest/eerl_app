@@ -3911,5 +3911,9 @@
   "toastExtraDeclined": "Extra Pickup Declined!",
   "@toastPersonSavedBody": {"placeholders": {"name": {"type": "String"}}},
   "@addRouteSavedSubtitle": {"placeholders": {"route": {"type": "String"}}},
-  "rdStatusChecking": "Being checked"
+  "rdStatusChecking": "Being checked",
+  "rpNotSharedTitle": "Report Not Shared",
+  "rpNotSharedOffline": "Needs a connection. Check your internet and try again.",
+  "rpNotSharedPeriod": "Pick 366 days or fewer, then share again.",
+  "rpNotSharedFailed": "The PDF could not be made. Please try again."
 }

@@ -5530,4 +5530,18 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String get rdStatusChecking => 'Being checked';
+
+  @override
+  String get rpNotSharedTitle => 'Report Not Shared';
+
+  @override
+  String get rpNotSharedOffline =>
+      'Needs a connection. Check your internet and try again.';
+
+  @override
+  String get rpNotSharedPeriod => 'Pick 366 days or fewer, then share again.';
+
+  @override
+  String get rpNotSharedFailed =>
+      'The PDF could not be made. Please try again.';
 }

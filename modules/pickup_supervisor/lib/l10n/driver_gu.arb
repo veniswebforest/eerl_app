@@ -1697,5 +1697,9 @@
   "toastCorrectionNotSent": "સુધારો મોકલાયો નહીં",
   "toastCorrectionDeclined": "સુધારો નકાર્યો!",
   "toastExtraDeclined": "વધારાનું પિકઅપ નકાર્યું!",
-  "rdStatusChecking": "ચકાસણી ચાલુ છે"
+  "rdStatusChecking": "ચકાસણી ચાલુ છે",
+  "rpNotSharedTitle": "રિપોર્ટ શેર થયો નહીં",
+  "rpNotSharedOffline": "ઇન્ટરનેટ જોઈએ. તમારું કનેક્શન તપાસો અને ફરી પ્રયાસ કરો.",
+  "rpNotSharedPeriod": "366 કે તેથી ઓછા દિવસ પસંદ કરો, પછી શેર કરો.",
+  "rpNotSharedFailed": "PDF બની શક્યું નહીં. કૃપા કરીને ફરી પ્રયાસ કરો."
 }

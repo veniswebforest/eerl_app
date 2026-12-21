@@ -19,6 +19,7 @@ class ModuleButton extends StatelessWidget {
     this.height = 48,
     this.radius = 12,
     this.semibold = false,
+    this.loading = false,
   });
 
   final String label;
@@ -29,6 +30,9 @@ class ModuleButton extends StatelessWidget {
 
   /// Use the semibold 16 style instead of bold 16.
   final bool semibold;
+
+  /// Shows a spinner in place of the label and ignores taps.
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +63,7 @@ class ModuleButton extends StatelessWidget {
       width: double.infinity,
       height: height,
       child: TextButton(
-        onPressed: onPressed,
+        onPressed: loading ? null : onPressed,
         style: TextButton.styleFrom(
           backgroundColor: background,
           foregroundColor: foreground,
@@ -69,16 +73,25 @@ class ModuleButton extends StatelessWidget {
             side: border == null ? BorderSide.none : BorderSide(color: border),
           ),
         ),
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style:
-              (weightSemibold
-                      ? DriverTextStyles.semibold16
-                      : DriverTextStyles.bold16)
-                  .copyWith(color: foreground, height: 20 / 16),
-        ),
+        child: loading
+            ? SizedBox.square(
+                dimension: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: foreground,
+                  semanticsLabel: label,
+                ),
+              )
+            : Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    (weightSemibold
+                            ? DriverTextStyles.semibold16
+                            : DriverTextStyles.bold16)
+                        .copyWith(color: foreground, height: 20 / 16),
+              ),
       ),
     );
   }
