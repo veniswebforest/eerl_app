@@ -5307,4 +5307,53 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get deleteAccountCall => 'કાઢવા માટે કૉલ કરો';
+
+  @override
+  String get collectionAddCollectionItem => 'કલેક્શન આઇટમ ઉમેરો';
+
+  @override
+  String get collectionItemsEmpty =>
+      'જે મટીરિયલ લીધું છે તે ઉમેરો, પછી તેનું વજન લખો અને ફોટા લો.';
+
+  @override
+  String get collectionRemoveItemTitle => 'આ આઇટમ કાઢી નાખવી છે?';
+
+  @override
+  String collectionRemoveItemMessage(String name) {
+    return '$name નું વજન અને ફોટા આ કલેક્શનમાંથી નીકળી જશે.';
+  }
+
+  @override
+  String get collectionRemoveItemConfirm => 'આઇટમ કાઢો';
+
+  @override
+  String get collectionSearchMaterial => 'મટીરિયલ શોધો';
+
+  @override
+  String get collectionNoMaterialFound =>
+      'કોઈ મટીરિયલ મળ્યું નહીં. બીજું નામ અથવા બીજું ટેબ અજમાવો.';
+
+  @override
+  String get collectionItemAdded => 'ઉમેરાયું';
+
+  @override
+  String get collectionPaymentPending => 'બાકી';
+
+  @override
+  String collectionItemsFilled(int done, int total) {
+    return '$total માંથી $done આઇટમ ભરી';
+  }
+
+  @override
+  String get collectionItemsStepHint =>
+      'લીધેલી દરેક આઇટમનું વજન અને ફોટો ઉમેરો. ખાલી આઇટમ છોડી દેવાશે.';
+
+  @override
+  String get collectionScaleShort => 'કાંટો';
+
+  @override
+  String get collectionScaleDisconnect => 'ડિસ્કનેક્ટ કરો';
+
+  @override
+  String get collectionOptional => '(વૈકલ્પિક)';
 }

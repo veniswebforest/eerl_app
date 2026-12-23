@@ -18,7 +18,7 @@ class AppDatabase {
 
   static const _logTag = '[AppDatabase]';
   static const databaseName = 'eerl_local.db';
-  static const databaseVersion = 17;
+  static const databaseVersion = 19;
 
   static Database? _database;
   static Future<Database>? _openingDatabase;
@@ -372,6 +372,60 @@ class AppDatabase {
       }
       _log('Added expense subcategory schema in version 17');
     }
+    if (oldVersion < 18) {
+      await _ensureCentreSettingsAndPaymentSchema(db);
+      // 18 Dec 2026: one scope reset once the outbox has emptied, so the
+      // collections already on the phone come back with `weight_gap`.
+      final syncMeta = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+        [DatabaseTables.syncMeta],
+      );
+      if (syncMeta.isNotEmpty) {
+        await db.insert(DatabaseTables.syncMeta, const {
+          'key': 'centre_settings_refetch_required',
+          'value': '1',
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      _log('Added centre settings and pay-later columns in version 18');
+    }
+    if (oldVersion < 19) {
+      // 23 Dec 2026, no scope reset: collections on the phone have no photo
+      // away (0 is right), queued photos upload with no time or place.
+      await _ensurePhotoPlaceSchema(db);
+      _log('Added photo time, place and photo-away columns in version 19');
+    }
+  }
+
+  /// 23 Dec 2026: when and where each photo was taken (phone only) and the
+  /// server's "Photo away" flag on `collections`.
+  Future<void> _ensurePhotoPlaceSchema(DatabaseExecutor db) async {
+    await _addMissingColumns(db, DatabaseTables.photos, const {
+      'captured_at': 'TEXT',
+      'gps_lat': 'REAL',
+      'gps_lng': 'REAL',
+      'gps_accuracy_m': 'REAL',
+    });
+    await _addMissingColumns(db, DatabaseTables.collections, const {
+      'photo_away': 'INTEGER NOT NULL DEFAULT 0',
+    });
+  }
+
+  /// 18 Dec 2026: what each centre asks for (driver's name, photos, weight
+  /// gap) on `center_channels`; the weight-gap flag, pay-later date and
+  /// print count on `collections`.
+  Future<void> _ensureCentreSettingsAndPaymentSchema(
+    DatabaseExecutor db,
+  ) async {
+    await _addMissingColumns(db, DatabaseTables.centerChannels, const {
+      'giver_name_required': 'INTEGER NOT NULL DEFAULT 1',
+      'photos_required': 'INTEGER NOT NULL DEFAULT 1',
+      'weight_gap_percent': 'REAL',
+    });
+    await _addMissingColumns(db, DatabaseTables.collections, const {
+      'weight_gap': 'INTEGER NOT NULL DEFAULT 0',
+      'paid_at': 'TEXT',
+      'print_count': 'INTEGER NOT NULL DEFAULT 0',
+    });
   }
 
   /// `expense_subcategories` and `expenses.subcategory_id` (1 Dec 2026).

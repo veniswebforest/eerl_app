@@ -462,9 +462,14 @@ class EerlLocalDataSource {
     return rows.map(ItemModel.fromMap).toList(growable: false);
   }
 
+  /// The materials New collection offers on [channel]: the ones ticked in
+  /// Configure Materials, in their saved order. With [allActive] (23 Dec
+  /// 2026, "Add another material") every active material of the channel,
+  /// the ticked ones first in their order, then the rest by name.
   Future<List<ItemModel>> getCollectionMaterials({
     String? centerId,
     required String channel,
+    bool allActive = false,
   }) async {
     final resolvedCenter = centerId ?? await activeCenterId;
     if (resolvedCenter == null) return const [];
@@ -485,9 +490,9 @@ class EerlLocalDataSource {
         ON ch.center_id = ci.center_id AND ch.channel = ci.channel
       WHERE ci.center_id = ?
         AND ci.channel = ?
-        AND ci.is_selected = 1
+        ${allActive ? '' : 'AND ci.is_selected = 1'}
         AND i.is_active = 1
-      ORDER BY ci.sort_order, i.name COLLATE NOCASE
+      ORDER BY ${allActive ? 'ci.is_selected DESC, CASE WHEN ci.is_selected = 1 THEN ci.sort_order END,' : 'ci.sort_order,'} i.name COLLATE NOCASE
       ''',
       [resolvedCenter, channel],
     );
@@ -2096,6 +2101,21 @@ class EerlLocalDataSource {
         field: 'handoverPhotoUrls',
       );
     }
+    // The signed-in agent's own settings (23 Dec 2026): photos and the
+    // Door to door name may be optional.
+    final settingRows = submit
+        ? await _database.query(
+            DatabaseTables.centerChannels,
+            columns: const ['giver_name_required', 'photos_required'],
+            where: 'center_id = ? AND channel = ?',
+            whereArgs: [collection.centerId, channel],
+            limit: 1,
+          )
+        : const <Map<String, Object?>>[];
+    final photosRequired =
+        settingRows.isEmpty || settingRows.single['photos_required'] != 0;
+    final giverNameRequired =
+        settingRows.isEmpty || settingRows.single['giver_name_required'] != 0;
     final submittedItemIds = <String>{};
     for (final item in items) {
       if (item.collectionId != collection.id ||
@@ -2119,7 +2139,9 @@ class EerlLocalDataSource {
               !_hasAtMostDecimalPlaces(item.verifiedQty!, 3))) {
         throw ArgumentError('Verified quantity is required before submission.');
       }
-      if (submit && (item.photoUrls.isEmpty || item.photoUrls.length > 10)) {
+      if (submit &&
+          ((photosRequired && item.photoUrls.isEmpty) ||
+              item.photoUrls.length > 10)) {
         throw ArgumentError('An item photo is required before submission.');
       }
       if (item.rate != null &&
@@ -2227,7 +2249,8 @@ class EerlLocalDataSource {
         if (vehicles.isEmpty) {
           throw StateError('The selected D2D vehicle is unavailable.');
         }
-        if (collection.givenByName?.trim().isEmpty != false) {
+        if (giverNameRequired &&
+            collection.givenByName?.trim().isEmpty != false) {
           throw StateError(
             'The person handing over the collection is required.',
           );
@@ -2277,13 +2300,14 @@ class EerlLocalDataSource {
         }
       }
       if (submit && channel == 'RAMP') {
-        if (collection.handoverPhotoUrls.isEmpty) {
+        if (photosRequired && collection.handoverPhotoUrls.isEmpty) {
           throw StateError('A handover photo is required.');
         }
       }
       if (submit) {
         final paidBy = collection.paidBy?.trim().toUpperCase();
-        if (takesPayment == true && paidBy != 'CASH' && paidBy != 'UPI') {
+        if (takesPayment == true &&
+            !const {'CASH', 'UPI', 'PENDING'}.contains(paidBy)) {
           throw StateError('Select a valid payment mode.');
         }
         if (takesPayment != true && paidBy != null && paidBy.isNotEmpty) {
@@ -2373,10 +2397,24 @@ class EerlLocalDataSource {
         );
       }
       if (submit) collectedAt ??= now;
+      // Door to door with the name optional and left empty: "Driver 07-012"
+      // from the slip number's agent number and count (23 Dec 2026). A
+      // resubmitted one keeps its slip number, so it gets the same words.
+      final typedName = collection.givenByName?.trim() ?? '';
+      final givenByName = channel != 'D2D'
+          ? collection.givenByName
+          : submit &&
+                typedName.isEmpty &&
+                !giverNameRequired &&
+                slipNumber != null &&
+                slipNumber.length >= 6
+          ? 'Driver ${slipNumber.substring(slipNumber.length - 6)}'
+          : (typedName.isEmpty ? null : typedName);
 
       final collectionRow = <String, Object?>{
         ...collection.toMap(),
         'channel': channel,
+        'given_by_name': givenByName,
         'status': submit ? 'SUBMITTED' : 'DRAFT',
         'slip_number': slipNumber,
         'collected_at': collectedAt,
@@ -5289,7 +5327,9 @@ class EerlLocalDataSource {
               WHERE center_id = ? AND sync_state = 'pending'), 0)
           - COALESCE((SELECT SUM(total_amount) FROM ${DatabaseTables.collections}
               WHERE center_id = ? AND sync_state = 'pending'
-                AND status = 'SUBMITTED' AND takes_payment = 1), 0) AS balance_now,
+                AND status = 'SUBMITTED' AND takes_payment = 1
+                -- Pending (pay later) takes nothing until it is paid.
+                AND paid_by IN ('CASH', 'UPI')), 0) AS balance_now,
         COALESCE(SUM(CASE WHEN w.kind = 'TOP_UP' THEN w.amount END), 0)
           AS cash_in,
         -COALESCE(SUM(CASE WHEN w.kind IN (

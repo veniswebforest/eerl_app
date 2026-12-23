@@ -20,6 +20,7 @@ class D2dVehicleDetailsForm extends StatefulWidget {
     required this.vehicleNumbers,
     required this.selectedVehicle,
     required this.givenBy,
+    this.givenByRequired = true,
     required this.vehiclePhoto,
     required this.onVehicleSelected,
     required this.onGivenByChanged,
@@ -35,6 +36,10 @@ class D2dVehicleDetailsForm extends StatefulWidget {
   final List<String> vehicleNumbers;
   final String? selectedVehicle;
   final String givenBy;
+
+  /// The agent's `giver_name_required` setting: false drops the star and
+  /// marks the field "(optional)".
+  final bool givenByRequired;
   final XFile? vehiclePhoto;
   final ValueChanged<String?> onVehicleSelected;
   final ValueChanged<String> onGivenByChanged;
@@ -219,8 +224,15 @@ class _D2dVehicleDetailsFormState extends State<D2dVehicleDetailsForm> {
             ),
         ],
         const SizedBox(height: 24),
-        // POST /collections/{id}/submit: D2D needs givenByName.
-        _FieldLabel(text: l10n.collectionGivenBy),
+        // POST /collections/{id}/submit: D2D needs givenByName, unless the
+        // agent's setting makes it optional (the phone then fills one in).
+        _FieldLabel(
+          key: const Key('d2d-given-by-label'),
+          text: widget.givenByRequired
+              ? l10n.collectionGivenBy
+              : '${l10n.collectionGivenBy} ${l10n.collectionOptional}',
+          required: widget.givenByRequired,
+        ),
         const SizedBox(height: 8),
         TextField(
           key: const Key('d2d-given-by'),
@@ -300,7 +312,7 @@ class _D2dVehicleDetailsFormState extends State<D2dVehicleDetailsForm> {
 }
 
 class _FieldLabel extends StatelessWidget {
-  const _FieldLabel({required this.text, this.required = true});
+  const _FieldLabel({super.key, required this.text, this.required = true});
 
   final String text;
   final bool required;

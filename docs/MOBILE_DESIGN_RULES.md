@@ -2,7 +2,7 @@
 
 Read this before you design a new screen or change an old one. It covers every role and all three projects (`@main`, `@driver-ps`, `@iec`) on iPhone, iPad, Android phone and Android tablet.
 
-**Last updated:** 21 Dec 2026. The admin panel has its own version: `docs/design/admin-design-rules.html`.
+**Last updated:** 23 Dec 2026. The admin panel has its own version: `docs/design/admin-design-rules.html`.
 
 ## How to use this file
 
@@ -162,7 +162,12 @@ Keep it compact: no large empty boxes, no picture cards where an icon row is eno
 - Active field: green border, 1.5. Error: red border and one short message under the field.
 - A picked row gets a light green background, a green border and a tick. Fields that belong to it open inside it.
 - Up to five short answers are pills in sight, 44 high, so one tap picks one. Long answers or longer lists stay a dropdown.
+- Three short choices with icons (Cash, UPI, Pending) stay in one row on every phone: the icon over the word, 60 high, the picked one light green with a green border, green words and a small tick in its corner.
+- A step form keeps its header pinned in one 44 high row: back button, small step circles (28, `CollectionStepIndicator(compact: true)`) and, where weights are typed, the scale button (`BluetoothScaleButton`: grey when off, green with the live weight when connected, red on an error; a tap opens the scales). A thin `cool200` line sits under the header.
+- What was chosen on an earlier step shows as one grey line (44 high) at the top of the next step: an icon and the value on a phone, the word and the value from 480 wide, and an edit pencil at the end.
+- A form step with many repeated cards (the items of a collection): each card puts its name, unit and rate in one band at the top with its total on the right, and turns green with a tick once filled. One line over the main button says how many are filled and the total.
 - Tapping inside a field must not unselect its row.
+- A list the person builds (the items of a collection) ends with an "Add …" row: 55 high, light green with a green border, a plus icon and the text in green. It opens a sheet to pick from (search, tabs, rows with the picture); rows already added show a tick and "Added" and cannot be picked again. Each added card has a red delete icon (44 × 44) in its header. Delete asks first (`AppConfirmationDialog`, red button) only when the card holds typed values or photos; an empty card goes at once. With nothing added yet, one short sentence above the row says what to do.
 - The keyboard stays open while someone types. What is around a field must keep the same shape when its error, hint or counter comes and goes: add the message after the field (`if (error != null) ...`), never wrap the field only when there is one, and never use the typed text in its `Key`.
 - A code (OTP) is one field drawn as boxes: `OtpInput`. Never one field per digit, which closes and reopens the keyboard at every digit.
 - A popup or sheet with a field moves up with the keyboard: `showModulePopup` and `showModuleSheet` already do.

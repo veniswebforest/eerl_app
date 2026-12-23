@@ -10,14 +10,10 @@ abstract final class DriverLabourAssets {
   static const search = '$_icons/search.svg';
   static const phone = '$_icons/phone.svg';
   static const arrowUpRight = '$_icons/arrow_up_right.svg';
-  static const user = '$_icons/user.svg';
   static const warehouse = '$_icons/warehouse.svg';
   static const deactivate = '$_icons/deactivate.svg';
   static const edit = '$_icons/edit.svg';
   static const reactivate = '$_icons/reactivate.svg';
-  static const cameraAdd = '$_icons/camera_add.svg';
-  static const cameraAddDisabled = '$_icons/camera_add_disabled.svg';
-  static const photoRemove = '$_icons/photo_remove.svg';
   static const toastClose = '$_icons/toast_close.svg';
   static const toastErrorMark = '$_icons/toast_error_mark.svg';
   static const emptyBin = '$_icons/empty_bin.svg';

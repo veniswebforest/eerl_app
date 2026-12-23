@@ -74,6 +74,10 @@ class AppPhotoCapture extends StatelessWidget {
   static const double tileSize = 64;
   static const double rowHeight = 56;
 
+  /// Room above and to the right of a photo for its remove button. The add
+  /// square gets the same room, so every square lines up on one row.
+  static const double badgeRoom = 6;
+
   @override
   Widget build(BuildContext context) {
     final canAdd = enabled && onCapture != null;
@@ -81,6 +85,7 @@ class AppPhotoCapture extends StatelessWidget {
     return Wrap(
       spacing: 8,
       runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.end,
       children: [
         for (final photo in photos) _PhotoTile(photo: photo),
         if (canAdd) _AddTile(field: this),
@@ -231,24 +236,31 @@ class _AddTile extends StatelessWidget {
   final AppPhotoCapture field;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: field.label,
-    child: _Dashed(
-      color: _lineColor(field, true),
-      child: Material(
-        color: AppColors.primary50,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          key: field.captureKey,
-          onTap: field.onCapture,
-          borderRadius: BorderRadius.circular(12),
-          child: const SizedBox.square(
-            dimension: AppPhotoCapture.tileSize,
-            child: Icon(
-              Icons.add_a_photo_outlined,
-              size: 22,
-              color: AppColors.primary500,
+  Widget build(BuildContext context) => SizedBox.square(
+    // The same box as a photo, the square at the same place inside it.
+    dimension: AppPhotoCapture.tileSize + AppPhotoCapture.badgeRoom,
+    child: Align(
+      alignment: Alignment.bottomLeft,
+      child: Semantics(
+        button: true,
+        label: field.label,
+        child: _Dashed(
+          color: _lineColor(field, true),
+          child: Material(
+            color: AppColors.primary50,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              key: field.captureKey,
+              onTap: field.onCapture,
+              borderRadius: BorderRadius.circular(12),
+              child: const SizedBox.square(
+                dimension: AppPhotoCapture.tileSize,
+                child: Icon(
+                  Icons.add_a_photo_outlined,
+                  size: 22,
+                  color: AppColors.primary500,
+                ),
+              ),
             ),
           ),
         ),
@@ -268,7 +280,7 @@ class _PhotoTile extends StatelessWidget {
     return SizedBox.square(
       key: photo.key,
       // Room for the remove button to sit on the corner.
-      dimension: AppPhotoCapture.tileSize + 6,
+      dimension: AppPhotoCapture.tileSize + AppPhotoCapture.badgeRoom,
       child: Stack(
         children: [
           Positioned(

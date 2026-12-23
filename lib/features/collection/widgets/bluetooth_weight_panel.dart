@@ -6,8 +6,11 @@ import 'package:eerl_app/core/providers/bluetooth_weight_provider.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 
-class BluetoothWeightPanel extends StatelessWidget {
-  const BluetoothWeightPanel({super.key, required this.provider});
+/// The scale's state as one small button for the screen's header: grey
+/// when off, green with the live weight when connected, red on an error.
+/// A tap opens the nearby scales, where it can also be disconnected.
+class BluetoothScaleButton extends StatelessWidget {
+  const BluetoothScaleButton({super.key, required this.provider});
 
   final BluetoothWeightProvider provider;
 
@@ -16,145 +19,95 @@ class BluetoothWeightPanel extends StatelessWidget {
     animation: provider,
     builder: (context, _) {
       final connected = provider.isConnected;
-      final unsupported = provider.status == BluetoothScaleStatus.unsupported;
+      final busy = switch (provider.status) {
+        BluetoothScaleStatus.scanning ||
+        BluetoothScaleStatus.connecting ||
+        BluetoothScaleStatus.reconnecting => true,
+        _ => false,
+      };
+      final failed = switch (provider.status) {
+        BluetoothScaleStatus.error ||
+        BluetoothScaleStatus.unsupported ||
+        BluetoothScaleStatus.permissionDenied ||
+        BluetoothScaleStatus.adapterOff => true,
+        _ => provider.errorMessage?.isNotEmpty == true,
+      };
       final colour = connected
-          ? AppColors.primary500
-          : unsupported || provider.status == BluetoothScaleStatus.error
-          ? AppColors.red500
-          : AppColors.neutral600;
-      return AnimatedContainer(
-        key: const Key('bluetooth-weight-panel'),
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-        width: double.infinity,
-        margin: const EdgeInsets.only(bottom: 16),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
+          ? AppColors.primary600
+          : failed
+          ? AppColors.red600
+          : AppColors.neutral700;
+      final weight = provider.weightKg;
+      return Tooltip(
+        message: '${context.l10n.uiBluetoothScale}: ${_statusText(provider)}',
+        child: Material(
           color: connected ? AppColors.primary50 : Colors.white,
-          border: Border.all(
-            color: connected ? AppColors.primary500 : AppColors.cool400,
-            width: connected ? 1.5 : 1,
+          shape: RoundedRectangleBorder(
+            side: BorderSide(
+              color: connected
+                  ? AppColors.primary500
+                  : failed
+                  ? AppColors.red600
+                  : AppColors.cool300,
+            ),
+            borderRadius: BorderRadius.circular(12),
           ),
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: connected
-              ? const [
-                  BoxShadow(
-                    color: Color(0x1A39AE51),
-                    blurRadius: 10,
-                    offset: Offset(0, 3),
-                  ),
-                ]
-              : null,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: connected ? AppColors.primary100 : AppColors.cool100,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    connected
-                        ? Icons.bluetooth_connected_rounded
-                        : Icons.bluetooth_rounded,
-                    color: colour,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              context.l10n.uiBluetoothScale,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.semiboldH9_14,
-                            ),
-                          ),
-                          if (provider.weightKg != null) ...[
-                            const SizedBox(width: 6),
-                            Text(
-                              '${provider.weightKg!.toStringAsFixed(3)} kg',
-                              key: const Key('bluetooth-live-weight'),
-                              style: AppTextStyles.semiboldH9_14.copyWith(
-                                color: AppColors.primary700,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 1),
-                      Text(
-                        _statusText(provider),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.regularB8_12.copyWith(
+          child: InkWell(
+            key: const Key('bluetooth-scale-connect'),
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => _showDevices(context),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44, maxWidth: 136),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (busy)
+                      SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
                           color: colour,
                         ),
+                      )
+                    else
+                      Icon(
+                        connected
+                            ? Icons.bluetooth_connected_rounded
+                            : failed
+                            ? Icons.bluetooth_disabled_rounded
+                            : Icons.bluetooth_rounded,
+                        color: colour,
+                        size: 18,
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  height: 34,
-                  child: OutlinedButton(
-                    key: const Key('bluetooth-scale-connect'),
-                    onPressed: () => _showDevices(context),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      minimumSize: Size.zero,
-                      side: BorderSide(
-                        color: connected
-                            ? AppColors.primary500
-                            : AppColors.cool500,
-                      ),
-                      foregroundColor: connected
-                          ? AppColors.primary700
-                          : AppColors.neutral700,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: connected && weight != null
+                          ? FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '${weight.toStringAsFixed(3)} kg',
+                                key: const Key('bluetooth-live-weight'),
+                                style: AppTextStyles.semiboldH9_14.copyWith(
+                                  color: colour,
+                                ),
+                              ),
+                            )
+                          : Text(
+                              context.l10n.collectionScaleShort,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.semiboldH9_14.copyWith(
+                                color: colour,
+                              ),
+                            ),
                     ),
-                    child: Text(connected ? 'Change' : 'Find scale'),
-                  ),
-                ),
-                if (provider.connectedDevice != null) ...[
-                  const SizedBox(width: 2),
-                  SizedBox(
-                    width: 32,
-                    height: 32,
-                    child: IconButton(
-                      key: const Key('bluetooth-scale-disconnect'),
-                      tooltip: 'Disconnect scale',
-                      padding: EdgeInsets.zero,
-                      onPressed: provider.disconnect,
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                      color: AppColors.neutral600,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            if (provider.errorMessage?.isNotEmpty == true) ...[
-              const SizedBox(height: 6),
-              Text(
-                provider.errorMessage!,
-                key: const Key('bluetooth-scale-error'),
-                style: AppTextStyles.regularB8_12.copyWith(
-                  color: AppColors.red500,
+                  ],
                 ),
               ),
-            ],
-          ],
+            ),
+          ),
         ),
       );
     },
@@ -206,6 +159,52 @@ class BluetoothWeightPanel extends StatelessWidget {
                           onPressed: () => Navigator.of(context).pop(),
                           icon: const Icon(Icons.close_rounded),
                         ),
+                      ],
+                    ),
+                  ),
+                  // What the header button stood for: state, error and a
+                  // way to let go of the connected scale.
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 12, 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _statusText(provider),
+                                style: AppTextStyles.mediumSH8_14.copyWith(
+                                  color: provider.isConnected
+                                      ? AppColors.primary600
+                                      : AppColors.neutral600,
+                                ),
+                              ),
+                              if (provider.errorMessage?.isNotEmpty ==
+                                  true) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  provider.errorMessage!,
+                                  key: const Key('bluetooth-scale-error'),
+                                  style: AppTextStyles.mediumSH9_12.copyWith(
+                                    color: AppColors.red600,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (provider.connectedDevice != null)
+                          TextButton.icon(
+                            key: const Key('bluetooth-scale-disconnect'),
+                            onPressed: provider.disconnect,
+                            icon: const Icon(Icons.link_off_rounded, size: 18),
+                            label: Text(context.l10n.collectionScaleDisconnect),
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.red600,
+                              minimumSize: const Size(44, 44),
+                            ),
+                          ),
                       ],
                     ),
                   ),

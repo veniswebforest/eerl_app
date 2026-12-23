@@ -195,6 +195,190 @@ void main() {
     expect((body['handoverPhotoUrls'] as List), hasLength(1));
   });
 
+  test(
+    'Pending (pay later) is queued and leaves the wallet as it is',
+    () async {
+      await database.insert(DatabaseTables.centerBalances, {
+        'center_id': 'center-1',
+        'balance': 1000,
+      });
+      for (final (id, paidBy) in const [
+        ('collection-cash', 'CASH'),
+        ('collection-pending', 'PENDING'),
+      ]) {
+        await repository.saveCollection(
+          collection: CollectionModel(
+            id: id,
+            centerId: 'center-1',
+            agentId: 'agent-1',
+            agentName: 'Agent One',
+            channel: 'D2D',
+            status: 'SUBMITTED',
+            collectedAt: '2026-12-23T03:35:00.000Z',
+            vehicleId: 'vehicle-1',
+            givenByName: 'Kiran Rathod',
+            paidBy: paidBy,
+            totalAmount: 38,
+            handoverPhotoUrls: const ['/tmp/handover.jpg'],
+            gpsLat: 21.1702,
+            gpsLng: 72.8311,
+            updatedAt: '2026-12-23T03:35:00.000Z',
+            syncState: 'pending',
+          ),
+          items: [line(id)],
+          submit: true,
+        );
+      }
+      final body = await queuedBody('collection-pending');
+      expect(body['paidBy'], 'PENDING');
+      final row = (await database.query(
+        DatabaseTables.collections,
+        where: 'id = ?',
+        whereArgs: const ['collection-pending'],
+      )).single;
+      expect(row['paid_by'], 'PENDING');
+      // Only the Cash one waiting in the outbox comes off the balance.
+      final wallet = await repository.getWalletSummary(centerId: 'center-1');
+      expect(wallet.balanceNow, 1000 - 38);
+    },
+  );
+
+  group('the agent\'s own settings (23 Dec 2026)', () {
+    CollectionModel d2d(String id, {String? givenByName}) => CollectionModel(
+      id: id,
+      centerId: 'center-1',
+      agentId: 'agent-1',
+      agentName: 'Agent One',
+      channel: 'D2D',
+      status: 'SUBMITTED',
+      collectedAt: '2026-12-23T03:35:00.000Z',
+      vehicleId: 'vehicle-1',
+      givenByName: givenByName,
+      paidBy: 'CASH',
+      handoverPhotoUrls: const [],
+      gpsLat: 21.1702,
+      gpsLng: 72.8311,
+      updatedAt: '2026-12-23T03:35:00.000Z',
+      syncState: 'pending',
+    );
+    CollectionItemModel noPhotoLine(String id) => CollectionItemModel(
+      id: 'line-$id',
+      collectionId: id,
+      itemId: 'item-1',
+      qty: 10,
+      verifiedQty: 9.5,
+      rate: 4,
+      amount: 38,
+      photoUrls: const [],
+      sortOrder: 0,
+    );
+    Future<void> settings({required int name, required int photos}) =>
+        database.update(
+          DatabaseTables.centerChannels,
+          {'giver_name_required': name, 'photos_required': photos},
+          where: 'center_id = ?',
+          whereArgs: const ['center-1'],
+        );
+
+    test(
+      'both off: an empty name becomes "Driver 07-001", no photos needed',
+      () async {
+        await settings(name: 0, photos: 0);
+        await repository.saveCollection(
+          collection: d2d('collection-optional', givenByName: '   '),
+          items: [noPhotoLine('collection-optional')],
+          submit: true,
+        );
+        final body = await queuedBody('collection-optional');
+        expect(body['slipNumber'], matches(RegExp(r'^CTR-[0-9]{6}-07-001$')));
+        expect(body['givenByName'], 'Driver 07-001');
+        expect((body['lines'] as List).single['photoUrls'], isEmpty);
+        final row = (await database.query(
+          DatabaseTables.collections,
+          where: 'id = ?',
+          whereArgs: const ['collection-optional'],
+        )).single;
+        expect(row['given_by_name'], 'Driver 07-001');
+      },
+    );
+
+    test('name off: a typed name is sent as typed, trimmed', () async {
+      await settings(name: 0, photos: 1);
+      await repository.saveCollection(
+        collection: d2d('collection-typed', givenByName: '  Ramesh  '),
+        items: [line('collection-typed')],
+        submit: true,
+      );
+      expect((await queuedBody('collection-typed'))['givenByName'], 'Ramesh');
+    });
+
+    test('a draft keeps the name empty', () async {
+      await settings(name: 0, photos: 0);
+      await repository.saveCollection(
+        collection: d2d('collection-draft-empty', givenByName: ''),
+        items: [noPhotoLine('collection-draft-empty')],
+        submit: false,
+      );
+      final row = (await database.query(
+        DatabaseTables.collections,
+        where: 'id = ?',
+        whereArgs: const ['collection-draft-empty'],
+      )).single;
+      expect(row['given_by_name'], isNull);
+    });
+
+    test(
+      'both on: an empty name or a line without a photo stops Submit',
+      () async {
+        await settings(name: 1, photos: 1);
+        await expectLater(
+          repository.saveCollection(
+            collection: d2d('collection-no-name', givenByName: ''),
+            items: [line('collection-no-name')],
+            submit: true,
+          ),
+          throwsA(anything),
+        );
+        await expectLater(
+          repository.saveCollection(
+            collection: d2d('collection-no-photo', givenByName: 'Ramesh'),
+            items: [noPhotoLine('collection-no-photo')],
+            submit: true,
+          ),
+          throwsA(anything),
+        );
+        expect(await database.query(DatabaseTables.outbox), isEmpty);
+      },
+    );
+
+    test('photos off: Ramp goes without the person\'s photo', () async {
+      await settings(name: 1, photos: 0);
+      await repository.saveCollection(
+        collection: const CollectionModel(
+          id: 'collection-ramp-no-photo',
+          centerId: 'center-1',
+          agentId: 'agent-1',
+          agentName: 'Agent One',
+          channel: 'RAMP',
+          status: 'SUBMITTED',
+          collectedAt: '2026-12-23T05:00:00.000Z',
+          ragpickerId: 'ragpicker-1',
+          handedOverBy: 'Ramp Ragpicker',
+          paidBy: 'CASH',
+          handoverPhotoUrls: [],
+          gpsLat: 21.1702,
+          gpsLng: 72.8311,
+          updatedAt: '2026-12-23T05:00:00.000Z',
+          syncState: 'pending',
+        ),
+        items: [noPhotoLine('collection-ramp-no-photo')],
+        submit: true,
+      );
+      final body = await queuedBody('collection-ramp-no-photo');
+      expect(body.containsKey('handoverPhotoUrls'), isFalse);
+    });
+  });
+
   test('D2D draft queues and syncs the exact PUT contract', () async {
     const id = 'draft-d2d';
     await repository.saveCollection(

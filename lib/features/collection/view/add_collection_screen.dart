@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/utils/input_formatters.dart';
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
@@ -23,16 +24,18 @@ import 'package:eerl_app/features/local_data/data/eerl_local_data_source.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/ragpicker_directory/widgets/ragpicker_status_confirmation_dialog.dart';
+import 'package:eerl_app/shared/widgets/app_confirmation_dialog.dart';
 import 'package:eerl_app/shared/widgets/app_top_notification.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
 import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:eerl_app/shared/widgets/in_app_camera_screen.dart';
 import '../model/collection_entry_state.dart';
+import '../widgets/bluetooth_weight_panel.dart';
 import '../widgets/collection_step_indicator.dart';
 import '../widgets/collection_success_dialog.dart';
 import '../widgets/d2d_collection_photos_step.dart';
 import '../widgets/d2d_vehicle_details_form.dart';
-import '../widgets/d2d_waste_items_step.dart';
+import '../widgets/collection_material_picker_sheet.dart';
 import '../widgets/add_new_ragpicker_bottom_sheet.dart';
 import '../widgets/mrf_details_form.dart';
 import '../widgets/ramp_details_form.dart';
@@ -70,6 +73,10 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
   bool _showPlasticItems = true;
   late bool _d2dReview;
   final Set<int> _selected = {};
+
+  /// Step 2 opens once with every material ticked in Configure Materials;
+  /// after that the agent's own adds and deletes stay.
+  bool _itemsDefaulted = false;
   final Map<int, List<XFile>> _photos = {};
   final Map<int, String> _collectionWeights = {};
   final Map<int, String> _verifiedWeights = {};
@@ -90,6 +97,11 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
   List<CollectionType> _availableTypes = const [];
   String? _zoneHint;
   bool _showPrice = false;
+
+  /// The signed-in agent's settings for this type (23 Dec 2026): when off,
+  /// the field loses its star and may stay empty.
+  bool _giverNameRequired = true;
+  bool _photosRequired = true;
   ProfileModel? _profile;
   String? _centerId;
   String? _userId;
@@ -138,14 +150,19 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
     // the already-completed fix instead of making the success UI wait for GPS.
     _submissionCoordinatesPrefetch = DeviceLocationService.instance
         .bestAvailableCoordinates();
-    _step = widget.initialStep;
-    _d2dReview = widget.initialD2dReview;
     _type = widget.initialType;
+    // The material step is gone: materials are added on the items step, so
+    // a draft saved at the old step 2 opens there.
+    _step = widget.initialStep == CollectionEntryStep.photos && _usesItemCards
+        ? CollectionEntryStep.review
+        : widget.initialStep;
+    _d2dReview = widget.initialD2dReview;
     _draftId = widget.initialCollectionId;
     if (_type == CollectionType.mrfStation) {
       _mrfAgentName = null;
     }
     _selected.addAll(widget.initialSelectedItems);
+    _itemsDefaulted = widget.initialSelectedItems.isNotEmpty;
     _loadReferenceData();
     _restoreCameraResult();
   }
@@ -243,7 +260,13 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
       repository.getMrfPeople(centerId: centerId),
       repository.getMrfPeople(centerId: centerId, role: 'LABOUR'),
       repository.getRagpickers(centerId: centerId, activeOnly: true),
-      repository.getCollectionMaterials(centerId: centerId, channel: _channel),
+      // Every active material of the channel (23 Dec 2026): the ticked ones
+      // open on step 2, the rest can be added there for this collection.
+      repository.getCollectionMaterials(
+        centerId: centerId,
+        channel: _channel,
+        allActive: true,
+      ),
       repository.getChannels(centerId: centerId),
       repository.getAssignedZoneNames(centerId: centerId, channel: _channel),
       repository.getProfile(),
@@ -271,6 +294,11 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
       _showPrice = channels.any(
         (entry) => entry.channel.toUpperCase() == _channel && entry.showPrice,
       );
+      final setting = channels
+          .where((entry) => entry.channel.toUpperCase() == _channel)
+          .firstOrNull;
+      _giverNameRequired = setting?.giverNameRequired ?? true;
+      _photosRequired = setting?.photosRequired ?? true;
       final availableTypes = channels
           .map((entry) => _collectionTypeForChannel(entry.channel))
           .whereType<CollectionType>()
@@ -300,8 +328,32 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
           values[9] as List<CollectionItemModel>,
         );
       }
+      // A draft or a new form already on the items step.
+      if (_step == CollectionEntryStep.review && _usesItemCards) {
+        _openConfiguredItems();
+      }
     });
     _weightProvider.selectTarget(_firstSelectedKgItem());
+  }
+
+  /// Adds a card for every material ticked in Configure Materials for this
+  /// channel, once per form and only when nothing is on it yet.
+  void _openConfiguredItems() {
+    if (_itemsDefaulted || _materials.isEmpty) return;
+    _itemsDefaulted = true;
+    if (_selected.isNotEmpty) return;
+    _selected.addAll([
+      for (var index = 0; index < _materials.length; index++)
+        if (_materials[index].isSelected ?? true) index,
+    ]);
+    for (final item in _selected) {
+      _d2dUnits.putIfAbsent(
+        item,
+        () => _materials[item].unitCode.toUpperCase() == 'KG'
+            ? D2dMeasureUnit.kg
+            : D2dMeasureUnit.pcs,
+      );
+    }
   }
 
   CollectionType? _collectionTypeForChannel(String channel) =>
@@ -366,9 +418,11 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
         .where((person) => person.id == collection.ragpickerId)
         .map((person) => person.name)
         .firstOrNull;
-    _d2dPaymentMode = collection.paidBy?.toUpperCase() == 'UPI'
-        ? D2dPaymentMode.upi
-        : D2dPaymentMode.cash;
+    _d2dPaymentMode = switch (collection.paidBy?.toUpperCase()) {
+      'UPI' => D2dPaymentMode.upi,
+      'PENDING' => D2dPaymentMode.pending,
+      _ => D2dPaymentMode.cash,
+    };
 
     _selected.clear();
     _collectionWeights.clear();
@@ -380,6 +434,7 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
       );
       if (index < 0) continue;
       _selected.add(index);
+      _itemsDefaulted = true;
       _collectionWeights[index] = _numberText(item.unitQty ?? item.qty);
       if (item.unitVerifiedQty != null || item.verifiedQty != null) {
         _verifiedWeights[index] = _numberText(
@@ -408,7 +463,14 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
       ? value.toInt().toString()
       : value.toString();
 
-  int get _stepNumber => _step.index + 1;
+  /// D2D, MRF and Ramp: every collection type the app offers.
+  bool get _usesItemCards =>
+      _type == CollectionType.d2d ||
+      _type == CollectionType.mrfStation ||
+      _type == CollectionType.ramp;
+
+  /// Two steps: the details, then the items with their weights and photos.
+  int get _stepNumber => _step == CollectionEntryStep.items ? 1 : 2;
 
   @override
   Widget build(BuildContext context) => PopScope(
@@ -425,9 +487,17 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
       bottom: false,
       child: Column(
         children: [
+          // Pinned header: back, the steps and, while weighing, the scale.
+          AppLayout.centered(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+              child: _header(),
+            ),
+          ),
+          const Divider(height: 1, thickness: 1, color: AppColors.cool200),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
@@ -436,23 +506,12 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _BackButton(onTap: _goBack),
-                      if (!_d2dReview) ...[
-                        const SizedBox(height: 24),
-                        CollectionStepIndicator(currentStep: _stepNumber),
-                        const SizedBox(height: 24),
-                      ] else
-                        const SizedBox(height: 20),
                       if (_d2dReview)
                         _reviewStep(context)
                       else if (_step == CollectionEntryStep.items)
                         _itemsStep(context)
                       else if (_step == CollectionEntryStep.photos)
-                        _type == CollectionType.d2d ||
-                                _type == CollectionType.mrfStation ||
-                                _type == CollectionType.ramp
-                            ? _d2dWasteItemsStep(context)
-                            : _photosStep(context)
+                        _photosStep(context)
                       else if (_type == CollectionType.d2d ||
                           _type == CollectionType.mrfStation ||
                           _type == CollectionType.ramp)
@@ -465,9 +524,11 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
               ),
             ),
           ),
+          // A thin line keeps the pinned bar apart from what scrolls.
+          const Divider(height: 1, thickness: 1, color: AppColors.cool200),
           AppLayout.centered(
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
               child: _bottomButtons(context),
             ),
           ),
@@ -482,6 +543,7 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
         vehicleNumbers: _vehicleNumbers,
         selectedVehicle: _vehicleNumber,
         givenBy: _givenBy,
+        givenByRequired: _giverNameRequired,
         vehiclePhoto: (_photos[_vehiclePhotoKey]?.isNotEmpty ?? false)
             ? _photos[_vehiclePhotoKey]!.first
             : null,
@@ -562,6 +624,7 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
             onDeactivatePerson: (person) {
               unawaited(_deactivateRampRagpicker(person));
             },
+            photoRequired: _photosRequired,
             handoverPhoto: (_photos[_rampHandoverPhotoKey]?.isNotEmpty ?? false)
                 ? _photos[_rampHandoverPhotoKey]!.first
                 : null,
@@ -721,6 +784,7 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
           setState(() {
             _type = type;
             _selected.clear();
+            _itemsDefaulted = false;
             _itemsOpen = false;
             _mrfAgentName = _mrfSupervisor?.name;
             _mrfLaborId = null;
@@ -897,20 +961,98 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
     );
   }
 
-  Widget _d2dWasteItemsStep(BuildContext context) => D2dWasteItemsStep(
-    items: _materials,
-    selectedItems: _selected,
-    isOpen: _itemsOpen,
-    showPlasticItems: _showPlasticItems,
-    onSelectorTap: () => setState(() => _itemsOpen = !_itemsOpen),
-    onCategoryChanged: (showPlastic) => setState(() {
-      _showPlasticItems = showPlastic;
-    }),
-    onItemChanged: (item) => setState(() {
-      if (!_selected.add(item)) _selected.remove(item);
-    }),
-    onDone: () => setState(() => _itemsOpen = false),
-  );
+  /// What step 1 chose, shown at the top of the items step.
+  List<CollectionStepDetail> _stepOneDetails(BuildContext context) {
+    final l10n = context.l10n;
+    return switch (_type) {
+      CollectionType.d2d => [
+        (
+          label: l10n.collectionD2dVehicleNumber,
+          value: _vehicleNumber ?? '',
+          icon: Icons.local_shipping_outlined,
+        ),
+        (
+          label: l10n.collectionGivenBy,
+          value: _givenBy,
+          icon: Icons.person_outline_rounded,
+        ),
+      ],
+      CollectionType.mrfStation => [
+        (
+          label: l10n.collectionGivenBy,
+          value: _mrfAgentName ?? '',
+          icon: Icons.person_outline_rounded,
+        ),
+        (
+          label: l10n.collectionMrfLabor,
+          value: _mrfLabor ?? '',
+          icon: Icons.groups_outlined,
+        ),
+      ],
+      CollectionType.ramp => [
+        (
+          label: l10n.collectionRagpickerPerson,
+          value: _personName ?? '',
+          icon: Icons.person_outline_rounded,
+        ),
+      ],
+      null => const [],
+    };
+  }
+
+  /// Opens the material list; the picked one gets its card on this step.
+  Future<void> _addCollectionItem() async {
+    final picked = await CollectionMaterialPickerSheet.show(
+      context,
+      items: _materials,
+      added: _selected,
+    );
+    if (picked == null || !mounted || _selected.contains(picked)) return;
+    setState(() {
+      _selected.add(picked);
+      _d2dUnits.putIfAbsent(
+        picked,
+        () => _materials[picked].unitCode.toUpperCase() == 'KG'
+            ? D2dMeasureUnit.kg
+            : D2dMeasureUnit.pcs,
+      );
+      if (_weightProvider.targetItem == null) {
+        _weightProvider.selectTarget(_firstSelectedKgItem());
+      }
+    });
+  }
+
+  /// Takes an item off the collection, asking first when its weights or
+  /// photos would be lost.
+  Future<void> _removeCollectionItem(int item) async {
+    final hasData =
+        (_collectionWeights[item]?.trim().isNotEmpty ?? false) ||
+        (_verifiedWeights[item]?.trim().isNotEmpty ?? false) ||
+        (_photos[item]?.isNotEmpty ?? false);
+    if (hasData) {
+      final l10n = context.l10n;
+      final confirmed = await AppConfirmationDialog.show(
+        context: context,
+        title: l10n.collectionRemoveItemTitle,
+        message: l10n.collectionRemoveItemMessage(_materials[item].displayName),
+        cancelLabel: l10n.cancel,
+        confirmLabel: l10n.collectionRemoveItemConfirm,
+        confirmColor: AppColors.red600,
+        confirmButtonKey: const Key('collection-remove-item-confirm'),
+      );
+      if (!confirmed || !mounted) return;
+    }
+    setState(() {
+      _selected.remove(item);
+      _collectionWeights.remove(item);
+      _verifiedWeights.remove(item);
+      _photos.remove(item);
+      _d2dUnits.remove(item);
+      if (_weightProvider.targetItem == item) {
+        _weightProvider.selectTarget(_firstSelectedKgItem());
+      }
+    });
+  }
 
   Widget _d2dCollectionPhotosStep(BuildContext context) =>
       D2dCollectionPhotosStep(
@@ -937,6 +1079,14 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
         onPaymentModeChanged: (mode) => setState(() {
           _d2dPaymentMode = mode;
         }),
+        // Shown only while a material is left to add.
+        photosRequired: _photosRequired,
+        details: _stepOneDetails(context),
+        onEditDetails: _goBack,
+        onAddItem: _materials.isEmpty || _selected.length < _materials.length
+            ? _addCollectionItem
+            : null,
+        onRemoveItem: _removeCollectionItem,
       );
 
   Widget _reviewStep(BuildContext context) => Column(
@@ -989,9 +1139,11 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
         const SizedBox(height: 12),
         _ReviewDetailCard(
           label: context.l10n.collectionPaymentType,
-          value: _d2dPaymentMode == D2dPaymentMode.cash
-              ? context.l10n.collectionPaymentCash
-              : context.l10n.collectionPaymentUpi,
+          value: switch (_d2dPaymentMode) {
+            D2dPaymentMode.cash => context.l10n.collectionPaymentCash,
+            D2dPaymentMode.upi => context.l10n.collectionPaymentUpi,
+            D2dPaymentMode.pending => context.l10n.collectionPaymentPending,
+          },
         ),
         if (_type == CollectionType.d2d) ...[
           const SizedBox(height: 12),
@@ -1016,7 +1168,7 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
       _ReviewItemsCard(
         title: context.l10n.collectionDetailReceivedItems,
         children: [
-          ..._selected.indexed.map(
+          ..._filledItems.indexed.map(
             (entry) => Column(
               children: [
                 _ReviewMaterial(
@@ -1033,7 +1185,7 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
                       defaultCollectionUnit(_materials[entry.$2]),
                   unitLabelOverride: _materials[entry.$2].centreUnitName,
                 ),
-                if (entry.$1 < _selected.length - 1)
+                if (entry.$1 < _filledItems.length - 1)
                   const Divider(height: 49, color: AppColors.cool400),
               ],
             ),
@@ -1048,6 +1200,34 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
       ),
     ],
   );
+
+  Widget _header() {
+    final weighing =
+        !_d2dReview && _step == CollectionEntryStep.review && _usesItemCards;
+    return SizedBox(
+      height: 44,
+      child: Row(
+        children: [
+          _BackButton(onTap: _goBack),
+          if (!_d2dReview) ...[
+            const SizedBox(width: 16),
+            Expanded(
+              child: CollectionStepIndicator(
+                currentStep: _stepNumber,
+                totalSteps: 2,
+                compact: true,
+              ),
+            ),
+          ] else
+            const Spacer(),
+          if (weighing) ...[
+            const SizedBox(width: 16),
+            BluetoothScaleButton(provider: _weightProvider),
+          ],
+        ],
+      ),
+    );
+  }
 
   Widget _bottomButtons(BuildContext context) {
     if (_d2dReview) {
@@ -1075,32 +1255,78 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
       if (_type == CollectionType.d2d ||
           _type == CollectionType.mrfStation ||
           _type == CollectionType.ramp) {
-        return SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: ElevatedButton(
-            key: const Key('d2d-step-three-continue'),
-            onPressed: _photosComplete
-                ? () => setState(() => _d2dReview = true)
-                : null,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(context.l10n.recordsContinue),
-                const SizedBox(width: 8),
-                SvgPicture.asset(
-                  'packages/pickup_supervisor/assets/icons/supervisor/profile/arrow_right.svg',
-                  width: 20,
-                  height: 20,
-                  colorFilter: const ColorFilter.mode(
-                    Colors.white,
-                    BlendMode.srcIn,
+        final done = _selected.where(_itemDone).length;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // What is left, over the main button (design rules: long form).
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Icon(
+                    done > 0 && done == _selected.length
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    size: 18,
+                    color: done > 0 && done == _selected.length
+                        ? AppColors.primary500
+                        : AppColors.neutral500,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      context.l10n.collectionItemsFilled(
+                        done,
+                        _selected.length,
+                      ),
+                      key: const Key('collection-items-filled'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.mediumSH8_14.copyWith(
+                        color: AppColors.neutral600,
+                      ),
+                    ),
+                  ),
+                  if (_showPrice)
+                    Text(
+                      '₹${NumberFormat('#,##0.00').format(_totalAmount)}',
+                      key: const Key('collection-items-total'),
+                      style: AppTextStyles.semiboldH8_16.copyWith(
+                        color: AppColors.primary600,
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: ElevatedButton(
+                key: const Key('d2d-step-three-continue'),
+                onPressed: _photosComplete
+                    ? () => setState(() => _d2dReview = true)
+                    : null,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(context.l10n.recordsContinue),
+                    const SizedBox(width: 8),
+                    SvgPicture.asset(
+                      'packages/pickup_supervisor/assets/icons/supervisor/profile/arrow_right.svg',
+                      width: 20,
+                      height: 20,
+                      colorFilter: const ColorFilter.mode(
+                        Colors.white,
+                        BlendMode.srcIn,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         );
       }
       return Row(
@@ -1123,20 +1349,18 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
       );
     }
     final enabled = _step == CollectionEntryStep.photos
-        ? _type == CollectionType.d2d ||
-                  _type == CollectionType.mrfStation ||
-                  _type == CollectionType.ramp
-              ? _selected.isNotEmpty
-              : _photosComplete
+        ? _photosComplete
         : _type == CollectionType.d2d
-        // D2D: vehicle and givenByName are required; the vehicle photo is
-        // optional (handoverPhotoUrls, "D2D: optional (vehicle)").
-        ? _vehicleNumber != null && _givenBy.trim().isNotEmpty
+        // D2D: the vehicle is required, givenByName unless the agent's
+        // setting makes it optional; the vehicle photo is optional.
+        ? _vehicleNumber != null &&
+              (!_giverNameRequired || _givenBy.trim().isNotEmpty)
         : _type == CollectionType.mrfStation
         ? _mrfSupervisor != null && _mrfLaborId != null
         : _type == CollectionType.ramp
         ? _ragpickerId != null &&
-              (_photos[_rampHandoverPhotoKey]?.isNotEmpty ?? false)
+              (!_photosRequired ||
+                  (_photos[_rampHandoverPhotoKey]?.isNotEmpty ?? false))
         : (_type != null && _hasConditionalSelection && _selected.isNotEmpty);
     return SizedBox(
       width: double.infinity,
@@ -1145,20 +1369,20 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
         key: const Key('collection-continue'),
         onPressed: enabled
             ? () => setState(() {
-                if (_step == CollectionEntryStep.photos) {
+                if (_step == CollectionEntryStep.items && _usesItemCards) {
+                  // Straight to the items, with the configured ones open.
+                  _openConfiguredItems();
                   for (final item in _selected) {
-                    if (_type == CollectionType.d2d ||
-                        _type == CollectionType.mrfStation ||
-                        _type == CollectionType.ramp) {
-                      _d2dUnits.putIfAbsent(
-                        item,
-                        () => _materials[item].unitCode.toUpperCase() == 'KG'
-                            ? D2dMeasureUnit.kg
-                            : D2dMeasureUnit.pcs,
-                      );
-                    }
+                    _d2dUnits.putIfAbsent(
+                      item,
+                      () => _materials[item].unitCode.toUpperCase() == 'KG'
+                          ? D2dMeasureUnit.kg
+                          : D2dMeasureUnit.pcs,
+                    );
                   }
                   _weightProvider.selectTarget(_firstSelectedKgItem());
+                  _step = CollectionEntryStep.review;
+                  return;
                 }
                 _step = CollectionEntryStep.values[_step.index + 1];
               })
@@ -1362,7 +1586,8 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
     }
     final now = DateTime.now().toUtc().toIso8601String();
     final items = <CollectionItemModel>[];
-    for (final entry in _selected.indexed) {
+    // Only lines with a declared weight are written and sent (23 Dec 2026).
+    for (final entry in _filledItems.indexed) {
       final index = entry.$2;
       if (index < 0 || index >= _materials.length) continue;
       final material = _materials[index];
@@ -1573,6 +1798,8 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
     }
     if (_step == CollectionEntryStep.items) {
       Navigator.of(context).maybePop();
+    } else if (_step == CollectionEntryStep.review && _usesItemCards) {
+      setState(() => _step = CollectionEntryStep.items);
     } else {
       setState(() => _step = CollectionEntryStep.values[_step.index - 1]);
     }
@@ -1604,7 +1831,7 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
     var pieces = 0.0;
     var hasKilograms = false;
     var hasPieces = false;
-    for (final item in _selected) {
+    for (final item in _filledItems) {
       final quantity = double.tryParse(values[item]?.trim() ?? '') ?? 0;
       final material = _materials[item];
       final ownUnitQuantity = material.centreUnitName == null
@@ -1627,7 +1854,7 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
     );
   }
 
-  double get _totalAmount => _selected.fold<double>(0, (total, item) {
+  double get _totalAmount => _filledItems.fold<double>(0, (total, item) {
     if (item < 0 || item >= _materials.length) return total;
     final rate = _materials[item].rate;
     final verifiedQuantity = double.tryParse(
@@ -1640,17 +1867,37 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
     return total + (rate * ownUnitQuantity);
   });
 
-  bool get _photosComplete =>
-      _selected.isNotEmpty &&
-      _selected.every(
-        (item) =>
-            (double.tryParse(_collectionWeights[item]?.trim() ?? '') ?? 0) >
-                0 &&
-            (double.tryParse(_verifiedWeights[item]?.trim() ?? '') ?? 0) > 0 &&
-            (_photos[item]?.isNotEmpty ?? false),
-      ) &&
-      (_type != CollectionType.ramp ||
-          (_photos[_rampHandoverPhotoKey]?.isNotEmpty ?? false));
+  /// A card with its declared and weighed figures and a photo.
+  bool _itemDone(int item) =>
+      _declaredWeight(item) > 0 &&
+      (double.tryParse(_verifiedWeights[item]?.trim() ?? '') ?? 0) > 0 &&
+      (!_photosRequired || (_photos[item]?.isNotEmpty ?? false));
+
+  double _declaredWeight(int item) =>
+      double.tryParse(_collectionWeights[item]?.trim() ?? '') ?? 0;
+
+  /// The cards with a declared weight: the lines that are saved and sent. A
+  /// card left empty is simply not part of the collection (23 Dec 2026).
+  List<int> get _filledItems => [
+    for (final item in _selected)
+      if (_declaredWeight(item) > 0) item,
+  ];
+
+  /// Next is on once one line has a declared weight and every such line has
+  /// its weighed figure and its photos.
+  bool get _photosComplete {
+    final filled = _filledItems;
+    return filled.isNotEmpty &&
+        filled.every(
+          (item) =>
+              (double.tryParse(_verifiedWeights[item]?.trim() ?? '') ?? 0) >
+                  0 &&
+              (!_photosRequired || (_photos[item]?.isNotEmpty ?? false)),
+        ) &&
+        (_type != CollectionType.ramp ||
+            !_photosRequired ||
+            (_photos[_rampHandoverPhotoKey]?.isNotEmpty ?? false));
+  }
 
   Widget _label(String text, {bool required = true}) => Text.rich(
     TextSpan(

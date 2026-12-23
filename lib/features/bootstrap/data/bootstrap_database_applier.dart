@@ -86,6 +86,8 @@ class BootstrapDatabaseApplier {
       'given_by_name',
       'handed_over_by',
       'paid_by',
+      'paid_at',
+      'print_count',
       'takes_payment',
       'total_amount',
       'handover_photo_urls',
@@ -93,6 +95,8 @@ class BootstrapDatabaseApplier {
       'rejection_remarks',
       'verified_by_name',
       'verified_at',
+      'weight_gap',
+      'photo_away',
       'updated_at',
       'sync_state',
     },
@@ -878,7 +882,13 @@ class BootstrapDatabaseApplier {
     final placeholders = List.filled(columns.length, '?').join(', ');
     final updates = columns
         .where((column) => column != 'id')
-        .map((column) => '"$column" = excluded."$column"')
+        .map(
+          (column) =>
+              table == DatabaseTables.collections && column == 'print_count'
+              // Prints are only ever added: never lower the count.
+              ? '"print_count" = MAX("$table".print_count, excluded.print_count)'
+              : '"$column" = excluded."$column"',
+        )
         .join(', ');
     await txn.rawInsert('''
       INSERT INTO "$table" ($quotedColumns)

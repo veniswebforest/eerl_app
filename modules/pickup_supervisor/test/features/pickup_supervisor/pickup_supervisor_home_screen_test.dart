@@ -170,6 +170,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('You’re Online'), findsOneWidget);
+    expect(find.text('Needs your attention'), findsOneWidget);
+
     await tester.tap(find.byKey(const Key('supervisor-menu-button')));
     await tester.pumpAndSettle();
 

@@ -58,9 +58,14 @@ class EerlLocalRepository {
     selectedOnly: selectedOnly,
   );
   Future<List<ItemModel>> getCollectionMaterials({
+    bool allActive = false,
     String? centerId,
     required String channel,
-  }) => _local.getCollectionMaterials(centerId: centerId, channel: channel);
+  }) => _local.getCollectionMaterials(
+    centerId: centerId,
+    channel: channel,
+    allActive: allActive,
+  );
   Future<void> saveItemConfiguration({
     String? centerId,
     required String channel,

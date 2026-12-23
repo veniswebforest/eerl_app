@@ -61,6 +61,9 @@ abstract final class DatabaseSchema {
         channel TEXT NOT NULL,
         show_price INTEGER NOT NULL,
         takes_payment INTEGER NOT NULL,
+        giver_name_required INTEGER NOT NULL DEFAULT 1,
+        photos_required INTEGER NOT NULL DEFAULT 1,
+        weight_gap_percent REAL,
         PRIMARY KEY (center_id, channel)
       )
     ''',
@@ -200,6 +203,8 @@ abstract final class DatabaseSchema {
         given_by_name TEXT,
         handed_over_by TEXT,
         paid_by TEXT,
+        paid_at TEXT,
+        print_count INTEGER NOT NULL DEFAULT 0,
         takes_payment INTEGER,
         total_amount REAL,
         handover_photo_urls TEXT NOT NULL DEFAULT '[]',
@@ -207,6 +212,8 @@ abstract final class DatabaseSchema {
         rejection_remarks TEXT,
         verified_by_name TEXT,
         verified_at TEXT,
+        weight_gap INTEGER NOT NULL DEFAULT 0,
+        photo_away INTEGER NOT NULL DEFAULT 0,
         gps_lat REAL,
         gps_lng REAL,
         updated_at TEXT NOT NULL,
@@ -466,7 +473,11 @@ abstract final class DatabaseSchema {
         status TEXT NOT NULL,
         size_bytes INTEGER,
         created_at TEXT NOT NULL,
-        uploaded_at TEXT
+        uploaded_at TEXT,
+        captured_at TEXT,
+        gps_lat REAL,
+        gps_lng REAL,
+        gps_accuracy_m REAL
       )
     ''',
     '''

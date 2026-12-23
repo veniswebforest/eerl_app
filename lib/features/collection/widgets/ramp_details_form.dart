@@ -21,6 +21,7 @@ class RampDetailsForm extends StatefulWidget {
     required this.onAddNewPerson,
     required this.onDeactivatePerson,
     required this.handoverPhoto,
+    this.photoRequired = true,
     required this.onCaptureHandoverPhoto,
     required this.onRemoveHandoverPhoto,
     required this.onPreviewHandoverPhoto,
@@ -33,6 +34,9 @@ class RampDetailsForm extends StatefulWidget {
   final Future<void> Function(NewRagpickerInput) onAddNewPerson;
   final ValueChanged<RagpickerModel> onDeactivatePerson;
   final XFile? handoverPhoto;
+
+  /// The agent's `photos_required` setting: false drops the photo's star.
+  final bool photoRequired;
   final VoidCallback onCaptureHandoverPhoto;
   final VoidCallback onRemoveHandoverPhoto;
   final VoidCallback onPreviewHandoverPhoto;
@@ -97,7 +101,16 @@ class _RampDetailsFormState extends State<RampDetailsForm> {
           key: const Key('ramp-person-photo-card'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _requiredLabel(context.l10n.capturePersonPhoto),
+            if (widget.photoRequired)
+              _requiredLabel(context.l10n.capturePersonPhoto)
+            else
+              Text(
+                context.l10n.capturePersonPhoto,
+                key: const Key('ramp-person-photo-optional'),
+                style: AppTextStyles.mediumSH8_14.copyWith(
+                  color: AppColors.neutral900,
+                ),
+              ),
             const SizedBox(height: 8),
             AppPhotoCapture(
               label: context.l10n.collectionCapturePhoto,

@@ -201,6 +201,8 @@ class CenterChannelModel {
     required this.channel,
     required this.showPrice,
     required this.takesPayment,
+    this.giverNameRequired = true,
+    this.photosRequired = true,
   });
 
   final String centerId;
@@ -208,11 +210,26 @@ class CenterChannelModel {
   final bool showPrice;
   final bool takesPayment;
 
+  /// Door to door: the driver's name must be typed (the signed-in agent's
+  /// own setting, 23 Dec 2026). When false the phone fills one in at Submit.
+  final bool giverNameRequired;
+
+  /// Each line needs a photo, and Ramp the person's photo (the signed-in
+  /// agent's own setting, 23 Dec 2026).
+  final bool photosRequired;
+
   factory CenterChannelModel.fromMap(DbMap map) => CenterChannelModel(
     centerId: map['center_id'] as String,
     channel: map['channel'] as String,
     showPrice: _bool(map['show_price']),
     takesPayment: _bool(map['takes_payment']),
+    // Missing (an old row) means required, as the column's default.
+    giverNameRequired: map['giver_name_required'] == null
+        ? true
+        : _bool(map['giver_name_required']),
+    photosRequired: map['photos_required'] == null
+        ? true
+        : _bool(map['photos_required']),
   );
 
   DbMap toMap() => {
@@ -220,6 +237,8 @@ class CenterChannelModel {
     'channel': channel,
     'show_price': showPrice ? 1 : 0,
     'takes_payment': takesPayment ? 1 : 0,
+    'giver_name_required': giverNameRequired ? 1 : 0,
+    'photos_required': photosRequired ? 1 : 0,
   };
 }
 

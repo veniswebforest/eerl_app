@@ -5325,4 +5325,53 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get deleteAccountCall => 'हटाने के लिए कॉल करें';
+
+  @override
+  String get collectionAddCollectionItem => 'कलेक्शन आइटम जोड़ें';
+
+  @override
+  String get collectionItemsEmpty =>
+      'जो भी मटेरियल लिया है उसे जोड़ें, फिर उसका वज़न लिखें और फ़ोटो लें।';
+
+  @override
+  String get collectionRemoveItemTitle => 'यह आइटम हटाएँ?';
+
+  @override
+  String collectionRemoveItemMessage(String name) {
+    return '$name का वज़न और फ़ोटो इस कलेक्शन से हट जाएँगे।';
+  }
+
+  @override
+  String get collectionRemoveItemConfirm => 'आइटम हटाएँ';
+
+  @override
+  String get collectionSearchMaterial => 'मटेरियल खोजें';
+
+  @override
+  String get collectionNoMaterialFound =>
+      'कोई मटेरियल नहीं मिला। दूसरा नाम या दूसरा टैब आज़माएँ।';
+
+  @override
+  String get collectionItemAdded => 'जोड़ा गया';
+
+  @override
+  String get collectionPaymentPending => 'बाकी';
+
+  @override
+  String collectionItemsFilled(int done, int total) {
+    return '$total में से $done आइटम भरे';
+  }
+
+  @override
+  String get collectionItemsStepHint =>
+      'हर लिए गए आइटम का वज़न और फ़ोटो जोड़ें। खाली आइटम छोड़ दिए जाएँगे।';
+
+  @override
+  String get collectionScaleShort => 'कांटा';
+
+  @override
+  String get collectionScaleDisconnect => 'डिस्कनेक्ट करें';
+
+  @override
+  String get collectionOptional => '(वैकल्पिक)';
 }

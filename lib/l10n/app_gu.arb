@@ -1825,5 +1825,19 @@
   "deleteAccountOffice": "EERL ઓફિસ",
   "deleteAccountNoPhone": "આ ફોનમાં હજી કોઈ નંબર નથી. એક વાર સિંક કરો, પછી ફરી પ્રયાસ કરો.",
   "deleteAccountKeep": "એકાઉન્ટ રાખો",
-  "deleteAccountCall": "કાઢવા માટે કૉલ કરો"
+  "deleteAccountCall": "કાઢવા માટે કૉલ કરો",
+  "collectionAddCollectionItem": "કલેક્શન આઇટમ ઉમેરો",
+  "collectionItemsEmpty": "જે મટીરિયલ લીધું છે તે ઉમેરો, પછી તેનું વજન લખો અને ફોટા લો.",
+  "collectionRemoveItemTitle": "આ આઇટમ કાઢી નાખવી છે?",
+  "collectionRemoveItemMessage": "{name} નું વજન અને ફોટા આ કલેક્શનમાંથી નીકળી જશે.",
+  "collectionRemoveItemConfirm": "આઇટમ કાઢો",
+  "collectionSearchMaterial": "મટીરિયલ શોધો",
+  "collectionNoMaterialFound": "કોઈ મટીરિયલ મળ્યું નહીં. બીજું નામ અથવા બીજું ટેબ અજમાવો.",
+  "collectionItemAdded": "ઉમેરાયું",
+  "collectionPaymentPending": "બાકી",
+  "collectionItemsFilled": "{total} માંથી {done} આઇટમ ભરી",
+  "collectionItemsStepHint": "લીધેલી દરેક આઇટમનું વજન અને ફોટો ઉમેરો. ખાલી આઇટમ છોડી દેવાશે.",
+  "collectionScaleShort": "કાંટો",
+  "collectionScaleDisconnect": "ડિસ્કનેક્ટ કરો",
+  "collectionOptional": "(વૈકલ્પિક)"
 }

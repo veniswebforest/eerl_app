@@ -9942,6 +9942,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Call to delete'**
   String get deleteAccountCall;
+
+  /// No description provided for @collectionAddCollectionItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Add collection item'**
+  String get collectionAddCollectionItem;
+
+  /// No description provided for @collectionItemsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add each material you collected, then type its weight and take its photos.'**
+  String get collectionItemsEmpty;
+
+  /// No description provided for @collectionRemoveItemTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this item?'**
+  String get collectionRemoveItemTitle;
+
+  /// No description provided for @collectionRemoveItemMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The weights and photos of {name} will be removed from this collection.'**
+  String collectionRemoveItemMessage(String name);
+
+  /// No description provided for @collectionRemoveItemConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove item'**
+  String get collectionRemoveItemConfirm;
+
+  /// No description provided for @collectionSearchMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Search material'**
+  String get collectionSearchMaterial;
+
+  /// No description provided for @collectionNoMaterialFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No material matches. Try another name or the other tab.'**
+  String get collectionNoMaterialFound;
+
+  /// No description provided for @collectionItemAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get collectionItemAdded;
+
+  /// No description provided for @collectionPaymentPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get collectionPaymentPending;
+
+  /// No description provided for @collectionItemsFilled.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} items filled'**
+  String collectionItemsFilled(int done, int total);
+
+  /// No description provided for @collectionItemsStepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the weights and a photo for each item you collected. Empty items are left out.'**
+  String get collectionItemsStepHint;
+
+  /// No description provided for @collectionScaleShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Scale'**
+  String get collectionScaleShort;
+
+  /// No description provided for @collectionScaleDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get collectionScaleDisconnect;
+
+  /// No description provided for @collectionOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'(optional)'**
+  String get collectionOptional;
 }
 
 class _AppLocalizationsDelegate

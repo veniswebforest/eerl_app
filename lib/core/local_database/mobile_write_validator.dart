@@ -50,7 +50,11 @@ abstract final class MobileWriteValidator {
       return;
     }
     if (RegExp(r'^/collections/[^/]+/submit$').hasMatch(path)) {
-      _collection(payload, submit: true);
+      _collection(
+        payload,
+        submit: true,
+        photosRequired: await _photosRequired(transaction, payload),
+      );
       return;
     }
     if (RegExp(r'^/collections/[^/]+$').hasMatch(path) && method == 'PUT') {
@@ -216,14 +220,39 @@ abstract final class MobileWriteValidator {
     }
   }
 
-  static void _collection(Map<String, Object?> value, {required bool submit}) {
+  /// The signed-in agent's photo setting for this centre and type
+  /// (`center_channels.photos_required`, 23 Dec 2026); required when unknown.
+  static Future<bool> _photosRequired(
+    Transaction transaction,
+    Object? payload,
+  ) async {
+    if (payload is! Map) return true;
+    final centerId = payload['centerId'];
+    final type = payload['type'];
+    if (centerId is! String || type is! String) return true;
+    final rows = await transaction.query(
+      'center_channels',
+      columns: const ['photos_required'],
+      where: 'center_id = ? AND channel = ?',
+      whereArgs: [centerId, type],
+      limit: 1,
+    );
+    return rows.isEmpty || rows.single['photos_required'] != 0;
+  }
+
+  static void _collection(
+    Map<String, Object?> value, {
+    required bool submit,
+    bool photosRequired = true,
+  }) {
     _requiredText(value, 'centerId');
     final type = _enum(value, 'type', const {'MRF', 'D2D', 'RAMP'});
     _optionalText(value, 'givenByName', min: 1, max: 255);
     _optionalText(value, 'vehicleId');
     _optionalText(value, 'mrfLabourId');
     _optionalText(value, 'ragpickerId');
-    _enum(value, 'paidBy', const {'CASH', 'UPI'}, optional: true);
+    // PENDING: pay later (18 Dec 2026).
+    _enum(value, 'paidBy', const {'CASH', 'UPI', 'PENDING'}, optional: true);
     final handover = _list(
       value,
       'handoverPhotoUrls',
@@ -283,7 +312,13 @@ abstract final class MobileWriteValidator {
         nullable: true,
         prefix: 'lines.$index',
       );
-      _list(line, 'photoUrls', min: submit ? 1 : 0, max: 10, optional: !submit);
+      _list(
+        line,
+        'photoUrls',
+        min: submit && photosRequired ? 1 : 0,
+        max: 10,
+        optional: !submit,
+      );
     }
     _gps(value);
     if (!submit) return;
@@ -302,7 +337,7 @@ abstract final class MobileWriteValidator {
       }
     } else {
       _requiredText(value, 'ragpickerId');
-      if (handover.isEmpty) {
+      if (photosRequired && handover.isEmpty) {
         _fail('Add a handover photo for the ragpicker.', 'handoverPhotoUrls');
       }
     }

@@ -2537,5 +2537,21 @@
   "deleteAccountOffice": "EERL office",
   "deleteAccountNoPhone": "No number on this phone yet. Sync once, then try again.",
   "deleteAccountKeep": "Keep account",
-  "deleteAccountCall": "Call to delete"
+  "deleteAccountCall": "Call to delete",
+  "collectionAddCollectionItem": "Add collection item",
+  "collectionItemsEmpty": "Add each material you collected, then type its weight and take its photos.",
+  "collectionRemoveItemTitle": "Remove this item?",
+  "collectionRemoveItemMessage": "The weights and photos of {name} will be removed from this collection.",
+  "@collectionRemoveItemMessage": {"placeholders": {"name": {"type": "String"}}},
+  "collectionRemoveItemConfirm": "Remove item",
+  "collectionSearchMaterial": "Search material",
+  "collectionNoMaterialFound": "No material matches. Try another name or the other tab.",
+  "collectionItemAdded": "Added",
+  "collectionPaymentPending": "Pending",
+  "collectionItemsFilled": "{done} of {total} items filled",
+  "@collectionItemsFilled": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "collectionItemsStepHint": "Add the weights and a photo for each item you collected. Empty items are left out.",
+  "collectionScaleShort": "Scale",
+  "collectionScaleDisconnect": "Disconnect",
+  "collectionOptional": "(optional)"
 }

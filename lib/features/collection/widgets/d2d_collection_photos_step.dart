@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -17,11 +16,15 @@ import 'package:eerl_app/features/bootstrap/service/item_image_cache_service.dar
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
 import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
-import 'package:eerl_app/features/collection/widgets/bluetooth_weight_panel.dart';
 
 enum D2dMeasureUnit { kg, pcs }
 
-enum D2dPaymentMode { cash, upi }
+/// How the giver is paid. [pending] (18 Dec 2026): pay later; nothing
+/// leaves the centre wallet until the payment is recorded.
+enum D2dPaymentMode { cash, upi, pending }
+
+/// One detail from step 1 shown at the top of the items step.
+typedef CollectionStepDetail = ({String label, String value, IconData icon});
 
 D2dMeasureUnit defaultCollectionUnit(ItemModel item) {
   final code = item.unitCode.trim().toUpperCase();
@@ -48,6 +51,11 @@ class D2dCollectionPhotosStep extends StatelessWidget {
     required this.onRemove,
     required this.onPreview,
     required this.onPaymentModeChanged,
+    this.onAddItem,
+    this.onRemoveItem,
+    this.details = const [],
+    this.onEditDetails,
+    this.photosRequired = true,
   });
 
   final BluetoothWeightProvider weightProvider;
@@ -66,16 +74,40 @@ class D2dCollectionPhotosStep extends StatelessWidget {
   final ValueChanged<XFile> onPreview;
   final ValueChanged<D2dPaymentMode> onPaymentModeChanged;
 
+  /// Opens the material list. Null hides the "Add collection item" row.
+  final VoidCallback? onAddItem;
+
+  /// Takes an item off; null hides each card's delete icon.
+  final ValueChanged<int>? onRemoveItem;
+
+  /// What was chosen on step 1 (vehicle, given by, labour, ragpicker),
+  /// shown at the top; empty hides the card.
+  final List<CollectionStepDetail> details;
+
+  /// Goes back to step 1 to change [details]; null hides the edit button.
+  final VoidCallback? onEditDetails;
+
+  /// The agent's `photos_required` setting: false drops each card's star.
+  final bool photosRequired;
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
+      if (details.isNotEmpty) ...[
+        _StepOneSummary(details: details, onEdit: onEditDetails),
+        const SizedBox(height: 12),
+      ],
       Text(
         context.l10n.collectionCaptureInstructionShort,
         style: AppTextStyles.semiboldH9_14,
       ),
-      const SizedBox(height: 16),
-      BluetoothWeightPanel(provider: weightProvider),
+      const SizedBox(height: 4),
+      Text(
+        context.l10n.collectionItemsStepHint,
+        style: AppTextStyles.mediumSH9_12.copyWith(color: AppColors.neutral600),
+      ),
+      const SizedBox(height: 12),
       ...selectedItems.map((item) {
         final material = items[item];
         return Padding(
@@ -113,9 +145,24 @@ class D2dCollectionPhotosStep extends StatelessWidget {
             onCapture: () => onCapture(item),
             onRemove: (index) => onRemove(item, index),
             onPreview: onPreview,
+            photosRequired: photosRequired,
+            onDelete: onRemoveItem == null ? null : () => onRemoveItem!(item),
           ),
         );
       }),
+      if (onAddItem != null) ...[
+        if (selectedItems.isEmpty) ...[
+          Text(
+            context.l10n.collectionItemsEmpty,
+            style: AppTextStyles.mediumSH8_14.copyWith(
+              color: AppColors.neutral600,
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        _AddCollectionItemRow(onTap: onAddItem!),
+        const SizedBox(height: 16),
+      ],
       if (showPaymentMode)
         Container(
           key: const Key('d2d-payment-mode'),
@@ -126,22 +173,53 @@ class D2dCollectionPhotosStep extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [HomeStyles.cardShadow],
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _PaymentChoice(
-                choiceKey: const Key('d2d-payment-cash'),
-                label: context.l10n.collectionPaymentCash,
-                icon: 'assets/icons/collection/payment_cash.svg',
-                selected: paymentMode == D2dPaymentMode.cash,
-                onTap: () => onPaymentModeChanged(D2dPaymentMode.cash),
+              Text(
+                context.l10n.collectionPaymentType,
+                style: AppTextStyles.mediumSH8_14.copyWith(
+                  color: AppColors.neutral600,
+                ),
               ),
-              const SizedBox(width: 16),
-              _PaymentChoice(
-                choiceKey: const Key('d2d-payment-upi'),
-                label: context.l10n.collectionPaymentUpi,
-                icon: 'assets/icons/collection/payment_upi.svg',
-                selected: paymentMode == D2dPaymentMode.upi,
-                onTap: () => onPaymentModeChanged(D2dPaymentMode.upi),
+              const SizedBox(height: 8),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  const gap = 8.0;
+                  final choices = [
+                    _PaymentChoice(
+                      choiceKey: const Key('d2d-payment-cash'),
+                      label: context.l10n.collectionPaymentCash,
+                      icon: 'assets/icons/collection/payment_cash.svg',
+                      selected: paymentMode == D2dPaymentMode.cash,
+                      onTap: () => onPaymentModeChanged(D2dPaymentMode.cash),
+                    ),
+                    _PaymentChoice(
+                      choiceKey: const Key('d2d-payment-upi'),
+                      label: context.l10n.collectionPaymentUpi,
+                      icon: 'assets/icons/collection/payment_upi.svg',
+                      selected: paymentMode == D2dPaymentMode.upi,
+                      onTap: () => onPaymentModeChanged(D2dPaymentMode.upi),
+                    ),
+                    _PaymentChoice(
+                      choiceKey: const Key('d2d-payment-pending'),
+                      label: context.l10n.collectionPaymentPending,
+                      icon: 'assets/icons/collection/payment_pending.svg',
+                      selected: paymentMode == D2dPaymentMode.pending,
+                      onTap: () => onPaymentModeChanged(D2dPaymentMode.pending),
+                    ),
+                  ];
+                  // Always one row: the icon over the word keeps three
+                  // choices side by side even on a 320 px phone.
+                  return Row(
+                    children: [
+                      for (final (index, choice) in choices.indexed) ...[
+                        if (index > 0) const SizedBox(width: gap),
+                        Expanded(child: choice),
+                      ],
+                    ],
+                  );
+                },
               ),
             ],
           ),
@@ -173,6 +251,8 @@ class _D2dMaterialCard extends StatelessWidget {
     required this.onCapture,
     required this.onRemove,
     required this.onPreview,
+    this.onDelete,
+    this.photosRequired = true,
   });
 
   final int item;
@@ -196,6 +276,8 @@ class _D2dMaterialCard extends StatelessWidget {
   final VoidCallback onCapture;
   final ValueChanged<int> onRemove;
   final ValueChanged<XFile> onPreview;
+  final VoidCallback? onDelete;
+  final bool photosRequired;
 
   @override
   Widget build(BuildContext context) {
@@ -217,10 +299,9 @@ class _D2dMaterialCard extends StatelessWidget {
         ? null
         : '${context.l10n.collectionDetailRate} '
               '₹${moneyFormat.format(rate)}/$_displayUnitLabel';
-    final totalText = materialTotal == null
+    final totalAmount = materialTotal == null
         ? null
-        : '${context.l10n.collectionDetailMaterialTotal} '
-              '₹${moneyFormat.format(materialTotal)}';
+        : '₹${moneyFormat.format(materialTotal)}';
     final conversionText = centreUnitName == null || unitFactor == null
         ? null
         : _conversionText(
@@ -231,54 +312,148 @@ class _D2dMaterialCard extends StatelessWidget {
             baseRate: baseRate,
             moneyFormat: moneyFormat,
           );
+    final done =
+        (double.tryParse(collectionWeight.trim()) ?? 0) > 0 &&
+        (verifiedQuantity ?? 0) > 0 &&
+        (!photosRequired || photos.isNotEmpty);
+    final subtitle = [headerUnitLabel, ?rateText].join('  •  ');
     return Container(
       key: Key('d2d-material-card-$item'),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(color: AppColors.cool400),
-        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: done ? AppColors.primary500 : AppColors.cool300,
+        ),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Name, unit and rate in one band; a tick once the card is filled.
           Container(
-            height: 56,
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            color: AppColors.cool200,
+            padding: EdgeInsets.fromLTRB(12, 8, onDelete == null ? 12 : 0, 8),
+
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              color: done ? AppColors.primary50 : AppColors.cool100,
+            ),
             child: Row(
               children: [
-                _MaterialThumbnail(
-                  name: name,
-                  imageUrl: imageUrl,
-                  colour: colour,
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    CollectionMaterialThumbnail(
+                      name: name,
+                      imageUrl: imageUrl,
+                      colour: colour,
+                    ),
+                    if (done)
+                      Positioned(
+                        right: -6,
+                        bottom: -6,
+                        child: DecoratedBox(
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.check_circle_rounded,
+                            key: Key('collection-item-done-$item'),
+                            color: AppColors.primary500,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      text: name,
-                      children: [
-                        TextSpan(text: '  •  $headerUnitLabel'),
-                        if (standardName != null)
-                          TextSpan(
-                            text: '\n$standardName',
-                            style: AppTextStyles.regularB8_12.copyWith(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.semiboldH9_14,
+                      ),
+                      if (standardName != null)
+                        Text(
+                          standardName!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.regularB8_12.copyWith(
+                            color: AppColors.neutral600,
+                          ),
+                        ),
+                      Text(
+                        subtitle,
+                        key: Key('d2d-material-subtitle-$item'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.mediumSH9_12.copyWith(
+                          color: AppColors.neutral600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (totalAmount != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 110),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            context.l10n.collectionDetailMaterialTotal
+                                .replaceAll(':', '')
+                                .trim(),
+                            style: AppTextStyles.mediumSH9_12.copyWith(
                               color: AppColors.neutral600,
                             ),
                           ),
-                      ],
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              totalAmount,
+                              key: Key('d2d-material-total-$item'),
+                              style: AppTextStyles.semiboldH9_14.copyWith(
+                                color: AppColors.primary600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    style: AppTextStyles.semiboldH9_14,
                   ),
-                ),
+                if (onDelete != null)
+                  IconButton(
+                    key: Key('collection-remove-item-$item'),
+                    tooltip: context.l10n.collectionRemoveItemConfirm,
+                    onPressed: onDelete,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 44,
+                      height: 44,
+                    ),
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: AppColors.red600,
+                      size: 22,
+                    ),
+                  ),
               ],
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,7 +469,7 @@ class _D2dMaterialCard extends StatelessWidget {
                         onChanged: onCollectionWeightChanged,
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: _MeasureField(
                         fieldKey: Key('d2d-verified-weight-$item'),
@@ -316,58 +491,21 @@ class _D2dMaterialCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (rateText != null || conversionText != null) ...[
-                  const SizedBox(height: 16),
-                  DottedBorder(
-                    options: const RectDottedBorderOptions(
-                      color: AppColors.cool400,
-                      dashPattern: [6, 5],
-                      padding: EdgeInsets.zero,
-                    ),
-                    child: const SizedBox(width: double.infinity, height: 0),
-                  ),
-                ],
-                if (rateText != null) ...[
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          rateText,
-                          style: AppTextStyles.mediumSH8_14,
-                        ),
-                      ),
-                      if (totalText != null) ...[
-                        const SizedBox(width: 8),
-                        Text(
-                          totalText,
-                          style: AppTextStyles.semiboldH9_14.copyWith(
-                            color: AppColors.primary500,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
                 if (conversionText != null) ...[
-                  const SizedBox(height: 12),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      conversionText,
-                      style: AppTextStyles.mediumSH9_12.copyWith(
-                        color: AppColors.neutral600,
-                      ),
+                  const SizedBox(height: 8),
+                  Text(
+                    conversionText,
+                    style: AppTextStyles.mediumSH9_12.copyWith(
+                      color: AppColors.neutral600,
                     ),
                   ),
                 ],
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: AppPhotoCapture(
                     label: context.l10n.collectionCapturePhoto,
-                    isRequired: true,
+                    isRequired: photosRequired,
                     captureKey: Key('d2d-capture-photo-$item'),
                     // Up to two photos per item.
                     onCapture: photos.length < 2 ? onCapture : null,
@@ -434,8 +572,9 @@ class _D2dMaterialCard extends StatelessWidget {
             .replaceFirst(RegExp(r'\.$'), '');
 }
 
-class _MaterialThumbnail extends StatelessWidget {
-  const _MaterialThumbnail({
+class CollectionMaterialThumbnail extends StatelessWidget {
+  const CollectionMaterialThumbnail({
+    super.key,
     required this.name,
     required this.imageUrl,
     required this.colour,
@@ -650,59 +789,215 @@ class _PaymentChoice extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    key: choiceKey,
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(12),
-    child: AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      height: 38,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(
-          color: selected ? AppColors.primary500 : AppColors.cool400,
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    label: label,
+    child: Material(
+      color: selected ? AppColors.primary50 : Colors.white,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(
+          color: selected ? AppColors.primary500 : AppColors.cool300,
+          width: selected ? 1.5 : 1,
         ),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 20,
-            height: 20,
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white,
-              border: Border.all(
-                color: selected ? AppColors.primary500 : AppColors.cool500,
+      child: InkWell(
+        key: choiceKey,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          height: 60,
+          child: Stack(
+            children: [
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SvgPicture.asset(
+                        icon,
+                        key: ValueKey('payment-icon-$label'),
+                        width: 20,
+                        height: 20,
+                        colorFilter: ColorFilter.mode(
+                          selected
+                              ? AppColors.primary600
+                              : AppColors.neutral900,
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.semiboldH9_14.copyWith(
+                          color: selected
+                              ? AppColors.primary600
+                              : AppColors.neutral900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (selected)
+                const Positioned(
+                  top: 5,
+                  right: 5,
+                  child: Icon(
+                    Icons.check_circle_rounded,
+                    size: 16,
+                    color: AppColors.primary500,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// "Add collection item": opens the material list.
+class _AddCollectionItemRow extends StatelessWidget {
+  const _AddCollectionItemRow({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppColors.primary50,
+    shape: RoundedRectangleBorder(
+      side: const BorderSide(color: AppColors.primary500),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: InkWell(
+      key: const Key('collection-add-item'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: SizedBox(
+        height: 55,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.add_circle_outline_rounded,
+              color: AppColors.primary600,
+              size: 22,
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                context.l10n.collectionAddCollectionItem,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.semiboldH9_14.copyWith(
+                  color: AppColors.primary600,
+                ),
               ),
             ),
-            child: selected
-                ? const DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.primary500,
-                      shape: BoxShape.circle,
-                    ),
-                  )
-                : null,
-          ),
-          const SizedBox(width: 10),
-          SvgPicture.asset(
-            icon,
-            key: ValueKey('payment-icon-$label'),
-            width: 20,
-            height: 20,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.semiboldH8_16,
-          ),
-        ],
+          ],
+        ),
       ),
+    ),
+  );
+}
+
+/// Step 1's choices at the top of the items step, with a way back to edit.
+class _StepOneSummary extends StatelessWidget {
+  const _StepOneSummary({required this.details, this.onEdit});
+
+  final List<CollectionStepDetail> details;
+  final VoidCallback? onEdit;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const Key('collection-step-one-summary'),
+    width: double.infinity,
+    constraints: const BoxConstraints(minHeight: 44),
+    padding: EdgeInsets.only(left: 12, right: onEdit == null ? 12 : 0),
+    decoration: BoxDecoration(
+      color: AppColors.cool100,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    // One line: an icon names each detail on a phone, the word itself
+    // where there is room for it.
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final showLabels = constraints.maxWidth >= 480;
+        return Row(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  for (final (index, detail) in details.indexed) ...[
+                    if (index > 0)
+                      Container(
+                        width: 1,
+                        height: 18,
+                        margin: const EdgeInsets.symmetric(horizontal: 10),
+                        color: AppColors.cool300,
+                      ),
+                    Flexible(
+                      child: Tooltip(
+                        message: detail.label,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (showLabels)
+                              Text(
+                                detail.label,
+                                style: AppTextStyles.mediumSH9_12.copyWith(
+                                  color: AppColors.neutral600,
+                                ),
+                              )
+                            else
+                              Icon(
+                                detail.icon,
+                                size: 18,
+                                color: AppColors.neutral500,
+                              ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                detail.value.trim().isEmpty
+                                    ? '-'
+                                    : detail.value.trim(),
+                                key: Key('collection-step-one-detail-$index'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.semiboldH9_14,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (onEdit != null)
+              IconButton(
+                key: const Key('collection-step-one-edit'),
+                tooltip: context.l10n.edit,
+                onPressed: onEdit,
+                constraints: const BoxConstraints.tightFor(
+                  width: 44,
+                  height: 44,
+                ),
+                icon: const Icon(
+                  Icons.edit_outlined,
+                  size: 20,
+                  color: AppColors.primary600,
+                ),
+              ),
+          ],
+        );
+      },
     ),
   );
 }

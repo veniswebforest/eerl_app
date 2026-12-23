@@ -292,7 +292,11 @@ class _CollectionReceiptScreenState extends State<CollectionReceiptScreen> {
             amount: _itemAmount(item),
           ),
       ],
-      paidBy: collection.paidBy?.trim().toUpperCase() == 'UPI' ? 'UPI' : 'CASH',
+      paidBy: switch (collection.paidBy?.trim().toUpperCase()) {
+        'UPI' => 'UPI',
+        'PENDING' => 'PENDING',
+        _ => 'CASH',
+      },
       totalAmount: collection.showPrice
           ? collection.totalAmount ?? calculated
           : null,

@@ -18,7 +18,6 @@ abstract final class CashPaymentsAssets {
   static const added = '$_i/status_added.svg';
   static const rejected = '$_i/status_rejected.svg';
   static const calendar = '$_i/calendar.svg';
-  static const camera = 'assets/icons/driver_labour/camera_add.svg';
 }
 
 Widget cashIcon(String asset, double size) => SvgPicture.asset(

@@ -55,9 +55,11 @@ void main() {
       find.text('Capture all collection photos for review'),
       findsOneWidget,
     );
-    expect(find.text('Rate: ₹1,125.00/Bag'), findsOneWidget);
-    expect(find.text('Total: ₹12,375.00'), findsOneWidget);
-    expect(find.textContaining('PET Bottles  •  Bag (25 kg)'), findsOneWidget);
+    // 23 Dec layout: name, then unit and rate under it; the line total in
+    // the card's header.
+    expect(find.text('PET Bottles'), findsOneWidget);
+    expect(find.text('Bag (25 kg)  •  Rate: ₹1,125.00/Bag'), findsOneWidget);
+    expect(find.text('₹12,375.00'), findsOneWidget);
     expect(
       find.text('1 Bag = 25 KG · 11 Bags = 275.00 KG (₹45.00/KG)'),
       findsOneWidget,
@@ -156,7 +158,7 @@ void main() {
 
     await tester.pumpWidget(step('10'));
     await tester.pumpAndSettle();
-    expect(find.text('Total: ₹11,250.00'), findsOneWidget);
+    expect(find.text('₹11,250.00'), findsOneWidget);
     expect(
       find.text('1 Bag = 25 KG · 10 Bags = 250.00 KG (₹45.00/KG)'),
       findsOneWidget,

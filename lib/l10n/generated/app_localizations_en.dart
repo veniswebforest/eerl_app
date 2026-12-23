@@ -5332,4 +5332,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountCall => 'Call to delete';
+
+  @override
+  String get collectionAddCollectionItem => 'Add collection item';
+
+  @override
+  String get collectionItemsEmpty =>
+      'Add each material you collected, then type its weight and take its photos.';
+
+  @override
+  String get collectionRemoveItemTitle => 'Remove this item?';
+
+  @override
+  String collectionRemoveItemMessage(String name) {
+    return 'The weights and photos of $name will be removed from this collection.';
+  }
+
+  @override
+  String get collectionRemoveItemConfirm => 'Remove item';
+
+  @override
+  String get collectionSearchMaterial => 'Search material';
+
+  @override
+  String get collectionNoMaterialFound =>
+      'No material matches. Try another name or the other tab.';
+
+  @override
+  String get collectionItemAdded => 'Added';
+
+  @override
+  String get collectionPaymentPending => 'Pending';
+
+  @override
+  String collectionItemsFilled(int done, int total) {
+    return '$done of $total items filled';
+  }
+
+  @override
+  String get collectionItemsStepHint =>
+      'Add the weights and a photo for each item you collected. Empty items are left out.';
+
+  @override
+  String get collectionScaleShort => 'Scale';
+
+  @override
+  String get collectionScaleDisconnect => 'Disconnect';
+
+  @override
+  String get collectionOptional => '(optional)';
 }
