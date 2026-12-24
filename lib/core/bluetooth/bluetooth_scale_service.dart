@@ -185,7 +185,15 @@ class BluetoothScaleService extends ChangeNotifier {
     }
   }
 
+  /// iOS lets an app find no Bluetooth Classic device but Apple's MFi
+  /// accessories, and refuses discovery outright, so a Classic scale can be
+  /// used on Android only. The scale button explains this on iPhone and iPad.
+  static bool get discoverySupported =>
+      defaultTargetPlatform != TargetPlatform.iOS;
+
   Future<void> startScan() async {
+    // Nothing to find on iOS: asking would only end in an error.
+    if (!discoverySupported) return;
     await initialize();
     if (!_initialized || !await requestPermissions()) return;
     if (!await _bluetooth.isEnabled()) {

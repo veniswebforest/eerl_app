@@ -1,8 +1,8 @@
 # EERL mobile design rules
 
-Read this before you design a new screen or change an old one. It covers every role and all three projects (`@main`, `@driver-ps`, `@iec`) on iPhone, iPad, Android phone and Android tablet.
+Read this before you design a new screen or change an old one. It covers every role and all four projects (`@main`, `@driver-ps`, `@iec`, `@customer`) on iPhone, iPad, Android phone and Android tablet.
 
-**Last updated:** 23 Dec 2026. The admin panel has its own version: `docs/design/admin-design-rules.html`.
+**Last updated:** 24 Dec 2026. The admin panel has its own version: `docs/design/admin-design-rules.html`.
 
 ## How to use this file
 
@@ -60,9 +60,12 @@ Main app widgets are in `lib/shared/widgets/`, except the two role cards: `lib/f
 | Long form in `@iec` | `IecFormSection` (topic card), `IecFieldPair` (two fields on a tablet), `IecChipField` (short answers) |
 | Choice row and tick in `@iec` | `IecChoiceRow`, `IecTick` |
 | Failed load with Retry | `AppLoadErrorView` |
+| Empty-state drawing (worker and bin) | `AppEmptyIllustration` (`opacity: .3` for a list that is only empty for now) |
+| Date under a field | `DashboardPickerBox` (`placeholder: true` while empty) with `DashboardDatePicker` (`closedDays` get a red dot, `blockedDays` are grey, `onDisabledTap` says why) |
+| Header bell | `AppUnreadBell` (grey round background; pass `cool50` on a Home or Profile header; `unread: false` hides the red dot). On `DashboardAppBar` pass `notificationUnread` |
 | Yes / no question | `AppConfirmationDialog` |
 | Actions and Account part of a Profile | `ProfileActionsSection` (`lib/features/profile/widgets/`): Sync Data, Export Outbox, App Lock, Logout, Delete Account. A role gives only its sync and logout popups |
-| Short message after an action (toast bar) | `AppSnackbar` or `AppTopNotification` in `@main`, `ModuleToast` in `@driver-ps` and `@iec`. All three draw the same bar. See section 8 |
+| Short message after an action (toast bar) | `AppSnackbar` or `AppTopNotification` in `@main`, `ModuleToast` in `@driver-ps` and `@iec`, `AppSnackbar` in `@customer`. All three draw the same bar. See section 8 |
 
 All the `AppDetail…` and `Detail…` widgets come from one import: `lib/shared/widgets/detail/app_detail_kit.dart`.
 
@@ -149,10 +152,11 @@ Keep it compact: no large empty boxes, no picture cards where an icon row is eno
 ## 6. Phone and tablet
 
 - The app is portrait only, on phones and tablets.
-- Widths come from `AppLayout` (`DriverLayout` in `@driver-ps`, `IecLayout` in `@iec`): page 840, bottom sheet 640, dialog 560, always centred.
+- Widths come from `AppLayout` (`DriverLayout` in `@driver-ps`, `IecLayout` in `@iec`, `CustomerLayout` in `@customer`): page 840, bottom sheet 640, dialog 560, always centred.
 - The page, its header and its bottom button line up at the same width.
 - `DetailInfoGrid` shows 2 columns, 3 from 560 and 4 from 900. Use it instead of setting columns yourself.
 - Keep content clear of the notch, home bar and keyboard (`SafeArea`, and a page that scrolls).
+- After adding a file to an asset folder that is already in `pubspec.yaml`, delete `build/unit_test_assets` before `flutter test`: the test bundle is not rebuilt for it, and the icon shows blank (`test/core/shared_icons_test.dart` catches this for shared icons).
 - A plugin or camera feature must work on all four device types, with a fallback where one lacks the hardware.
 
 ## 7. Forms
@@ -188,7 +192,8 @@ Keep it compact: no large empty boxes, no picture cards where an icon row is eno
   - Blue i: only something to know ("Coming Soon").
   - Title: the module and what happened, 2 to 4 words ("Expense Approved!", "Route Not Saved"). Never only "Success" or "Error". Subtitle: one sentence with the name, number or reason.
   - Never use a plain `SnackBar`; a test fails when one comes back. If the screen closes before the message, take `AppTopNotification.overlayOf(context)` first and call `showOn`.
-- In the modules, load images and icons with their package (`package: driverAssetPackage` in `@driver-ps`, `IecAssets` in `@iec`). Without it they crash inside the main app.
+- In the modules, load images and icons with their package (`package: driverAssetPackage` in `@driver-ps`, `IecAssets` in `@iec`). `@customer` keeps only the icons no other project has (`packages/customer/…` in `CustomerAssets`) and loads the rest from the main app's paths. Without it they crash inside the main app.
+- An icon that two projects draw is kept once, in `@main` under `assets/icons/shared/`, and named in `SharedIcons` (`lib/core/constants/shared_icons.dart`). A module loads it from there without a `package:`; it does not keep its own copy. The same drawing in another colour is not a new file: tint it in code (`SharedIcons.tint`). In a list that mixes shared and module icons, `SharedIcons.packageOf` gives the package.
 
 ## 9. Checklist before a screen is done
 

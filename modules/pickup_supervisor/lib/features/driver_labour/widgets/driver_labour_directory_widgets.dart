@@ -1,3 +1,5 @@
+import 'package:eerl_app/shared/widgets/app_empty_illustration.dart';
+import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -186,9 +188,9 @@ class DriverLabourPersonCard extends StatelessWidget {
                   right: 12,
                   child: SvgPicture.asset(
                     DriverLabourAssets.arrowUpRight,
-                    package: DriverLabourAssets.package,
                     width: 14,
                     height: 14,
+                    colorFilter: SharedIcons.tint(DriverColors.cool400),
                   ),
                 ),
               ],
@@ -206,52 +208,13 @@ class DriverLabourEmptyState extends StatelessWidget {
 
   final String message;
 
-  static const _width = 174.0;
-  static const _height = 170.0;
-
   @override
   Widget build(BuildContext context) {
-    Widget part(String asset) => SvgPicture.asset(
-      asset,
-      package: DriverLabourAssets.package,
-      fit: BoxFit.fill,
-    );
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Opacity(
-            opacity: .3,
-            child: SizedBox(
-              width: _width,
-              height: _height,
-              child: Stack(
-                children: [
-                  Positioned(
-                    top: _height * .3501,
-                    bottom: 0,
-                    left: _width * .5803,
-                    right: 0,
-                    child: part(DriverLabourAssets.emptyBin),
-                  ),
-                  Positioned(
-                    top: 0,
-                    bottom: 0,
-                    left: 0,
-                    right: _width * .457,
-                    child: part(DriverLabourAssets.emptyWorker),
-                  ),
-                  Positioned(
-                    top: _height * .84,
-                    bottom: 0,
-                    left: _width * .4184,
-                    right: _width * .2506,
-                    child: part(DriverLabourAssets.emptyShadow),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          const AppEmptyIllustration(opacity: .3),
           const SizedBox(height: 16),
           Text(
             message,

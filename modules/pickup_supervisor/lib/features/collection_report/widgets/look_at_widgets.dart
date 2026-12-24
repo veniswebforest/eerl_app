@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -18,7 +19,7 @@ lookAtStyle(LookAtOutcome o) => switch (o) {
     border: DriverColors.missedCardBorder,
     tagBg: DriverColors.red100,
     tagFg: DriverColors.red600,
-    icon: '$_icons/missed.svg',
+    icon: SharedIcons.alert,
   ),
   LookAtOutcome.cancelledBySource => (
     background: DriverColors.cancelledCard,
@@ -132,9 +133,16 @@ class LookAtStopCard extends StatelessWidget {
                           children: [
                             SvgPicture.asset(
                               style.icon,
-                              package: _package,
+                              package: SharedIcons.packageOf(
+                                style.icon,
+                                _package,
+                              ),
                               width: 14,
                               height: 14,
+                              // The shared alert takes the tag's colour.
+                              colorFilter: style.icon == SharedIcons.alert
+                                  ? SharedIcons.tint(style.tagFg)
+                                  : null,
                             ),
                             const SizedBox(width: 4),
                             Text(

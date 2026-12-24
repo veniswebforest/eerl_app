@@ -1,4 +1,5 @@
 import 'package:pickup_supervisor/core/widgets/module_toast.dart';
+import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
@@ -794,7 +795,7 @@ class _MyRequestCard extends StatelessWidget {
     final config = switch (request.status) {
       _RequestStatus.waiting => (
         l10n.attentionWaiting,
-        '$_assetRoot/waiting.svg',
+        SharedIcons.waiting,
         AppStatusColors.pendingText,
         AppStatusColors.pendingSoft,
       ),
@@ -894,7 +895,8 @@ class _StatusChip extends StatelessWidget {
         children: [
           SvgPicture.asset(
             asset,
-            package: _assetPackage,
+            // The waiting clock is the main app's shared copy.
+            package: asset == SharedIcons.waiting ? null : _assetPackage,
             width: 13,
             height: 13,
           ),
@@ -979,10 +981,10 @@ class _SuggestionCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     SvgPicture.asset(
-                      '$_assetRoot/saving.svg',
-                      package: _assetPackage,
+                      SharedIcons.alert,
                       width: 13,
                       height: 13,
+                      colorFilter: SharedIcons.tint(DriverColors.primary500),
                     ),
                     const SizedBox(width: 4),
                     Flexible(

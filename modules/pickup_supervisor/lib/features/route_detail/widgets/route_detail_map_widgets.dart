@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'dart:ui' as ui;
 
 import 'package:eerl_app/core/theme/app_status_colors.dart';
@@ -67,26 +68,14 @@ class RouteDetailMapCard extends StatelessWidget {
             spacing: 12,
             runSpacing: 8,
             children: [
-              _LegendItem(
-                RouteDetailAssets.legendCollected,
-                l10n.rdLegendCollected,
-              ),
-              _LegendItem(RouteDetailAssets.legendZero, l10n.rdLegendZeroKg),
-              _LegendItem(
-                RouteDetailAssets.legendCancelled,
-                l10n.rdLegendCancelled,
-              ),
+              _LegendItem.dot(DriverColors.primary500, l10n.rdLegendCollected),
+              _LegendItem.dot(DriverColors.slate600, l10n.rdLegendZeroKg),
+              _LegendItem.dot(DriverColors.purple600, l10n.rdLegendCancelled),
               _LegendItem(RouteDetailAssets.legendNext, l10n.rdLegendNextStop),
-              _LegendItem(
-                RouteDetailAssets.legendPending,
-                l10n.rdLegendPending,
-              ),
-              _LegendItem(RouteDetailAssets.legendMissed, l10n.rdStatusMissed),
-              _LegendItem(RouteDetailAssets.legendPaused, l10n.rdLegendPaused),
-              _LegendItem(
-                RouteDetailAssets.legendWarehouse,
-                l10n.rdLegendWarehouse,
-              ),
+              _LegendItem.dot(DriverColors.yellow600, l10n.rdLegendPending),
+              _LegendItem.dot(DriverColors.red600, l10n.rdStatusMissed),
+              _LegendItem.dot(_pausedDot, l10n.rdLegendPaused),
+              _LegendItem.dot(DriverColors.ink900, l10n.rdLegendWarehouse),
             ],
           ),
           const SizedBox(height: 12),
@@ -109,10 +98,17 @@ class RouteDetailMapCard extends StatelessWidget {
   }
 }
 
+/// The paused stop's grey on the map and in its legend.
+const _pausedDot = Color(0xFFB8C0C8);
+
 class _LegendItem extends StatelessWidget {
-  const _LegendItem(this.icon, this.label);
+  const _LegendItem(this.icon, this.label) : color = null;
+
+  /// The shared round dot in [color].
+  const _LegendItem.dot(Color this.color, this.label) : icon = SharedIcons.dot;
 
   final String icon;
+  final Color? color;
   final String label;
 
   @override
@@ -120,7 +116,7 @@ class _LegendItem extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        routeDetailIcon(icon, 10),
+        routeDetailIcon(icon, 10, color: color),
         const SizedBox(width: 6),
         Text(
           label,

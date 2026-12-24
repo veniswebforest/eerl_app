@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'dart:async';
 import 'dart:io';
@@ -2198,8 +2199,7 @@ class _ReviewVehicleCard extends StatelessWidget {
             Row(
               children: [
                 SvgPicture.asset(
-                  '$_iconRoot/capacity.svg',
-                  package: _assetPackage,
+                  SharedIcons.scale,
                   width: 20,
                   height: 20,
                 ),

@@ -18,7 +18,7 @@ class AppDatabase {
 
   static const _logTag = '[AppDatabase]';
   static const databaseName = 'eerl_local.db';
-  static const databaseVersion = 19;
+  static const databaseVersion = 20;
 
   static Database? _database;
   static Future<Database>? _openingDatabase;
@@ -394,10 +394,30 @@ class AppDatabase {
       await _ensurePhotoPlaceSchema(db);
       _log('Added photo time, place and photo-away columns in version 19');
     }
+    if (oldVersion < 20) {
+      // 23 Dec 2026, no scope reset: people on the phone have no second
+      // number until the server sends one, and null is right for that.
+      await _ensurePersonAltPhoneSchema(db);
+      _log('Added the alternative number columns in version 20');
+    }
   }
 
   /// 23 Dec 2026: when and where each photo was taken (phone only) and the
   /// server's "Photo away" flag on `collections`.
+  /// 23 Dec 2026: a ragpicker or MRF person's second number and whose it
+  /// is. Without these a `/bootstrap` carrying them stops with UNKNOWN_COLUMN.
+  Future<void> _ensurePersonAltPhoneSchema(DatabaseExecutor db) async {
+    for (final table in const [
+      DatabaseTables.ragpickers,
+      DatabaseTables.mrfPeople,
+    ]) {
+      await _addMissingColumns(db, table, const {
+        'alt_phone': 'TEXT',
+        'alt_phone_relation': 'TEXT',
+      });
+    }
+  }
+
   Future<void> _ensurePhotoPlaceSchema(DatabaseExecutor db) async {
     await _addMissingColumns(db, DatabaseTables.photos, const {
       'captured_at': 'TEXT',

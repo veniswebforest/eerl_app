@@ -1,0 +1,865 @@
+{
+  "@@locale": "en",
+  "notifications": "Notifications",
+  "profile": "Profile",
+  "myCollection": "My collection",
+  "periodToday": "Today",
+  "periodYesterday": "Yesterday",
+  "periodWeek": "Week",
+  "periodMonth": "Month",
+  "periodYear": "Year",
+  "seeDetails": "See details",
+  "collectionToday": "Today",
+  "collectionThisWeek": "This week",
+  "collectionThisMonth": "This month",
+  "collectionThisYear": "This year",
+  "weightKg": "{value} kg",
+  "@weightKg": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "pickupCount": "{count, plural, =1{1 pickup} other{{count} pickups}}",
+  "@pickupCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noPickupsYet": "No pickups yet",
+  "changeOn": "{change} on {period}",
+  "@changeOn": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "changeComparedWith": "{change} compared with {period}",
+  "@changeComparedWith": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "previousYesterday": "yesterday",
+  "previousDayBefore": "the day before",
+  "previousWeek": "last week",
+  "milestoneReached": "Milestone reached",
+  "milestoneThanks": "You’ve recycled {amount}. Thank you!",
+  "@milestoneThanks": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "share": "Share",
+  "nextPickup": "Next pickup",
+  "allPickups": "All pickups",
+  "dayToday": "Today · {date}",
+  "@dayToday": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dayTomorrow": "Tomorrow · {date}",
+  "@dayTomorrow": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "anyTime": "Any time",
+  "timeAm": "am",
+  "timePm": "pm",
+  "usualVehicle": "Usual vehicle · {number}",
+  "@usualVehicle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "lastPickup": "Last pickup · {date} · {weight}",
+  "@lastPickup": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "firstPickupTitle": "Planning your first pickup",
+  "firstPickupBody": "Our team will tell you the day and time.",
+  "quickActions": "Quick actions",
+  "extraPickup": "Extra pickup",
+  "extraPickupHint": "Ask for a pickup outside your schedule",
+  "myRequests": "My requests",
+  "myRequestsHint": "See the status of everything you’ve asked for",
+  "waitingCount": "{count} waiting",
+  "@waitingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recommendBusiness": "Recommend a business",
+  "recommendBusinessHint": "Know a business with waste to recycle? Tell us",
+  "complaint": "Complaint or feedback",
+  "complaintHint": "Report a problem, or tell us how we’re doing",
+  "myPickups": "My pickups",
+  "byDay": "By day",
+  "byWeek": "By week",
+  "byMonth": "By month",
+  "chartNoteDay": "kg collected each day",
+  "chartNoteWeek": "kg collected each week",
+  "chartNoteMonth": "kg collected each month",
+  "chartNoteWaiting": "{note} · {label} has no pickup yet",
+  "@chartNoteWaiting": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "byItem": "By item",
+  "milestoneRecycled": "{amount} recycled",
+  "@milestoneRecycled": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "milestoneSince": "Since {month}",
+  "@milestoneSince": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "milestoneNext": "Next: {amount}",
+  "@milestoneNext": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingCollectedTitle": "Nothing collected yet",
+  "nothingCollectedBody": "After your first pickup, the total and each item we collect show up here.",
+  "shareCardBody": "{name} has recycled {amount} of waste with Ecovision since {month}.",
+  "@shareCardBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "shareCardFooter": "ECOVISION · {place}",
+  "@shareCardFooter": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "shareMessage": "We’ve recycled {amount} of waste with Ecovision! ♻️ #Recycle{city}",
+  "@shareMessage": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "noValue": "—",
+  "back": "Back",
+  "comingSoonTitle": "Coming Soon",
+  "comingSoon": "This screen is coming soon.",
+  "logout": "Logout",
+  "usualDays": "{name} · usual days {days}",
+  "@usualDays": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "dateLabel": "Date",
+  "chooseDate": "Choose a date",
+  "dateNote": "Greyed days can’t be chosen: past days, more than 60 days ahead, days the warehouse is closed (red dot) and days your pickups are paused. Tap one to see why.",
+  "cancel": "Cancel",
+  "done": "Done",
+  "dayNotAvailable": "Day not available",
+  "dayPast": "{date} has already passed.",
+  "@dayPast": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dayTooFar": "{date} is more than 60 days ahead.",
+  "@dayTooFar": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dayClosed": "The warehouse is closed on {date}.",
+  "@dayClosed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dayPaused": "Your pickups are paused on {date}.",
+  "@dayPaused": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "timeLabel": "Time",
+  "timeMorning": "Morning {window}",
+  "@timeMorning": {
+    "placeholders": {
+      "window": {
+        "type": "String"
+      }
+    }
+  },
+  "timeAfternoon": "Afternoon {window}",
+  "@timeAfternoon": {
+    "placeholders": {
+      "window": {
+        "type": "String"
+      }
+    }
+  },
+  "timeEvening": "Evening {window}",
+  "@timeEvening": {
+    "placeholders": {
+      "window": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseTimes": "Choose times",
+  "timeFrom": "From",
+  "timeTo": "To",
+  "chooseTime": "Choose",
+  "timeOrderError": "The end time must be after the start time.",
+  "kgLabel": "About how many kg?",
+  "kgHint": "e.g. 80",
+  "sizeSmall": "Small",
+  "sizeMedium": "Medium",
+  "sizeLarge": "Large",
+  "sizeNote": "Not sure? Tap a size and we fill it in: Small up to 50 kg · Medium 50–200 kg · Large over 200 kg.",
+  "noteLabel": "Note (optional)",
+  "noteHint": "e.g. Extra cardboard boxes from the festival stock",
+  "noteCount": "{count} / {max}",
+  "@noteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "askForPickup": "Ask for this pickup",
+  "requestSent": "Request sent",
+  "requestSentBody": "{name}, your Pickup Supervisor, will confirm it. You’ll get a notification, and you can follow it in My requests.",
+  "@requestSentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "requestSentBodyNoName": "Your Pickup Supervisor will confirm it. You’ll get a notification, and you can follow it in My requests.",
+  "seeMyRequests": "See my requests",
+  "changeScheduleTitle": "Change schedule",
+  "changeScheduleBody": "Change your pickup days or time",
+  "pausePickups": "Pause pickups",
+  "pausePickupsBody": "Stop pickups for a while, for a holiday or a closure",
+  "currentSchedule": "Current schedule",
+  "howOften": "How often",
+  "choose": "Choose",
+  "patternDaily": "Daily",
+  "patternWeekdays": "Weekdays (Mon–Sat)",
+  "patternAlternate": "Alternate days",
+  "patternWeekly": "Weekly (choose days)",
+  "patternBiWeekly": "Bi-weekly (every 2 weeks)",
+  "patternMonthly": "Monthly (choose dates)",
+  "patternOneTime": "One time",
+  "oneTimeNote": "One pickup on this date, then no regular pickups. To stop for a while instead, use Pause.",
+  "daysLabel": "Days",
+  "datesLabel": "Dates",
+  "startsFrom": "Starts from",
+  "nextPickups": "Your next pickups: {days}…",
+  "@nextPickups": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "reasonForChange": "Reason for the change",
+  "reasonHoursChanged": "Business hours changed",
+  "reasonMoreWaste": "More waste now",
+  "reasonLessWaste": "Less waste",
+  "reasonOther": "Other",
+  "addNote": "Add a note (optional)",
+  "sendRequest": "Send request",
+  "requestCheckedBy": "{name} from our team will check it and let you know.",
+  "@requestCheckedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "requestCheckedByOffice": "Our office will check it and let you know.",
+  "untilPickupsStay": "Until then, your pickups stay as they are.",
+  "untilPickupsGoOn": "Until then, pickups go on as usual.",
+  "pauseFrom": "From",
+  "pauseTo": "To",
+  "pauseNoPickupsOn": "No pickups on {days}.",
+  "@pauseNoPickupsOn": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "pauseNoneInRange": "No pickup falls in these days.",
+  "pauseStartAgain": "Pickups start again on {date}.",
+  "@pauseStartAgain": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "listAnd": "{first} and {last}",
+  "@listAnd": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "reasonForPause": "Reason for the pause",
+  "reasonClosed": "Closed / renovation",
+  "reasonFestival": "Festival / holiday",
+  "sendTo": "Send to",
+  "sendToSupervisor": "Pickup Supervisor · {name}",
+  "@sendToSupervisor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sendToIec": "IEC Executive · {name}",
+  "@sendToIec": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutLabel": "What is it about?",
+  "aboutMissed": "Missed pickup",
+  "aboutStaff": "Staff behaviour",
+  "aboutWeight": "Wrong weight",
+  "aboutFeedback": "Feedback or suggestion",
+  "whichPickup": "Which pickup? (optional)",
+  "choosePickup": "Choose a pickup",
+  "noPickupChosen": "No pickup",
+  "whatHappened": "What happened?",
+  "whatHappenedHint": "e.g. The vehicle didn’t come on Wed 14 Oct",
+  "addPhoto": "Add a photo (optional)",
+  "escalateNote": "No answer after 3 follow-ups? You can take it to the Collection Head from My requests.",
+  "send": "Send",
+  "complaintSentTo": "Complaint sent to {name}",
+  "@complaintSentTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "complaintSent": "Complaint sent",
+  "followInRequests": "Follow it in My requests.",
+  "recommendSubtitle": "Know a business with waste to recycle? Our team will contact them.",
+  "businessName": "Business name",
+  "businessNameHint": "e.g. Hotel Rajdhani",
+  "contactPerson": "Contact person",
+  "contactPersonHint": "e.g. Rakesh Joshi",
+  "mobileNumber": "Mobile number",
+  "mobileNumberHint": "e.g. 98765 43210",
+  "areaLabel": "Area",
+  "chooseArea": "Choose an area",
+  "addressLabel": "Address or landmark (optional)",
+  "addressHint": "e.g. Near Vesu Char Rasta",
+  "businessType": "Type of business (optional)",
+  "recommendNoteHint": "e.g. About 50 kg of cardboard a week",
+  "thankYou": "Thank you!",
+  "teamWillContact": "Our team will contact {name} soon.",
+  "@teamWillContact": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recommendAnother": "Recommend another",
+  "tabUpcoming": "Upcoming",
+  "tabPast": "Past",
+  "groupThisWeek": "This week",
+  "groupNextWeek": "Next week",
+  "groupLastWeek": "Last week",
+  "groupLater": "Later",
+  "groupEarlier": "Earlier",
+  "pickupExtra": "{date} · Extra pickup",
+  "@pickupExtra": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutKg": "About {weight}",
+  "@aboutKg": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "statusScheduled": "Scheduled",
+  "statusConfirmed": "Confirmed",
+  "statusWaiting": "Waiting",
+  "statusDeclined": "Declined",
+  "statusCollected": "Collected",
+  "statusSkipped": "Skipped",
+  "statusCancelled": "Cancelled",
+  "statusNotCollected": "Not collected",
+  "statusNothingCollected": "Nothing collected",
+  "collectedAtTime": "Collected {time}",
+  "@collectedAtTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "skippedBecause": "Skipped · {reason}",
+  "@skippedBecause": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "tagWeightCorrected": "Weight corrected",
+  "tagComplaint": "Complaint · {status}",
+  "@tagComplaint": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "tagCorrection": "Correction · {status}",
+  "@tagCorrection": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "tagWaiting": "waiting",
+  "tagAnswered": "answered",
+  "tagApproved": "approved",
+  "tagDeclined": "declined",
+  "noUpcomingTitle": "No pickups planned yet",
+  "noUpcomingBody": "Your pickups show up here once our team sets the day and time of your first one.",
+  "noPastTitle": "No past pickups yet",
+  "noPastBody": "Each pickup shows up here once it is done, with what we collected and how much it weighed.",
+  "pickupOn": "Pickup · {date}",
+  "@pickupOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pickupDetails": "Pickup details",
+  "pickupRecord": "Pickup record",
+  "whenLabel": "When",
+  "whenValue": "{day} · {time}",
+  "@whenValue": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayTodayComma": "Today, {date}",
+  "@dayTodayComma": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dayTomorrowComma": "Tomorrow, {date}",
+  "@dayTomorrowComma": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "vehicleAndDriver": "Vehicle and driver",
+  "vehicleShownDayBefore": "Shown the day before",
+  "statusLabel": "Status",
+  "collectedOn": "Collected on",
+  "itemsCollected": "Items collected",
+  "totalKg": "Total {weight}",
+  "@totalKg": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "photos": "Photos",
+  "correctionsAndComplaints": "Corrections and complaints",
+  "whySkipped": "Why it was skipped",
+  "nextPickupOn": "Next pickup: {when}",
+  "@nextPickupOn": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "whenComma": "{date}, {time}",
+  "@whenComma": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "complainAboutPickup": "Complain about this pickup",
+  "reportMistake": "Report a mistake",
+  "pickupOnAt": "Pickup on {when}",
+  "@pickupOnAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "whatIsWrong": "What is wrong?",
+  "wrongWeight": "Weight",
+  "wrongItem": "Item",
+  "wrongDateTime": "Date or time",
+  "wrongVehicle": "Vehicle number",
+  "itemLabel": "Item",
+  "recordedLabel": "Recorded",
+  "correctWeight": "Correct weight",
+  "correctWeightHint": "e.g. 10.5",
+  "mistakeNote": "Note",
+  "mistakeNoteHint": "Tell us what is wrong",
+  "mistakeInfo": "{name} will check it against the weighbridge slip and let you know. The record changes once it’s confirmed.",
+  "@mistakeInfo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mistakeInfoNoName": "Our team will check it against the weighbridge slip and let you know. The record changes once it’s confirmed.",
+  "untilRecordStays": "Until then, the record stays as it is.",
+  "notificationsTitle": "Notifications",
+  "noticeToday": "Today",
+  "noticeEarlier": "Earlier",
+  "justNow": "Just now",
+  "minutesAgo": "{count} min ago",
+  "@minutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yesterdayAt": "Yesterday, {time}",
+  "@yesterdayAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "noNotificationsTitle": "No notifications yet",
+  "noNotificationsBody": "News about your pickups and requests will show here.",
+  "yourDetails": "Your details",
+  "addressShort": "Address",
+  "signedInWith": "Signed in with",
+  "account": "Account",
+  "myPickupPoint": "My pickup point",
+  "myPickupPointBody": "Details, people and location",
+  "myRequestsBody": "Your requests and the replies",
+  "logoutBody": "Sign out from your account",
+  "logoutQuestion": "Log out?",
+  "logoutMessage": "To sign in again you’ll need a code sent to your phone or email.",
+  "logOut": "Log out",
+  "aboutTitle": "About",
+  "categoryLabel": "Category",
+  "scheduleLabel": "Schedule",
+  "materialLabel": "Material",
+  "zoneAndArea": "Zone and area",
+  "registeredOn": "Registered on",
+  "agreementTill": "Agreement till",
+  "ourTeam": "Our team for you",
+  "roleIec": "IEC Executive",
+  "roleSupervisor": "Pickup Supervisor",
+  "roleHead": "Collection Head",
+  "call": "Call",
+  "usualVehicleLabel": "Vehicle that usually comes",
+  "personAtPoint": "Person at the pickup point",
+  "nameAndRole": "Name and role",
+  "mobileLabel": "Mobile",
+  "emailLabel": "Email",
+  "waitingToBeConfirmed": "Waiting to be confirmed: {change}",
+  "@waitingToBeConfirmed": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "editPerson": "Edit person",
+  "addressAndLocation": "Address and location",
+  "editAddress": "Edit address and location",
+  "nameLabel": "Name",
+  "roleOptional": "Role (optional)",
+  "roleHint": "e.g. Manager",
+  "driverCallsNote": "This is who the driver calls. It doesn’t change the number you sign in with.",
+  "emailHint": "e.g. manager@example.in",
+  "personChangeInfo": "{name} from our team will check this and let you know. Until then, your current details stay.",
+  "@personChangeInfo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "personChangeInfoOffice": "Our office will check this and let you know. Until then, your current details stay.",
+  "untilDetailsStay": "Until then, your current details stay.",
+  "myRequestsSubtitle": "Everything you’ve asked for, and the replies",
+  "filterAll": "All",
+  "filterWaiting": "Waiting",
+  "filterApproved": "Approved",
+  "filterDeclined": "Declined",
+  "filterAnswered": "Answered",
+  "withPerson": "With {name} ({role})",
+  "@withPerson": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "withOffice": "With our office",
+  "followUpsCount": "Follow-ups: {count}",
+  "@followUpsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noAnswerSince": "no answer since {date}",
+  "@noAnswerSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sentOn": "Sent {date}",
+  "@sentOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "followUp": "Follow up",
+  "escalate": "Escalate",
+  "escalateAfter": "Escalate after {count}",
+  "@escalateAfter": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noRequestsTitle": "No requests yet",
+  "noRequestsBody": "Extra pickups, changes and complaints you send us show up here, with our reply.",
+  "followUpSent": "Follow-up sent",
+  "followUpSentBody": "We’ve reminded {name} about your {subject} (follow-up {count}). If there’s still no answer after {limit}, you can take it to the Collection Head.",
+  "@followUpSentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "subject": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "ok": "OK",
+  "escalateTitle": "Escalate complaint",
+  "escalateSubtitle": "To the Collection Head · {subject}",
+  "@escalateSubtitle": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "notAnswered": "{name} ({role}) has not answered after {count} follow-ups: {dates}.",
+  "@notAnswered": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "stillWrong": "What is still wrong",
+  "stillWrongHint": "Tell us what has not been put right",
+  "goesToHead": "Goes to {name} (Collection Head), with your follow-ups. You see the reply in My requests.",
+  "@goesToHead": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "goesToHeadNoName": "Goes to our Collection Head, with your follow-ups. You see the reply in My requests.",
+  "sendToHead": "Send to the Collection Head",
+  "sentToHead": "Sent to the Collection Head",
+  "sentToHeadBody": "{name}, our Collection Head, can see your complaint and your {count} follow-ups. The reply will show in My requests.",
+  "@sentToHeadBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sentToHeadBodyNoName": "Our Collection Head can see your complaint and your {count} follow-ups. The reply will show in My requests.",
+  "@sentToHeadBodyNoName": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dragPinNote": "Drag the map so the pin sits on your gate. The vehicle uses this pin to find you.",
+  "useMyLocation": "Use my current location",
+  "locationUnavailableTitle": "Location not found",
+  "locationUnavailable": "Turn on location and allow the app to use it, then try again.",
+  "buildingLabel": "Building",
+  "buildingHint": "e.g. U 9, 10, Siddhgiri Tower",
+  "streetLabel": "Street",
+  "streetHint": "e.g. B/H Navyug College Rd",
+  "newAreaNote": "A new area may change your Pickup Supervisor.",
+  "pinCodeLabel": "PIN code",
+  "pinCodeHint": "e.g. 395009",
+  "addressChangeInfo": "{name} from our team will check the new address and pin before the vehicle uses them. Until then, your current address stays.",
+  "@addressChangeInfo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addressChangeInfoOffice": "Our office will check the new address and pin before the vehicle uses them. Until then, your current address stays.",
+  "untilAddressStays": "Until then, your current address stays."
+}

@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -730,7 +731,7 @@ class _SummarySection extends StatelessWidget {
                     : 'driver-summary-eye-closed',
               ),
               asset: expanded
-                  ? '$_assetRoot/summary_eye.svg'
+                  ? SharedIcons.summaryEye
                   : 'assets/icons/supervisor/home/summary_collapsed.svg',
               size: 28,
             ),
@@ -2100,7 +2101,10 @@ class _ExactSvg extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
-    child: SvgPicture.asset(asset, package: _assetPackage),
+    child: SvgPicture.asset(
+      asset,
+      package: SharedIcons.packageOf(asset, _assetPackage),
+    ),
   );
 }
 

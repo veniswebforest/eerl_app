@@ -20,7 +20,7 @@ Treat these snapshots as the canonical project requirements and implementation r
 
 ## Outbound (Driver & Pickup Supervisor) module context
 
-For any request that touches the outbound side — the Driver, Pickup Supervisor, IEC Executive or Warehouse Incharge flows, including everything under `modules/pickup_supervisor/` — also read both of these files completely, in addition to the two above:
+For any request that touches the outbound side — the Driver, Pickup Supervisor, IEC Executive, Customer (Source) or Warehouse Incharge flows, including everything under `modules/pickup_supervisor/` — also read both of these files completely, in addition to the two above:
 
 1. `docs/project-context/outbound-schema-and-queries.md`
 2. `docs/project-context/outbound-overall-requirements.md`
@@ -34,7 +34,7 @@ For any request that touches the outbound side — the Driver, Pickup Supervisor
 
 ## Mobile design rules
 
-For any request that adds a screen, sheet, dialog, card or widget, or changes how one looks, in any of the three projects, first read `docs/MOBILE_DESIGN_RULES.md` completely and follow it.
+For any request that adds a screen, sheet, dialog, card or widget, or changes how one looks, in any of the projects, first read `docs/MOBILE_DESIGN_RULES.md` completely and follow it.
 
 - The current request overrides these rules. If it breaks one, say which.
 - Use the shared widgets, colours, text styles and sizes it names; do not make a second version of one.
@@ -43,17 +43,18 @@ For any request that adds a screen, sheet, dialog, card or widget, or changes ho
 
 ## Project tags
 
-The repo holds 3 Flutter projects. When a request starts with or contains one of these tags, do the work, the checks and the tests in that project.
+The repo holds 4 Flutter projects. When a request starts with or contains one of these tags, do the work, the checks and the tests in that project.
 
 | Tag | Folder | Package | What it is |
 | --- | --- | --- | --- |
 | `@main` | repo root | `eerl_app` | The real app: login, bootstrap sync, SQLite, router, collection agent and supervisor screens |
 | `@driver-ps` | `modules/pickup_supervisor` | `pickup_supervisor` | Driver and Pickup Supervisor screens (outbound) |
 | `@iec` | `modules/iec_executive` | `iec_executive` | IEC Executive screens (outbound) |
+| `@customer` | `modules/customer` | `customer` | Customer screens: the person at a pickup point, the docs' Source, role key `SOURCE` (outbound) |
 
-- **The database belongs to `@main`.** `@driver-ps` and `@iec` only read it through `@main`'s code. All database work (tables, schema, migrations, queries such as `lib/features/outbound/data/outbound_queries.dart`, writes, outbox, bootstrap and sync) is done in `@main`, even when the request is tagged `@driver-ps` or `@iec`. A module keeps its screens and the live-data classes that call `@main`'s queries; it gets no database or SQL of its own. Say which `@main` files changed.
-- Run `dart analyze` and `flutter test` from the tagged project's folder (`@main` tests are in the root `test/`).
-- `@driver-ps` and `@iec` are outbound: read the two outbound snapshots as well, as described above.
+- **The database belongs to `@main`.** `@driver-ps`, `@iec` and `@customer` only read it through `@main`'s code. All database work (tables, schema, migrations, queries such as `lib/features/outbound/data/outbound_queries.dart`, writes, outbox, bootstrap and sync) is done in `@main`, even when the request is tagged `@driver-ps`, `@iec` or `@customer`. A module keeps its screens and the live-data classes that call `@main`'s queries; it gets no database or SQL of its own. Say which `@main` files changed.
+- Run `dart analyze` and `flutter test` from the tagged project's folder (`@main` tests are in the root `test/`; so are `@iec`'s and `@customer`'s, under `test/features/`).
+- `@driver-ps`, `@iec` and `@customer` are outbound: read the two outbound snapshots as well, as described above.
 - Do not edit another project's files unless the task needs it, and say when it does.
 
 ## Project status file

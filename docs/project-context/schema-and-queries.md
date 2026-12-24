@@ -1,6 +1,6 @@
 # EERL Mobile — SQLite Schema & Queries
 
-> Local context snapshot from [EERL-DOCS `fixed-point/sqlite-schema-and-queries.md`](https://github.com/WebforestAgency/EERL-DOCS/blob/main/fixed-point/sqlite-schema-and-queries.md) (commit 77dfb29, 23 Dec 2026), captured on 23 Dec 2026. Before 18 Dec the doc lived at [this Claude Docs artifact](https://claude.ai/artifact/WEnT56TBowJyGgxjNvD3kD#1323c428-fc8e), no longer updated. Update only when the user explicitly requests it.
+> Local context snapshot from [EERL-DOCS `fixed-point/sqlite-schema-and-queries.md`](https://github.com/WebforestAgency/EERL-DOCS/blob/main/fixed-point/sqlite-schema-and-queries.md) (commit d9c0174, 24 Dec 2026), captured on 24 Dec 2026. Before 18 Dec the doc lived at [this Claude Docs artifact](https://claude.ai/artifact/WEnT56TBowJyGgxjNvD3kD#1323c428-fc8e), no longer updated. Update only when the user explicitly requests it.
 
 Oct 8, 2026 · @Chintan Adhvaryu
 
@@ -107,7 +107,9 @@ CREATE TABLE mrf_people (
   id TEXT PRIMARY KEY,
   number TEXT,                          -- AAN-MRF-0001
   center_id TEXT NOT NULL REFERENCES centers (id),
-  name TEXT NOT NULL, phone TEXT, id_number TEXT, photo_url TEXT,
+  name TEXT NOT NULL, phone TEXT, id_number TEXT, photo_url TEXT,  -- phone null: none (a labourer's is optional, 23 Dec 2026)
+  alt_phone TEXT,                       -- a second number to reach them on; null = none (23 Dec 2026)
+  alt_phone_relation TEXT,              -- whose it is: WIFE | HUSBAND | SON | DAUGHTER | FATHER | MOTHER | BROTHER | SISTER | RELATIVE | FRIEND | OTHER
   is_active INTEGER NOT NULL,
   role TEXT NOT NULL,                   -- SUPERVISOR (one active per center) | LABOUR
   sync_state TEXT NOT NULL DEFAULT 'synced'
@@ -116,7 +118,20 @@ CREATE TABLE ragpickers (
   id TEXT PRIMARY KEY,
   number TEXT,                          -- AAN-RPK-0001
   center_id TEXT NOT NULL REFERENCES centers (id),
+  name TEXT NOT NULL, phone TEXT, id_number TEXT, photo_url TEXT,  -- phone null: none (optional since 23 Dec 2026)
+  alt_phone TEXT,                       -- a second number to reach them on; null = none (23 Dec 2026)
+  alt_phone_relation TEXT,              -- whose it is: WIFE | HUSBAND | SON | DAUGHTER | FATHER | MOTHER | BROTHER | SISTER | RELATIVE | FRIEND | OTHER
+  is_active INTEGER NOT NULL,
+  sync_state TEXT NOT NULL DEFAULT 'synced'
+);
+CREATE TABLE external_labour (          -- outside workers kept for record only, never a giver (24 Dec 2026)
+  id TEXT PRIMARY KEY,
+  number TEXT,                          -- AAN-EXL-0001
+  center_id TEXT NOT NULL REFERENCES centers (id),
   name TEXT NOT NULL, phone TEXT, id_number TEXT, photo_url TEXT,
+  alt_phone TEXT,                       -- a second number to reach them on; null = none
+  alt_phone_relation TEXT,              -- whose it is: WIFE | HUSBAND | SON | DAUGHTER | FATHER | MOTHER | BROTHER | SISTER | RELATIVE | FRIEND | OTHER
+  contractor TEXT,                      -- who supplied them (a contractor or agency); null = not given
   is_active INTEGER NOT NULL,
   sync_state TEXT NOT NULL DEFAULT 'synced'
 );
@@ -345,7 +360,7 @@ CREATE TABLE photos (
   id TEXT PRIMARY KEY,                  -- uuid made on the phone
   -- owner_table + owner_id point at one row in one of several tables, so they
   -- cannot be a REFERENCES clause. Delete a row's photos when you delete the row.
-  owner_table TEXT NOT NULL,            -- collections | collection_items | expenses | tasks | requests | transfers | ragpickers | mrf_people
+  owner_table TEXT NOT NULL,            -- collections | collection_items | expenses | tasks | requests | transfers | ragpickers | mrf_people | external_labour
   owner_id TEXT NOT NULL,
   field TEXT,                           -- which photo slot on the owner, e.g. handover; transfers: vehicle | weighbridge
   purpose TEXT NOT NULL,                -- the /uploads purpose: COLLECTION_LINE, COLLECTION_HANDOVER, …
@@ -387,6 +402,7 @@ CREATE INDEX ix_collections_review ON collections (center_id, status, collected_
 CREATE INDEX ix_collection_items   ON collection_items (collection_id);
 CREATE INDEX ix_center_items       ON center_items (center_id, channel, sort_order);
 CREATE INDEX ix_ragpickers_center  ON ragpickers (center_id, is_active, name);
+CREATE INDEX ix_external_labour_center ON external_labour (center_id, is_active, name);
 CREATE INDEX ix_mrf_people_center  ON mrf_people (center_id, is_active, role);
 CREATE INDEX ix_vehicles_center    ON vehicles (center_id, is_active);
 CREATE INDEX ix_expenses_center    ON expenses (center_id, status, created_at);
@@ -422,6 +438,7 @@ erDiagram
   centers |o--o{ vehicles : "center_id (null = shared)"
   centers ||--o{ mrf_people : "center_id"
   centers ||--o{ ragpickers : "center_id"
+  centers ||--o{ external_labour : "center_id"
   centers ||--o{ expense_categories : "center_id"
   centers ||--o{ center_people : "center_id"
 ```
@@ -536,10 +553,12 @@ INSERT OR REPLACE INTO sync_meta (key, value) VALUES
 Only for tables present in `tables`. Rows the phone changed and has not sent (`sync_state = 'pending'`) survive.
 
 ```sql
--- Tables with a sync_state column: center_items, vehicles, mrf_people, ragpickers
+-- Tables with a sync_state column: center_items, vehicles, mrf_people, ragpickers, external_labour
 DELETE FROM ragpickers WHERE sync_state = 'synced';
-INSERT OR IGNORE INTO ragpickers (id, center_id, name, phone, id_number, photo_url, is_active)
-VALUES (:id, :center_id, :name, :phone, :id_number, :photo_url, :is_active);          -- per row
+INSERT OR IGNORE INTO ragpickers (id, number, center_id, name, phone, alt_phone, alt_phone_relation,
+  id_number, photo_url, zone_id, is_active)
+VALUES (:id, :number, :center_id, :name, :phone, :alt_phone, :alt_phone_relation,
+  :id_number, :photo_url, :zone_id, :is_active);                                       -- per row
 
 -- Tables without one: centers, items, center_channels,
 -- expense_categories, center_people, destinations, transfer_vehicles
@@ -609,7 +628,7 @@ The account gained or lost a center or role (`scopeKey` changed), or the cursor 
 BEGIN;
 DELETE FROM my_roles; DELETE FROM my_centers;
 DELETE FROM centers; DELETE FROM items; DELETE FROM center_channels; DELETE FROM center_items;
-DELETE FROM vehicles; DELETE FROM mrf_people; DELETE FROM ragpickers;
+DELETE FROM vehicles; DELETE FROM mrf_people; DELETE FROM ragpickers; DELETE FROM external_labour;
 DELETE FROM expense_categories; DELETE FROM center_people; DELETE FROM destinations;
 DELETE FROM transfer_vehicles;
 DELETE FROM collections; DELETE FROM collection_items; DELETE FROM expenses;
@@ -814,10 +833,11 @@ WHERE center_id = :center AND is_active = 1 AND role = 'SUPERVISOR';
 SELECT id, name, phone FROM mrf_people
 WHERE center_id = :center AND is_active = 1 AND role = 'LABOUR' ORDER BY name;
 
--- Ramp: pick a ragpicker (search by name or phone)
-SELECT id, name, phone, photo_url FROM ragpickers
+-- Ramp: pick a ragpicker (search by name or either number; phone may be null, 23 Dec 2026)
+SELECT id, name, phone, alt_phone, alt_phone_relation, photo_url FROM ragpickers
 WHERE center_id = :center AND is_active = 1
-  AND (:q IS NULL OR name LIKE '%' || :q || '%' OR phone LIKE '%' || :q || '%')
+  AND (:q IS NULL OR name LIKE '%' || :q || '%' OR phone LIKE '%' || :q || '%'
+       OR alt_phone LIKE '%' || :q || '%')
 ORDER BY name;
 ```
 
@@ -1030,7 +1050,8 @@ WHERE center_id = :center AND channel = :channel AND item_id = :item_id;   -- pe
 ```sql
 SELECT * FROM ragpickers
 WHERE center_id = :center AND is_active = :active_tab          -- 1 Active, 0 Deactivated
-  AND (:q IS NULL OR name LIKE '%' || :q || '%' OR phone LIKE '%' || :q || '%')
+  AND (:q IS NULL OR name LIKE '%' || :q || '%' OR phone LIKE '%' || :q || '%'
+       OR alt_phone LIKE '%' || :q || '%')                      -- either number (23 Dec 2026)
 ORDER BY name;
 
 -- Name already used at this center? (the server refuses it with DUPLICATE_NAME)
@@ -1040,7 +1061,25 @@ SELECT 1 FROM ragpickers WHERE center_id = :center AND name = :name AND id <> :i
 SELECT 1 FROM collections WHERE ragpicker_id = :id AND status IN ('DRAFT', 'REJECTED');
 ```
 
-Add or edit: `INSERT OR REPLACE` the row with `sync_state = 'pending'`, queue `PUT /ragpickers/{id}` (or `PATCH`). Deactivate: `UPDATE ragpickers SET is_active = 0, sync_state = 'pending'`, queue `POST /ragpickers/{id}/status`.
+Add or edit: `INSERT OR REPLACE` the row with `sync_state = 'pending'`, queue `PUT /ragpickers/{id}` (or `PATCH`). Since 23 Dec 2026 the mobile is optional and the form has an alternative number with whose it is (`alt_phone`, `alt_phone_relation`); a number is removed by sending it as an empty string. Deactivate: `UPDATE ragpickers SET is_active = 0, sync_state = 'pending'`, queue `POST /ragpickers/{id}/status`.
+
+### External labour (24 Dec 2026)
+
+The Ragpicker Directory's second list (the chip "External labour"): outside workers the centre hires, kept for record only. Never a giver: no collection form reads this table. No zone.
+
+```sql
+SELECT * FROM external_labour
+WHERE center_id = :center AND is_active = :active_tab          -- 1 Active, 0 Deactivated
+  AND (:q IS NULL OR name LIKE '%' || :q || '%' OR number LIKE '%' || :q || '%'
+       OR phone LIKE '%' || :q || '%' OR alt_phone LIKE '%' || :q || '%'
+       OR contractor LIKE '%' || :q || '%')
+ORDER BY name;
+
+-- Name already used among this centre's external labour? (the server refuses it with DUPLICATE_NAME)
+SELECT 1 FROM external_labour WHERE center_id = :center AND name = :name AND id <> :id;
+```
+
+Add or edit: `INSERT OR REPLACE` the row with `sync_state = 'pending'`, queue `PUT /external-labour/{id}` (or `PATCH`). The form is the ragpicker's without a zone, plus `contractor` (who supplied them, up to 120 characters); the mobile, the alternative number and the contractor are removed by sending an empty string. Deactivate or activate: `UPDATE external_labour SET is_active = :is_active, sync_state = 'pending'`, queue `POST /external-labour/{id}/status`; never blocked, since nothing points at an external labourer. Everything in full is in the entry of 24 Dec 2026.
 
 ### Wallet
 
@@ -1379,7 +1418,7 @@ SELECT id, name FROM mrf_people
 WHERE center_id = :center AND role = 'SUPERVISOR' AND is_active = 1 AND id <> :id;
 ```
 
-Writes: `PUT` / `PATCH /mrf-people/{id}`, `POST /mrf-people/{id}/status`, each with the row set `pending`.
+Writes: `PUT` / `PATCH /mrf-people/{id}`, `POST /mrf-people/{id}/status`, each with the row set `pending`. Since 23 Dec 2026 a labourer's mobile is optional (the supervisor's stays required) and the form has an alternative number with whose it is (`alt_phone`, `alt_phone_relation`).
 
 ### D2D vehicle list
 
@@ -3960,6 +3999,7 @@ VALUES (:id, :number, :center_id, :name, :phone, :id_number, :photo_url, :zone_i
 DELETE FROM ragpickers WHERE sync_state = 'synced';
 INSERT OR IGNORE INTO ragpickers (id, number, center_id, name, phone, id_number, photo_url, zone_id, is_active)
 VALUES (:id, :number, :center_id, :name, :phone, :id_number, :photo_url, :zone_id, :is_active);       -- per row
+-- From 23 Dec 2026 the mrf_people and ragpickers statements also carry alt_phone and alt_phone_relation.
 
 DELETE FROM zones;
 INSERT INTO zones (id, code, name, is_active) VALUES (:id, :code, :name, :is_active);   -- per row
@@ -5362,3 +5402,582 @@ WHERE c.center_id IN (SELECT center_id FROM my_centers) AND c.status = 'SUBMITTE
 ### 7. Unchanged
 
 The Scope reset (it already deletes uploaded photos), the outbox, the order of sending, how a photo is shown and cleaned up, the collection's own `gps` at Submit, and every other table and endpoint.
+
+## 23 Dec 2026 — Ragpickers and MRF people: the mobile is optional, and an alternative number with whose it is
+
+Comes with the next server release (not live on 23 Dec). From the client: many ragpickers have no phone of their own and are reached on a relative's. So a ragpicker's mobile number is no longer required, and a ragpicker or an MRF person can have a second number, the **alternative number**, kept together with **whose number** it is (son, wife, a neighbour).
+
+**Order of release.** The server must be released first. A server from before this change still requires `phone` on `PUT /ragpickers/{id}` and `PUT /mrf-people/{id}` (it answers 400 without one) and silently drops the two new fields. Put this in an app build that goes out after the server release is confirmed. Today's app keeps working: it always sends a mobile and never sends the new fields. **One thing to check in today's app:** once the server is released, the office can add a ragpicker with no mobile from the panel, and that row arrives with `phone` null. The lists, the Ramp picker and the slip must show nothing in its place and must not fail.
+
+**Screens.** Figma page “Design - Fixed-point update (Nov 2026)”, the row “Ragpickers and MRF people: mobile optional, and an alternative number with whose it is (client feedback 3 Dec 2026)” at the bottom of the page: the frames “Changed · SUP-M09 Add New Ragpicker”, “Changed · SUP-M09 Edit Ragpicker Information”, “Changed · SUP-M08 Add New MRF” and “Changed · SUP-M09 Ragpicker Information”. Each has a red note saying what changed; the original frames are untouched.
+
+| What | Where | Default |
+| --- | --- | --- |
+| A ragpicker's mobile | `ragpickers.phone` | May be `null`: they have none |
+| An MRF labourer's mobile | `mrf_people.phone` where `role = 'LABOUR'` | May be `null` |
+| The MRF supervisor's mobile | `mrf_people.phone` where `role = 'SUPERVISOR'` | Still required |
+| The alternative number | `ragpickers.alt_phone`, `mrf_people.alt_phone` | `null`: none |
+| Whose number it is | `ragpickers.alt_phone_relation`, `mrf_people.alt_phone_relation` | `null`: none. Set exactly when `alt_phone` is |
+
+`alt_phone` has the same form as the person's own `phone`: a ragpicker's is the 10 digits (`9876500011`), an MRF person's has `+91` (`+919876500011`).
+
+`alt_phone_relation` is one of these codes. Show the words, send and store the code:
+
+| Code | Show |
+| --- | --- |
+| `WIFE` | Wife |
+| `HUSBAND` | Husband |
+| `SON` | Son |
+| `DAUGHTER` | Daughter |
+| `FATHER` | Father |
+| `MOTHER` | Mother |
+| `BROTHER` | Brother |
+| `SISTER` | Sister |
+| `RELATIVE` | Other relative |
+| `FRIEND` | Friend or neighbour |
+| `OTHER` | Other |
+
+### 1. Once, on upgrade
+
+```sql
+ALTER TABLE ragpickers ADD COLUMN alt_phone TEXT;            -- a second number to reach them on; null = none
+ALTER TABLE ragpickers ADD COLUMN alt_phone_relation TEXT;   -- whose it is: WIFE | HUSBAND | SON | DAUGHTER | FATHER | MOTHER | BROTHER | SISTER | RELATIVE | FRIEND | OTHER
+ALTER TABLE mrf_people ADD COLUMN alt_phone TEXT;            -- a second number to reach them on; null = none
+ALTER TABLE mrf_people ADD COLUMN alt_phone_relation TEXT;   -- whose it is, the same codes
+```
+
+`phone` is already a column that can be null in both tables, so nothing changes there.
+
+### 2. Every `/bootstrap`: store the two new columns
+
+The `ragpickers` and `mrf_people` rows carry `alt_phone` and `alt_phone_relation` (both `null`, or both set), and `phone` may be `null`. The whole Step 3 statements for the two tables:
+
+```sql
+DELETE FROM mrf_people WHERE sync_state = 'synced';
+INSERT OR IGNORE INTO mrf_people (id, number, center_id, name, phone, alt_phone, alt_phone_relation,
+  id_number, photo_url, zone_id, is_active, role)
+VALUES (:id, :number, :center_id, :name, :phone, :alt_phone, :alt_phone_relation,
+  :id_number, :photo_url, :zone_id, :is_active, :role);                                -- per row
+
+DELETE FROM ragpickers WHERE sync_state = 'synced';
+INSERT OR IGNORE INTO ragpickers (id, number, center_id, name, phone, alt_phone, alt_phone_relation,
+  id_number, photo_url, zone_id, is_active)
+VALUES (:id, :number, :center_id, :name, :phone, :alt_phone, :alt_phone_relation,
+  :id_number, :photo_url, :zone_id, :is_active);                                       -- per row
+```
+
+A row as it arrives:
+
+```json
+{"id": "f58554b7…", "number": "AAN-RPK-0002", "center_id": "15c937a9…", "name": "Ramesh Kumar",
+ "phone": null, "alt_phone": "9876500011", "alt_phone_relation": "SON",
+ "id_number": "XXXX-XXXX-9012", "photo_url": null, "zone_id": null, "is_active": 1}
+```
+
+### 3. The forms
+
+These screens change: Add and Edit ragpicker (the agent's and the supervisor's ragpicker directory, and "Add New Ramp Person" opened from Ramp step 1), and Add and Edit MRF person (the supervisor's MRF people list).
+
+- **Mobile number.** On the ragpicker form it is no longer required: drop the `*` and let the agent save with it empty. On the MRF form it is optional while the role is Labour and required while the role is Supervisor. When filled it follows the same rule as today: 10 digits starting 6 to 9.
+- **Alternative number** (new, optional), under the mobile: the same 10-digit rule.
+- **Whose number** (new), beside or under it: a picker with the eleven choices above. It is required as soon as the alternative number has something in it, and cleared and disabled when the alternative number is empty.
+
+Check before saving, so nothing goes into the outbox that the server will refuse:
+
+| Check | Message to show |
+| --- | --- |
+| The alternative number is filled and whose number is not chosen | "Say whose the alternative number is (son, wife…)." under Whose number |
+| The alternative number has the same last 10 digits as the mobile | "The alternative number is the same as their mobile. Enter a different one." under Alternative number |
+| MRF form, role Supervisor, mobile empty | "The MRF supervisor needs a mobile number." under Mobile number |
+
+Saving on the phone. A new ragpicker:
+
+```sql
+INSERT INTO ragpickers (id, number, center_id, name, phone, alt_phone, alt_phone_relation,
+  id_number, photo_url, zone_id, is_active, sync_state)
+VALUES (:id, NULL, :center, :name,
+  :phone,               -- null when left empty
+  :alt_phone,           -- null when left empty
+  :alt_phone_relation,  -- null when alt_phone is null
+  :id_number, :photo_url, NULL, 1, 'pending');
+-- outbox: PUT /ragpickers/{id}
+```
+
+An edited ragpicker:
+
+```sql
+UPDATE ragpickers
+SET name = :name, phone = :phone, alt_phone = :alt_phone, alt_phone_relation = :alt_phone_relation,
+    id_number = :id_number, photo_url = :photo_url, sync_state = 'pending'
+WHERE id = :id;
+-- outbox: PATCH /ragpickers/{id}
+```
+
+A new MRF person:
+
+```sql
+INSERT INTO mrf_people (id, number, center_id, name, phone, alt_phone, alt_phone_relation,
+  id_number, photo_url, zone_id, is_active, role, sync_state)
+VALUES (:id, NULL, :center, :name,
+  :phone,               -- null when left empty (never for a SUPERVISOR)
+  :alt_phone, :alt_phone_relation,
+  :id_number, :photo_url, NULL, 1, :role, 'pending');
+-- outbox: PUT /mrf-people/{id}
+```
+
+An edited MRF person:
+
+```sql
+UPDATE mrf_people
+SET name = :name, phone = :phone, alt_phone = :alt_phone, alt_phone_relation = :alt_phone_relation,
+    id_number = :id_number, photo_url = :photo_url, role = :role, sync_state = 'pending'
+WHERE id = :id;
+-- outbox: PATCH /mrf-people/{id}
+```
+
+### 4. What to send
+
+Three keys on `PUT` and `PATCH /ragpickers/{id}` and `PUT` and `PATCH /mrf-people/{id}`: `phone` (now optional), `altPhone` and `altPhoneRelation` (new, optional). Send a number as typed, 10 digits; `+91` in front is also accepted.
+
+**Keeping and removing a number.** On these endpoints, as on every other, a key left out or sent as `null` means "not sent": the server keeps what it has. To take a number off, send it as **an empty string**. This is the only place in the app where an empty string means "remove", and it applies only to `phone` and `altPhone`.
+
+| The agent did this | Send |
+| --- | --- |
+| Left the mobile empty on a new person | Leave `phone` out |
+| Typed or changed the mobile | `"phone": "9876504321"` |
+| Cleared a mobile that was saved | `"phone": ""` |
+| Typed or changed the alternative number | `"altPhone": "9876500011"` and `"altPhoneRelation": "SON"` together |
+| Changed only whose number it is | `"altPhoneRelation": "BROTHER"` |
+| Cleared an alternative number that was saved | `"altPhone": ""` (the server removes whose number it is as well; do not send `altPhoneRelation`) |
+| Did not touch a number on an edit | Leave its key out |
+
+Add a ragpicker who has no phone and is reached on their wife's:
+
+```json
+PUT /ragpickers/{id}
+{
+  "centerId": "15c937a9-…",
+  "name": "Umesh Yadav",
+  "altPhone": "9700000209",
+  "altPhoneRelation": "WIFE"
+}
+```
+
+Every field:
+
+```json
+PUT /ragpickers/{id}
+{
+  "centerId": "15c937a9-…",
+  "name": "Ramesh Kumar",
+  "phone": "9700000009",
+  "altPhone": "9700000109",
+  "altPhoneRelation": "SON",
+  "idNumber": "XXXX-XXXX-9012",
+  "photoUrl": "https://…/ragpickers/3f2a9c1e-photo.jpg"
+}
+```
+
+Take the mobile off someone on an edit, and the alternative number off someone else:
+
+```json
+PATCH /ragpickers/{id}
+{ "phone": "" }
+
+PATCH /ragpickers/{id}
+{ "altPhone": "" }
+```
+
+`PUT` and `PATCH /mrf-people/{id}` take the same three keys in the same way, beside `role`.
+
+### 5. The answer
+
+The answer is the whole person, with `phone`, `altPhone` and `altPhoneRelation` (each `null` when empty). Write it over the row, as today, with the two new columns:
+
+```sql
+UPDATE ragpickers
+SET number = :number, name = :name, phone = :phone, alt_phone = :alt_phone,
+    alt_phone_relation = :alt_phone_relation, id_number = :id_number, photo_url = :photo_url,
+    is_active = :is_active, sync_state = 'synced'
+WHERE id = :id
+  AND NOT EXISTS (SELECT 1 FROM outbox WHERE entity = 'ragpickers' AND entity_id = :id);
+
+UPDATE mrf_people
+SET number = :number, name = :name, phone = :phone, alt_phone = :alt_phone,
+    alt_phone_relation = :alt_phone_relation, id_number = :id_number, photo_url = :photo_url,
+    is_active = :is_active, role = :role, sync_state = 'synced'
+WHERE id = :id
+  AND NOT EXISTS (SELECT 1 FROM outbox WHERE entity = 'mrf_people' AND entity_id = :id);
+```
+
+```json
+{
+  "data": {
+    "id": "f58554b7-…", "number": "AAN-RPK-0002", "centerId": "15c937a9-…", "name": "Ramesh Kumar",
+    "phone": null, "altPhone": "9700000109", "altPhoneRelation": "SON",
+    "idNumber": "XXXX-XXXX-9012", "photoUrl": null, "isActive": true
+  },
+  "meta": { "dataVersion": 412 }
+}
+```
+
+The server may refuse a write with these. Each names the field in `details[0].field`; show `error.message` under that field, and treat the outbox item like any other refused write.
+
+| Answer | Field | When |
+| --- | --- | --- |
+| `422 RELATION_NEEDED` | `altPhoneRelation` | An alternative number without whose it is |
+| `422 NUMBER_NEEDED` | `altPhone` | Whose number it is without the number |
+| `422 SAME_AS_MOBILE` | `altPhone`, or `phone` when only the mobile was sent | The alternative number is the person's own mobile |
+| `422 PHONE_NEEDED` | `phone` | MRF only: a supervisor added without a mobile, a labourer without one made the supervisor, or the supervisor's mobile removed |
+
+### 6. Showing a person, and search
+
+- Where a person's mobile is shown or printed (the directory, the person's details, the Ramp picker, the MRF pickers, the slip), show nothing when `phone` is null. No "null", no dash of zeros.
+- Under the mobile, show the alternative number with whose it is: "Son: 98765 00011". When there is no mobile, it is the only number shown.
+- Search finds a person by either number.
+
+The ragpicker directory, the whole query:
+
+```sql
+SELECT * FROM ragpickers
+WHERE center_id = :center AND is_active = :active_tab          -- 1 Active, 0 Deactivated
+  AND (:q IS NULL OR name LIKE '%' || :q || '%' OR phone LIKE '%' || :q || '%'
+       OR alt_phone LIKE '%' || :q || '%')
+ORDER BY name;
+```
+
+Ramp step 1, pick a ragpicker, the whole query:
+
+```sql
+SELECT r.id, r.name, r.phone, r.alt_phone, r.alt_phone_relation, r.photo_url
+FROM ragpickers r
+WHERE r.center_id = :center AND r.is_active = 1
+  AND (:q IS NULL OR r.name LIKE '%' || :q || '%' OR r.phone LIKE '%' || :q || '%'
+       OR r.alt_phone LIKE '%' || :q || '%')
+  AND (r.zone_id IS NULL
+       OR NOT EXISTS (SELECT 1 FROM my_assignments a
+                      WHERE a.center_id = :center AND a.channel = 'RAMP' AND a.zone_ids <> '[]')
+       OR r.zone_id IN (SELECT j.value FROM my_assignments a, json_each(a.zone_ids) j
+                        WHERE a.center_id = :center AND a.channel = 'RAMP'))
+ORDER BY r.name;
+```
+
+The MRF person list reads `SELECT *`, so it already has the two columns:
+
+```sql
+SELECT * FROM mrf_people
+WHERE center_id = :center AND is_active = :active_tab
+ORDER BY CASE role WHEN 'SUPERVISOR' THEN 0 ELSE 1 END, name;
+```
+
+### 7. Validation rules: what changed
+
+| Endpoint | Field | Rule now |
+| --- | --- | --- |
+| `PUT /ragpickers/{id}` | `phone` | Optional. 10 digits starting 6 to 9 when sent. Left out or `null`: none on a new person |
+| `PATCH /ragpickers/{id}` | `phone` | Left out or `null` keeps it; `""` removes it |
+| `PUT /mrf-people/{id}` | `phone` | Required when `role` is `SUPERVISOR`; optional for `LABOUR` |
+| `PATCH /mrf-people/{id}` | `phone` | Left out or `null` keeps it; `""` removes it, never for the supervisor; needed in the same edit that makes someone without one the supervisor |
+| All four | `altPhone` | Optional. 10 digits starting 6 to 9. Not the same last 10 digits as `phone`. Left out or `null` keeps it; `""` removes it and `altPhoneRelation` |
+| All four | `altPhoneRelation` | One of `WIFE`, `HUSBAND`, `SON`, `DAUGHTER`, `FATHER`, `MOTHER`, `BROTHER`, `SISTER`, `RELATIVE`, `FRIEND`, `OTHER`. Sent with `altPhone`; after the write both are set or both are empty |
+
+### 8. Unchanged
+
+A person's name, ID number, photo and zone; switching someone off and on; the reference numbers (`AAN-RPK-0001`, `AAN-MRF-0001`); one active MRF supervisor per centre; what a collection stores about its giver; every other table and endpoint. D2D vehicles have no alternative number.
+
+## 24 Dec 2026 — External labour: a second list in the Ragpicker Directory, kept for record only
+
+Comes with the next server release (not live on 24 Dec). From the client: a centre also hires **outside workers**, usually through a contractor, and wants them on record: who they are, how to reach them, who supplied them. They are called **external labour**. They are **not ragpickers**: they give no material, so they are never the giver of a collection, they have no zone, and nothing is paid to them through the app. The agent and the supervisor both keep the list, exactly as both keep the ragpickers.
+
+**Order of release.** The server must be released first. A server from before this change sends no `external_labour` table and answers `404` to every `/external-labour` call, so a write would sit in the outbox. Put this in an app build that goes out after the server release is confirmed. Today's app needs no change: it ignores a table it does not know, and external labour never appear in its `ragpickers` table.
+
+**Screens.** Figma page “Design - Fixed-point update (Nov 2026)”, the row “External labour: a second list in the Ragpicker Directory, for record only (24 Dec 2026)” at the bottom of the page: the frames “Changed · SUP-M09 Ragpicker Directory”, “New · External Labour list”, “New · Add External Labour”, “New · Edit External Labour” and “New · External Labour Information”. Each has a red note saying what changed or what it was built from; the original frames are untouched. The agent's ragpicker directory changes the same way as the supervisor's.
+
+| What | Where | Note |
+| --- | --- | --- |
+| The list | The new table `external_labour`, from `/bootstrap` | Everyone at the user's centres, switched-off people too |
+| Reference number | `external_labour.number` | `AAN-EXL-0001`, given by the server; `null` until it answers |
+| Who supplied them | `external_labour.contractor` | Free text up to 120 characters; `null`: not given |
+| Their mobile | `external_labour.phone` | Optional. 10 digits (`9876500031`), or `null` |
+| A second number and whose it is | `external_labour.alt_phone`, `external_labour.alt_phone_relation` | Both `null`, or both set. The same eleven choices as a ragpicker's |
+| Zone | None | There is no `zone_id` on this table |
+| Menu | The Ragpicker Directory entry (module key `RAGPICKERS`) | No new module key |
+
+`alt_phone_relation` is one of these codes. Show the words, send and store the code:
+
+| Code | Show |
+| --- | --- |
+| `WIFE` | Wife |
+| `HUSBAND` | Husband |
+| `SON` | Son |
+| `DAUGHTER` | Daughter |
+| `FATHER` | Father |
+| `MOTHER` | Mother |
+| `BROTHER` | Brother |
+| `SISTER` | Sister |
+| `RELATIVE` | Other relative |
+| `FRIEND` | Friend or neighbour |
+| `OTHER` | Other |
+
+### 1. Once, on upgrade
+
+```sql
+CREATE TABLE external_labour (
+  id TEXT PRIMARY KEY,                  -- uuid made on the phone when the form opens
+  number TEXT,                          -- AAN-EXL-0001, from the server; null until it answers
+  center_id TEXT NOT NULL REFERENCES centers (id),
+  name TEXT NOT NULL,
+  phone TEXT,                           -- 10 digits; null = none
+  alt_phone TEXT,                       -- a second number to reach them on; null = none
+  alt_phone_relation TEXT,              -- whose it is: WIFE | HUSBAND | SON | DAUGHTER | FATHER | MOTHER | BROTHER | SISTER | RELATIVE | FRIEND | OTHER
+  id_number TEXT,                       -- Aadhaar or Voter ID; null = none
+  photo_url TEXT,
+  contractor TEXT,                      -- who supplied them (a contractor or agency); null = not given
+  is_active INTEGER NOT NULL,           -- 1 Active, 0 Deactivated
+  sync_state TEXT NOT NULL DEFAULT 'synced'
+);
+CREATE INDEX ix_external_labour_center ON external_labour (center_id, is_active, name);
+```
+
+`photos.owner_table` takes one more value, `external_labour` (the column is plain text, so nothing to alter). `outbox.entity` likewise.
+
+### 2. Every `/bootstrap`: the new reference table
+
+`tables.external_labour` arrives as `{"replace": [rows]}` like the other reference tables, only when something in the reference set changed. Handle it in Step 3, as `ragpickers`: rows the phone changed and has not sent (`sync_state = 'pending'`) survive.
+
+```sql
+DELETE FROM external_labour WHERE sync_state = 'synced';
+INSERT OR IGNORE INTO external_labour (id, number, center_id, name, phone, alt_phone, alt_phone_relation,
+  id_number, photo_url, contractor, is_active)
+VALUES (:id, :number, :center_id, :name, :phone, :alt_phone, :alt_phone_relation,
+  :id_number, :photo_url, :contractor, :is_active);                                    -- per row
+```
+
+A row as it arrives:
+
+```json
+{"id": "8b1f6c2e…", "number": "AAN-EXL-0001", "center_id": "15c937a9…", "name": "Mahesh Parmar",
+ "phone": "9700000031", "alt_phone": "9700000131", "alt_phone_relation": "BROTHER",
+ "id_number": "XXXX-XXXX-4410", "photo_url": null, "is_active": 1,
+ "contractor": "Shree Labour Suppliers"}
+```
+
+Wherever the app empties `ragpickers` (the scope reset, and a different person signing in), empty this table in the same transaction:
+
+```sql
+DELETE FROM external_labour;
+```
+
+### 3. The directory: two lists
+
+The Ragpicker Directory opens as today, with two chips at the top: **Ragpickers** (chosen at first: the screen exactly as it is now) and **External labour**. Under External labour the screen is the same shape: the Active and Deactivated tabs, the search box, the list, the add button ("Add External Labour"). A row is a ragpicker's row (the name, the mobile, the alternative number in small text under it), with one more small line when there is a contractor: "Contractor: Shree Labour Suppliers".
+
+The list, the whole query:
+
+```sql
+SELECT * FROM external_labour
+WHERE center_id = :center AND is_active = :active_tab          -- 1 Active, 0 Deactivated
+  AND (:q IS NULL OR name LIKE '%' || :q || '%' OR number LIKE '%' || :q || '%'
+       OR phone LIKE '%' || :q || '%' OR alt_phone LIKE '%' || :q || '%'
+       OR contractor LIKE '%' || :q || '%')
+ORDER BY name;
+```
+
+One person (External Labour Information: photo, name, number, mobile, alternative number with whose it is, ID, contractor, Active or Deactivated, with Edit and Deactivate or Activate):
+
+```sql
+SELECT * FROM external_labour WHERE id = :id;
+```
+
+**Never a giver.** No collection form reads this table. Ramp step 1's "Given By" stays on `ragpickers` only, and "Add New Ramp Person" still adds a ragpicker.
+
+### 4. The form (Add and Edit External Labour)
+
+The ragpicker form with the zone left out and one more field:
+
+- **Photo** (optional).
+- **Name** `*`: 2 to 255 characters.
+- **Mobile number** (optional): 10 digits starting 6 to 9.
+- **Alternative number** (optional): the same rule. **Whose number**: the picker with the eleven choices; required as soon as the alternative number has something in it, cleared and disabled when it is empty.
+- **Aadhaar or Voter ID** (optional): up to 100 characters.
+- **Contractor** (optional): who supplied them, free text up to 120 characters. Helper text: "The contractor or agency that supplied them. Leave it empty if the centre hired them itself."
+
+Check before saving, so nothing goes into the outbox that the server will refuse:
+
+| Check | Message to show |
+| --- | --- |
+| The name is already on another external labourer at this centre | "Someone with this name is already listed here." under Name |
+| The alternative number is filled and whose number is not chosen | "Say whose the alternative number is (son, wife…)." under Whose number |
+| The alternative number has the same last 10 digits as the mobile | "The alternative number is the same as their mobile. Enter a different one." under Alternative number |
+
+```sql
+-- Name already used among this centre's external labour? A ragpicker of the same name is fine.
+SELECT 1 FROM external_labour
+WHERE center_id = :center AND name = :name AND id <> :id;
+```
+
+Saving on the phone, each with its outbox item in the same transaction. A new person:
+
+```sql
+INSERT INTO external_labour (id, number, center_id, name, phone, alt_phone, alt_phone_relation,
+  id_number, photo_url, contractor, is_active, sync_state)
+VALUES (:id, NULL, :center, :name,
+  :phone,               -- null when left empty
+  :alt_phone,           -- null when left empty
+  :alt_phone_relation,  -- null when alt_phone is null
+  :id_number, :photo_url,
+  :contractor,          -- null when left empty
+  1, 'pending');
+INSERT INTO outbox (method, path, body, entity, entity_id, kind, refs, status, created_at)
+VALUES ('PUT', '/external-labour/' || :id, :body_json, 'external_labour', :id, 'create', :refs_json, 'queued', :now);
+```
+
+An edited person:
+
+```sql
+UPDATE external_labour
+SET name = :name, phone = :phone, alt_phone = :alt_phone, alt_phone_relation = :alt_phone_relation,
+    id_number = :id_number, photo_url = :photo_url, contractor = :contractor, sync_state = 'pending'
+WHERE id = :id;
+INSERT INTO outbox (method, path, body, entity, entity_id, kind, refs, status, created_at)
+VALUES ('PATCH', '/external-labour/' || :id, :body_json, 'external_labour', :id, 'update', :refs_json, 'queued', :now);
+```
+
+A photo is queued as a ragpicker's is, with this table's name and its own purpose, and the outbox item waits for it:
+
+```sql
+INSERT INTO photos (id, owner_table, owner_id, field, purpose, content_type, local_path,
+                    status, size_bytes, created_at, captured_at, gps_lat, gps_lng, gps_accuracy_m)
+VALUES (:photo_id, 'external_labour', :id, 'photo', 'EXTERNAL_LABOUR', 'image/jpeg',
+        :path, 'local', :size, :now, :now, :lat, :lng, :accuracy_m);
+INSERT INTO outbox_photos (outbox_seq, photo_id) VALUES (:outbox_seq, :photo_id);   -- the seq of the outbox item above
+```
+
+`EXTERNAL_LABOUR` is a new `purpose` on `POST /uploads/batch`; the `fileUrl` it returns goes into `photoUrl`.
+
+### 5. What to send
+
+`PUT /external-labour/{id}` adds a person at an id the app made (sending it again writes the same person, so a queued add is safe to replay). `PATCH /external-labour/{id}` changes one. Keys: `centerId` (PUT only), `name`, `phone`, `altPhone`, `altPhoneRelation`, `idNumber`, `photoUrl`, `contractor`. Only `centerId` and `name` are required.
+
+**Keeping and removing.** A key left out or sent as `null` means "not sent": the server keeps what it has. To take a value off, send **an empty string**. That works on `phone`, `altPhone` and `contractor` only.
+
+| The user did this | Send |
+| --- | --- |
+| Left the mobile or the contractor empty on a new person | Leave the key out |
+| Typed or changed the mobile | `"phone": "9876504321"` |
+| Cleared a mobile that was saved | `"phone": ""` |
+| Typed or changed the alternative number | `"altPhone": "9876500011"` and `"altPhoneRelation": "SON"` together |
+| Changed only whose number it is | `"altPhoneRelation": "BROTHER"` |
+| Cleared an alternative number that was saved | `"altPhone": ""` (the server removes whose number it is as well; do not send `altPhoneRelation`) |
+| Typed or changed the contractor | `"contractor": "Jay Ambe Manpower"` |
+| Cleared a contractor that was saved | `"contractor": ""` |
+| Did not touch a field on an edit | Leave its key out |
+
+Only what is required:
+
+```json
+PUT /external-labour/{id}
+{
+  "centerId": "15c937a9-…",
+  "name": "Dinesh Vasava"
+}
+```
+
+Every field:
+
+```json
+PUT /external-labour/{id}
+{
+  "centerId": "15c937a9-…",
+  "name": "Mahesh Parmar",
+  "phone": "9700000031",
+  "altPhone": "9700000131",
+  "altPhoneRelation": "BROTHER",
+  "idNumber": "XXXX-XXXX-4410",
+  "photoUrl": "https://…/external-labour/7c4d2e9a-photo.jpg",
+  "contractor": "Shree Labour Suppliers"
+}
+```
+
+Change the contractor on an edit, and take it off someone else:
+
+```json
+PATCH /external-labour/{id}
+{ "contractor": "Jay Ambe Manpower" }
+
+PATCH /external-labour/{id}
+{ "contractor": "" }
+```
+
+### 6. The answer
+
+The answer to every write is the whole person. Write it over the row once nothing else for it is waiting:
+
+```sql
+UPDATE external_labour
+SET number = :number, name = :name, phone = :phone, alt_phone = :alt_phone,
+    alt_phone_relation = :alt_phone_relation, id_number = :id_number, photo_url = :photo_url,
+    contractor = :contractor, is_active = :is_active, sync_state = 'synced'
+WHERE id = :id
+  AND NOT EXISTS (SELECT 1 FROM outbox WHERE entity = 'external_labour' AND entity_id = :id);
+```
+
+```json
+{
+  "data": {
+    "id": "8b1f6c2e-…", "number": "AAN-EXL-0001", "centerId": "15c937a9-…", "name": "Mahesh Parmar",
+    "phone": "9700000031", "altPhone": "9700000131", "altPhoneRelation": "BROTHER",
+    "idNumber": "XXXX-XXXX-4410", "photoUrl": null, "isActive": true,
+    "contractor": "Shree Labour Suppliers"
+  },
+  "meta": { "dataVersion": 412 }
+}
+```
+
+The server may refuse a write with these. Each names the field in `details[0].field`; show `error.message` under that field, and treat the outbox item like any other refused write.
+
+| Answer | Field | When |
+| --- | --- | --- |
+| `409 DUPLICATE_NAME` | `name` | Another external labourer at the centre has the name |
+| `409 CENTER_CHANGED` | | A `PUT` naming another centre for a person who exists: nobody moves centre |
+| `422 RELATION_NEEDED` | `altPhoneRelation` | An alternative number without whose it is |
+| `422 NUMBER_NEEDED` | `altPhone` | Whose number it is without the number |
+| `422 SAME_AS_MOBILE` | `altPhone`, or `phone` when only the mobile was sent | The alternative number is the person's own mobile |
+| `403 FORBIDDEN` | | A centre the user is not at |
+| `404 NOT_FOUND` | | No such person at the user's centres |
+
+### 7. Deactivate and activate
+
+Always allowed: unlike a ragpicker, nothing points at an external labourer, so there is no open-collection check. The person stays in the table and moves to the other tab.
+
+```sql
+UPDATE external_labour SET is_active = :is_active, sync_state = 'pending' WHERE id = :id;   -- 0 or 1
+INSERT INTO outbox (method, path, body, entity, entity_id, kind, refs, status, created_at)
+VALUES ('POST', '/external-labour/' || :id || '/status', :body_json, 'external_labour', :id, 'status', '[]', 'queued', :now);
+```
+
+```json
+POST /external-labour/{id}/status
+{ "isActive": false }
+```
+
+The answer is the whole person again; apply it with the statement in section 6.
+
+### 8. Validation rules
+
+| Endpoint | Field | Rule |
+| --- | --- | --- |
+| `PUT /external-labour/{id}` | `centerId` | Required. One of the user's centres |
+| `PUT` | `name` | Required. 2 to 255 characters. Not already used among the centre's external labour |
+| `PATCH` | `name` | Optional. The same rule when sent |
+| Both | `phone` | Optional. 10 digits starting 6 to 9 (`+91` in front is accepted). Left out or `null` keeps it; `""` removes it |
+| Both | `altPhone` | Optional. The same form. Not the same last 10 digits as `phone`. Left out or `null` keeps it; `""` removes it and `altPhoneRelation` |
+| Both | `altPhoneRelation` | One of `WIFE`, `HUSBAND`, `SON`, `DAUGHTER`, `FATHER`, `MOTHER`, `BROTHER`, `SISTER`, `RELATIVE`, `FRIEND`, `OTHER`. Sent with `altPhone`; after the write both are set or both are empty |
+| Both | `idNumber` | Optional. Up to 100 characters |
+| Both | `photoUrl` | Optional. A `fileUrl` from `POST /uploads/batch` with purpose `EXTERNAL_LABOUR`, uploaded by this user |
+| Both | `contractor` | Optional. Up to 120 characters. Left out or `null` keeps it; `""` removes it |
+| `POST /external-labour/{id}/status` | `isActive` | Required. `true` or `false` |
+
+### 9. Unchanged
+
+Ragpickers, MRF people and D2D vehicles, their tables, forms and endpoints; every collection form and what a collection stores about its giver; the menus and module keys (the directory is still the `RAGPICKERS` entry, for the agent and the supervisor); every other table and endpoint. External labour have no zone, no totals, no payments and no slips.

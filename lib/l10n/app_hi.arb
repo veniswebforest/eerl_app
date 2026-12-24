@@ -1839,5 +1839,6 @@
   "collectionItemsStepHint": "हर लिए गए आइटम का वज़न और फ़ोटो जोड़ें। खाली आइटम छोड़ दिए जाएँगे।",
   "collectionScaleShort": "कांटा",
   "collectionScaleDisconnect": "डिस्कनेक्ट करें",
-  "collectionOptional": "(वैकल्पिक)"
+  "collectionOptional": "(वैकल्पिक)",
+  "collectionScaleIosMessage": "कांटा सिर्फ़ Android पर जुड़ता है। iPhone और iPad पर वज़न टाइप करें।"
 }

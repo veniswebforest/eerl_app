@@ -23,7 +23,6 @@ abstract final class RouteDetailAssets {
   static const chipNext = '$_i/chip_next.svg';
   static const chipPending = '$_i/chip_pending.svg';
   static const chipInactive = '$_i/chip_inactive.svg';
-  static const tagClock = '$_i/tag_clock.svg';
   static const tagNote = '$_i/tag_note.svg';
   static const tagVoice = '$_i/tag_voice.svg';
   static const tagGate = '$_i/tag_gate.svg';
@@ -51,12 +50,5 @@ abstract final class RouteDetailAssets {
   static const stopPending = '$_i/stop_pending.svg';
   static const stopMissed = '$_i/stop_missed.svg';
   static const stopPaused = '$_i/stop_paused.svg';
-  static const legendCollected = '$_i/legend_collected.svg';
-  static const legendZero = '$_i/legend_zero.svg';
-  static const legendCancelled = '$_i/legend_cancelled.svg';
-  static const legendMissed = '$_i/legend_missed.svg';
   static const legendNext = '$_i/legend_next.svg';
-  static const legendPending = '$_i/legend_pending.svg';
-  static const legendPaused = '$_i/legend_paused.svg';
-  static const legendWarehouse = '$_i/legend_warehouse.svg';
 }

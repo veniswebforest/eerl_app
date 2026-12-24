@@ -125,7 +125,8 @@ class _OtpScreenState extends State<OtpScreen>
         if (responseRoles.isNotEmpty ||
             role == DashboardUserRole.driver ||
             role == DashboardUserRole.pickupSupervisor ||
-            role == DashboardUserRole.iecAgent) {
+            role == DashboardUserRole.iecAgent ||
+            role == DashboardUserRole.source) {
           await AppDatabase.instance.setSyncMeta(
             'active_role',
             role.syncMetaKey,

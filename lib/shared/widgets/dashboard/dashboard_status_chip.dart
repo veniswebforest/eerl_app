@@ -11,6 +11,7 @@ class DashboardStatusChip extends StatelessWidget {
     required this.background,
     required this.foreground,
     this.icon,
+    this.iconColor,
   });
 
   final String label;
@@ -19,6 +20,9 @@ class DashboardStatusChip extends StatelessWidget {
 
   /// SVG asset key.
   final String? icon;
+
+  /// Draws [icon] in this colour; as drawn when null.
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +36,14 @@ class DashboardStatusChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            SvgPicture.asset(icon!, width: 14, height: 14),
+            SvgPicture.asset(
+              icon!,
+              width: 14,
+              height: 14,
+              colorFilter: iconColor == null
+                  ? null
+                  : ColorFilter.mode(iconColor!, BlendMode.srcIn),
+            ),
             const SizedBox(width: 4),
           ],
           Text(

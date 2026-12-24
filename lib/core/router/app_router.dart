@@ -55,6 +55,7 @@ import 'package:eerl_app/features/wallet/view/expense_submitted_screen.dart';
 import 'package:eerl_app/features/wallet/view/log_expense_screen.dart';
 import 'package:eerl_app/features/wallet/view/request_cash_screen.dart';
 import 'package:eerl_app/features/wallet/view/wallet_tab_screen.dart';
+import 'package:customer/features/dashboard/view/customer_dashboard_shell.dart';
 import 'package:iec_executive/features/dashboard/view/iec_dashboard_shell.dart';
 import 'package:pickup_supervisor/features/driver/view/driver_home_screen.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_dashboard_shell.dart';
@@ -165,6 +166,22 @@ class AppRouter {
       builder: (_, state) => InitialLoginSyncOverlay(
         show: _fromLogin(state.extra),
         child: IecDashboardShell(
+          live: true,
+          onLogout: (context) async {
+            final router = GoRouter.of(context);
+            await context.read<AuthProvider>().logout();
+            router.go(AppRoutes.login);
+          },
+        ),
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.customerHome,
+      name: 'customerHome',
+      parentNavigatorKey: rootNavigatorKey,
+      builder: (_, state) => InitialLoginSyncOverlay(
+        show: _fromLogin(state.extra),
+        child: CustomerDashboardShell(
           live: true,
           onLogout: (context) async {
             final router = GoRouter.of(context);

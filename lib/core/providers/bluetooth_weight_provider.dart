@@ -18,6 +18,10 @@ class BluetoothWeightProvider extends ChangeNotifier {
   double? _lastForwardedWeight;
 
   BluetoothScaleStatus get status => _service.status;
+
+  /// False on iPhone and iPad: a Bluetooth Classic scale works on Android
+  /// only (see [BluetoothScaleService.discoverySupported]).
+  bool get canScan => BluetoothScaleService.discoverySupported;
   List<BluetoothScaleDevice> get devices => _service.devices;
   BluetoothScaleDevice? get connectedDevice {
     final connected = _service.connectedDevice;

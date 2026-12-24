@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -26,13 +27,10 @@ class IecLocationChangeView extends StatelessWidget {
       children: [
         _MapSketch(change: change),
         const SizedBox(height: 8),
-        _Legend(
-          dot: IecAssets.mapLegendNow,
-          text: l10n.mapLegendNow(change.nowPlace),
-        ),
+        _Legend(dot: _nowDot, text: l10n.mapLegendNow(change.nowPlace)),
         const SizedBox(height: 8),
         _Legend(
-          dot: IecAssets.mapLegendAsked,
+          dot: _askedDot,
           text: l10n.mapLegendAsked(change.askedPlace, change.distanceMeters),
         ),
         const SizedBox(height: 8),
@@ -64,16 +62,26 @@ class IecLocationChangeView extends StatelessWidget {
   }
 }
 
+/// The map legend's dots: where the point is now (grey) and where it is
+/// asked to move (red), as the pins on the drawing.
+const _nowDot = Color(0xFF8A919C);
+const _askedDot = Color(0xFFE5383B);
+
 class _Legend extends StatelessWidget {
   const _Legend({required this.dot, required this.text});
 
-  final String dot;
+  final Color dot;
   final String text;
 
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      SvgPicture.asset(dot, width: 10, height: 10),
+      SvgPicture.asset(
+        SharedIcons.dot,
+        width: 10,
+        height: 10,
+        colorFilter: SharedIcons.tint(dot),
+      ),
       const SizedBox(width: 8),
       Expanded(
         child: Text(

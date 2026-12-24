@@ -1,3 +1,4 @@
+import 'package:eerl_app/shared/widgets/app_unread_bell.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/app_language_selector.dart';
@@ -114,11 +115,7 @@ class IecProfileScreen extends StatelessWidget {
                     child: InkResponse(
                       key: const Key('iec-profile-bell'),
                       onTap: () => IecBellScope.ring(context),
-                      child: SvgPicture.asset(
-                        IecAssets.notificationUnread,
-                        width: 45,
-                        height: 45,
-                      ),
+                      child: const AppUnreadBell(background: AppColors.cool50),
                     ),
                   ),
                 ],

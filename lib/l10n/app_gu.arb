@@ -1839,5 +1839,6 @@
   "collectionItemsStepHint": "લીધેલી દરેક આઇટમનું વજન અને ફોટો ઉમેરો. ખાલી આઇટમ છોડી દેવાશે.",
   "collectionScaleShort": "કાંટો",
   "collectionScaleDisconnect": "ડિસ્કનેક્ટ કરો",
-  "collectionOptional": "(વૈકલ્પિક)"
+  "collectionOptional": "(વૈકલ્પિક)",
+  "collectionScaleIosMessage": "કાંટો ફક્ત Android પર જોડાય છે. iPhone અને iPad પર વજન ટાઇપ કરો."
 }

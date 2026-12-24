@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
@@ -450,12 +451,12 @@ class RouteDetailStopCard extends StatelessWidget {
                         children: [
                           if (stop.collectedAt != null)
                             _RecordTag(
-                              icon: RouteDetailAssets.tagClock,
+                              icon: SharedIcons.clock,
                               label: l10n.rdTagCollectedAt(stop.collectedAt!),
                             ),
                           if (stop.visitedAt != null)
                             _RecordTag(
-                              icon: RouteDetailAssets.tagClock,
+                              icon: SharedIcons.clock,
                               label: l10n.rdTagVisitedAt(stop.visitedAt!),
                             ),
                           if (stop.hasDriverNote)
@@ -673,7 +674,12 @@ class _RecordTag extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            routeDetailIcon(icon!, 14),
+            routeDetailIcon(
+              icon!,
+              14,
+              // The shared clock comes in the pending colour.
+              color: icon == SharedIcons.clock ? DriverColors.neutral700 : null,
+            ),
             const SizedBox(width: 4),
           ],
           Flexible(

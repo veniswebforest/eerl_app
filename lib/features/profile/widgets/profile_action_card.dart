@@ -9,7 +9,10 @@ class ProfileActionCard extends StatelessWidget {
     super.key,
     this.icon,
     this.iconData,
+    this.iconColor,
     this.arrowIcon,
+    this.arrowColor,
+    this.padding = const EdgeInsets.all(12),
     required this.title,
     required this.subtitle,
     this.onTap,
@@ -20,7 +23,16 @@ class ProfileActionCard extends StatelessWidget {
   /// An SVG, or [iconData].
   final String? icon;
   final IconData? iconData;
+
+  /// Draws the SVG [icon] in this colour; as drawn when null.
+  final Color? iconColor;
   final String? arrowIcon;
+
+  /// Draws [arrowIcon] in this colour; as drawn when null.
+  final Color? arrowColor;
+
+  /// The space inside the card.
+  final EdgeInsetsGeometry padding;
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
@@ -41,7 +53,7 @@ class ProfileActionCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: padding,
           child: Row(
             children: [
               Container(
@@ -54,7 +66,14 @@ class ProfileActionCard extends StatelessWidget {
                 ),
                 child: icon == null
                     ? Icon(iconData, size: 22, color: accent)
-                    : SvgPicture.asset(icon!, width: 24, height: 24),
+                    : SvgPicture.asset(
+                        icon!,
+                        width: 24,
+                        height: 24,
+                        colorFilter: iconColor == null
+                            ? null
+                            : ColorFilter.mode(iconColor!, BlendMode.srcIn),
+                      ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -80,7 +99,14 @@ class ProfileActionCard extends StatelessWidget {
               if (trailing != null)
                 trailing!
               else if (onTap != null && arrowIcon != null)
-                SvgPicture.asset(arrowIcon!, width: 24, height: 24),
+                SvgPicture.asset(
+                  arrowIcon!,
+                  width: 24,
+                  height: 24,
+                  colorFilter: arrowColor == null
+                      ? null
+                      : ColorFilter.mode(arrowColor!, BlendMode.srcIn),
+                ),
             ],
           ),
         ),

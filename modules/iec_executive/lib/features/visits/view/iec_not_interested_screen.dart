@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
@@ -82,7 +83,10 @@ class _IecNotInterestedScreenState extends State<IecNotInterestedScreen> {
                   color: AppColors.primary100,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: SvgPicture.asset(IecAssets.leadRoute),
+                child: SvgPicture.asset(
+                  IecAssets.leadRoute,
+                  colorFilter: SharedIcons.tint(AppColors.primary500),
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(

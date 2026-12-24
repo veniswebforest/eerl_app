@@ -1,3 +1,5 @@
+import 'package:eerl_app/core/constants/shared_icons.dart';
+
 class ProfileAssets {
   ProfileAssets._();
 
@@ -13,12 +15,10 @@ class ProfileAssets {
       'packages/pickup_supervisor/assets/icons/supervisor/profile/role.svg';
   static const sessionExpiry =
       'packages/pickup_supervisor/assets/icons/supervisor/profile/session_expiry.svg';
-  static const syncData =
-      'packages/pickup_supervisor/assets/icons/supervisor/profile/sync_data.svg';
+  static const syncData = SharedIcons.sync;
   static const arrowRight =
       'packages/pickup_supervisor/assets/icons/supervisor/profile/arrow_right.svg';
-  static const logout =
-      'packages/pickup_supervisor/assets/icons/supervisor/profile/logout.svg';
+  static const logout = SharedIcons.logout;
   static const deleteAccount =
       'packages/pickup_supervisor/assets/icons/supervisor/profile/delete_account.svg';
   static const logoutArrowRight =

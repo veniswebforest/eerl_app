@@ -529,6 +529,8 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
               DashboardStatusChip(
                 label: label,
                 icon: icon,
+                // The shared alert takes the chip's colour.
+                iconColor: icon == IecAssets.skippedPickup ? color : null,
                 background: background,
                 foreground: color,
               ),

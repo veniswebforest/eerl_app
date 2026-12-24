@@ -1,3 +1,4 @@
+import 'package:eerl_app/shared/widgets/app_unread_bell.dart';
 import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
@@ -413,12 +414,7 @@ class _FlagsHeader extends StatelessWidget {
                 ),
               ),
             ),
-            child: SvgPicture.asset(
-              '$_assetRoot/notification.svg',
-              package: _assetPackage,
-              width: 45,
-              height: 45,
-            ),
+            child: const AppUnreadBell(),
           ),
         ],
       ),

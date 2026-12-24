@@ -171,7 +171,8 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
       final role = DashboardUserRoleX.fromKey(storedRole);
       if (role == DashboardUserRole.driver ||
           role == DashboardUserRole.pickupSupervisor ||
-          role == DashboardUserRole.iecAgent) {
+          role == DashboardUserRole.iecAgent ||
+          role == DashboardUserRole.source) {
         goToRoleHome(context, role);
         return;
       }

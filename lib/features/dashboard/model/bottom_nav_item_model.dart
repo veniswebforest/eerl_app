@@ -9,6 +9,9 @@ enum DashboardUserRole {
   pickupSupervisor,
   admin,
   driver,
+
+  /// The customer at a pickup point (the server's role key is SOURCE).
+  source,
 }
 
 extension DashboardUserRoleX on DashboardUserRole {
@@ -20,6 +23,7 @@ extension DashboardUserRoleX on DashboardUserRole {
     DashboardUserRole.iecAgent => 'IEC_AGENT',
     DashboardUserRole.collectionAgent => 'AGENT',
     DashboardUserRole.driver => 'DRIVER',
+    DashboardUserRole.source => 'SOURCE',
   };
 
   static DashboardUserRole fromKey(String? key) {
@@ -37,6 +41,7 @@ extension DashboardUserRoleX on DashboardUserRole {
       // The server's role key is IEC.
       'IEC' || 'IEC_AGENT' => DashboardUserRole.iecAgent,
       'DRIVER' => DashboardUserRole.driver,
+      'SOURCE' => DashboardUserRole.source,
       'AGENT' || 'COLLECTION_AGENT' => DashboardUserRole.collectionAgent,
       _ => DashboardUserRole.collectionAgent,
     };

@@ -1,4 +1,6 @@
+import 'package:eerl_app/shared/widgets/app_unread_bell.dart';
 import 'package:pickup_supervisor/core/widgets/module_toast.dart';
+import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
@@ -648,12 +650,7 @@ class _SourcesHeader extends StatelessWidget {
               ],
             ),
           ),
-          SvgPicture.asset(
-            'assets/icons/supervisor/flags/notification.svg',
-            package: _assetPackage,
-            width: 45,
-            height: 45,
-          ),
+          const AppUnreadBell(),
         ],
       ),
     );
@@ -1216,10 +1213,10 @@ class _SourceFactsCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SvgPicture.asset(
-            '$_iconRoot/maps.svg',
-            package: _assetPackage,
+            SharedIcons.location,
             width: 20,
             height: 20,
+            colorFilter: SharedIcons.tint(DriverColors.primary500),
           ),
           const SizedBox(width: 6),
           // A long translation wraps instead of running off the card.

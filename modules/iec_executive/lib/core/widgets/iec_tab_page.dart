@@ -1,8 +1,7 @@
+import 'package:eerl_app/shared/widgets/app_unread_bell.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:iec_executive/core/iec_assets.dart';
 import 'package:iec_executive/core/iec_bell_scope.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 import 'package:iec_executive/core/iec_layout.dart';
@@ -89,11 +88,7 @@ class IecTabPage extends StatelessWidget {
                         label: IecLocalizations.of(context).notifications,
                         child: InkResponse(
                           onTap: () => IecBellScope.ring(context),
-                          child: SvgPicture.asset(
-                            IecAssets.visitsNotification,
-                            width: 45,
-                            height: 45,
-                          ),
+                          child: const AppUnreadBell(),
                         ),
                       ),
                     ],

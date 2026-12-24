@@ -10,6 +10,7 @@ class AppRoutes {
   static const String driverHome = '/driver';
   static const String pickupSupervisorHome = '/pickup-supervisor';
   static const String iecExecutiveHome = '/iec-executive';
+  static const String customerHome = '/customer';
 
   // ── Shell (bottom navigation) ────────────────────────────────────
   /// Home tab — also the shell root for the bottom navigation.

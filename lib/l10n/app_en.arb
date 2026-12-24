@@ -2553,5 +2553,6 @@
   "collectionItemsStepHint": "Add the weights and a photo for each item you collected. Empty items are left out.",
   "collectionScaleShort": "Scale",
   "collectionScaleDisconnect": "Disconnect",
-  "collectionOptional": "(optional)"
+  "collectionOptional": "(optional)",
+  "collectionScaleIosMessage": "Scales connect on Android only. On iPhone and iPad, type the weight."
 }

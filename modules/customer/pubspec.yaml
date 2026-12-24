@@ -1,0 +1,41 @@
+name: customer
+description: "EERL outbound Customer (Source) module."
+publish_to: none
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  eerl_app:
+    path: ../../
+  # The shared popup (showModulePopup).
+  pickup_supervisor:
+    path: ../pickup_supervisor
+
+  flutter_localizations:
+    sdk: flutter
+  flutter_svg: ^2.3.0
+  dotted_border: ^3.1.0
+  google_maps_flutter: ^2.18.1
+  intl: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+# Manrope, the colours and the text styles come from the host app (eerl_app).
+# assets/icons/ holds only the icons no other project has; an icon another
+# project also draws is loaded from the host app (CustomerAssets).
+flutter:
+  generate: true
+  uses-material-design: true
+
+  assets:
+    - assets/icons/
+    - assets/images/

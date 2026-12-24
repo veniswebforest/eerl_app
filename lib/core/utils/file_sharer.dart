@@ -27,11 +27,13 @@ abstract final class FileSharer {
     required String fileName,
     required String mimeType,
     required String title,
+    String? text,
     Rect? origin,
   }) => launcher(
     ShareParams(
       files: [XFile.fromData(bytes, mimeType: mimeType, name: fileName)],
       fileNameOverrides: [fileName],
+      text: text,
       title: title,
       subject: title,
       sharePositionOrigin: origin,

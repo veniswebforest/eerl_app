@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -29,7 +30,7 @@ class PickupSupervisorHomeDrawer extends StatelessWidget {
       _DrawerItemData(
         keyName: 'routes',
         label: l10n.supervisorDrawerRoutes,
-        icon: '$_iconRoot/routes.svg',
+        icon: SharedIcons.route,
       ),
       _DrawerItemData(
         keyName: 'drivers-labour',
@@ -256,7 +257,7 @@ class _DrawerNavigationItem extends StatelessWidget {
             children: [
               SvgPicture.asset(
                 item.icon,
-                package: _assetPackage,
+                package: SharedIcons.packageOf(item.icon, _assetPackage),
                 width: 24,
                 height: 24,
               ),

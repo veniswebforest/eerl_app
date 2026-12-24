@@ -15,6 +15,7 @@ void goToRoleHome(
     case DashboardUserRole.driver:
     case DashboardUserRole.pickupSupervisor:
     case DashboardUserRole.iecAgent:
+    case DashboardUserRole.source:
       context.go(
         homeLocationForRole(role),
         extra: HomeRouteData(
@@ -42,6 +43,7 @@ String homeLocationForRole(DashboardUserRole role) => switch (role) {
   DashboardUserRole.driver => AppRoutes.driverHome,
   DashboardUserRole.pickupSupervisor => AppRoutes.pickupSupervisorHome,
   DashboardUserRole.iecAgent => AppRoutes.iecExecutiveHome,
+  DashboardUserRole.source => AppRoutes.customerHome,
   _ => AppRoutes.home,
 };
 
@@ -63,7 +65,8 @@ Future<void> switchRoleFrom(
   final outbound =
       role == DashboardUserRole.driver ||
       role == DashboardUserRole.pickupSupervisor ||
-      role == DashboardUserRole.iecAgent;
+      role == DashboardUserRole.iecAgent ||
+      role == DashboardUserRole.source;
   if (!outbound && onFixedRole != null) {
     onFixedRole(role);
     return;

@@ -35,6 +35,7 @@ class DashboardPickerBox extends StatelessWidget {
     required this.onTap,
     this.iconQuarterTurns = 0,
     this.compact = false,
+    this.placeholder = false,
   });
 
   final String value;
@@ -44,6 +45,9 @@ class DashboardPickerBox extends StatelessWidget {
   final int iconQuarterTurns;
   final VoidCallback onTap;
   final bool compact;
+
+  /// [value] is only the hint ("Choose a date"): drawn grey.
+  final bool placeholder;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +75,7 @@ class DashboardPickerBox extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.regularB7_14.copyWith(
                       height: 22 / 14,
-                      color: _valueColor,
+                      color: placeholder ? AppColors.cool500 : _valueColor,
                     ),
                   ),
                 ),

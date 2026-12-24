@@ -5374,4 +5374,8 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get collectionOptional => '(वैकल्पिक)';
+
+  @override
+  String get collectionScaleIosMessage =>
+      'कांटा सिर्फ़ Android पर जुड़ता है। iPhone और iPad पर वज़न टाइप करें।';
 }

@@ -1,3 +1,4 @@
+import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/trip_status_style.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
@@ -12,12 +13,16 @@ import 'package:pickup_supervisor/features/route_detail/model/route_detail_model
 import 'package:pickup_supervisor/features/route_detail/widgets/route_detail_assets.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 
-Widget routeDetailIcon(String asset, double size) => SvgPicture.asset(
-  asset,
-  package: RouteDetailAssets.package,
-  width: size,
-  height: size,
-);
+/// [color] draws the whole icon in one colour. A shared icon (`SharedIcons`)
+/// is loaded from the main app.
+Widget routeDetailIcon(String asset, double size, {Color? color}) =>
+    SvgPicture.asset(
+      asset,
+      package: SharedIcons.packageOf(asset, RouteDetailAssets.package),
+      width: size,
+      height: size,
+      colorFilter: color == null ? null : SharedIcons.tint(color),
+    );
 
 /// Back button, the "Trip details" title and the ⋮ menu (hidden when
 /// [onMore] is null, e.g. on a read-only approved trip).

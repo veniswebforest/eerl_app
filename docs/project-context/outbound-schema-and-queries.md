@@ -1,6 +1,6 @@
 # EERL Outbound — SQLite Schema & Queries
 
-> Local context snapshot from [EERL-DOCS `outbound/sqlite-schema-and-queries.md`](https://github.com/WebforestAgency/EERL-DOCS/blob/main/outbound/sqlite-schema-and-queries.md) (commit 7e96401, 18 Dec 2026), captured on 23 Dec 2026. Covers the Driver and Pickup Supervisor (outbound) module. Before 18 Dec the doc lived at [this Claude Docs artifact](https://claude.ai/artifact/SgG4rrHB8JVR2nbLL3Cfyz#024ceeac-c7d4), no longer updated. Update only when the user explicitly requests it.
+> Local context snapshot from [EERL-DOCS `outbound/sqlite-schema-and-queries.md`](https://github.com/WebforestAgency/EERL-DOCS/blob/main/outbound/sqlite-schema-and-queries.md) (commit d9c0174, 24 Dec 2026), captured on 24 Dec 2026. Covers the Driver and Pickup Supervisor (outbound) module. Before 18 Dec the doc lived at [this Claude Docs artifact](https://claude.ai/artifact/SgG4rrHB8JVR2nbLL3Cfyz#024ceeac-c7d4), no longer updated. Update only when the user explicitly requests it.
 
 Oct 14, 2026 · @Chintan Adhvaryu
 
@@ -85,15 +85,17 @@ CREATE TABLE warehouse_drivers (           -- people with the Driver role, per w
 );
 
 CREATE TABLE warehouse_labour (            -- loaders who ride on trips; not app users
-  id           TEXT PRIMARY KEY,
-  number       TEXT,                        -- SCH-LAB-0001
-  warehouse_id TEXT NOT NULL REFERENCES warehouses (id),
-  name         TEXT NOT NULL,
-  phone        TEXT,
-  id_number    TEXT,                        -- Aadhaar or Voter ID, as typed
-  photo_url    TEXT,                        -- profile photo
-  id_proof_url TEXT,                        -- ID proof photo
-  is_active    INTEGER NOT NULL DEFAULT 1   -- 0: deactivated; still listed
+  id                 TEXT PRIMARY KEY,
+  number             TEXT,                        -- SCH-LAB-0001
+  warehouse_id       TEXT NOT NULL REFERENCES warehouses (id),
+  name               TEXT NOT NULL,
+  phone              TEXT,                        -- their own mobile; may be null
+  alt_phone          TEXT,                        -- a second number to reach them on (23 Dec 2026)
+  alt_phone_relation TEXT,                        -- whose it is: WIFE, HUSBAND, SON, DAUGHTER, FATHER, MOTHER, BROTHER, SISTER, RELATIVE, FRIEND, OTHER
+  id_number          TEXT,                        -- Aadhaar or Voter ID, as typed
+  photo_url          TEXT,                        -- profile photo
+  id_proof_url       TEXT,                        -- ID proof photo
+  is_active          INTEGER NOT NULL DEFAULT 1   -- 0: deactivated; still listed
 );
 
 CREATE TABLE cities (
@@ -800,8 +802,8 @@ INSERT INTO warehouse_drivers (user_id, warehouse_id, number, name, phone, id_nu
 VALUES (:user_id, :warehouse_id, :number, :name, :phone, :id_number, :photo_url, :id_proof_url, :is_active);                                     -- per row
 
 DELETE FROM warehouse_labour;
-INSERT INTO warehouse_labour (id, number, warehouse_id, name, phone, id_number, photo_url, id_proof_url, is_active)
-VALUES (:id, :number, :warehouse_id, :name, :phone, :id_number, :photo_url, :id_proof_url, :is_active);                     -- per row
+INSERT INTO warehouse_labour (id, number, warehouse_id, name, phone, alt_phone, alt_phone_relation, id_number, photo_url, id_proof_url, is_active)
+VALUES (:id, :number, :warehouse_id, :name, :phone, :alt_phone, :alt_phone_relation, :id_number, :photo_url, :id_proof_url, :is_active);   -- per row
 
 DELETE FROM cities;
 INSERT INTO cities (id, name) VALUES (:id, :name);                                   -- per row
@@ -1875,7 +1877,7 @@ These need the network and are not queued. With no signal, say "Needs a connecti
 | --- | --- | --- | --- |
 | Add or edit a driver (Pickup Supervisor) | `PUT /warehouse-drivers/{id}` | `warehouseId`, `name`, `phone` (their login), optional `idNumber`, `photoUrl`, `idProofUrl` (`WAREHOUSE_PERSON` uploads); `null` or left out keeps what is stored | `{data, meta: {dataVersion}}`. A new driver is a new app user with the Driver role at that warehouse, reporting to you; the code (`SUR-DRV-0001`) comes from the server. `409 NOT_A_DRIVER`, `409 PHONE_IN_USE` |
 | Deactivate or reactivate a driver | `POST /warehouse-drivers/{id}/deactivate`, `/activate` | `{"warehouseId"}` | Deactivate takes them off that warehouse (their row in `warehouse_drivers` turns is\_active 0); with none left their app stops signing in. Reactivate (POST …/activate) places them there again. `409 IN_USE` while they drive an active route or a coming trip there |
-| Add or edit a labourer | `PUT /warehouse-labour/{id}` | `warehouseId`, `name`, `phone`, optional `idNumber`, `photoUrl`, `idProofUrl` | `{data, meta: {dataVersion}}`; code `SCH-LAB-0005`. A labourer stays at the warehouse they were added to |
+| Add or edit a labourer | `PUT /warehouse-labour/{id}` | `warehouseId`, `name`, optional `phone`, `altPhone` with `altPhoneRelation` (an alternative number and whose it is, 23 Dec 2026; `""` on `phone` or `altPhone` removes it), `idNumber`, `photoUrl`, `idProofUrl` | `{data, meta: {dataVersion}}`; code `SCH-LAB-0005`. A labourer stays at the warehouse they were added to |
 | Deactivate or reactivate a labourer | `POST /warehouse-labour/{id}/deactivate`, `/activate` | none | `409 IN_USE` (`details` names the routes) |
 | A pickup point's agreement file (IEC) | `POST /source-agreements/{agreementId}/upload-url`, `PUT` the file, `POST /source-agreements/{agreementId}/files` | `{"fileName", "contentType"}` (`application/pdf`, `image/jpeg`, `image/png`); then `{"fileName", "contentType", "key"}` | After the `source_save` that opened the agreement is answered: see IEC Executive writes. `422 NO_AGREEMENT_TYPE`, `422 ENDS_IN_PAST` |
 | Change driver or labour (who is free) | `GET /pickup-trips/{id}/free-staff` | — | The trip's warehouse's active vans, drivers and labour not on another trip that day and shift, the trip's own team included. Offline: the query on that screen |
@@ -2188,8 +2190,8 @@ SELECT user_id, number, name, phone, id_number, photo_url, id_proof_url FROM war
 WHERE warehouse_id = :warehouse_id AND is_active = 1
 ORDER BY name;
 
--- labour
-SELECT id, number, name, phone, id_number, photo_url, id_proof_url FROM warehouse_labour
+-- labour (alt_phone with whose it is, 23 Dec 2026: show it under the phone, or in its place when there is none)
+SELECT id, number, name, phone, alt_phone, alt_phone_relation, id_number, photo_url, id_proof_url FROM warehouse_labour
 WHERE warehouse_id = :warehouse_id AND is_active = 1
 ORDER BY name;
 ```
@@ -2387,7 +2389,7 @@ WHERE t.id = :trip_id
 ORDER BY d.name;
 
 -- labour
-SELECT l.id, l.name, l.phone
+SELECT l.id, l.name, l.phone, l.alt_phone, l.alt_phone_relation
 FROM pickup_trips t
 JOIN warehouse_labour l ON l.warehouse_id = t.warehouse_id AND l.is_active = 1
 WHERE t.id = :trip_id
@@ -2480,7 +2482,8 @@ FROM warehouse_drivers d JOIN warehouses w ON w.id = d.warehouse_id
 WHERE (:filter = 'ALL' OR d.is_active = (:filter = 'ACTIVE'))   -- Deactivated Driver Directory: :filter = 'INACTIVE'
 ORDER BY d.is_active DESC, d.name, w.name;
 
-SELECT l.id, l.number, l.name, l.phone, l.is_active, l.id_number, l.photo_url, l.id_proof_url, l.warehouse_id,
+SELECT l.id, l.number, l.name, l.phone, l.alt_phone, l.alt_phone_relation, l.is_active,
+  l.id_number, l.photo_url, l.id_proof_url, l.warehouse_id,
   w.name AS warehouse_name
 FROM warehouse_labour l JOIN warehouses w ON w.id = l.warehouse_id
 WHERE (:filter = 'ALL' OR l.is_active = (:filter = 'ACTIVE'))
@@ -2853,6 +2856,165 @@ The weighbridge: the loaded weight first, the empty weight after unloading, bags
 ## Changelog
 
 Newest first. Every entry carries all its SQL; nothing refers back to an earlier entry.
+
+### 23 Dec 2026: labourers: an alternative number with whose it is
+
+Many labourers have no phone of their own, or one that is often switched off: the number that reaches them is a son's or a wife's. A labourer (`warehouse_labour`) can now carry a second number and whose it is. Their own mobile was already optional and stays so. Drivers do not change (a driver's phone is their login). Only the Pickup Supervisor's phone is affected: the Drivers and labour screens and the Add labour popup in the route form.
+
+**Order of release.** The server goes first. Until then do not send the new keys: the body of `PUT /warehouse-labour/{id}` is strict, so an older server refuses `altPhone` or `altPhoneRelation` with `400 VALIDATION_ERROR` (`UNRECOGNIZED_KEYS`). A phone that has not been updated keeps working against the new server: it sends neither key, and a labourer's alternative number is left as it is.
+
+**Screens.** Figma page “Design - Outbound”, the row “Labourers: an alternative number with whose it is (client feedback 3 Dec 2026)” at the bottom of the page: the frames “Changed · PS-M05 Add New Labour”, “Changed · PS-M05 Edit Labour Information” and “Changed · PS-M05 Labour Information”. Each has a red note saying what changed; the original frames are untouched. The Add labour popup in the route form (PS-M04 Add New Labour) gets the same two fields under its Mobile Number and is not drawn again.
+
+**Whose number: the codes and the words to show**
+
+| Code | Show |
+|---|---|
+| `WIFE` | Wife |
+| `HUSBAND` | Husband |
+| `SON` | Son |
+| `DAUGHTER` | Daughter |
+| `FATHER` | Father |
+| `MOTHER` | Mother |
+| `BROTHER` | Brother |
+| `SISTER` | Sister |
+| `RELATIVE` | Other relative |
+| `FRIEND` | Friend or neighbour |
+| `OTHER` | Other |
+
+The list is fixed in the app (it is not synced). Show the code as it is for one the app does not know.
+
+**1. Local table: two new columns** (run once, in a schema migration)
+
+```sql
+ALTER TABLE warehouse_labour ADD COLUMN alt_phone TEXT;            -- the second number, as typed
+ALTER TABLE warehouse_labour ADD COLUMN alt_phone_relation TEXT;   -- WIFE, SON, … ; null when there is no second number
+```
+
+The table after the change:
+
+```sql
+CREATE TABLE warehouse_labour (            -- loaders who ride on trips; not app users
+  id                 TEXT PRIMARY KEY,
+  number             TEXT,                        -- SCH-LAB-0001
+  warehouse_id       TEXT NOT NULL REFERENCES warehouses (id),
+  name               TEXT NOT NULL,
+  phone              TEXT,                        -- their own mobile; may be null
+  alt_phone          TEXT,                        -- a second number to reach them on (23 Dec 2026)
+  alt_phone_relation TEXT,                        -- whose it is: WIFE, HUSBAND, SON, DAUGHTER, FATHER, MOTHER, BROTHER, SISTER, RELATIVE, FRIEND, OTHER
+  id_number          TEXT,                        -- Aadhaar or Voter ID, as typed
+  photo_url          TEXT,                        -- profile photo
+  id_proof_url       TEXT,                        -- ID proof photo
+  is_active          INTEGER NOT NULL DEFAULT 1   -- 0: deactivated; still listed
+);
+```
+
+**2. Sync: `/bootstrap` sends the two columns on every `warehouse_labour` row** (both null for a labourer without a second number). The reference-table step becomes:
+
+```sql
+DELETE FROM warehouse_labour;
+INSERT INTO warehouse_labour (id, number, warehouse_id, name, phone, alt_phone, alt_phone_relation, id_number, photo_url, id_proof_url, is_active)
+VALUES (:id, :number, :warehouse_id, :name, :phone, :alt_phone, :alt_phone_relation, :id_number, :photo_url, :id_proof_url, :is_active);   -- per row
+```
+
+A row from the server:
+
+```json
+{ "id": "6f1c…", "number": "SCH-LAB-0005", "warehouse_id": "9b2e…", "name": "Ramesh Vasava",
+  "phone": null, "alt_phone": "9876500011", "alt_phone_relation": "SON",
+  "id_number": null, "photo_url": null, "id_proof_url": null, "is_active": true }
+```
+
+**3. The form (Add labour, Edit labour, and the Add labour popup in the route form).** Under Phone, two new fields:
+
+- **Alternative number** (optional): a phone number, 10 to 15 digits, an optional leading +, spaces allowed; the same rule as Phone.
+- **Whose number** (a list of the eleven choices above): shown as required once an alternative number is typed; cleared and hidden or disabled when the alternative number is empty.
+
+Check before sending, so the server's refusals are rare: an alternative number needs "Whose number"; "Whose number" needs an alternative number; the alternative number is not the labourer's own phone (compare the last 10 digits of each).
+
+**4. What to send.** `PUT /warehouse-labour/{id}` (online only, as before) takes two more optional keys:
+
+```json
+{ "warehouseId": "9b2e…", "name": "Ramesh Vasava", "phone": "9876500010",
+  "altPhone": "9876500011", "altPhoneRelation": "SON",
+  "idNumber": "1234 5678 9012", "photoUrl": "https://…", "idProofUrl": "https://…" }
+```
+
+How each of `phone`, `altPhone` and `altPhoneRelation` is read:
+
+| You send | The server |
+|---|---|
+| The key left out, or `null` | Keeps what is saved (as for every optional key) |
+| A value | Saves it |
+| `""` (an empty string), on `phone` or `altPhone` | **Removes it.** These are the only two keys that can be emptied this way. Removing `altPhone` removes the relationship with it, so send just `"altPhone": ""` |
+
+So on Edit: send `altPhone` and `altPhoneRelation` when the person has them; when the user clears the alternative number send `"altPhone": ""`; when the user clears the labourer's own phone send `"phone": ""`.
+
+**5. The answer** is the labourer with the two new keys, and the table comes back whole on the next `/bootstrap` as before:
+
+```json
+{ "data": { "id": "6f1c…", "number": "SCH-LAB-0005", "warehouseId": "9b2e…", "name": "Ramesh Vasava",
+    "phone": "9876500010", "altPhone": "9876500011", "altPhoneRelation": "SON",
+    "idNumber": "1234 5678 9012", "photoUrl": "https://…", "idProofUrl": "https://…", "isActive": true },
+  "meta": { "dataVersion": 412 } }
+```
+
+New refusals, each with `error.details[0].field` naming the field to mark; show `error.message` as it is:
+
+| Answer | Field | When | Message |
+|---|---|---|---|
+| `422 RELATION_NEEDED` | `altPhoneRelation` | An alternative number without whose it is | "Say whose the alternative number is (son, wife…)." |
+| `422 NUMBER_NEEDED` | `altPhone` | Whose number without an alternative number | "Enter the alternative number, or leave "whose number" empty too." |
+| `422 SAME_AS_MOBILE` | `altPhone` (or `phone`, when only the phone was sent) | The alternative number is the labourer's own phone | "The alternative number is the same as their mobile. Enter a different one." |
+| `400 VALIDATION_ERROR` | `altPhone` / `altPhoneRelation` | Not a phone number; not one of the eleven codes | as sent |
+
+**6. Showing it.** Wherever a labourer's phone shows (the directory row, Labour Information, the labourer pickers of the route form and Change driver or labour), show the alternative number under it with whose it is, e.g. "98765 00011 · Son". In the lists, a labourer with no phone of their own shows the alternative number in the phone's place. On Labour Information the two are separate rows: Mobile number shows a dash when there is none, and the Alternative number row is hidden when there is none. Both numbers can be tapped to call.
+
+Drivers & Labour directory, the Labour tab:
+
+```sql
+SELECT l.id, l.number, l.name, l.phone, l.alt_phone, l.alt_phone_relation, l.is_active,
+  l.id_number, l.photo_url, l.id_proof_url, l.warehouse_id,
+  w.name AS warehouse_name
+FROM warehouse_labour l JOIN warehouses w ON w.id = l.warehouse_id
+WHERE (:filter = 'ALL' OR l.is_active = (:filter = 'ACTIVE'))
+ORDER BY l.is_active DESC, l.name;
+```
+
+The route form's labourer list (Add a new route, Step 2):
+
+```sql
+SELECT id, number, name, phone, alt_phone, alt_phone_relation, id_number, photo_url, id_proof_url
+FROM warehouse_labour
+WHERE warehouse_id = :warehouse_id AND is_active = 1
+ORDER BY name;
+```
+
+Change driver or labour (a trip's labourers free in that shift):
+
+```sql
+SELECT l.id, l.name, l.phone, l.alt_phone, l.alt_phone_relation
+FROM pickup_trips t
+JOIN warehouse_labour l ON l.warehouse_id = t.warehouse_id AND l.is_active = 1
+WHERE t.id = :trip_id
+  AND l.id NOT IN (SELECT o.labour_id FROM pickup_trips o
+                   WHERE o.trip_date = t.trip_date AND o.shift_id = t.shift_id
+                     AND o.status <> 'CANCELLED' AND o.id <> t.id AND o.labour_id IS NOT NULL)
+ORDER BY l.name;
+```
+
+**7. Validation rules for `PUT /warehouse-labour/{id}`, in full**
+
+| Field | Required | Rule |
+|---|---|---|
+| `warehouseId` | Yes | On add, the warehouse picked, or the route's; on edit, the person's own: a labourer stays at the warehouse they were added to (`422 OTHER_WAREHOUSE`; `WAREHOUSE_CODE_MISSING`) |
+| `name` | Yes | Text, 1–255; not a name already at that warehouse (`409 DUPLICATE_NAME`) |
+| `phone` | No | Phone. `""` removes it |
+| `altPhone` | No | Phone; needs `altPhoneRelation` (`422 RELATION_NEEDED`); not the same as `phone`, last 10 digits compared (`422 SAME_AS_MOBILE`). `""` removes it and the relationship |
+| `altPhoneRelation` | With `altPhone` | One of `WIFE`, `HUSBAND`, `SON`, `DAUGHTER`, `FATHER`, `MOTHER`, `BROTHER`, `SISTER`, `RELATIVE`, `FRIEND`, `OTHER`; only with an alternative number (`422 NUMBER_NEEDED`) |
+| `idNumber` | No | Text, 1–100: Aadhaar or Voter ID |
+| `photoUrl`, `idProofUrl` | No | Your `WAREHOUSE_PERSON` uploads (`INVALID_PHOTO`) |
+
+**Unchanged:** drivers (`warehouse_drivers`, `PUT /warehouse-drivers/{id}`), a labourer's deactivate and activate, every other table and call. Trips still carry the labourer by name only.
 
 ### 18 Dec 2026: sign-in: an unregistered or switched-off number or email is told so
 

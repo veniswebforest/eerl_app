@@ -1,3 +1,5 @@
+import 'package:eerl_app/shared/widgets/app_unread_bell.dart';
+import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -43,41 +45,49 @@ class DashboardHeaderPanel extends StatelessWidget {
 class DashboardAppBar extends StatelessWidget {
   const DashboardAppBar({
     super.key,
-    required this.menuIcon,
-    required this.menuLabel,
-    required this.onMenuTap,
+    this.menuIcon,
+    this.menuLabel,
+    this.onMenuTap,
     required this.title,
     required this.subtitle,
-    required this.notificationIcon,
+    this.notificationIcon,
+    this.notificationUnread,
     required this.notificationLabel,
     required this.onNotificationTap,
   });
 
   /// SVG asset keys; the bell asset carries its own unread dot.
-  final String menuIcon;
-  final String notificationIcon;
-  final String menuLabel;
+  final String? menuIcon;
+  final String? notificationIcon;
+
+  /// Given in place of [notificationIcon]: draws the shared bell, with the
+  /// red dot when true.
+  final bool? notificationUnread;
+  final String? menuLabel;
   final String notificationLabel;
   final String title;
   final String subtitle;
-  final VoidCallback onMenuTap;
+  final VoidCallback? onMenuTap;
   final VoidCallback onNotificationTap;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Semantics(
-          button: true,
-          label: menuLabel,
-          child: InkWell(
-            key: const Key('dashboard-menu-button'),
-            onTap: onMenuTap,
-            borderRadius: BorderRadius.circular(8),
-            child: SvgPicture.asset(menuIcon, width: 28, height: 28),
+        // A role with no drawer (the Customer) leaves the menu out.
+        if (menuIcon != null) ...[
+          Semantics(
+            button: true,
+            label: menuLabel,
+            child: InkWell(
+              key: const Key('dashboard-menu-button'),
+              onTap: onMenuTap,
+              borderRadius: BorderRadius.circular(8),
+              child: SvgPicture.asset(menuIcon!, width: 28, height: 28),
+            ),
           ),
-        ),
-        const SizedBox(width: 16),
+          const SizedBox(width: 16),
+        ],
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,7 +120,15 @@ class DashboardAppBar extends StatelessWidget {
             key: const Key('dashboard-notification-button'),
             onTap: onNotificationTap,
             customBorder: const CircleBorder(),
-            child: SvgPicture.asset(notificationIcon, width: 45, height: 45),
+            // The shared bell has no background or dot of its own.
+            child:
+                notificationUnread != null ||
+                    notificationIcon == SharedIcons.notificationUnread
+                ? AppUnreadBell(
+                    background: AppColors.cool50,
+                    unread: notificationUnread ?? true,
+                  )
+                : SvgPicture.asset(notificationIcon!, width: 45, height: 45),
           ),
         ),
       ],

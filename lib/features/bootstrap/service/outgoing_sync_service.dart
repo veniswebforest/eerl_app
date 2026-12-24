@@ -673,6 +673,10 @@ class OutgoingSyncService {
       if (candidate['centerId'] != null) 'center_id': candidate['centerId'],
       if (candidate['name'] != null) 'name': candidate['name'],
       if (candidate.containsKey('phone')) 'phone': candidate['phone'],
+      // 23 Dec 2026: the second number and whose it is (null when none).
+      if (candidate.containsKey('altPhone')) 'alt_phone': candidate['altPhone'],
+      if (candidate.containsKey('altPhoneRelation'))
+        'alt_phone_relation': candidate['altPhoneRelation'],
       if (candidate.containsKey('idNumber')) 'id_number': candidate['idNumber'],
       if (candidate.containsKey('photoUrl')) 'photo_url': candidate['photoUrl'],
       if (candidate['isActive'] != null)
@@ -816,6 +820,10 @@ class OutgoingSyncService {
     if (data['centerId'] != null) 'center_id': data['centerId'],
     if (data['name'] != null) 'name': data['name'],
     if (data.containsKey('phone')) 'phone': data['phone'],
+    // 23 Dec 2026: the second number and whose it is (null when none).
+    if (data.containsKey('altPhone')) 'alt_phone': data['altPhone'],
+    if (data.containsKey('altPhoneRelation'))
+      'alt_phone_relation': data['altPhoneRelation'],
     if (data.containsKey('idNumber')) 'id_number': data['idNumber'],
     if (data.containsKey('photoUrl')) 'photo_url': data['photoUrl'],
     if (data.containsKey('isActive'))

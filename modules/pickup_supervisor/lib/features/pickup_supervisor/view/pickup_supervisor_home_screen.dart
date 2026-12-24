@@ -1,3 +1,5 @@
+import 'package:eerl_app/shared/widgets/app_unread_bell.dart';
+import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -473,7 +475,7 @@ class _DashboardHeader extends StatelessWidget {
               ),
             ),
           ),
-          child: const _Svg('$_assetRoot/notification.svg', size: 45),
+          child: const AppUnreadBell(background: DriverColors.cool50),
         ),
       ],
     );
@@ -1522,7 +1524,7 @@ class _ModuleGrid extends StatelessWidget {
       _ModuleData(
         'routes',
         l10n.supervisorDrawerRoutes,
-        '$_drawerIcons/routes.svg',
+        SharedIcons.route,
         DriverColors.primary500,
         () => onOpenTab(
           'routes',
@@ -1784,7 +1786,7 @@ class _Svg extends StatelessWidget {
       height: size,
       child: SvgPicture.asset(
         asset,
-        package: _assetPackage,
+        package: SharedIcons.packageOf(asset, _assetPackage),
         colorFilter: color == null
             ? null
             : ColorFilter.mode(color!, BlendMode.srcIn),

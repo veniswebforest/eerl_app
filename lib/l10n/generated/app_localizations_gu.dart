@@ -5356,4 +5356,8 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get collectionOptional => '(વૈકલ્પિક)';
+
+  @override
+  String get collectionScaleIosMessage =>
+      'કાંટો ફક્ત Android પર જોડાય છે. iPhone અને iPad પર વજન ટાઇપ કરો.';
 }

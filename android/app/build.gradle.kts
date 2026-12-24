@@ -14,17 +14,19 @@ val localProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
-// TEMPORARY, for developers: every app build gets the next build number, so
-// the profile screen ("Build 27") shows which build is on the device. The
+// TEMPORARY, for developers: each release build gets the next build number,
+// so the profile screen ("Build 27") shows which build is on the device. The
 // counter is ../build_number.txt (shared with the iOS build, see
 // tool/ios_next_build_number.sh); the number after "+" in pubspec.yaml is the
-// lowest it will use. It is raised only when Gradle builds or installs the
-// app (assemble*, bundle*, install*), not on an IDE sync. To stop it, set
-// versionCode back to flutter.versionCode below.
+// lowest it will use. It is raised only by a release build
+// (`flutter build apk` runs assembleRelease, `flutter build appbundle` runs
+// bundleRelease; 24 Dec 2026). `flutter run`, debug builds and an IDE sync
+// keep the current number. To stop it, set versionCode back to
+// flutter.versionCode below.
 val buildNumberFile = rootProject.file("../build_number.txt")
 val isAppBuild = gradle.startParameter.taskNames.any { name ->
     val task = name.substringAfterLast(':')
-    task.startsWith("assemble") || task.startsWith("bundle") || task.startsWith("install")
+    task == "assembleRelease" || task == "bundleRelease"
 }
 
 fun devBuildNumber(base: Int): Int {

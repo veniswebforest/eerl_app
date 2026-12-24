@@ -10026,6 +10026,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'(optional)'**
   String get collectionOptional;
+
+  /// No description provided for @collectionScaleIosMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Scales connect on Android only. On iPhone and iPad, type the weight.'**
+  String get collectionScaleIosMessage;
 }
 
 class _AppLocalizationsDelegate

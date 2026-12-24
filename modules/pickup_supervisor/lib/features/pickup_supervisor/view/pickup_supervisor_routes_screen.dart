@@ -1,3 +1,4 @@
+import 'package:eerl_app/shared/widgets/app_unread_bell.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/trip_status_style.dart';
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
@@ -342,12 +343,7 @@ class _RoutesHeader extends StatelessWidget {
             ],
           ),
         ),
-        SvgPicture.asset(
-          'assets/icons/supervisor/flags/notification.svg',
-          package: _assetPackage,
-          width: 45,
-          height: 45,
-        ),
+        const AppUnreadBell(),
       ],
     );
   }

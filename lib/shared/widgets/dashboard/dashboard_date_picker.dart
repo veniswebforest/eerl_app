@@ -14,6 +14,11 @@ class DashboardDatePicker extends StatefulWidget {
     super.key,
     required this.today,
     this.lastDate,
+    this.closedDays = const {},
+    this.blockedDays = const {},
+    this.onDisabledTap,
+    this.rangeStart,
+    this.rangeEnd,
     required this.selected,
     required this.note,
     required this.cancelLabel,
@@ -28,6 +33,22 @@ class DashboardDatePicker extends StatefulWidget {
 
   /// Days after this are grey too.
   final DateTime? lastDate;
+
+  /// Days that cannot be picked and carry a red dot (the warehouse is
+  /// closed). Date only.
+  final Set<DateTime> closedDays;
+
+  /// Other days that cannot be picked (pickups are paused). Date only.
+  final Set<DateTime> blockedDays;
+
+  /// A tap on a grey day of the shown month, so the screen can say why.
+  final ValueChanged<DateTime>? onDisabledTap;
+
+  /// The other end of a range being picked: the days between it and the
+  /// picked day are tinted, and it is filled like the picked day. Give the
+  /// start while picking the end, or the end while picking the start.
+  final DateTime? rangeStart;
+  final DateTime? rangeEnd;
   final DateTime? selected;
 
   /// Line under the grid.
@@ -190,45 +211,91 @@ class _DashboardDatePickerState extends State<DashboardDatePicker> {
   Widget _cell(DateTime day) {
     final inMonth = day.month == _month.month;
     final last = widget.lastDate;
+    final closed = inMonth && widget.closedDays.contains(day);
     final enabled =
         inMonth &&
         !day.isBefore(_today) &&
-        (last == null || !day.isAfter(last));
-    final selected = enabled && DateUtils.isSameDay(day, _picked);
+        (last == null || !day.isAfter(last)) &&
+        !closed &&
+        !widget.blockedDays.contains(day);
+    final onDisabledTap = widget.onDisabledTap;
+    final picked = _picked;
+    final from = widget.rangeStart ?? (widget.rangeEnd == null ? null : picked);
+    final to = widget.rangeEnd ?? (widget.rangeStart == null ? null : picked);
+    final end =
+        inMonth &&
+        (DateUtils.isSameDay(day, widget.rangeStart) ||
+            DateUtils.isSameDay(day, widget.rangeEnd));
+    final between =
+        inMonth &&
+        from != null &&
+        to != null &&
+        day.isAfter(from) &&
+        day.isBefore(to);
+    final selected = (enabled && DateUtils.isSameDay(day, picked)) || end;
     final today = inMonth && DateUtils.isSameDay(day, _today);
     return GestureDetector(
       key: enabled ? Key('dashboard-day-${day.month}-${day.day}') : null,
       behavior: HitTestBehavior.opaque,
-      onTap: enabled ? () => setState(() => _picked = day) : null,
+      onTap: enabled
+          ? () => setState(() => _picked = day)
+          : inMonth && onDisabledTap != null
+          ? () => onDisabledTap(day)
+          : null,
       child: SizedBox(
         height: 40,
-        child: Center(
-          child: Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: selected ? AppColors.primary500 : null,
-              border: today && !selected
-                  ? Border.all(color: AppColors.primary500)
-                  : null,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            if (between)
+              const Positioned.fill(
+                top: 2,
+                bottom: 2,
+                child: ColoredBox(color: AppColors.primary50),
+              ),
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: selected ? AppColors.primary500 : null,
+                border: today && !selected
+                    ? Border.all(color: AppColors.primary500)
+                    : null,
+              ),
+              child: Text(
+                '${day.day}',
+                style:
+                    (selected
+                            ? AppTextStyles.boldH7_16.copyWith(fontSize: 14)
+                            : AppTextStyles.mediumSH8_14)
+                        .copyWith(
+                          color: selected
+                              ? AppColors.neutral50
+                              : between
+                              ? AppColors.primary500
+                              : enabled
+                              ? AppColors.neutral950
+                              : AppColors.calendarMuted,
+                        ),
+              ),
             ),
-            child: Text(
-              '${day.day}',
-              style:
-                  (selected
-                          ? AppTextStyles.boldH7_16.copyWith(fontSize: 14)
-                          : AppTextStyles.mediumSH8_14)
-                      .copyWith(
-                        color: selected
-                            ? AppColors.neutral50
-                            : enabled
-                            ? AppColors.neutral950
-                            : AppColors.calendarMuted,
-                      ),
-            ),
-          ),
+            if (closed)
+              const Positioned(
+                bottom: 5,
+                child: SizedBox.square(
+                  key: Key('dashboard-day-closed-dot'),
+                  dimension: 4,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.red500,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

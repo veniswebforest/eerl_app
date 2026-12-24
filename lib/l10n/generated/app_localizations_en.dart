@@ -5381,4 +5381,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get collectionOptional => '(optional)';
+
+  @override
+  String get collectionScaleIosMessage =>
+      'Scales connect on Android only. On iPhone and iPad, type the weight.';
 }

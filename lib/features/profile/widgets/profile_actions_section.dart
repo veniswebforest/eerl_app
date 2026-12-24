@@ -50,6 +50,7 @@ class ProfileActionsSection extends StatelessWidget {
             ProfileActionCard(
               key: Key('$keyPrefix-sync-data'),
               icon: ProfileAssets.syncData,
+              iconColor: AppColors.primary500,
               arrowIcon: ProfileAssets.arrowRight,
               title: l10n.profileSyncData,
               subtitle: l10n.profileSyncSubtitle,

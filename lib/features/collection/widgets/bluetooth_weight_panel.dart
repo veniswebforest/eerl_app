@@ -5,6 +5,7 @@ import 'package:eerl_app/core/bluetooth/bluetooth_scale_service.dart';
 import 'package:eerl_app/core/providers/bluetooth_weight_provider.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
+import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 
 /// The scale's state as one small button for the screen's header: grey
 /// when off, green with the live weight when connected, red on an error.
@@ -55,7 +56,14 @@ class BluetoothScaleButton extends StatelessWidget {
           child: InkWell(
             key: const Key('bluetooth-scale-connect'),
             borderRadius: BorderRadius.circular(12),
-            onTap: () => _showDevices(context),
+            onTap: provider.canScan
+                ? () => _showDevices(context)
+                // iPhone and iPad: say so plainly, the weight is typed.
+                : () => AppSnackbar.show(
+                    context,
+                    title: context.l10n.uiBluetoothScale,
+                    message: context.l10n.collectionScaleIosMessage,
+                  ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44, maxWidth: 136),
               child: Padding(
