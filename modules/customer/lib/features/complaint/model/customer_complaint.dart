@@ -22,13 +22,15 @@ enum CustomerComplaintAbout {
 /// A complaint or feedback the customer sends (kind COMPLAINT).
 class CustomerComplaint {
   const CustomerComplaint({
-    required this.sendTo,
+    this.sendTo,
     required this.about,
     this.pickupId,
     this.details,
   });
 
-  final CustomerComplaintTo sendTo;
+  /// Null when the pickup point has nobody named to choose from: the office
+  /// then decides who answers.
+  final CustomerComplaintTo? sendTo;
   final CustomerComplaintAbout about;
 
   /// The pickup it is about, when one was named.

@@ -32,6 +32,7 @@ class CashPaymentsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DriverLocalizationScope(
     child: OutboundLiveBuilder<_LiveCash>(
+      pullToRefresh: true,
       load: _LiveCash.load,
       fallback: _CashView(initialTab: initialTab),
       builder: (context, cash, _) =>

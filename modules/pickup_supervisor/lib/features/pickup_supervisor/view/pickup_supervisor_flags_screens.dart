@@ -40,6 +40,7 @@ class PickupSupervisorFlagsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DriverLocalizationScope(
     child: OutboundLiveBuilder<List<_LiveFlag>>(
+      pullToRefresh: true,
       load: _LiveFlag.loadOpen,
       fallback: _FlagsView(showEmpty: showEmpty),
       builder: (context, flags, session) => _FlagsView(

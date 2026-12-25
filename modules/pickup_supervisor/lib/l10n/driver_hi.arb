@@ -1701,5 +1701,8 @@
   "rpNotSharedTitle": "रिपोर्ट शेयर नहीं हुई",
   "rpNotSharedOffline": "इंटरनेट चाहिए। अपना कनेक्शन जाँचें और फिर कोशिश करें।",
   "rpNotSharedPeriod": "366 या उससे कम दिन चुनें, फिर शेयर करें।",
-  "rpNotSharedFailed": "PDF नहीं बन सका। कृपया फिर से कोशिश करें।"
+  "rpNotSharedFailed": "PDF नहीं बन सका। कृपया फिर से कोशिश करें।",
+  "apDayPassed": "दिन निकल गया है। आप इसे केवल अस्वीकार कर सकते हैं।",
+  "apAboutKg": "लगभग {kg} किलो",
+  "apAskedBy": "{name} ने माँगा"
 }

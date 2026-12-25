@@ -1169,4 +1169,178 @@ class CustomerLocalizationsEn extends CustomerLocalizations {
 
   @override
   String get untilAddressStays => 'Until then, your current address stays.';
+
+  @override
+  String get requestSchedule => 'Schedule change';
+
+  @override
+  String get requestPause => 'Pause';
+
+  @override
+  String get requestPoint => 'Pickup point details';
+
+  @override
+  String requestCorrection(String day) {
+    return 'Correction · pickup on $day';
+  }
+
+  @override
+  String get requestCorrectionPlain => 'Correction';
+
+  @override
+  String get requestComplaint => 'Complaint';
+
+  @override
+  String requestComplaintAbout(String about) {
+    return 'Complaint · $about';
+  }
+
+  @override
+  String get requestExtra => 'Extra pickup';
+
+  @override
+  String get requestOther => 'Request';
+
+  @override
+  String pauseRange(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String pauseUntilResumed(String from) {
+    return 'From $from, until resumed';
+  }
+
+  @override
+  String replyBy(String name, String reply) {
+    return '$name: “$reply”';
+  }
+
+  @override
+  String reasonWith(String summary, String reason) {
+    return '$summary · Reason: $reason';
+  }
+
+  @override
+  String get skipSourceClosed => 'The pickup point was closed';
+
+  @override
+  String get skipHoliday => 'Holiday';
+
+  @override
+  String get skipSourceAsked => 'You asked us to skip it';
+
+  @override
+  String get skipVehicle => 'No vehicle was available';
+
+  @override
+  String get skipCapacity => 'The vehicle was full';
+
+  @override
+  String get skipTime => 'Not enough time';
+
+  @override
+  String get skipOther => 'Other reason';
+
+  @override
+  String get cancelledPaused => 'Paused';
+
+  @override
+  String get cancelledHoliday => 'Warehouse holiday';
+
+  @override
+  String get modeSorted => 'Sorted';
+
+  @override
+  String get modeMixed => 'Mixed';
+
+  @override
+  String materialSorted(String items) {
+    return 'Sorted: $items';
+  }
+
+  @override
+  String get mixedWaste => 'Mixed waste';
+
+  @override
+  String get couldNotSend => 'Could not send';
+
+  @override
+  String get tryAgain => 'Please try again.';
+
+  @override
+  String get offlineTitle => 'You’re offline';
+
+  @override
+  String get offlineRecommend =>
+      'Recommending a business needs the internet. Connect and try again.';
+
+  @override
+  String get changePointDetails => 'Change the pickup point details';
+
+  @override
+  String get callYourContact => 'Please call your Ecovision contact.';
+
+  @override
+  String pointChangePerson(String value) {
+    return 'Person: $value';
+  }
+
+  @override
+  String pointChangeMobile(String value) {
+    return 'Mobile: $value';
+  }
+
+  @override
+  String pointChangeEmail(String value) {
+    return 'Email: $value';
+  }
+
+  @override
+  String pointChangeAddress(String value) {
+    return 'Address: $value';
+  }
+
+  @override
+  String get summaryTitle => 'Summary';
+
+  @override
+  String get summaryUpcoming => 'Upcoming pickups';
+
+  @override
+  String get summaryPast => 'Past pickups';
+
+  @override
+  String get summaryWaiting => 'Requests waiting';
+
+  @override
+  String get escalateTitleRequest => 'Escalate request';
+
+  @override
+  String notAnsweredPlain(String name, String role, int count) {
+    return '$name ($role) has not answered after $count follow-ups.';
+  }
+
+  @override
+  String sentToHeadBodyRequest(String name, int count) {
+    return '$name, our Collection Head, can see your request and your $count follow-ups. The reply will show in My requests.';
+  }
+
+  @override
+  String sentToHeadBodyRequestNoName(int count) {
+    return 'Our Collection Head can see your request and your $count follow-ups. The reply will show in My requests.';
+  }
+
+  @override
+  String get statusNotAnswered => 'Not answered';
+
+  @override
+  String scheduleFrom(String date) {
+    return 'New schedule from $date';
+  }
+
+  @override
+  String escalateHint(int limit, int done) {
+    return 'Escalate opens after $limit follow-ups with no answer. Done so far: $done of $limit. You can follow up once a day.';
+  }
 }

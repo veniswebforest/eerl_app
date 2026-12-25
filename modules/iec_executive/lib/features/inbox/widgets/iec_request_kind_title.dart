@@ -7,4 +7,7 @@ String iecRequestKindTitle(IecLocalizations l10n, IecRequestKind kind) =>
       IecRequestKind.scheduleChange => l10n.requestScheduleChange,
       IecRequestKind.locationChange => l10n.requestLocationChange,
       IecRequestKind.personAtPickupPoint => l10n.requestPersonAtPickupPoint,
+      IecRequestKind.pausePickups => l10n.requestPausePickups,
+      IecRequestKind.pointDetails => l10n.requestPointDetails,
+      IecRequestKind.complaint => l10n.requestComplaint,
     };

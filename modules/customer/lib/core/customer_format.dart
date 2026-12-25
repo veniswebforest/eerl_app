@@ -23,7 +23,12 @@ abstract final class CustomerFormat {
 
   /// "Fri 23 Oct".
   static String day(BuildContext context, DateTime date) =>
-      DateFormat('EEE d MMM', _locale(context)).format(date);
+      dayIn(_locale(context), date);
+
+  /// [day] for a given locale: for words made away from a screen (what is
+  /// read from the phone's data).
+  static String dayIn(String locale, DateTime date) =>
+      DateFormat('EEE d MMM', locale).format(date);
 
   /// "October 2026".
   static String monthYear(BuildContext context, DateTime date) =>
@@ -34,10 +39,17 @@ abstract final class CustomerFormat {
       DateFormat('MMMM', _locale(context)).format(date);
 
   /// "8–10 am", "11 am–12 pm", "8:30–10 am"; null when there is no window.
-  static String? window(BuildContext context, String? start, String? end) {
+  static String? window(BuildContext context, String? start, String? end) =>
+      windowIn(CustomerLocalizations.of(context), start, end);
+
+  /// [window] with the texts given, away from a screen.
+  static String? windowIn(
+    CustomerLocalizations l10n,
+    String? start,
+    String? end,
+  ) {
     final from = _time(start), to = _time(end);
     if (from == null || to == null) return null;
-    final l10n = CustomerLocalizations.of(context);
     String half(TimeOfDay t) => t.hour < 12 ? l10n.timeAm : l10n.timePm;
     String clock(TimeOfDay t) {
       final hour = t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod;

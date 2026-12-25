@@ -53,6 +53,8 @@ abstract final class OutboundSyncApplier {
       );
     }
 
+    await applySourceProfile(txn, me);
+
     final outbound = me.outbound;
     if (outbound == null) {
       // No outbound role: remove every outbound setting, the cash and dues.
@@ -134,6 +136,112 @@ abstract final class OutboundSyncApplier {
     );
   }
 
+  // ------------------------------------------------------- the Source app
+
+  /// `me.source` (4 Dec 2026): the one row of `source_profile` is replaced
+  /// on every `/me`, sign-in answer and `/bootstrap`; removed when the login
+  /// is not a Source. `signed_in_with` comes only with the sign-in answers,
+  /// so the stored value is read before the delete and written back.
+  static Future<void> applySourceProfile(
+    Transaction txn,
+    BootstrapMe me,
+  ) async {
+    final source = me.source;
+    if (source == null) {
+      await txn.delete(OutboundTables.sourceProfile);
+      return;
+    }
+    final id = _string(source['id']);
+    final name = _string(source['name']);
+    if (id == null || name == null) {
+      BootstrapLog.warning('me.source without id or name skipped');
+      return;
+    }
+    final stored = await txn.query(
+      OutboundTables.sourceProfile,
+      columns: const ['signed_in_with'],
+      limit: 1,
+    );
+    final kept = await txn.query(
+      DatabaseTables.syncMeta,
+      columns: const ['value'],
+      where: 'key = ?',
+      whereArgs: const [OutboundTables.signedInWithMetaKey],
+      limit: 1,
+    );
+    final signedInWith =
+        me.signedInWith ??
+        (stored.isEmpty ? null : _string(stored.first['signed_in_with'])) ??
+        (kept.isEmpty ? null : _string(kept.first['value']));
+    if (me.signedInWith != null) {
+      await _setMeta(txn, OutboundTables.signedInWithMetaKey, me.signedInWith);
+    }
+
+    Map<String, Object?> part(String key, [String? other]) {
+      final value = source[key] ?? (other == null ? null : source[other]);
+      return value is Map ? Map<String, Object?>.from(value) : const {};
+    }
+
+    // A value sent either as a word or as {id, name}.
+    String? word(Object? value) =>
+        value is Map ? _string(value['name']) : _string(value);
+
+    final schedule = part('schedule');
+    final pause = part('pause');
+    final contact = part('contact');
+    final iec = part('iec');
+    final supervisor = part('pickupSupervisor', 'supervisor');
+    final vehicle = part('usualVehicle');
+    final items = source['items'];
+    final slots = schedule['slots'] ?? source['scheduleSlots'];
+
+    await txn.delete(OutboundTables.sourceProfile);
+    await txn.insert(OutboundTables.sourceProfile, {
+      'id': id,
+      'number': _string(source['number']),
+      'name': name,
+      'status': _string(source['status']) ?? 'ACTIVE',
+      'category': word(source['category']),
+      'pickup_category': _string(source['pickupCategory']),
+      'material_mode': _string(source['materialMode']),
+      'items': jsonEncode(items is List ? items : const []),
+      'schedule_summary':
+          _string(schedule['summary']) ?? _string(source['scheduleSummary']),
+      'schedule_slots': slots is List ? jsonEncode(slots) : null,
+      'schedule_starts_on':
+          _string(schedule['startsOn']) ?? _string(source['scheduleStartsOn']),
+      'allows_extra': _bool(source['allowsExtra'] ?? schedule['allowsExtra'])
+          ? 1
+          : 0,
+      'pause_from': _string(pause['from']),
+      'pause_to': _string(pause['to']),
+      'pause_reason': _string(pause['reason']),
+      'city': word(source['city']),
+      'area': word(source['area']),
+      'zone': word(source['zone']),
+      'address': _string(source['address']),
+      'lat': _num(source['lat']),
+      'lng': _num(source['lng']),
+      'contact_name': _string(contact['name']),
+      'contact_role': _string(contact['role']),
+      'contact_phone': _string(contact['phone']),
+      'contact_email': _string(contact['email']),
+      'login_email': _string(source['loginEmail']),
+      'registered_on': _string(source['registeredOn']),
+      'agreement_ends_on': _string(source['agreementEndsOn']),
+      'iec_name': _string(iec['name']),
+      'iec_phone': _string(iec['phone']),
+      'supervisor_name': _string(supervisor['name']),
+      'supervisor_phone': _string(supervisor['phone']),
+      'route_name': _string(vehicle['routeName']),
+      'vehicle_number': _string(vehicle['plateNumber']),
+      'driver_name': _string(vehicle['driverName']),
+      'warehouse_name': _string(vehicle['warehouseName']),
+      'signed_in_with': signedInWith,
+    });
+    _log('ME source applied: $id');
+  }
+
   // -------------------------------------------------------------- tables
 
   /// Step reference tables (`replace`) and Step records (`upserts`, then
@@ -212,6 +320,14 @@ abstract final class OutboundSyncApplier {
       _ChildSpec(OutboundTables.tripStops, 'trip_id', ['trip_stops', 'stops']),
     ]),
     _ParentSpec(OutboundTables.duePickups, []),
+    // The Source's own pickups: each upserted pickup brings all its items.
+    _ParentSpec(OutboundTables.sourcePickups, [
+      _ChildSpec(OutboundTables.sourcePickupItems, 'pickup_id', [
+        'source_pickup_items',
+        'pickup_items',
+        'items',
+      ]),
+    ]),
     _ParentSpec(OutboundTables.supervisorFlags, []),
     _ParentSpec(OutboundTables.tripIssues, []),
     _ParentSpec(OutboundTables.outboundRequests, []),
@@ -453,6 +569,20 @@ abstract final class OutboundSyncApplier {
         whereArgs: [id],
       );
     }
+    // A pickup that left the window, or one the customer is no longer shown.
+    for (final id in ids(OutboundTables.sourcePickups)) {
+      if (!await _isSynced(txn, OutboundTables.sourcePickups, id)) continue;
+      await txn.delete(
+        OutboundTables.sourcePickupItems,
+        where: 'pickup_id = ?',
+        whereArgs: [id],
+      );
+      await txn.delete(
+        OutboundTables.sourcePickups,
+        where: "id = ? AND sync_state = 'synced'",
+        whereArgs: [id],
+      );
+    }
     for (final id in ids(OutboundTables.pickupRoutes)) {
       if (!await _isSynced(txn, OutboundTables.pickupRoutes, id)) continue;
       await txn.delete(
@@ -503,7 +633,9 @@ abstract final class OutboundSyncApplier {
     required String entityId,
     required Object? data,
   }) async {
-    if (data is! Map) {
+    // An extra pickup the Source asked for: the answer is the staff's
+    // pickup, not the Source's row. Mark it sent; /bootstrap brings the row.
+    if (data is! Map || entity == OutboundTables.sourcePickups) {
       await markSynced(txn, entity, entityId);
       return;
     }

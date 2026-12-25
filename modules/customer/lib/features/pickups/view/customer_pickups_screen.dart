@@ -309,8 +309,9 @@ class _PickupCard extends StatelessWidget {
     final asks = pickup.asks;
     return DashboardCard(
       key: Key('customer-pickup-${pickup.id}'),
-      radius: 12,
-      padding: const EdgeInsets.all(16),
+      radius: 14,
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      accent: CustomerPickupStatusPill.accent(state),
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

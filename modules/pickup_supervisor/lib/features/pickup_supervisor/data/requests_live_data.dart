@@ -42,7 +42,12 @@ class LiveApproval {
     required this.status,
     this.sourceName = '',
     this.raisedBy = '',
+    this.dayPassed = false,
   });
+
+  /// An extra pickup whose day went by before anyone answered: accepting
+  /// answers `409 DATE_PASSED`, so only Decline is offered.
+  final bool dayPassed;
 
   /// The pickup point and who asked (the popups' words).
   final String sourceName;
@@ -60,6 +65,9 @@ class LiveApproval {
 
   bool get declined => status == 'DECLINED';
 
+  static String _kg(num kg) =>
+      kg == kg.roundToDouble() ? '${kg.round()}' : '$kg';
+
   static Future<List<LiveApproval>> load(
     OutboundLiveSession session,
     DriverLocalizations l10n, {
@@ -74,16 +82,30 @@ class LiveApproval {
             isExtraPickup: true,
             title: l10n.attentionExtraPickup,
             source: row['source_name'] as String? ?? '',
+            // The day, the time window ("Any time" when none), the expected
+            // kg, the note, and who asked when it was not the pickup point.
             detail: [
-              if ((row['details'] as String?)?.isNotEmpty ?? false)
-                row['details']! as String,
-              if (row['raised_by_name'] != null)
-                row['raised_by_name']! as String,
-            ].join(' · '),
+              requestDay(row['from_date'] as String?),
+              row['window_start'] == null || row['window_end'] == null
+                  ? l10n.liveAnyTime
+                  : formatShiftRange(
+                      row['window_start']! as String,
+                      row['window_end']! as String,
+                    ),
+              if (row['expected_qty_kg'] != null)
+                l10n.apAboutKg(_kg(row['expected_qty_kg']! as num)),
+              if ((row['details'] as String?)?.trim().isNotEmpty ?? false)
+                (row['details']! as String).trim(),
+              if ((row['raised_by_name'] as String?)?.trim().isNotEmpty ??
+                  false)
+                if (row['raised_by_name'] != row['source_name'])
+                  l10n.apAskedBy((row['raised_by_name']! as String).trim()),
+            ].where((s) => s.isNotEmpty).join(' · '),
             time: l10n.liveSentOn(requestDay(row['sent_at'] as String?)),
             status: row['status'] as String? ?? '',
             sourceName: row['source_name'] as String? ?? '',
             raisedBy: row['raised_by_name'] as String? ?? '',
+            dayPassed: row['day_passed'] == 1,
           )
         else
           LiveApproval(

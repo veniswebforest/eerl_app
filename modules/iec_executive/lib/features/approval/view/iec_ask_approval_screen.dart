@@ -1,3 +1,5 @@
+import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
+import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
@@ -16,9 +18,15 @@ import 'package:iec_executive/core/iec_layout.dart';
 /// IEC-M01 Ask for Approval. Opens from Home › New request; back returns
 /// there. Pops true when the executive asks to see their requests.
 class IecAskApprovalScreen extends StatefulWidget {
-  const IecAskApprovalScreen({super.key, required this.data});
+  const IecAskApprovalScreen({super.key, required this.data, this.onSubmit});
 
   final IecApprovalFormData data;
+
+  /// Saves the request (the phone's database and outbox, in the main app).
+  /// When it throws, its message is shown and the form stays as filled:
+  /// "Request sent" is never shown for something that was not saved. Left
+  /// out on sample data.
+  final Future<void> Function(IecApprovalRequest request)? onSubmit;
 
   @override
   State<IecAskApprovalScreen> createState() => _IecAskApprovalScreenState();
@@ -32,6 +40,7 @@ class _IecAskApprovalScreenState extends State<IecAskApprovalScreen> {
   var _kind = IecApprovalKind.startPickups;
   final _details = TextEditingController();
   var _detailsMissing = false;
+  var _saving = false;
 
   @override
   void initState() {
@@ -109,6 +118,37 @@ class _IecAskApprovalScreenState extends State<IecAskApprovalScreen> {
       return;
     }
     final l10n = IecLocalizations.of(context);
+    final submit = widget.onSubmit;
+    if (submit != null) {
+      if (_saving) return;
+      setState(() => _saving = true);
+      try {
+        await submit(
+          IecApprovalRequest(
+            point: _point,
+            sendTo: _sendTo,
+            kind: _kind,
+            from: _from,
+            to: _kind == IecApprovalKind.pausePickups ? _to : null,
+            details: _details.text.trim(),
+          ),
+        );
+      } catch (error) {
+        if (mounted) {
+          AppSnackbar.error(
+            context,
+            title: l10n.requestNotSent,
+            message: error is LocalWriteValidationException
+                ? error.message
+                : l10n.requestNotSentMessage,
+          );
+        }
+        return;
+      } finally {
+        if (mounted) setState(() => _saving = false);
+      }
+      if (!mounted) return;
+    }
     final seeRequests = await showIecRequestSentPopup(
       context,
       message: _sendTo == IecSendTo.supervisor

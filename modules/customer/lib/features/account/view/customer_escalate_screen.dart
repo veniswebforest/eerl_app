@@ -81,7 +81,10 @@ class _CustomerEscalateScreenState extends State<CustomerEscalateScreen> {
     final head = widget.collectionHeadName?.trim() ?? '';
     final name = request.withName ?? '';
     return CustomerFormPage(
-      title: l10n.escalateTitle,
+      // The docs: a request or a complaint can be escalated.
+      title: request.isComplaint
+          ? l10n.escalateTitle
+          : l10n.escalateTitleRequest,
       subtitle: l10n.escalateSubtitle(request.subject),
       button: CustomerSubmitButton(
         buttonKey: const Key('customer-escalate-submit'),
@@ -94,12 +97,20 @@ class _CustomerEscalateScreenState extends State<CustomerEscalateScreen> {
         if (name.isNotEmpty) ...[
           CustomerInfoNote(
             key: const Key('customer-escalate-why'),
-            text: l10n.notAnswered(
-              name,
-              request.withRole ?? '',
-              request.followUps,
-              _dates(l10n, request.followUpDates),
-            ),
+            // The phone keeps only the last follow-up's day: without the
+            // days the line ends at the count.
+            text: request.followUpDates.isEmpty
+                ? l10n.notAnsweredPlain(
+                    name,
+                    request.withRole ?? '',
+                    request.followUps,
+                  )
+                : l10n.notAnswered(
+                    name,
+                    request.withRole ?? '',
+                    request.followUps,
+                    _dates(l10n, request.followUpDates),
+                  ),
           ),
           const SizedBox(height: 16),
         ],

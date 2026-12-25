@@ -37,7 +37,8 @@ class CustomerComplaintScreen extends StatefulWidget {
   final Future<void> Function(CustomerComplaint complaint) onSubmit;
 
   /// Called once [onSubmit] has answered, with who it was sent to.
-  final void Function(BuildContext context, CustomerComplaintTo sentTo)? onSent;
+  final void Function(BuildContext context, CustomerComplaintTo? sentTo)?
+  onSent;
 
   /// Opens the camera or the gallery. The photo needs the network to upload,
   /// which the host does.
@@ -79,7 +80,8 @@ class _CustomerComplaintScreenState extends State<CustomerComplaintScreen> {
     if (_has(widget.iecName)) CustomerComplaintTo.iec,
   ];
 
-  bool get _valid => _to != null && _about != null;
+  /// With nobody named to choose from, only what it is about is needed.
+  bool get _valid => (_to != null || _people.isEmpty) && _about != null;
 
   String _pickupLabel(CustomerPickupRef pickup) =>
       '${CustomerFormat.day(context, pickup.date)} · ${pickup.outcome}';
@@ -128,7 +130,7 @@ class _CustomerComplaintScreenState extends State<CustomerComplaintScreen> {
 
   Future<void> _submit() async {
     final to = _to, about = _about;
-    if (to == null || about == null || _saving) return;
+    if (about == null || !_valid || _saving) return;
     final details = _details.text.trim();
     setState(() => _saving = true);
     try {
@@ -215,7 +217,7 @@ class _CustomerComplaintScreenState extends State<CustomerComplaintScreen> {
           key: const Key('customer-complaint-details'),
           controller: _details,
           hint: l10n.whatHappenedHint,
-          height: 133,
+          height: 104,
           maxLength: _max,
           footnote: l10n.noteCount(_details.text.characters.length, _max),
         ),

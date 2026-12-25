@@ -1,7 +1,9 @@
 import 'package:customer/features/complaint/model/customer_complaint.dart';
+import 'package:customer/features/complaint/view/customer_complaint_screen.dart';
 import 'package:customer/features/dashboard/view/customer_dashboard_shell.dart';
 import 'package:customer/features/home/data/customer_home_mock_data.dart';
 import 'package:customer/features/schedule/model/customer_schedule.dart';
+import 'package:customer/l10n/customer_localization_scope.dart';
 import 'package:eerl_app/l10n/generated/app_localizations.dart';
 import 'package:eerl_app/shared/widgets/app_square_back_button.dart';
 import 'package:flutter/material.dart';
@@ -118,18 +120,14 @@ void main() {
     });
   });
 
-  testWidgets('Home has a row for each, and each opens its own form', (
+  testWidgets('Home has a tile for each, and each opens its own form', (
     tester,
   ) async {
     await _home(tester);
 
+    // Two tiles of the quick-action grid.
     expect(find.text('Change schedule'), findsOneWidget);
-    expect(find.text('Change your pickup days or time'), findsOneWidget);
     expect(find.text('Pause pickups'), findsOneWidget);
-    expect(
-      find.text('Stop pickups for a while, for a holiday or a closure'),
-      findsOneWidget,
-    );
 
     await _tap(tester, 'customer-action-schedule');
     expect(find.byKey(const Key('customer-schedule-submit')), findsOneWidget);
@@ -331,7 +329,7 @@ void main() {
     expect(find.text('23 / 150'), findsOneWidget);
 
     await _tap(tester, 'customer-complaint-submit');
-    expect(sent!.sendTo.code, 'SUPERVISOR');
+    expect(sent!.sendTo!.code, 'SUPERVISOR');
     expect(sent!.about.code, 'MISSED_PICKUP');
     expect(sent!.pickupId, 'p-1014');
     expect(sent!.details, 'The vehicle didn’t come');
@@ -365,13 +363,49 @@ void main() {
     await _settleToast(tester);
   });
 
-  testWidgets('in the app, Complaint still says Coming Soon', (tester) async {
-    await _home(tester, live: true, withData: false);
+  testWidgets('in the app Complaint or feedback opens from Home; with no way '
+      'to send yet, Send says Coming Soon and never Complaint sent', (
+    tester,
+  ) async {
+    await _home(tester, live: true);
 
     await _tap(tester, 'customer-action-complaint');
+    expect(find.text('Complaint or feedback'), findsWidgets);
+    await _tap(tester, 'customer-complaint-to-iec');
+    await _tap(tester, 'customer-complaint-about-feedback');
+    await _tap(tester, 'customer-complaint-submit');
+
+    expect(find.textContaining('Complaint sent'), findsNothing);
     expect(find.text('Coming Soon'), findsOneWidget);
-    expect(find.byKey(const Key('customer-complaint-submit')), findsNothing);
+    // Still on the form.
+    expect(find.byKey(const Key('customer-complaint-submit')), findsOneWidget);
     await _settleToast(tester);
+  });
+
+  testWidgets('with nobody named to send to, what it is about is enough', (
+    tester,
+  ) async {
+    CustomerComplaint? sent;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: CustomerLocalizationScope(
+          child: CustomerComplaintScreen(
+            onSubmit: (complaint) async => sent = complaint,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Send to'), findsNothing);
+    expect(_live(tester, 'customer-complaint-submit'), isFalse);
+    await _tap(tester, 'customer-complaint-about-other');
+    await _tap(tester, 'customer-complaint-submit');
+
+    expect(sent!.sendTo, isNull);
+    expect(sent!.about.code, 'OTHER');
   });
 
   for (final locale in ['en', 'hi', 'gu']) {

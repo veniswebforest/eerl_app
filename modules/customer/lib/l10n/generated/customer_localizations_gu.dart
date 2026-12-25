@@ -1167,4 +1167,178 @@ class CustomerLocalizationsGu extends CustomerLocalizations {
 
   @override
   String get untilAddressStays => 'ત્યાં સુધી તમારું હાલનું સરનામું રહેશે.';
+
+  @override
+  String get requestSchedule => 'શેડ્યૂલમાં ફેરફાર';
+
+  @override
+  String get requestPause => 'વિરામ';
+
+  @override
+  String get requestPoint => 'પિકઅપ પોઇન્ટની વિગતો';
+
+  @override
+  String requestCorrection(String day) {
+    return 'સુધારો · $day નું પિકઅપ';
+  }
+
+  @override
+  String get requestCorrectionPlain => 'સુધારો';
+
+  @override
+  String get requestComplaint => 'ફરિયાદ';
+
+  @override
+  String requestComplaintAbout(String about) {
+    return 'ફરિયાદ · $about';
+  }
+
+  @override
+  String get requestExtra => 'વધારાનું પિકઅપ';
+
+  @override
+  String get requestOther => 'વિનંતી';
+
+  @override
+  String pauseRange(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String pauseUntilResumed(String from) {
+    return '$from થી, ફરી શરૂ થાય ત્યાં સુધી';
+  }
+
+  @override
+  String replyBy(String name, String reply) {
+    return '$name: “$reply”';
+  }
+
+  @override
+  String reasonWith(String summary, String reason) {
+    return '$summary · કારણ: $reason';
+  }
+
+  @override
+  String get skipSourceClosed => 'પિકઅપ પોઇન્ટ બંધ હતો';
+
+  @override
+  String get skipHoliday => 'રજા';
+
+  @override
+  String get skipSourceAsked => 'તમે તે છોડવા કહ્યું';
+
+  @override
+  String get skipVehicle => 'કોઈ વાહન ઉપલબ્ધ ન હતું';
+
+  @override
+  String get skipCapacity => 'વાહન ભરાઈ ગયું હતું';
+
+  @override
+  String get skipTime => 'પૂરતો સમય ન હતો';
+
+  @override
+  String get skipOther => 'અન્ય કારણ';
+
+  @override
+  String get cancelledPaused => 'વિરામ પર';
+
+  @override
+  String get cancelledHoliday => 'વેરહાઉસની રજા';
+
+  @override
+  String get modeSorted => 'અલગ કરેલું';
+
+  @override
+  String get modeMixed => 'મિશ્ર';
+
+  @override
+  String materialSorted(String items) {
+    return 'અલગ કરેલું: $items';
+  }
+
+  @override
+  String get mixedWaste => 'મિશ્ર કચરો';
+
+  @override
+  String get couldNotSend => 'મોકલી શકાયું નથી';
+
+  @override
+  String get tryAgain => 'કૃપા કરીને ફરી પ્રયાસ કરો.';
+
+  @override
+  String get offlineTitle => 'તમે ઑફલાઇન છો';
+
+  @override
+  String get offlineRecommend =>
+      'વ્યવસાય સૂચવવા ઇન્ટરનેટ જોઈએ. કનેક્ટ કરીને ફરી પ્રયાસ કરો.';
+
+  @override
+  String get changePointDetails => 'પિકઅપ પોઇન્ટની વિગતો બદલો';
+
+  @override
+  String get callYourContact => 'કૃપા કરીને તમારા Ecovision સંપર્કને કૉલ કરો.';
+
+  @override
+  String pointChangePerson(String value) {
+    return 'વ્યક્તિ: $value';
+  }
+
+  @override
+  String pointChangeMobile(String value) {
+    return 'મોબાઇલ: $value';
+  }
+
+  @override
+  String pointChangeEmail(String value) {
+    return 'ઇમેઇલ: $value';
+  }
+
+  @override
+  String pointChangeAddress(String value) {
+    return 'સરનામું: $value';
+  }
+
+  @override
+  String get summaryTitle => 'સારાંશ';
+
+  @override
+  String get summaryUpcoming => 'આવનારા પિકઅપ';
+
+  @override
+  String get summaryPast => 'અગાઉના પિકઅપ';
+
+  @override
+  String get summaryWaiting => 'રાહ જોતી વિનંતીઓ';
+
+  @override
+  String get escalateTitleRequest => 'વિનંતી આગળ મોકલો';
+
+  @override
+  String notAnsweredPlain(String name, String role, int count) {
+    return '$name ($role) એ $count ફૉલો-અપ પછી પણ જવાબ આપ્યો નથી.';
+  }
+
+  @override
+  String sentToHeadBodyRequest(String name, int count) {
+    return '$name, અમારા Collection Head, તમારી વિનંતી અને તમારા $count ફૉલો-અપ જોઈ શકે છે. જવાબ મારી વિનંતીઓમાં દેખાશે.';
+  }
+
+  @override
+  String sentToHeadBodyRequestNoName(int count) {
+    return 'અમારા Collection Head તમારી વિનંતી અને તમારા $count ફૉલો-અપ જોઈ શકે છે. જવાબ મારી વિનંતીઓમાં દેખાશે.';
+  }
+
+  @override
+  String get statusNotAnswered => 'જવાબ મળ્યો નથી';
+
+  @override
+  String scheduleFrom(String date) {
+    return '$date થી નવું શેડ્યૂલ';
+  }
+
+  @override
+  String escalateHint(int limit, int done) {
+    return '$limit ફૉલો-અપ પછી પણ જવાબ ન મળે તો આગળ મોકલવાનું ખૂલે છે. અત્યાર સુધી: $limit માંથી $done. તમે દિવસમાં એક વાર ફૉલો-અપ કરી શકો છો.';
+  }
 }

@@ -30,6 +30,7 @@ class _ApprovedPopup extends StatelessWidget {
         l10n.approvedScheduleExtra(supervisorName, routeName),
       IecValueChange() => null,
       IecLocationChange() => l10n.approvedLocationExtra,
+      IecComplaintChange() => null,
     };
     return DashboardSuccessPopup(
       key: const Key('iec-approved-popup'),

@@ -174,6 +174,7 @@ class _PickupSupervisorRoutesScreenState
     return DriverLocalizationScope(
       child: Builder(
         builder: (context) => OutboundLiveBuilder<List<_RouteItem>>(
+          pullToRefresh: true,
           load: (session) =>
               _loadLiveRoutes(session, DriverLocalizations.of(context)),
           fallback: _page(null),

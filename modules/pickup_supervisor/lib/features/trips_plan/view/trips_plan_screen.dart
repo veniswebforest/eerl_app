@@ -43,6 +43,7 @@ class TripsPlanScreen extends StatelessWidget {
     );
     return DriverLocalizationScope(
       child: OutboundLiveBuilder<LiveTripsPlan>(
+        pullToRefresh: true,
         load: LiveTripsPlan.load,
         fallback: preview,
         builder: (context, plan, session) => _TripsPlanView(

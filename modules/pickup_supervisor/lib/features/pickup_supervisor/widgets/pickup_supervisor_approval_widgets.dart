@@ -66,6 +66,7 @@ class ApprovalRequestCard extends StatelessWidget {
     required this.detail,
     required this.time,
     this.tag,
+    this.note,
     this.declineLabel,
     this.approveLabel,
     this.onDecline,
@@ -77,6 +78,9 @@ class ApprovalRequestCard extends StatelessWidget {
   final String detail;
   final String time;
   final Widget? tag;
+
+  /// Why only one answer is offered ("The day has passed").
+  final String? note;
   final String? declineLabel;
   final String? approveLabel;
   final VoidCallback? onDecline;
@@ -84,7 +88,8 @@ class ApprovalRequestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasActions = declineLabel != null && approveLabel != null;
+    // Decline alone when accepting is no longer possible.
+    final hasActions = declineLabel != null;
     return ModuleStatusStrip(
       // To approve amber; approved green, declined red: as its tag.
       color: switch (tag) {
@@ -149,6 +154,17 @@ class ApprovalRequestCard extends StatelessWidget {
                 height: 16 / 12,
               ),
             ),
+            if (note != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                note!,
+                key: const Key('approval-note'),
+                style: DriverTextStyles.medium12.copyWith(
+                  color: DriverColors.red600,
+                  height: 16 / 12,
+                ),
+              ),
+            ],
             if (hasActions) ...[
               const SizedBox(height: 6),
               Row(
@@ -163,16 +179,18 @@ class ApprovalRequestCard extends StatelessWidget {
                       onPressed: onDecline,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ModuleButton(
-                      key: const Key('approval-approve'),
-                      label: approveLabel!,
-                      height: 44,
-                      radius: 10,
-                      onPressed: onApprove,
+                  if (approveLabel != null) ...[
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ModuleButton(
+                        key: const Key('approval-approve'),
+                        label: approveLabel!,
+                        height: 44,
+                        radius: 10,
+                        onPressed: onApprove,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ],

@@ -75,6 +75,8 @@ class BootstrapMe {
     required this.session,
     this.warehouses = const [],
     this.outbound,
+    this.source,
+    this.signedInWith,
   });
 
   final String? scopeKey;
@@ -91,6 +93,14 @@ class BootstrapMe {
   /// `me.outbound`: the outbound settings, or null for anyone without an
   /// outbound role (outbound SQLite doc, Sync, step `me`).
   final Map<String, Object?>? outbound;
+
+  /// `me.source`: the customer's own pickup point, on every call for a
+  /// Source login; null for every other role (4 Dec 2026).
+  final Map<String, Object?>? source;
+
+  /// `me.signedInWith`: `PHONE` or `EMAIL`. Only the sign-in answers carry
+  /// it; `/bootstrap`'s `me` has none.
+  final String? signedInWith;
 
   factory BootstrapMe.fromJson(Map<String, dynamic> json) {
     final rawUser = json['user'];
@@ -118,6 +128,12 @@ class BootstrapMe {
       ],
       outbound: json['outbound'] is Map
           ? Map<String, Object?>.from(json['outbound'] as Map)
+          : null,
+      source: json['source'] is Map
+          ? Map<String, Object?>.from(json['source'] as Map)
+          : null,
+      signedInWith: json['signedInWith'] is String
+          ? (json['signedInWith'] as String).trim().toUpperCase()
           : null,
     );
   }

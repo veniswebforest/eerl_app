@@ -8,17 +8,25 @@ import 'package:iec_executive/l10n/iec_localization_scope.dart';
 import 'package:pickup_supervisor/core/widgets/module_modal.dart';
 
 /// IEC-M05 "Decline with a Reply". Answers the reply, or null on Cancel.
-Future<String?> showIecDeclineSheet(BuildContext context, String sourceName) =>
-    showModuleSheet<String>(
-      context,
-      builder: (_) =>
-          IecLocalizationScope(child: _DeclineForm(sourceName: sourceName)),
-    );
+Future<String?> showIecDeclineSheet(
+  BuildContext context,
+  String sourceName, {
+  bool answer = false,
+}) => showModuleSheet<String>(
+  context,
+  builder: (_) => IecLocalizationScope(
+    child: _DeclineForm(sourceName: sourceName, answer: answer),
+  ),
+);
 
 class _DeclineForm extends StatefulWidget {
-  const _DeclineForm({required this.sourceName});
+  const _DeclineForm({required this.sourceName, this.answer = false});
 
   final String sourceName;
+
+  /// True for a complaint: the same sheet with the words of an answer and
+  /// a green button (answering is not a refusal).
+  final bool answer;
 
   @override
   State<_DeclineForm> createState() => _DeclineFormState();
@@ -49,14 +57,16 @@ class _DeclineFormState extends State<_DeclineForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          l10n.declineSheetTitle,
+          widget.answer ? l10n.answerSheetTitle : l10n.declineSheetTitle,
           style: AppTextStyles.semiboldH7_18.copyWith(
             color: AppColors.neutral950,
           ),
         ),
         const SizedBox(height: 4),
         Text(
-          l10n.declineSheetSubtitle(widget.sourceName),
+          widget.answer
+              ? l10n.answeredToastMessage(widget.sourceName)
+              : l10n.declineSheetSubtitle(widget.sourceName),
           style: AppTextStyles.mediumSH9_12.copyWith(
             color: AppColors.neutral600,
           ),
@@ -80,7 +90,7 @@ class _DeclineFormState extends State<_DeclineForm> {
             decoration: InputDecoration(
               // The box has no label, so the hint says it is needed.
               hint: AppRequiredText(
-                l10n.declineReplyHint,
+                widget.answer ? l10n.answerReplyHint : l10n.declineReplyHint,
                 required: true,
                 style: style.copyWith(color: AppColors.neutral400),
               ),
@@ -99,8 +109,10 @@ class _DeclineFormState extends State<_DeclineForm> {
             final text = value.text.trim();
             return DashboardButton(
               key: const Key('iec-decline-and-reply'),
-              label: l10n.declineAndReply,
-              variant: DashboardButtonVariant.filledDanger,
+              label: widget.answer ? l10n.answerAndSend : l10n.declineAndReply,
+              variant: widget.answer
+                  ? DashboardButtonVariant.filled
+                  : DashboardButtonVariant.filledDanger,
               radius: 12,
               onPressed: text.isEmpty
                   ? null

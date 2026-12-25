@@ -1167,4 +1167,178 @@ class CustomerLocalizationsHi extends CustomerLocalizations {
 
   @override
   String get untilAddressStays => 'तब तक आपका वर्तमान पता रहेगा।';
+
+  @override
+  String get requestSchedule => 'शेड्यूल में बदलाव';
+
+  @override
+  String get requestPause => 'रोक';
+
+  @override
+  String get requestPoint => 'पिकअप पॉइंट की जानकारी';
+
+  @override
+  String requestCorrection(String day) {
+    return 'सुधार · $day का पिकअप';
+  }
+
+  @override
+  String get requestCorrectionPlain => 'सुधार';
+
+  @override
+  String get requestComplaint => 'शिकायत';
+
+  @override
+  String requestComplaintAbout(String about) {
+    return 'शिकायत · $about';
+  }
+
+  @override
+  String get requestExtra => 'अतिरिक्त पिकअप';
+
+  @override
+  String get requestOther => 'अनुरोध';
+
+  @override
+  String pauseRange(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String pauseUntilResumed(String from) {
+    return '$from से, फिर शुरू होने तक';
+  }
+
+  @override
+  String replyBy(String name, String reply) {
+    return '$name: “$reply”';
+  }
+
+  @override
+  String reasonWith(String summary, String reason) {
+    return '$summary · कारण: $reason';
+  }
+
+  @override
+  String get skipSourceClosed => 'पिकअप पॉइंट बंद था';
+
+  @override
+  String get skipHoliday => 'छुट्टी';
+
+  @override
+  String get skipSourceAsked => 'आपने इसे छोड़ने को कहा';
+
+  @override
+  String get skipVehicle => 'कोई वाहन उपलब्ध नहीं था';
+
+  @override
+  String get skipCapacity => 'वाहन भरा हुआ था';
+
+  @override
+  String get skipTime => 'पर्याप्त समय नहीं था';
+
+  @override
+  String get skipOther => 'अन्य कारण';
+
+  @override
+  String get cancelledPaused => 'रोका गया';
+
+  @override
+  String get cancelledHoliday => 'वेयरहाउस की छुट्टी';
+
+  @override
+  String get modeSorted => 'छांटा हुआ';
+
+  @override
+  String get modeMixed => 'मिश्रित';
+
+  @override
+  String materialSorted(String items) {
+    return 'छांटा हुआ: $items';
+  }
+
+  @override
+  String get mixedWaste => 'मिश्रित कचरा';
+
+  @override
+  String get couldNotSend => 'भेजा नहीं जा सका';
+
+  @override
+  String get tryAgain => 'कृपया फिर से कोशिश करें।';
+
+  @override
+  String get offlineTitle => 'आप ऑफ़लाइन हैं';
+
+  @override
+  String get offlineRecommend =>
+      'व्यवसाय सुझाने के लिए इंटरनेट चाहिए। कनेक्ट करके फिर कोशिश करें।';
+
+  @override
+  String get changePointDetails => 'पिकअप पॉइंट की जानकारी बदलें';
+
+  @override
+  String get callYourContact => 'कृपया अपने Ecovision संपर्क को कॉल करें।';
+
+  @override
+  String pointChangePerson(String value) {
+    return 'व्यक्ति: $value';
+  }
+
+  @override
+  String pointChangeMobile(String value) {
+    return 'मोबाइल: $value';
+  }
+
+  @override
+  String pointChangeEmail(String value) {
+    return 'ईमेल: $value';
+  }
+
+  @override
+  String pointChangeAddress(String value) {
+    return 'पता: $value';
+  }
+
+  @override
+  String get summaryTitle => 'सारांश';
+
+  @override
+  String get summaryUpcoming => 'आने वाले पिकअप';
+
+  @override
+  String get summaryPast => 'पिछले पिकअप';
+
+  @override
+  String get summaryWaiting => 'प्रतीक्षा में अनुरोध';
+
+  @override
+  String get escalateTitleRequest => 'अनुरोध आगे बढ़ाएँ';
+
+  @override
+  String notAnsweredPlain(String name, String role, int count) {
+    return '$name ($role) ने $count बार याद दिलाने के बाद भी जवाब नहीं दिया।';
+  }
+
+  @override
+  String sentToHeadBodyRequest(String name, int count) {
+    return '$name, हमारे Collection Head, आपका अनुरोध और आपके $count फ़ॉलो-अप देख सकते हैं। जवाब मेरे अनुरोध में दिखेगा।';
+  }
+
+  @override
+  String sentToHeadBodyRequestNoName(int count) {
+    return 'हमारे Collection Head आपका अनुरोध और आपके $count फ़ॉलो-अप देख सकते हैं। जवाब मेरे अनुरोध में दिखेगा।';
+  }
+
+  @override
+  String get statusNotAnswered => 'जवाब नहीं मिला';
+
+  @override
+  String scheduleFrom(String date) {
+    return '$date से नया शेड्यूल';
+  }
+
+  @override
+  String escalateHint(int limit, int done) {
+    return '$limit फ़ॉलो-अप के बाद भी जवाब न मिले तो आगे बढ़ाना खुलता है। अब तक: $limit में से $done। आप दिन में एक बार फ़ॉलो-अप कर सकते हैं।';
+  }
 }

@@ -71,6 +71,7 @@ class PickupSupervisorPickupPointsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DriverLocalizationScope(
     child: OutboundLiveBuilder<List<LivePickupPoint>>(
+      pullToRefresh: true,
       load: LivePickupPoint.load,
       fallback: _PointsView(points: const [], initialCategory: initialCategory),
       builder: (context, points, _) =>

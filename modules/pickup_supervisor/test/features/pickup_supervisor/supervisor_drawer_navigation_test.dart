@@ -35,14 +35,19 @@ void main() {
     expect(onstage(tester, 'supervisor-routes-screen'), isTrue);
   });
 
-  testWidgets('Extra pickup requests opens Sources on Extra pickups', (
+  testWidgets('Extra pickup requests opens Approval requests on To approve', (
     tester,
   ) async {
     await openDrawerItem(tester, 'extra-pickup');
-    expect(onstage(tester, 'supervisor-sources-screen'), isTrue);
-    // The second tab's list: the extra pickup, not the sources.
-    expect(find.text('Mahavir Paper Mill · Sorted'), findsOneWidget);
-    expect(find.text('Adajan Textile Mill · Sorted'), findsNothing);
+    // Docs, 25 Dec 2026: not Sources › Extra pickups, which holds only
+    // pickups already accepted.
+    expect(
+      find.byKey(const Key('supervisor-approval-requests-screen')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('approval-request-extra')), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
 
     // Unassigned sources goes back to the first tab.
     await tester.tap(find.byKey(const Key('supervisor-nav-home')));

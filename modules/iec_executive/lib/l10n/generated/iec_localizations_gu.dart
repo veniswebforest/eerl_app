@@ -1598,4 +1598,146 @@ class IecLocalizationsGu extends IecLocalizations {
 
   @override
   String get noPickupsPlannedTitle => 'હજી કોઈ પિકઅપ નથી';
+
+  @override
+  String get requestNotSent => 'વિનંતી મોકલાઈ નથી';
+
+  @override
+  String get requestNotSentMessage => 'કૃપા કરીને ફરી પ્રયાસ કરો.';
+
+  @override
+  String get noSupervisorForPoint =>
+      'આ પિકઅપ પોઇન્ટના હજુ કોઈ પિકઅપ સુપરવાઇઝર નથી. તેને કલેક્શન હેડને મોકલો.';
+
+  @override
+  String get requestPausePickups => 'પિકઅપ રોકો';
+
+  @override
+  String get requestPointDetails => 'પિકઅપ પોઇન્ટની વિગતો';
+
+  @override
+  String get requestComplaint => 'ફરિયાદ';
+
+  @override
+  String get answer => 'જવાબ આપો';
+
+  @override
+  String get answerSheetTitle => 'ફરિયાદનો જવાબ આપો';
+
+  @override
+  String get answerReplyHint => 'તમારો જવાબ લખો';
+
+  @override
+  String get answerAndSend => 'જવાબ મોકલો';
+
+  @override
+  String get answeredToastTitle => 'ફરિયાદનો જવાબ અપાયો!';
+
+  @override
+  String answeredToastMessage(String source) {
+    return '$source ને તમારો જવાબ દેખાશે.';
+  }
+
+  @override
+  String get statusAnswered => 'જવાબ અપાયો';
+
+  @override
+  String get pauseNone => 'હાલ કોઈ વિરામ નથી';
+
+  @override
+  String pauseRange(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String pauseUntilResumed(String from) {
+    return '$from થી, ફરી શરૂ થાય ત્યાં સુધી';
+  }
+
+  @override
+  String get reqReasonHours => 'કામના કલાકો બદલાયા';
+
+  @override
+  String get reqReasonMore => 'વધુ કચરો';
+
+  @override
+  String get reqReasonLess => 'ઓછો કચરો';
+
+  @override
+  String get reqReasonClosed => 'બંધ અથવા રિનોવેશન';
+
+  @override
+  String get reqReasonFestival => 'તહેવાર અથવા રજા';
+
+  @override
+  String get reqReasonOther => 'અન્ય';
+
+  @override
+  String get aboutMissed => 'પિકઅપ ચૂકી ગયું';
+
+  @override
+  String get aboutStaff => 'સ્ટાફનું વર્તન';
+
+  @override
+  String get aboutWeight => 'ખોટું વજન';
+
+  @override
+  String get aboutFeedback => 'પ્રતિસાદ અથવા સૂચન';
+
+  @override
+  String get complaintAbout => 'તે શેના વિશે છે';
+
+  @override
+  String get complaintWhat => 'શું થયું';
+
+  @override
+  String get complaintPickup => 'પિકઅપ';
+
+  @override
+  String get complaintPhoto => 'એક ફોટો જોડાયેલો છે';
+
+  @override
+  String get yourReply => 'તમારો જવાબ';
+
+  @override
+  String get inboxTabEmptyTitle => 'અહીં કંઈ નથી';
+
+  @override
+  String get inboxTabEmptyMessage => 'આ યાદી હાલ ખાલી છે.';
+
+  @override
+  String get decisionNotSaved => 'નિર્ણય સેવ થયો નથી';
+
+  @override
+  String recommendedByName(String name) {
+    return '$name એ સૂચવ્યું';
+  }
+
+  @override
+  String lastPickupOn(String date) {
+    return 'છેલ્લું પિકઅપ $date';
+  }
+
+  @override
+  String get noPickupYetLine => 'હજુ કોઈ પિકઅપ નથી';
+
+  @override
+  String get statusPaused => 'વિરામ પર';
+
+  @override
+  String get categoryBiWeekly => 'દર બે અઠવાડિયે';
+
+  @override
+  String get categoryMonthly => 'માસિક';
+
+  @override
+  String get categoryOneTime => 'એક વાર';
+
+  @override
+  String get pickupNotCancelled => 'પિકઅપ રદ થયું નથી';
+
+  @override
+  String numberOnly(String number) {
+    return '$number';
+  }
 }

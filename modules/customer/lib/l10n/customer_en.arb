@@ -861,5 +861,185 @@
     }
   },
   "addressChangeInfoOffice": "Our office will check the new address and pin before the vehicle uses them. Until then, your current address stays.",
-  "untilAddressStays": "Until then, your current address stays."
+  "untilAddressStays": "Until then, your current address stays.",
+  "requestSchedule": "Schedule change",
+  "requestPause": "Pause",
+  "requestPoint": "Pickup point details",
+  "requestCorrection": "Correction · pickup on {day}",
+  "@requestCorrection": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "requestCorrectionPlain": "Correction",
+  "requestComplaint": "Complaint",
+  "requestComplaintAbout": "Complaint · {about}",
+  "@requestComplaintAbout": {
+    "placeholders": {
+      "about": {
+        "type": "String"
+      }
+    }
+  },
+  "requestExtra": "Extra pickup",
+  "requestOther": "Request",
+  "pauseRange": "{from} – {to}",
+  "@pauseRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "pauseUntilResumed": "From {from}, until resumed",
+  "@pauseUntilResumed": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "replyBy": "{name}: “{reply}”",
+  "@replyBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "reply": {
+        "type": "String"
+      }
+    }
+  },
+  "reasonWith": "{summary} · Reason: {reason}",
+  "@reasonWith": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "skipSourceClosed": "The pickup point was closed",
+  "skipHoliday": "Holiday",
+  "skipSourceAsked": "You asked us to skip it",
+  "skipVehicle": "No vehicle was available",
+  "skipCapacity": "The vehicle was full",
+  "skipTime": "Not enough time",
+  "skipOther": "Other reason",
+  "cancelledPaused": "Paused",
+  "cancelledHoliday": "Warehouse holiday",
+  "modeSorted": "Sorted",
+  "modeMixed": "Mixed",
+  "materialSorted": "Sorted: {items}",
+  "@materialSorted": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "mixedWaste": "Mixed waste",
+  "couldNotSend": "Could not send",
+  "tryAgain": "Please try again.",
+  "offlineTitle": "You’re offline",
+  "offlineRecommend": "Recommending a business needs the internet. Connect and try again.",
+  "changePointDetails": "Change the pickup point details",
+  "callYourContact": "Please call your Ecovision contact.",
+  "pointChangePerson": "Person: {value}",
+  "@pointChangePerson": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "pointChangeMobile": "Mobile: {value}",
+  "@pointChangeMobile": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "pointChangeEmail": "Email: {value}",
+  "@pointChangeEmail": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "pointChangeAddress": "Address: {value}",
+  "@pointChangeAddress": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryTitle": "Summary",
+  "summaryUpcoming": "Upcoming pickups",
+  "summaryPast": "Past pickups",
+  "summaryWaiting": "Requests waiting",
+  "escalateTitleRequest": "Escalate request",
+  "notAnsweredPlain": "{name} ({role}) has not answered after {count} follow-ups.",
+  "@notAnsweredPlain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sentToHeadBodyRequest": "{name}, our Collection Head, can see your request and your {count} follow-ups. The reply will show in My requests.",
+  "@sentToHeadBodyRequest": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sentToHeadBodyRequestNoName": "Our Collection Head can see your request and your {count} follow-ups. The reply will show in My requests.",
+  "@sentToHeadBodyRequestNoName": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusNotAnswered": "Not answered",
+  "scheduleFrom": "New schedule from {date}",
+  "@scheduleFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "escalateHint": "Escalate opens after {limit} follow-ups with no answer. Done so far: {done} of {limit}. You can follow up once a day.",
+  "@escalateHint": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      },
+      "done": {
+        "type": "int"
+      }
+    }
+  }
 }

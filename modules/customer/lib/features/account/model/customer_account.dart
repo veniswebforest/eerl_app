@@ -54,6 +54,10 @@ class CustomerRequest {
     this.noAnswerSince,
     this.reply,
     this.canFollowUp = false,
+    this.followUpUsedToday = false,
+    this.canGoHigher = true,
+    this.isComplaint = false,
+    this.notAnswered = false,
   });
 
   final String id;
@@ -83,9 +87,26 @@ class CustomerRequest {
   /// [followUpsBeforeEscalation].
   final bool canFollowUp;
 
+  /// Follow up works once a day while it waits: true once today's is used
+  /// (or while the request itself is still being sent). The button then
+  /// shows but cannot be pressed, and Escalate stays in reach.
+  final bool followUpUsedToday;
+
+  /// False once it is with the Collection Head: nobody above to go to.
+  final bool canGoHigher;
+
+  /// A complaint, not a request: the escalation's words name it so.
+  final bool isComplaint;
+
+  /// An extra pickup asked for whose day went by unanswered: it reads
+  /// "Not answered" instead of "Waiting".
+  final bool notAnswered;
+
   static const followUpsBeforeEscalation = 3;
 
-  bool get canEscalate => followUps >= followUpsBeforeEscalation;
+  /// Escalate unlocks after 3 follow-ups with no answer, for a request that
+  /// is not with the Collection Head already.
+  bool get canEscalate => canGoHigher && followUps >= followUpsBeforeEscalation;
 
   CustomerRequest copyWith({
     int? followUps,
@@ -93,7 +114,11 @@ class CustomerRequest {
     String? withName,
     String? withRole,
     bool? canFollowUp,
+    bool? followUpUsedToday,
+    bool? canGoHigher,
   }) => CustomerRequest(
+    isComplaint: isComplaint,
+    notAnswered: notAnswered,
     id: id,
     title: title,
     subject: subject,
@@ -107,6 +132,8 @@ class CustomerRequest {
     noAnswerSince: noAnswerSince,
     reply: reply,
     canFollowUp: canFollowUp ?? this.canFollowUp,
+    followUpUsedToday: followUpUsedToday ?? this.followUpUsedToday,
+    canGoHigher: canGoHigher ?? this.canGoHigher,
   );
 }
 

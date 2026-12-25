@@ -160,6 +160,7 @@ class _PickupSupervisorHomePageState extends State<_PickupSupervisorHomePage> {
   @override
   Widget build(BuildContext context) {
     return OutboundLiveBuilder<SupervisorHomeLive>(
+      pullToRefresh: true,
       load: SupervisorHomeLive.load,
       fallback: _page(context, null, null),
       zero: (context) => _page(context, SupervisorHomeLive.empty(), null),
@@ -199,12 +200,9 @@ class _PickupSupervisorHomePageState extends State<_PickupSupervisorHomePage> {
                       ),
                     );
                   case 'extra-pickup':
-                    push(
-                      PickupSupervisorSourcesScreen(
-                        showBottomNavigation: false,
-                        selectedTab: ValueNotifier<int>(1),
-                      ),
-                    );
+                    // Docs, 25 Dec 2026: the requests wait under Approval
+                    // requests › To approve, not under Unassigned.
+                    push(const PickupSupervisorApprovalRequestsScreen());
                   case 'routes':
                     push(
                       const PickupSupervisorRoutesScreen(
@@ -1512,13 +1510,12 @@ class _ModuleGrid extends StatelessWidget {
         l10n.supervisorDrawerExtraPickupRequests,
         '$_drawerIcons/extra_pickup.svg',
         DriverColors.yellow700,
-        () => onOpenTab(
-          'sources',
-          PickupSupervisorSourcesScreen(
-            showBottomNavigation: false,
-            selectedTab: ValueNotifier<int>(1),
+        // Approval requests › To approve (docs, 25 Dec 2026).
+        () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => const PickupSupervisorApprovalRequestsScreen(),
           ),
-          sourcesTab: 1,
         ),
       ),
       _ModuleData(

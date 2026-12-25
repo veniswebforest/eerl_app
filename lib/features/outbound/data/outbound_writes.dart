@@ -43,13 +43,16 @@ class OutboundWrites {
 
   // ===================================================== IEC Executive
 
-  /// A lead (add or edit). Merge: an unsent `lead_save` is replaced.
+  /// A lead (add or edit). Merge: an unsent `lead_save` is replaced. An
+  /// edit keeps who recommended it, the pickup point it became and its
+  /// first date (docs, 25 Dec 2026).
   Future<void> saveLead({
     required String id,
     required String name,
     String? categoryId,
     String? contactName,
     String? contactPhone,
+    String? contactRole,
     double? lat,
     double? lng,
     String? address,
@@ -66,6 +69,7 @@ class OutboundWrites {
       'category_id': categoryId,
       'contact_name': contactName,
       'contact_phone': contactPhone,
+      'contact_role': contactRole,
       'lat': lat,
       'lng': lng,
       'address': address,
@@ -78,12 +82,16 @@ class OutboundWrites {
     await _run(
       txn,
       '''
-      INSERT OR REPLACE INTO source_leads (id, name, category_id, contact_name, contact_phone, lat, lng,
-        address, area_id, notes, photo_urls, status, next_follow_up_on, converted_source_id,
-        created_at, updated_at, sync_state)
-      VALUES (:id, :name, :category_id, :contact_name, :contact_phone, :lat, :lng,
-        :address, :area_id, :notes, :photo_urls, :status, :next_follow_up_on, NULL,
-        COALESCE((SELECT created_at FROM source_leads WHERE id = :id), :now), :now, 'pending')''',
+      INSERT INTO source_leads (id, name, category_id, contact_name, contact_phone, contact_role, lat, lng,
+        address, area_id, notes, photo_urls, status, next_follow_up_on, created_at, updated_at, sync_state)
+      VALUES (:id, :name, :category_id, :contact_name, :contact_phone, :contact_role, :lat, :lng,
+        :address, :area_id, :notes, :photo_urls, :status, :next_follow_up_on, :now, :now, 'pending')
+      ON CONFLICT (id) DO UPDATE SET
+        name = excluded.name, category_id = excluded.category_id, contact_name = excluded.contact_name,
+        contact_phone = excluded.contact_phone, contact_role = COALESCE(excluded.contact_role, source_leads.contact_role),
+        lat = excluded.lat, lng = excluded.lng, address = excluded.address, area_id = excluded.area_id,
+        notes = excluded.notes, photo_urls = excluded.photo_urls, status = excluded.status,
+        next_follow_up_on = excluded.next_follow_up_on, updated_at = excluded.updated_at, sync_state = 'pending' ''',
       p,
     );
     await _queue(
@@ -100,6 +108,7 @@ class OutboundWrites {
         'categoryId': categoryId,
         'contactName': contactName,
         'contactPhone': contactPhone,
+        'contactRole': ?contactRole,
         'lat': lat,
         'lng': lng,
         'address': address,
@@ -1617,11 +1626,49 @@ class OutboundWrites {
     required String requestId,
     required bool approve,
     String? reply,
+  }) => decideRequest(
+    requestId: requestId,
+    decision: approve ? RequestDecision.approve : RequestDecision.decline,
+    reply: reply,
+  );
+
+  /// Approve, Decline or Answer a request sent to me (the Pickup Supervisor,
+  /// or the IEC for what a customer sends). A reply is required to decline
+  /// or to answer. A COMPLAINT takes only Answer; every other kind Approve
+  /// or Decline (the server's `422 NOT_FOR_KIND`, said before saving).
+  Future<void> decideRequest({
+    required String requestId,
+    required RequestDecision decision,
+    String? reply,
   }) => _tx((txn) async {
-    if (!approve && (reply?.trim().isEmpty ?? true)) {
-      throw const LocalWriteValidationException(
-        'Give a reply to decline.',
+    final text = reply?.trim() ?? '';
+    if (decision != RequestDecision.approve && text.isEmpty) {
+      throw LocalWriteValidationException(
+        decision == RequestDecision.answer
+            ? 'Write your answer.'
+            : 'Give a reply to decline.',
         field: 'reply',
+      );
+    }
+    final rows = await txn.query(
+      'outbound_requests',
+      columns: const ['kind', 'status'],
+      where: 'id = ?',
+      whereArgs: [requestId],
+      limit: 1,
+    );
+    if (rows.isEmpty || rows.single['status'] != 'WAITING') {
+      throw const LocalWriteValidationException(
+        'This request is already decided. Sync to see it.',
+      );
+    }
+    final complaint = rows.single['kind'] == 'COMPLAINT';
+    if (complaint != (decision == RequestDecision.answer)) {
+      throw LocalWriteValidationException(
+        complaint
+            ? 'A complaint is answered, not approved or declined.'
+            : 'Approve or decline this request.',
+        field: 'decision',
       );
     }
     await _run(
@@ -1633,8 +1680,8 @@ class OutboundWrites {
       {
         ..._who,
         'id': requestId,
-        'status': approve ? 'APPROVED' : 'DECLINED',
-        'reply': reply,
+        'status': decision.status,
+        'reply': text.isEmpty ? null : text,
       },
     );
     await _queue(
@@ -1644,7 +1691,7 @@ class OutboundWrites {
       entity: 'outbound_requests',
       entityId: requestId,
       kind: 'decide',
-      body: {'decision': approve ? 'APPROVE' : 'DECLINE', 'reply': reply},
+      body: {'decision': decision.code, 'reply': text.isEmpty ? null : text},
     );
   });
 
@@ -1713,6 +1760,222 @@ class OutboundWrites {
       body: {'details': ?details},
     );
   });
+
+  // ============================================================== Source
+  // What the customer asks (4 Dec 2026). The pickup point is always the
+  // Source's own: every statement reads it from `source_profile`.
+
+  /// An extra pickup. Offered only when `source_profile.allows_extra = 1`
+  /// and `status = 'ACTIVE'`; [date] is today to 60 days ahead.
+  Future<void> sourceAskExtraPickup({
+    required String id,
+    required String date,
+    String? windowStart,
+    String? windowEnd,
+    double? expectedQtyKg,
+    String? note,
+  }) => _tx((txn) async {
+    final profile = await _sourceProfile(txn);
+    if (profile['allows_extra'] != 1 || profile['status'] != 'ACTIVE') {
+      throw const LocalWriteValidationException(
+        'Call your Pickup Supervisor for an extra pickup.',
+      );
+    }
+    if (date.compareTo(clock.today) < 0 || date.compareTo(clock.day(60)) > 0) {
+      throw const LocalWriteValidationException(
+        'Pick a day from today to 60 days ahead.',
+        field: 'date',
+      );
+    }
+    if ((windowStart == null) != (windowEnd == null)) {
+      throw const LocalWriteValidationException(
+        'Give both times, or neither.',
+        field: 'windowStart',
+      );
+    }
+    await _run(
+      txn,
+      '''
+      INSERT INTO source_pickups (id, source_id, origin, state, due_date, scheduled_for, window_start, window_end,
+        moved_from, expected_qty_kg, note, decline_reason, skip_reasons, skip_note, cancel_reason, source_cancel_reason,
+        source_cancel_note, vehicle_number, driver_name, driver_phone, collected_at, total_kg, weight_approved,
+        zero_kg_reason, photo_urls, updated_at, sync_state)
+      SELECT :id, p.id, 'EXTRA', 'REQUESTED', :date, :date, :window_start, :window_end,
+        NULL, :expected_qty_kg, :note, NULL, '[]', NULL, NULL, NULL,
+        NULL, NULL, NULL, NULL, NULL, NULL, 0,
+        NULL, '[]', :now, 'pending'
+      FROM source_profile p''',
+      {
+        ..._who,
+        'id': id,
+        'date': date,
+        'window_start': windowStart,
+        'window_end': windowEnd,
+        'expected_qty_kg': expectedQtyKg,
+        'note': note,
+      },
+    );
+    await _queue(
+      txn,
+      method: 'PUT',
+      path: '/due-pickups/$id',
+      entity: 'source_pickups',
+      entityId: id,
+      kind: 'extra',
+      body: {
+        'sourceId': profile['id'],
+        'date': date,
+        'windowStart': ?windowStart,
+        'windowEnd': ?windowEnd,
+        'expectedQtyKg': ?expectedQtyKg,
+        'note': ?note,
+      },
+    );
+  });
+
+  /// A schedule change, a pause, a pickup point change, a mistake report or
+  /// a complaint. Until the server's row arrives the phone shows who has it
+  /// from `source_profile`; nobody there means "our office".
+  Future<void> sourceAsk(SourceAsk ask) => _tx((txn) async {
+    ask.validate(clock.today);
+    await _sourceProfile(txn);
+    final photoId = ask.photoId;
+    final pause = ask.kind == 'PAUSE_PICKUPS';
+    await _run(
+      txn,
+      '''
+      INSERT INTO outbound_requests (id, kind, raised_by_id, raised_by_name, raised_by_phone, raised_as, send_to,
+        assignee_id, assignee_name, assignee_phone, source_id, source_name, route_id, route_name, trip_id, trip_number,
+        entry_id, due_pickup_id, from_date, to_date, details, reason, photo_url, proposed, proposed_summary, status,
+        follow_ups, raised_at, updated_at, sync_state)
+      SELECT :id, :kind, :me, :my_name, :my_phone, 'SOURCE',
+        CASE WHEN (CASE :send_to WHEN 'IEC' THEN p.iec_name ELSE p.supervisor_name END) IS NULL
+             THEN 'COLLECTION_HEAD' ELSE :send_to END,
+        NULL,
+        CASE :send_to WHEN 'IEC' THEN p.iec_name ELSE p.supervisor_name END,
+        CASE :send_to WHEN 'IEC' THEN p.iec_phone ELSE p.supervisor_phone END,
+        p.id, p.name, NULL, NULL, NULL, NULL,
+        NULL, :due_pickup_id, :from_date, :to_date, :details_shown, :reason, :photo_url, :proposed_json,
+        :summary_made_on_phone, 'WAITING', 0, :now, :now, 'pending'
+      FROM source_profile p''',
+      {
+        ..._who,
+        'id': ask.id,
+        'kind': ask.kind,
+        'send_to': ask.sendTo,
+        'due_pickup_id': ask.duePickupId,
+        'from_date': ask.fromDate,
+        'to_date': ask.toDate,
+        'details_shown': ask.detailsShown,
+        'reason': ask.reason,
+        'photo_url': photoId,
+        'proposed_json': ask.proposed == null ? null : jsonEncode(ask.proposed),
+        'summary_made_on_phone': ask.proposedSummary,
+      },
+    );
+    await _queue(
+      txn,
+      method: 'PUT',
+      path: '/outbound-requests/${ask.id}',
+      entity: 'outbound_requests',
+      entityId: ask.id,
+      kind: 'outbound_request',
+      photoIds: [?photoId],
+      body: {
+        'kind': ask.kind,
+        if (ask.kind == 'COMPLAINT') 'sendTo': ask.sendTo,
+        'reason': ?ask.reason,
+        'details': ?ask.details,
+        'duePickupId': ?ask.duePickupId,
+        if (pause) 'fromDate': ?ask.fromDate,
+        if (pause) 'toDate': ?ask.toDate,
+        ...?ask.proposed,
+        'photoUrl': ?photoId,
+        'raisedAt': clock.now,
+      },
+    );
+  });
+
+  /// Escalate a Source's request or complaint to its supervisor or IEC,
+  /// after 3 follow-ups: it goes to the Collection Head of its city.
+  Future<void> sourceEscalate(String requestId, {String? details}) => _tx((
+    txn,
+  ) async {
+    final rows = await txn.rawQuery(
+      '''SELECT (status = 'WAITING' AND send_to IN ('SUPERVISOR', 'IEC') AND follow_ups >= 3) AS ok
+         FROM outbound_requests WHERE id = ?''',
+      [requestId],
+    );
+    if (rows.isEmpty || rows.single['ok'] != 1) {
+      throw const LocalWriteValidationException(
+        'You can take it further after 3 follow-ups.',
+      );
+    }
+    final note = details?.trim() ?? '';
+    await _run(
+      txn,
+      '''
+      UPDATE outbound_requests SET send_to = 'COLLECTION_HEAD',
+        assignee_id = (SELECT value FROM sync_meta WHERE key = 'outbound_collection_head_id'),
+        assignee_name = (SELECT value FROM sync_meta WHERE key = 'outbound_collection_head_name'),
+        escalated_at = :now, sync_state = 'pending', updated_at = :now
+      WHERE id = :id''',
+      {..._who, 'id': requestId},
+    );
+    await _queue(
+      txn,
+      method: 'POST',
+      path: '/outbound-requests/$requestId/escalate',
+      entity: 'outbound_requests',
+      entityId: requestId,
+      kind: 'escalate',
+      body: {if (note.isNotEmpty) 'details': note},
+    );
+  });
+
+  /// Discards an ask the server refused (`sync_state = 'failed'`), with its
+  /// outbox item. [table] is `source_pickups` or `outbound_requests`.
+  Future<void> sourceDiscardFailed(String table, String id) => _tx((txn) async {
+    if (table != 'source_pickups' && table != 'outbound_requests') {
+      throw ArgumentError.value(table, 'table');
+    }
+    final deleted = await txn.delete(
+      table,
+      where: "id = ? AND sync_state = 'failed'",
+      whereArgs: [id],
+    );
+    if (deleted == 0) return;
+    final items = await txn.query(
+      DatabaseTables.outbox,
+      columns: const ['seq'],
+      where: 'entity = ? AND entity_id = ?',
+      whereArgs: [table, id],
+    );
+    for (final item in items) {
+      await txn.delete(
+        DatabaseTables.outboxPhotos,
+        where: 'outbox_seq = ?',
+        whereArgs: [item['seq']],
+      );
+    }
+    await txn.delete(
+      DatabaseTables.outbox,
+      where: 'entity = ? AND entity_id = ?',
+      whereArgs: [table, id],
+    );
+  });
+
+  /// The Source's one row. Without it nothing can be asked: the phone has
+  /// not downloaded the pickup point yet.
+  static Future<Map<String, Object?>> _sourceProfile(Transaction txn) async {
+    final rows = await txn.query('source_profile', limit: 1);
+    if (rows.isEmpty) {
+      throw const LocalWriteValidationException(
+        'Your pickup point is not on this phone yet. Sync and try again.',
+      );
+    }
+    return rows.first;
+  }
 
   // ============================================================= helpers
 
@@ -1829,6 +2092,19 @@ class OutboundWrites {
 }
 
 // ================================================================ models
+
+/// What is decided on a request: the body's `decision` and the row's
+/// `status` once it is saved.
+enum RequestDecision {
+  approve('APPROVE', 'APPROVED'),
+  decline('DECLINE', 'DECLINED'),
+  answer('ANSWER', 'ANSWERED');
+
+  const RequestDecision(this.code, this.status);
+
+  final String code;
+  final String status;
+}
 
 enum PickupDecision {
   accept('accept'),
@@ -2178,6 +2454,109 @@ class OutboundRequestDraft {
         'A pause starts today or later.',
         field: 'fromDate',
       );
+    }
+  }
+}
+
+/// What a Source asks with `PUT /outbound-requests/{id}`.
+///
+/// [sendTo]: `IEC` for SCHEDULE_CHANGE, PAUSE_PICKUPS and
+/// PICKUP_POINT_CHANGE; `SUPERVISOR` for ENTRY_CORRECTION; the one the
+/// customer picked for COMPLAINT. [proposed] is merged into the body as it
+/// is (`{"schedule": …}`, `{"pickupPoint": …}` or `{"correction": …}`) and
+/// kept in the row.
+class SourceAsk {
+  const SourceAsk({
+    required this.id,
+    required this.kind,
+    required this.sendTo,
+    required this.detailsShown,
+    this.reason,
+    this.details,
+    this.duePickupId,
+    this.fromDate,
+    this.toDate,
+    this.proposed,
+    this.proposedSummary,
+    this.photoId,
+  });
+
+  final String id;
+  final String kind;
+  final String sendTo;
+
+  /// What the row shows: the note if any, else the reason's words, else
+  /// "Change the pickup point details". The server stores the same text.
+  final String detailsShown;
+  final String? reason;
+
+  /// The note sent as `details` (left out when null).
+  final String? details;
+  final String? duePickupId;
+  final String? fromDate;
+  final String? toDate;
+  final Map<String, Object?>? proposed;
+  final String? proposedSummary;
+
+  /// A staged photo's id (purpose `SOURCE_REQUEST`): sent once uploaded.
+  final String? photoId;
+
+  static const kinds = <String>{
+    'SCHEDULE_CHANGE',
+    'PAUSE_PICKUPS',
+    'PICKUP_POINT_CHANGE',
+    'ENTRY_CORRECTION',
+    'COMPLAINT',
+  };
+
+  void validate(String today) {
+    void need(bool ok, String message, String field) {
+      if (!ok) throw LocalWriteValidationException(message, field: field);
+    }
+
+    bool has(String? value) => value != null && value.trim().isNotEmpty;
+
+    need(kinds.contains(kind), 'This cannot be asked here.', 'kind');
+    need(
+      sendTo == 'IEC' || sendTo == 'SUPERVISOR',
+      'Pick who to send it to.',
+      'sendTo',
+    );
+    switch (kind) {
+      case 'SCHEDULE_CHANGE':
+        need(has(reason), 'Give a reason.', 'reason');
+        need(
+          proposed?['schedule'] is Map,
+          'Give the new schedule.',
+          'schedule',
+        );
+      case 'PAUSE_PICKUPS':
+        need(has(reason), 'Give a reason.', 'reason');
+        need(has(fromDate), 'Pick the first day.', 'fromDate');
+        need(
+          fromDate!.compareTo(today) >= 0,
+          'The pause cannot start before today.',
+          'fromDate',
+        );
+        need(
+          toDate == null || toDate!.compareTo(fromDate!) >= 0,
+          'The last day cannot be before the first.',
+          'toDate',
+        );
+      case 'PICKUP_POINT_CHANGE':
+        final point = proposed?['pickupPoint'];
+        need(
+          point is Map && point.isNotEmpty,
+          'Change at least one detail.',
+          'pickupPoint',
+        );
+      case 'ENTRY_CORRECTION':
+        need(has(duePickupId), 'Pick the pickup.', 'duePickupId');
+        need(has(reason), 'Say what is wrong.', 'reason');
+        need(has(details), 'Give the right value.', 'details');
+      case 'COMPLAINT':
+        need(has(reason), 'Say what it is about.', 'reason');
+        need(has(details), 'Say what happened.', 'details');
     }
   }
 }

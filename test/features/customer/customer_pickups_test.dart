@@ -198,8 +198,22 @@ void main() {
     expect(find.text('Pickup · Wed 14 Oct'), findsOneWidget);
     expect(find.text('Wed 14 Oct · 8–10 am'), findsOneWidget);
     expect(find.text('Why it was skipped'), findsOneWidget);
-    expect(find.text('Vehicle breakdown'), findsOneWidget);
-    expect(find.text('Next pickup: Thu 15 Oct, 8–10 am'), findsOneWidget);
+    // The reason and the next pickup sit inside the status banner.
+    final banner = find.byKey(const Key('customer-pickup-skip'));
+    expect(
+      find.descendant(
+        of: banner,
+        matching: find.textContaining('Vehicle breakdown'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: banner,
+        matching: find.text('Thu 15 Oct, 8–10 am'),
+      ),
+      findsOneWidget,
+    );
     // No vehicle or driver on a skipped pickup.
     expect(find.text('Vehicle and driver'), findsNothing);
     await _shot(tester, 'pickup_skipped');
@@ -216,10 +230,10 @@ void main() {
 
     expect(find.text('Pickup record'), findsOneWidget);
     expect(find.text('Mon 19 Oct 2026, 8:35 am'), findsOneWidget);
-    expect(
-      find.text('Milk pouch 9.5 kg · Cardboard 10.5 kg · Total 20.0 kg'),
-      findsOneWidget,
-    );
+    // The weight is the one main figure, with each item under it.
+    expect(find.text('20.0 kg'), findsOneWidget);
+    expect(find.text('Milk pouch 9.5 kg'), findsOneWidget);
+    expect(find.text('Cardboard 10.5 kg'), findsOneWidget);
     expect(find.byKey(const Key('customer-pickup-photo-1')), findsOneWidget);
     expect(find.text('Correction · approved'), findsOneWidget);
     expect(find.textContaining('Cardboard 9.0 → 10.5 kg'), findsOneWidget);
@@ -309,16 +323,29 @@ void main() {
     expect(sent!.correctKg, isNull);
   });
 
-  testWidgets('in the app, Report a mistake says Coming Soon until it can '
-      'be saved', (tester) async {
+  testWidgets('in the app Report a mistake opens from the record; with no '
+      'way to send yet, Send request says Coming Soon and never Request sent', (
+    tester,
+  ) async {
     await _home(tester, live: true);
     await _tap(tester, 'customer-all-pickups');
     await _tap(tester, 'customer-pickups-tab-past');
     await _tap(tester, 'customer-pickup-p-1021');
     await _tap(tester, 'customer-report-mistake');
 
-    expect(find.byKey(const Key('customer-mistake-submit')), findsNothing);
+    expect(find.byKey(const Key('customer-mistake-submit')), findsOneWidget);
+    await _tap(tester, 'customer-mistake-kind-3');
+    await tester.enterText(
+      find.byKey(const Key('customer-mistake-note')),
+      'The date is wrong.',
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, 'customer-mistake-submit');
+
+    expect(find.text('Request sent'), findsNothing);
     expect(find.text('Coming Soon'), findsOneWidget);
+    // Still on the form.
+    expect(find.byKey(const Key('customer-mistake-submit')), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
   });

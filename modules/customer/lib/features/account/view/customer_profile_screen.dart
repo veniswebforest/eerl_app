@@ -9,9 +9,9 @@ import 'package:eerl_app/features/profile/widgets/profile_assets.dart';
 import 'package:eerl_app/features/profile/widgets/profile_info_card.dart';
 import 'package:eerl_app/shared/widgets/app_square_back_button.dart';
 import 'package:eerl_app/shared/widgets/app_unread_bell.dart';
+import 'package:eerl_app/shared/widgets/dashboard/dashboard_card.dart';
 import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 /// CS-M04 Profile: the pickup point's photo and name on the green header,
 /// the address and how the customer signed in, then My pickup point, My
@@ -149,10 +149,11 @@ class CustomerProfileScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 16),
                       _PhotoCard(
                         name: data.pickupPointName.trim(),
                         photo: point.photo,
+                        place: [?data.area, ?data.city].join(', '),
                       ),
                     ],
                   ),
@@ -205,20 +206,25 @@ class CustomerProfileScreen extends StatelessWidget {
   }
 }
 
-/// The white card of the header: the photo in a circle, the name under it,
-/// and the two corner drawings.
+/// The white card of the header, one compact row as on every role's
+/// Profile: the photo in a circle, then the name and the area under it.
 class _PhotoCard extends StatelessWidget {
-  const _PhotoCard({required this.name, required this.photo});
+  const _PhotoCard({required this.name, required this.photo, this.place});
 
   final String name;
   final String? photo;
+
+  /// The area and city, in the pill under the name.
+  final String? place;
+
+  static const _size = 64.0;
 
   @override
   Widget build(BuildContext context) {
     // With no photo, or while it loads, the first letter stands in.
     final letter = Container(
-      width: 120,
-      height: 120,
+      width: _size,
+      height: _size,
       alignment: Alignment.center,
       decoration: const BoxDecoration(
         color: AppColors.primary100,
@@ -226,10 +232,7 @@ class _PhotoCard extends StatelessWidget {
       ),
       child: Text(
         name.isEmpty ? '' : name.characters.first.toUpperCase(),
-        style: AppTextStyles.boldH4_28.copyWith(
-          fontSize: 44,
-          color: AppColors.primary600,
-        ),
+        style: AppTextStyles.boldH5_24.copyWith(color: AppColors.primary600),
       ),
     );
     final source = photo?.trim() ?? '';
@@ -240,62 +243,57 @@ class _PhotoCard extends StatelessWidget {
             child: source.startsWith('http')
                 ? CachedAppImage(
                     source: source,
-                    width: 120,
-                    height: 120,
+                    width: _size,
+                    height: _size,
                     placeholder: letter,
                   )
                 : Image.asset(
                     source,
-                    width: 120,
-                    height: 120,
+                    width: _size,
+                    height: _size,
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => letter,
                   ),
           );
-    return Container(
-      constraints: const BoxConstraints(minHeight: 232),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.neutral50,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A000000),
-            blurRadius: 5,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Stack(
-        alignment: Alignment.center,
+    final where = place?.trim() ?? '';
+    return DashboardCard(
+      radius: 16,
+      padding: const EdgeInsets.all(12),
+      child: Row(
         children: [
-          Positioned(
-            top: 0,
-            right: 0,
-            child: ExcludeSemantics(
-              child: SvgPicture.asset(CustomerAssets.profileDecoTop),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            bottom: 0,
-            child: ExcludeSemantics(
-              child: SvgPicture.asset(CustomerAssets.profileDecoBottom),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
+          picture,
+          const SizedBox(width: 12),
+          Expanded(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                picture,
-                if (name.isNotEmpty) ...[
-                  const SizedBox(height: 10),
+                if (name.isNotEmpty)
                   Text(
                     name,
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.semiboldH6_20.copyWith(
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.semiboldH7_18.copyWith(
                       color: AppColors.neutral950,
+                    ),
+                  ),
+                if (where.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary100,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      where,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.semiboldH10_12.copyWith(
+                        color: AppColors.primary600,
+                      ),
                     ),
                   ),
                 ],

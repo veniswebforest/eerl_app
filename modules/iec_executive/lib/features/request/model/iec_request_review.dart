@@ -68,3 +68,21 @@ class IecLocationChange extends IecRequestChange {
   final String areaName;
   final String supervisorName;
 }
+
+/// A complaint: what it is about and what happened, with the pickup it
+/// concerns when one was named.
+class IecComplaintChange extends IecRequestChange {
+  const IecComplaintChange({
+    required this.about,
+    required this.details,
+    this.pickup,
+    this.hasPhoto = false,
+  });
+
+  final String about;
+  final String details;
+
+  /// The pickup's day and time, in words.
+  final String? pickup;
+  final bool hasPhoto;
+}

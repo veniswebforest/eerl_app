@@ -110,6 +110,23 @@ void main() {
                 'pickup_supervisor_id': _me,
                 'requested_by_name': 'Neha (IEC)',
                 'source_name': 'City Bakery',
+                'window_start': '11:00',
+                'window_end': '12:00',
+                'expected_qty_kg': 80,
+                'note': 'Festival waste',
+              },
+              {
+                // Asked for a day that went by unanswered.
+                'id': 'x-late',
+                'source_id': 's-old',
+                'origin': 'EXTRA',
+                'status': 'REQUESTED',
+                'scheduled_for': '2026-11-25',
+                'slot_index': 0,
+                'due_date': '2026-11-25',
+                'pickup_supervisor_id': _me,
+                'requested_by_name': 'City Bakery',
+                'source_name': 'City Bakery',
               },
             ],
           },
@@ -224,7 +241,45 @@ void main() {
     );
     await settle(tester);
     expect(find.textContaining('Correction · from Ravi'), findsOneWidget);
-    expect(find.text('Extra pickup'), findsOneWidget);
+    expect(find.text('Extra pickup'), findsNWidgets(2));
+    // The card says the day, the time, the kg, the note and who asked.
+    expect(
+      find.textContaining('11 am – 12 pm · About 80 kg · Festival waste'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Asked by Neha (IEC)'), findsOneWidget);
+    // Its day went by: it says so, offers Decline alone, and "Any time"
+    // stands for no window. The customer asked: no "Asked by".
+    final late = find.byKey(const Key('approval-request-x-late'));
+    expect(
+      find.descendant(
+        of: late,
+        matching: find.byKey(const Key('approval-note')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: late,
+        matching: find.byKey(const Key('approval-approve')),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: late,
+        matching: find.byKey(const Key('approval-decline')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: late, matching: find.textContaining('Any time')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: late, matching: find.textContaining('Asked by')),
+      findsNothing,
+    );
 
     await tester.tap(
       find.descendant(

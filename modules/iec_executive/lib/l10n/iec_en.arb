@@ -1065,5 +1065,93 @@
   },
   "visitStepDetails": "Visit details",
   "comingSoonTitle": "Coming Soon",
-  "noPickupsPlannedTitle": "No Pickups Yet"
+  "noPickupsPlannedTitle": "No Pickups Yet",
+  "requestNotSent": "Request Not Sent",
+  "requestNotSentMessage": "Please try again.",
+  "noSupervisorForPoint": "This pickup point has no Pickup Supervisor yet. Send it to the Collection Head.",
+  "requestPausePickups": "Pause pickups",
+  "requestPointDetails": "Pickup point details",
+  "requestComplaint": "Complaint",
+  "answer": "Answer",
+  "answerSheetTitle": "Answer the complaint",
+  "answerReplyHint": "Write your answer",
+  "answerAndSend": "Send answer",
+  "answeredToastTitle": "Complaint Answered!",
+  "answeredToastMessage": "{source} sees your answer.",
+  "@answeredToastMessage": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "statusAnswered": "Answered",
+  "pauseNone": "No pause now",
+  "pauseRange": "{from} – {to}",
+  "@pauseRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "pauseUntilResumed": "From {from}, until resumed",
+  "@pauseUntilResumed": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "reqReasonHours": "Business hours changed",
+  "reqReasonMore": "More waste",
+  "reqReasonLess": "Less waste",
+  "reqReasonClosed": "Closed or renovation",
+  "reqReasonFestival": "Festival or holiday",
+  "reqReasonOther": "Other",
+  "aboutMissed": "Missed pickup",
+  "aboutStaff": "Staff behaviour",
+  "aboutWeight": "Wrong weight",
+  "aboutFeedback": "Feedback or suggestion",
+  "complaintAbout": "What it is about",
+  "complaintWhat": "What happened",
+  "complaintPickup": "Pickup",
+  "complaintPhoto": "A photo is attached",
+  "yourReply": "Your reply",
+  "inboxTabEmptyTitle": "Nothing here",
+  "inboxTabEmptyMessage": "This list is empty right now.",
+  "decisionNotSaved": "Decision Not Saved",
+  "recommendedByName": "Recommended by {name}",
+  "@recommendedByName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lastPickupOn": "Last pickup {date}",
+  "@lastPickupOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "noPickupYetLine": "No pickup yet",
+  "statusPaused": "Paused",
+  "categoryBiWeekly": "Bi-weekly",
+  "categoryMonthly": "Monthly",
+  "categoryOneTime": "One time",
+  "pickupNotCancelled": "Pickup Not Cancelled",
+  "numberOnly": "{number}",
+  "@numberOnly": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  }
 }

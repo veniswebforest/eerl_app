@@ -170,20 +170,34 @@ class OutboundQueries {
 
   // ------------------------------------------------------- Approval requests
 
-  /// Corrections and IEC requests sent to you, with extra pickups waiting.
-  /// [toApprove]: the To approve tab; false: Done.
+  /// Requests sent to you and extra pickups asked of you, in one list
+  /// (docs, 25 Dec 2026). [toApprove]: the To approve tab; false: Done,
+  /// without the extra pickups you added yourself. `day_passed` = 1: the
+  /// day went by before anyone answered: only Decline is offered.
   Future<List<OutboundRow>> approvalRequests({required bool toApprove}) => _all(
     '''
-    SELECT 'REQUEST' AS what, r.id, r.kind, r.source_name, r.trip_number, r.details, r.proposed, r.raised_by_name,
-      r.raised_as, r.raised_at AS sent_at, r.status
-    FROM outbound_requests r
-    WHERE r.assignee_id = :me AND r.send_to = 'SUPERVISOR' AND (:tab = 'TO_APPROVE') = (r.status = 'WAITING')
-    UNION ALL
-    SELECT 'EXTRA_PICKUP', p.id, 'EXTRA_PICKUP', p.source_name, NULL, p.note, NULL, p.requested_by_name, NULL,
-      p.updated_at, p.status
-    FROM due_pickups p
-    WHERE p.pickup_supervisor_id = :me AND p.origin = 'EXTRA' AND (:tab = 'TO_APPROVE') = (p.status = 'REQUESTED')
-    ORDER BY sent_at DESC''',
+    SELECT * FROM (
+      SELECT 'REQUEST' AS what, r.id, r.kind, r.reason, r.source_id, r.source_name, r.trip_number, r.details,
+        r.proposed, r.proposed_summary, r.photo_url, r.due_pickup_id, r.from_date, r.to_date,
+        NULL AS window_start, NULL AS window_end, NULL AS expected_qty_kg,
+        r.raised_by_name, r.raised_as, r.raised_at AS sent_at, r.status, r.reply, r.decided_at,
+        0 AS day_passed, r.sync_state
+      FROM outbound_requests r
+      WHERE r.assignee_id = :me AND r.send_to = 'SUPERVISOR' AND (:tab = 'TO_APPROVE') = (r.status = 'WAITING')
+      UNION ALL
+      SELECT 'EXTRA_PICKUP', p.id, 'EXTRA_PICKUP', NULL, p.source_id, p.source_name, NULL, p.note,
+        NULL, NULL, NULL, NULL, p.due_date, NULL,
+        p.window_start, p.window_end, p.expected_qty_kg,
+        p.requested_by_name, NULL, p.updated_at,
+        CASE p.status WHEN 'REQUESTED' THEN 'WAITING' WHEN 'DECLINED' THEN 'DECLINED' ELSE 'APPROVED' END,
+        p.decline_reason, p.decided_at,
+        p.due_date < :today, p.sync_state
+      FROM due_pickups p
+      WHERE p.pickup_supervisor_id = :me AND p.origin = 'EXTRA'
+        AND CASE :tab WHEN 'TO_APPROVE' THEN p.status = 'REQUESTED'
+                      ELSE p.status <> 'REQUESTED' AND p.decided_at IS NOT NULL END
+    )
+    ORDER BY COALESCE(decided_at, sent_at) DESC''',
     {'tab': toApprove ? 'TO_APPROVE' : 'DONE'},
   );
 
@@ -211,7 +225,7 @@ class OutboundQueries {
   /// The extra pickups waiting for you (Extra pickup requests in the drawer).
   Future<List<OutboundRow>> extraPickupRequests() => _all('''
     SELECT p.id, p.source_id, p.source_name, p.due_date, p.window_start, p.window_end,
-           p.expected_qty_kg, p.note, p.requested_by_name, p.sync_state
+           p.expected_qty_kg, p.note, p.requested_by_name, p.due_date < :today AS day_passed, p.sync_state
     FROM due_pickups p
     WHERE p.pickup_supervisor_id = :me AND p.status = 'REQUESTED'
     ORDER BY p.due_date, p.window_start''');
@@ -1150,7 +1164,7 @@ class OutboundQueries {
   Future<List<OutboundRow>> iecLeadCards() => _all('''
     SELECT l.id, l.name, l.status, l.category_id, l.contact_name, l.contact_phone, l.address, l.area_id,
       l.lat, l.lng, l.notes, l.next_follow_up_on, l.created_at, l.updated_at, l.sync_state,
-      c.name AS category_name, a.name AS area_name
+      l.recommended_by_name, c.name AS category_name, a.name AS area_name
     FROM source_leads l
     LEFT JOIN source_categories c ON c.id = l.category_id
     LEFT JOIN areas a ON a.id = l.area_id
@@ -1232,7 +1246,8 @@ class OutboundQueries {
   /// The pickup points I look after.
   Future<List<OutboundRow>> iecPickupPoints() => _all('''
     SELECT o.id, o.name, o.number, o.status, o.pickup_category, o.area_name,
-      o.pickup_supervisor_name, o.pickup_supervisor_phone, o.agreement_status, o.agreement_ends_on,
+      o.pickup_supervisor_id, o.pickup_supervisor_name, o.pickup_supervisor_phone, o.agreement_status,
+      o.agreement_ends_on,
       (SELECT MAX(p.due_date) FROM due_pickups p
         WHERE p.source_id = o.id AND p.status IN ('COLLECTED', 'NOT_COLLECTED')) AS last_pickup_on,
       (SELECT COUNT(*) FROM due_pickups p
@@ -1294,4 +1309,238 @@ class OutboundQueries {
     ORDER BY s.status = 'AT_GATE' DESC, s.stop_order''',
     {'id': tripId},
   );
+
+  // ============================================================ Source
+  // The customer's own app (4 Dec 2026). A Source reads only its own rows:
+  // `source_profile` (one row), `source_pickups` and their items, its
+  // `outbound_requests`, and the `SOURCE` notifications.
+
+  /// My pickup point, the Home header, the Extra pickup card.
+  Future<OutboundRow?> sourceProfile() =>
+      _one('SELECT * FROM source_profile LIMIT 1');
+
+  /// Home "Next pickup" and the Upcoming tab (today and later), soonest first.
+  Future<List<OutboundRow>> sourceUpcomingPickups() => _all('''
+    SELECT * FROM source_pickups
+    WHERE state IN ('SCHEDULED', 'REQUESTED') AND due_date >= :today
+    ORDER BY due_date, window_start''');
+
+  /// The Past tab: everything before today, and today's once recorded or
+  /// called off, newest first. `words` is set for a day that went by: a
+  /// requested one nobody answered ("Not answered"), a scheduled one nobody
+  /// recorded ("Not collected").
+  Future<List<OutboundRow>> sourcePastPickups() => _all('''
+    SELECT p.*, (SELECT COUNT(*) FROM source_pickup_items i WHERE i.pickup_id = p.id) AS item_count,
+      CASE WHEN p.due_date < :today AND p.state = 'REQUESTED' THEN 'Not answered'
+           WHEN p.due_date < :today AND p.state = 'SCHEDULED' THEN 'Not collected' END AS words
+    FROM source_pickups p
+    WHERE p.due_date < :today OR p.state NOT IN ('SCHEDULED', 'REQUESTED')
+    ORDER BY p.due_date DESC, p.window_start DESC''');
+
+  /// Home "Last pickup".
+  Future<OutboundRow?> sourceLastPickup() => _one(
+    "SELECT * FROM source_pickups WHERE state = 'COLLECTED' ORDER BY due_date DESC, collected_at DESC LIMIT 1",
+  );
+
+  /// One pickup (a notification's `eerl://due-pickups/{id}`).
+  Future<OutboundRow?> sourcePickup(String id) =>
+      _one('SELECT * FROM source_pickups WHERE id = :id', {'id': id});
+
+  /// The kg by item of every pickup on the phone, with the names: one read
+  /// for the lists instead of one per card.
+  Future<List<OutboundRow>> sourcePickupItems() => _all('''
+    SELECT i.pickup_id, i.item_id, i.quantity, i.unit, m.name AS item_name
+    FROM source_pickup_items i LEFT JOIN items m ON m.id = i.item_id
+    ORDER BY i.pickup_id, i.sort_order''');
+
+  /// My requests: requests and complaints, waiting first. Who has it:
+  /// `assignee_name`, NULL = "our office".
+  Future<List<OutboundRow>> sourceRequests() => _all('''
+    SELECT r.*,
+      (r.status = 'WAITING' AND r.sync_state = 'synced' AND (r.last_follow_up_at IS NULL OR
+        date(r.last_follow_up_at, '+5 hours', '+30 minutes') < date('now', '+5 hours', '+30 minutes'))) AS can_follow_up,
+      (r.status = 'WAITING' AND r.send_to IN ('SUPERVISOR', 'IEC') AND r.follow_ups >= 3) AS can_escalate
+    FROM outbound_requests r
+    WHERE r.raised_by_id = :me
+    ORDER BY r.status = 'WAITING' DESC, r.raised_at DESC''');
+
+  /// Extra pickups waiting or declined, for the same list (an accepted one
+  /// shows under Upcoming). `words` = 'Not answered' once the day has gone
+  /// by.
+  Future<List<OutboundRow>> sourceExtraAsks() => _all('''
+    SELECT p.id, p.due_date, p.window_start, p.window_end, p.expected_qty_kg, p.note, p.decline_reason, p.state,
+      CASE WHEN p.state = 'REQUESTED' AND p.due_date < :today THEN 'Not answered'
+           WHEN p.state = 'REQUESTED' THEN 'Waiting' ELSE 'Declined' END AS words,
+      p.sync_state, p.updated_at
+    FROM source_pickups p WHERE p.origin = 'EXTRA' AND p.state IN ('REQUESTED', 'DECLINED')
+    ORDER BY p.updated_at DESC''');
+
+  /// An approved schedule change that has not started yet: until its start
+  /// date `source_profile.schedule_summary` still reads the old schedule.
+  Future<OutboundRow?> sourceScheduleToCome() => _one('''
+    SELECT proposed_summary, from_date FROM outbound_requests
+    WHERE raised_by_id = :me AND kind = 'SCHEDULE_CHANGE' AND status = 'APPROVED' AND from_date > :today
+    ORDER BY from_date LIMIT 1''');
+
+  /// Area picker (pickup point change, Recommend a business).
+  Future<List<OutboundRow>> sourceAreas() => _all('''
+    SELECT a.id, a.name, c.name AS city_name, a.pin_codes FROM areas a JOIN cities c ON c.id = a.city_id
+    ORDER BY c.name, a.name''');
+
+  /// Type of business.
+  Future<List<OutboundRow>> sourceBusinessTypes() =>
+      _all('SELECT id, name FROM source_categories ORDER BY name');
+
+  /// The Source's inbox, newest first.
+  Future<List<OutboundRow>> sourceNotifications() => _all('''
+    SELECT id, type, title, body, deep_link, created_at, read_at
+    FROM notifications
+    WHERE role = 'SOURCE'
+    ORDER BY created_at DESC''');
+
+  /// The unread count for the bell.
+  Future<int> sourceUnreadNotifications() async =>
+      ((await _one(
+            "SELECT COUNT(*) AS unread FROM notifications WHERE role = 'SOURCE' AND read_at IS NULL",
+          ))?['unread']
+          as int?) ??
+      0;
+
+  /// The Collection Head a request is escalated to (`me.outbound`).
+  Future<String?> sourceCollectionHeadName() async =>
+      (await _one(
+            "SELECT value FROM sync_meta WHERE key = 'outbound_collection_head_name'",
+          ))?['value']
+          as String?;
+
+  // ------------------------------------------------- IEC Executive: Inbox
+  // What a customer sends to its IEC (25 Dec 2026, IEC-M05): schedule
+  // changes, pauses, pickup point changes and complaints, in
+  // `outbound_requests` with `send_to = 'IEC'` and `assignee_id = :me`.
+
+  /// The number on each Inbox tab; `to_approve + complaints` is the Home
+  /// card's number (everything waiting for this IEC).
+  Future<OutboundRow> iecInboxCounts() async =>
+      await _one(
+        '''
+    SELECT
+      (SELECT COUNT(*) FROM outbound_requests
+        WHERE assignee_id = :me AND send_to = 'IEC' AND status = 'WAITING' AND kind <> 'COMPLAINT') AS to_approve,
+      (SELECT COUNT(*) FROM outbound_requests
+        WHERE assignee_id = :me AND send_to = 'IEC' AND status = 'WAITING' AND kind = 'COMPLAINT')  AS complaints,
+      (SELECT COUNT(*) FROM source_leads
+        WHERE recommended_by_source_id IS NOT NULL AND status = 'NEW')                              AS recommendations,
+      (SELECT COUNT(*) FROM outbound_requests
+        WHERE assignee_id = :me AND send_to = 'IEC' AND status <> 'WAITING')                        AS done''',
+      ) ??
+      const {};
+
+  /// To approve, Complaints and Done. [tab]: TO_APPROVE | COMPLAINTS | DONE.
+  Future<List<OutboundRow>> iecInboxRequests(String tab) => _all(
+    '''
+    SELECT r.id, r.kind, r.reason, r.source_id, r.source_name, r.details, r.proposed_summary, r.from_date, r.to_date,
+      r.photo_url, r.due_pickup_id, r.raised_by_name, r.raised_by_phone, r.raised_at AS sent_at, r.follow_ups,
+      r.status, r.reply, r.decided_at, r.sync_state
+    FROM outbound_requests r
+    WHERE r.assignee_id = :me AND r.send_to = 'IEC'
+      AND CASE :tab
+        WHEN 'TO_APPROVE' THEN r.status = 'WAITING' AND r.kind <> 'COMPLAINT'
+        WHEN 'COMPLAINTS' THEN r.status = 'WAITING' AND r.kind = 'COMPLAINT'
+        WHEN 'DONE'       THEN r.status <> 'WAITING'
+      END
+    ORDER BY COALESCE(r.decided_at, r.raised_at) DESC''',
+    {'tab': tab},
+  );
+
+  /// Recommendations: businesses a customer suggested that nobody has
+  /// visited yet. A card opens the lead.
+  Future<List<OutboundRow>> iecRecommendations() => _all('''
+    SELECT id, name, contact_name, contact_phone, address, recommended_by_name, created_at
+    FROM source_leads
+    WHERE recommended_by_source_id IS NOT NULL AND status = 'NEW'
+    ORDER BY created_at DESC''');
+
+  /// A request's screen, "Now": the schedule in force today.
+  Future<String?> iecCurrentScheduleSummary(String sourceId) async =>
+      (await _one(
+            '''
+    SELECT summary FROM pickup_schedules
+    WHERE source_id = :source_id AND effective_from <= :today
+    ORDER BY effective_from DESC LIMIT 1''',
+            {'source_id': sourceId},
+          ))?['summary']
+          as String?;
+
+  /// "Now": the pickup point's person and address, for a change to them.
+  Future<OutboundRow?> iecSourceNow(String sourceId) => _one(
+    '''
+    SELECT contact_name, contact_role, contact_phone, contact_email, address, area_name, lat, lng
+    FROM outbound_sources WHERE id = :source_id''',
+    {'source_id': sourceId},
+  );
+
+  /// A complaint's pickup, when `due_pickup_id` is set.
+  Future<OutboundRow?> iecComplaintPickup(String duePickupId) => _one(
+    'SELECT due_date, window_start, window_end, status FROM due_pickups WHERE id = :due_pickup_id',
+    {'due_pickup_id': duePickupId},
+  );
+
+  // ------------------------------------- IEC Executive: My pickup points
+
+  /// My pickup points, both tabs: the ones I look after (`iec_owner_id`)
+  /// and the ones I registered, Active or Paused. With what each card
+  /// shows: the person there, its supervisor, the last pickup, the missed
+  /// count (a `DUE` or `PLANNED` pickup whose day is over: an IEC's phone
+  /// has no trips) and what the customer sent that still waits for me.
+  Future<List<OutboundRow>> iecPickupPointCards() => _all('''
+    SELECT o.id, o.name, o.number, o.status, o.pickup_category, o.material_mode, o.area_name,
+      o.contact_name, o.contact_phone, o.pickup_supervisor_name, o.pickup_supervisor_phone,
+      o.registered_by_name, o.agreement_status, o.agreement_ends_on,
+      o.iec_owner_id = :me AS looked_after_by_me,
+      o.registered_by_id = :me AS registered_by_me,
+      (SELECT MAX(p.due_date) FROM due_pickups p
+        WHERE p.source_id = o.id AND p.status IN ('COLLECTED', 'NOT_COLLECTED')) AS last_pickup_on,
+      (SELECT COUNT(*) FROM due_pickups p
+        WHERE p.source_id = o.id AND p.status IN ('DUE', 'PLANNED') AND p.due_date < :today) AS missed,
+      (SELECT COUNT(*) FROM outbound_requests r
+        WHERE r.source_id = o.id AND r.assignee_id = :me AND r.send_to = 'IEC' AND r.status = 'WAITING') AS waiting
+    FROM outbound_sources o
+    WHERE (o.iec_owner_id = :me OR o.registered_by_id = :me)
+      AND o.status IN ('ACTIVE', 'PAUSED')
+    ORDER BY o.name''');
+
+  /// A pickup point's pickups before today, newest first (Pickup history).
+  Future<List<OutboundRow>> iecPastPickups(String sourceId) => _all(
+    '''
+    SELECT p.id, p.origin, p.status, p.due_date, p.window_start, p.window_end, p.skip_reasons, p.skip_note,
+      p.cancel_reason, p.source_cancel_reason, p.source_cancel_note, p.decline_reason
+    FROM due_pickups p
+    WHERE p.source_id = :source_id
+      AND (p.due_date < :today OR p.status NOT IN ('DUE', 'PLANNED', 'REQUESTED'))
+    ORDER BY p.due_date DESC, p.slot_index DESC
+    LIMIT 14''',
+    {'source_id': sourceId},
+  );
+
+  /// This month's pickups of a pickup point: how many were planned and how
+  /// many are collected. [monthStart] and [monthEnd] are IST days.
+  Future<OutboundRow> iecMonthPickups(
+    String sourceId, {
+    required String monthStart,
+    required String monthEnd,
+  }) async =>
+      await _one(
+        '''
+    SELECT
+      COUNT(*) FILTER (WHERE p.status = 'COLLECTED') AS collected,
+      COUNT(*) FILTER (WHERE p.status NOT IN ('CANCELLED', 'SOURCE_CANCELLED', 'DECLINED', 'REQUESTED')) AS planned
+    FROM due_pickups p
+    WHERE p.source_id = :source_id AND p.due_date BETWEEN :month_start AND :month_end''',
+        {
+          'source_id': sourceId,
+          'month_start': monthStart,
+          'month_end': monthEnd,
+        },
+      ) ??
+      const {};
 }

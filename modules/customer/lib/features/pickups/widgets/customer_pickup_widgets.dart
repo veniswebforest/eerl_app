@@ -61,6 +61,21 @@ class CustomerPickupStatusPill extends StatelessWidget {
 
   final CustomerPickupState state;
 
+  /// The strip down the left edge of a pickup's card, in the list and on
+  /// its record: one meaning, one colour (the shared status colours).
+  static Color accent(CustomerPickupState state) => switch (state) {
+    CustomerPickupState.scheduled => AppColors.secondary500,
+    CustomerPickupState.requested => AppStatusColors.pending,
+    CustomerPickupState.confirmed ||
+    CustomerPickupState.collected => AppColors.primary500,
+    CustomerPickupState.declined ||
+    CustomerPickupState.skipped ||
+    CustomerPickupState.notCollected ||
+    CustomerPickupState.notAnswered => AppColors.red600,
+    CustomerPickupState.nothingCollected ||
+    CustomerPickupState.cancelled => AppColors.neutral400,
+  };
+
   static String label(CustomerLocalizations l10n, CustomerPickupState state) =>
       switch (state) {
         CustomerPickupState.scheduled => l10n.statusScheduled,
@@ -72,6 +87,7 @@ class CustomerPickupStatusPill extends StatelessWidget {
         CustomerPickupState.skipped => l10n.statusSkipped,
         CustomerPickupState.cancelled => l10n.statusCancelled,
         CustomerPickupState.notCollected => l10n.statusNotCollected,
+        CustomerPickupState.notAnswered => l10n.statusNotAnswered,
       };
 
   @override
@@ -90,7 +106,8 @@ class CustomerPickupStatusPill extends StatelessWidget {
       ),
       CustomerPickupState.skipped ||
       CustomerPickupState.declined ||
-      CustomerPickupState.notCollected => (
+      CustomerPickupState.notCollected ||
+      CustomerPickupState.notAnswered => (
         CustomerAssets.dashedCircle,
         AppColors.red600,
         AppColors.red50,

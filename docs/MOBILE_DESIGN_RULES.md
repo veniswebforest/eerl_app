@@ -2,7 +2,7 @@
 
 Read this before you design a new screen or change an old one. It covers every role and all four projects (`@main`, `@driver-ps`, `@iec`, `@customer`) on iPhone, iPad, Android phone and Android tablet.
 
-**Last updated:** 24 Dec 2026. The admin panel has its own version: `docs/design/admin-design-rules.html`.
+**Last updated:** 25 Dec 2026. The admin panel has its own version: `docs/design/admin-design-rules.html`.
 
 ## How to use this file
 
@@ -53,6 +53,10 @@ Main app widgets are in `lib/shared/widgets/`, except the two role cards: `lib/f
 | Notes and history | `AppDetailNote`, `AppDetailTimeline` |
 | Status strip on a list card | `StatusAccent` with `StatusAccentColors` |
 | Online / Offline and Sync Now | `AppOnlineStatusCard` |
+| Pull to refresh on a Home or a list | `AppPullToRefresh` (`lib/shared/widgets/app_pull_to_refresh.dart`): wrap the body; any up-and-down list inside can be pulled, also one too short to scroll. In `@driver-ps` pass `pullToRefresh: true` to `OutboundLiveBuilder`. It sends the outbox, then downloads (`/bootstrap`). Not on a form |
+| Summary counts in one row on a Home | `DashboardCountRow` of `DashboardCountTile` (`lib/shared/widgets/dashboard/dashboard_count_tile.dart`): icon, figure, short label; a weight shrinks to fit. `@iec`'s `IecCountTile` is this tile |
+| Modules as an icon grid on a Home | `DashboardActionGrid` of `DashboardActionItem` (`dashboard_action_grid.dart`): the icon in its colour on a 12% tint, the name under it, an amber count badge when something waits. Four to a row; a Home with six modules uses three on a phone and six on a tablet |
+| Status strip on a dashboard card | `DashboardCard(accent: colour)` |
 | Role card on Home | `ActiveRoleSwitchCard`; on the Collection homes `RoleSwitchCard` |
 | Photo field on a form | `AppPhotoCapture` |
 | Show a saved or server photo | `CachedAppImage`, full size with `AppImagePreviewDialog` |
@@ -145,7 +149,7 @@ Font: Manrope, through `AppTextStyles`. In `@driver-ps` use `DriverTextStyles`, 
 | Choice row | 64 high at least, corners 14, 40 icon, 22 tick |
 | Photo field | 56 row when empty, 64 squares with photos |
 | Anything you tap | 44 high at least |
-| Icons | outline style, 1.7 line |
+| Icons | outline style, 1.7 line at the size drawn. A small icon enlarged gets thicker: for a clock at 18 to 24 px use `SharedIcons.clockLarge`, not the 14 px `waiting` or `clock` |
 
 Keep it compact: no large empty boxes, no picture cards where an icon row is enough.
 
@@ -185,6 +189,7 @@ Keep it compact: no large empty boxes, no picture cards where an icon row is eno
 - Every Home count opens its list, already filtered to what it counted. The count and the list must match.
 - One green main button per screen. Other actions are outlined. Reject and delete are red.
 - Every list handles loading, empty (an icon and one clear sentence), error (with Retry) and offline.
+- Every Home and every list can be pulled down to refresh; a list pushed over Home shows what the refresh brought without being closed and opened again.
 - The same thing looks and reads the same for every role. Change the shared widget, not one role's copy.
 - Toast bar: one bar for every role. It slides down from the top, stays 3 seconds and slides back up, also on ✕. Icon, colour, layout and time are fixed. A screen gives only the title and the subtitle.
   - Green tick: saved, sent, approved, reactivated, switched on.

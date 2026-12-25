@@ -1,5 +1,4 @@
 import 'package:customer/core/customer_assets.dart';
-import 'package:customer/core/widgets/customer_form_page.dart';
 import 'package:customer/core/widgets/customer_info_note.dart';
 import 'package:customer/features/home/model/customer_home_data.dart';
 import 'package:customer/l10n/generated/customer_localizations.dart';
@@ -7,7 +6,7 @@ import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/core/utils/phone_dialer.dart';
-import 'package:eerl_app/shared/widgets/dashboard/dashboard_card.dart';
+import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
@@ -41,145 +40,145 @@ class CustomerPickupPointScreen extends StatelessWidget {
     final about = <(String, String?)>[
       (l10n.categoryLabel, point.category),
       (l10n.scheduleLabel, data.scheduleSummary),
+      // Approved, not started yet: the words of the request with its day.
+      if (data.scheduleToCome != null && data.scheduleToComeFrom != null)
+        (
+          l10n.scheduleFrom(date(data.scheduleToComeFrom)!),
+          data.scheduleToCome,
+        ),
       (l10n.materialLabel, point.materialSummary),
       (l10n.zoneAndArea, join([point.zone, data.area], ' · ')),
       (l10n.registeredOn, date(point.registeredOn)),
       (l10n.agreementTill, date(point.agreementTill)),
     ];
-    final tags = <(String?, Color, Color)>[
-      (point.category, AppColors.cool200, AppColors.neutral900),
-      (point.materialMode, AppColors.purpleLight, AppColors.purple),
-      (data.scheduleDays, AppColors.secondary100, AppColors.areaBlue),
+    final tags = <(String?, IconData)>[
+      (point.category, Icons.category_outlined),
+      (point.materialMode, Icons.recycling_rounded),
+      (data.scheduleDays, Icons.event_repeat_outlined),
     ];
     final lat = point.lat, lng = point.lng;
-    const gap = SizedBox(height: 16);
-    return CustomerFormPage(
-      title: l10n.myPickupPoint,
-      subtitle: data.pickupPointName,
-      scrollKey: const Key('customer-pickup-point'),
-      children: [
-        _Card(
-          title: l10n.aboutTitle,
+    final facts = <(String, String)>[
+      for (final (label, value) in about)
+        if (value != null && value.isNotEmpty) (label, value),
+    ];
+    final person = <(String, String)>[
+      if (join([point.contactName, point.contactRole], ' · ') != null)
+        (
+          l10n.nameAndRole,
+          join([point.contactName, point.contactRole], ' · ')!,
+        ),
+      if ((point.contactPhone ?? '').isNotEmpty)
+        (l10n.mobileLabel, point.contactPhone!),
+    ];
+    // The shared detail page: header, the pickup point as the main block
+    // with its tags, then one card per topic with its facts in a grid.
+    return Scaffold(
+      backgroundColor: AppColors.backgroundColor,
+      body: SafeArea(
+        child: AppDetailBody(
+          scrollKey: const Key('customer-pickup-point'),
+          header: AppDetailHeader(title: l10n.myPickupPoint),
           children: [
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final (text, background, color) in tags)
+            AppDetailHero(
+              icon: Icons.storefront_outlined,
+              label: l10n.aboutTitle,
+              value: data.pickupPointName,
+              chips: [
+                for (final (text, icon) in tags)
                   if (text != null && text.isNotEmpty)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: background,
-                        borderRadius: BorderRadius.circular(48),
-                      ),
-                      child: Text(
-                        text,
-                        style: AppTextStyles.mediumSH9_12.copyWith(
-                          color: color,
-                        ),
-                      ),
-                    ),
+                    AppDetailChip(icon: icon, label: text),
               ],
             ),
-            for (final (label, value) in about)
-              if (value != null && value.isNotEmpty)
-                _Fact(label: label, value: value),
-          ],
-        ),
-        gap,
-        _Card(
-          title: l10n.ourTeam,
-          children: [
-            if ((data.iecName ?? '').isNotEmpty)
-              _Person(
-                keyName: 'iec',
-                role: l10n.roleIec,
-                name: data.iecName!,
-                phone: point.iecPhone,
-              ),
-            if ((data.supervisorName ?? '').isNotEmpty)
-              _Person(
-                keyName: 'supervisor',
-                role: l10n.roleSupervisor,
-                name: data.supervisorName!,
-                phone: point.supervisorPhone,
-              ),
-            if (join([point.usualVehicle, point.routeName], ' · ') != null)
-              _Fact(
-                label: l10n.usualVehicleLabel,
-                value: join([point.usualVehicle, point.routeName], ' · ')!,
-              ),
-          ],
-        ),
-        gap,
-        _Card(
-          title: l10n.personAtPoint,
-          children: [
-            if (join([point.contactName, point.contactRole], ' · ') != null)
-              _Fact(
-                label: l10n.nameAndRole,
-                value: join([point.contactName, point.contactRole], ' · ')!,
-              ),
-            if ((point.contactPhone ?? '').isNotEmpty)
-              _Fact(label: l10n.mobileLabel, value: point.contactPhone!),
-            if ((point.contactEmail ?? '').isNotEmpty)
-              _Fact(label: l10n.emailLabel, value: point.contactEmail!),
-            if ((point.pendingChange ?? '').isNotEmpty)
-              CustomerInfoNote(
-                key: const Key('customer-point-pending'),
-                svgIcon: SharedIcons.clock,
-                bordered: false,
-                text: l10n.waitingToBeConfirmed(point.pendingChange!),
-              ),
-            _EditButton(
-              key: const Key('customer-edit-person'),
-              label: l10n.editPerson,
-              onTap: onEditPerson,
+            if (facts.isNotEmpty)
+              DetailSection(child: DetailInfoGrid(entries: facts)),
+            _Card(
+              title: l10n.ourTeam,
+              children: [
+                if ((data.iecName ?? '').isNotEmpty)
+                  _Person(
+                    keyName: 'iec',
+                    role: l10n.roleIec,
+                    name: data.iecName!,
+                    phone: point.iecPhone,
+                  ),
+                if ((data.supervisorName ?? '').isNotEmpty)
+                  _Person(
+                    keyName: 'supervisor',
+                    role: l10n.roleSupervisor,
+                    name: data.supervisorName!,
+                    phone: point.supervisorPhone,
+                  ),
+                if (join([point.usualVehicle, point.routeName], ' · ') != null)
+                  _Fact(
+                    label: l10n.usualVehicleLabel,
+                    value: join([point.usualVehicle, point.routeName], ' · ')!,
+                  ),
+              ],
             ),
-          ],
-        ),
-        gap,
-        _Card(
-          title: l10n.addressAndLocation,
-          children: [
-            if ((point.address ?? '').isNotEmpty)
-              _Fact(label: l10n.addressShort, value: point.address!),
-            if (lat != null && lng != null)
-              Container(
-                key: const Key('customer-point-pin'),
-                height: 140,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppColors.primary100.withValues(alpha: .6),
-                  borderRadius: BorderRadius.circular(12),
+            _Card(
+              title: l10n.personAtPoint,
+              children: [
+                if (person.isNotEmpty) DetailInfoGrid(entries: person),
+                // An email is long: it gets the card's full width.
+                if ((point.contactEmail ?? '').isNotEmpty)
+                  _Fact(label: l10n.emailLabel, value: point.contactEmail!),
+                if ((point.pendingChange ?? '').isNotEmpty)
+                  CustomerInfoNote(
+                    key: const Key('customer-point-pending'),
+                    svgIcon: SharedIcons.clock,
+                    bordered: false,
+                    text: l10n.waitingToBeConfirmed(point.pendingChange!),
+                  ),
+                _EditButton(
+                  key: const Key('customer-edit-person'),
+                  label: l10n.editPerson,
+                  onTap: onEditPerson,
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SvgPicture.asset(CustomerAssets.pin, width: 32, height: 32),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${lat.abs().toStringAsFixed(4)}° ${lat >= 0 ? 'N' : 'S'}, '
-                      '${lng.abs().toStringAsFixed(4)}° ${lng >= 0 ? 'E' : 'W'}',
-                      style: AppTextStyles.mediumSH9_12.copyWith(
-                        color: AppColors.neutral700,
-                      ),
+              ],
+            ),
+            _Card(
+              title: l10n.addressAndLocation,
+              children: [
+                if ((point.address ?? '').isNotEmpty)
+                  _Fact(label: l10n.addressShort, value: point.address!),
+                if (lat != null && lng != null)
+                  Container(
+                    key: const Key('customer-point-pin'),
+                    height: 140,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary100.withValues(alpha: .6),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                  ],
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SvgPicture.asset(
+                          CustomerAssets.pin,
+                          width: 32,
+                          height: 32,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '${lat.abs().toStringAsFixed(4)}° ${lat >= 0 ? 'N' : 'S'}, '
+                          '${lng.abs().toStringAsFixed(4)}° ${lng >= 0 ? 'E' : 'W'}',
+                          style: AppTextStyles.mediumSH9_12.copyWith(
+                            color: AppColors.neutral700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                _EditButton(
+                  key: const Key('customer-edit-address'),
+                  label: l10n.editAddress,
+                  onTap: onEditAddress,
                 ),
-              ),
-            _EditButton(
-              key: const Key('customer-edit-address'),
-              label: l10n.editAddress,
-              onTap: onEditAddress,
+              ],
             ),
           ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -192,19 +191,16 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DashboardCard(
-      radius: 12,
-      padding: const EdgeInsets.all(16),
+    // A topic card of the shared detail kit, its rows 12 px apart.
+    return DetailSection(
+      title: title,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            title,
-            style: AppTextStyles.semiboldH8_16.copyWith(
-              color: AppColors.neutral600,
-            ),
-          ),
-          for (final child in children) ...[const SizedBox(height: 12), child],
+          for (final (i, child) in children.indexed) ...[
+            if (i > 0) const SizedBox(height: 12),
+            child,
+          ],
         ],
       ),
     );

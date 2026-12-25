@@ -73,7 +73,27 @@ class _OtpScreenState extends State<OtpScreen>
     super.dispose();
   }
 
+  /// A code that was emailed to the customer goes to nobody for approval:
+  /// the server's own sentence says so ("A sign-in code has been sent to
+  /// your email. Check your inbox.").
+  String? get _emailedCodeMessage {
+    final auth = context.watch<AuthProvider>();
+    final answer = auth.sendOtpResponse;
+    if (!auth.usesEmail || answer == null) return null;
+    if ((answer.supervisorName ?? '').trim().isNotEmpty) return null;
+    final message = answer.message?.trim() ?? '';
+    return message.isEmpty ? null : message;
+  }
+
+  /// Who the code is for: the masked number, or the masked email when the
+  /// customer signs in by email.
   String get _maskedPhone {
+    final email = context.read<AuthProvider>().email;
+    if (email.isNotEmpty) {
+      final at = email.indexOf('@');
+      if (at <= 1) return email;
+      return '${email.substring(0, 2)}****${email.substring(at)}';
+    }
     if (widget.phoneNumber.length >= 10) {
       return '+91 ${widget.phoneNumber.substring(0, 2)}****${widget.phoneNumber.substring(8)}';
     }
@@ -325,7 +345,7 @@ class _OtpScreenState extends State<OtpScreen>
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    l10n.otpDescription(_maskedPhone),
+                    _emailedCodeMessage ?? l10n.otpDescription(_maskedPhone),
                     textAlign: TextAlign.center,
                     style: AppTextStyles.regularB7_14.copyWith(
                       color: context.palette.neutral950,

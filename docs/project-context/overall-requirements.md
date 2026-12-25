@@ -1,6 +1,6 @@
 # EERL Mobile — Offline Data Guide
 
-> Local context snapshot from [EERL-DOCS `fixed-point/offline-data-guide.md`](https://github.com/WebforestAgency/EERL-DOCS/blob/main/fixed-point/offline-data-guide.md) (commit d9c0174, 24 Dec 2026), captured on 24 Dec 2026. Before 18 Dec the doc lived at [this Claude Docs artifact](https://claude.ai/artifact/PyiXRt2UzSPbCu2ejoCjEu#2c3cabed-28bc.mqr00mm7t5y.3325~the-response), no longer updated. Update only when the user explicitly requests it.
+> Local context snapshot from [EERL-DOCS `fixed-point/offline-data-guide.md`](https://github.com/WebforestAgency/EERL-DOCS/blob/main/fixed-point/offline-data-guide.md) (commit a574ee8, 25 Dec 2026), captured on 25 Dec 2026. Before 18 Dec the doc lived at [this Claude Docs artifact](https://claude.ai/artifact/PyiXRt2UzSPbCu2ejoCjEu#2c3cabed-28bc.mqr00mm7t5y.3325~the-response), no longer updated. Update only when the user explicitly requests it.
 
 Oct 8, 2026 · @Chintan Adhvaryu
 

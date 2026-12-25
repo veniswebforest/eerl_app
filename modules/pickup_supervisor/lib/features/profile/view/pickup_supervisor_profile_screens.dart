@@ -766,6 +766,7 @@ class PickupSupervisorNotificationsScreen extends StatelessWidget {
         showEmpty
             ? const _EmptyNotifications()
             : OutboundLiveBuilder<List<Map<String, Object?>>>(
+                pullToRefresh: true,
                 load: (session) =>
                     session.queries.roleNotifications('PICKUP_SUPERVISOR'),
                 fallback: const _NotificationsList(),

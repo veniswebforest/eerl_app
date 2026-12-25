@@ -2829,6 +2829,264 @@ abstract class IecLocalizations {
   /// In en, this message translates to:
   /// **'No Pickups Yet'**
   String get noPickupsPlannedTitle;
+
+  /// No description provided for @requestNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Request Not Sent'**
+  String get requestNotSent;
+
+  /// No description provided for @requestNotSentMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please try again.'**
+  String get requestNotSentMessage;
+
+  /// No description provided for @noSupervisorForPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'This pickup point has no Pickup Supervisor yet. Send it to the Collection Head.'**
+  String get noSupervisorForPoint;
+
+  /// No description provided for @requestPausePickups.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause pickups'**
+  String get requestPausePickups;
+
+  /// No description provided for @requestPointDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup point details'**
+  String get requestPointDetails;
+
+  /// No description provided for @requestComplaint.
+  ///
+  /// In en, this message translates to:
+  /// **'Complaint'**
+  String get requestComplaint;
+
+  /// No description provided for @answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get answer;
+
+  /// No description provided for @answerSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer the complaint'**
+  String get answerSheetTitle;
+
+  /// No description provided for @answerReplyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your answer'**
+  String get answerReplyHint;
+
+  /// No description provided for @answerAndSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send answer'**
+  String get answerAndSend;
+
+  /// No description provided for @answeredToastTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Complaint Answered!'**
+  String get answeredToastTitle;
+
+  /// No description provided for @answeredToastMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} sees your answer.'**
+  String answeredToastMessage(String source);
+
+  /// No description provided for @statusAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered'**
+  String get statusAnswered;
+
+  /// No description provided for @pauseNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No pause now'**
+  String get pauseNone;
+
+  /// No description provided for @pauseRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} – {to}'**
+  String pauseRange(String from, String to);
+
+  /// No description provided for @pauseUntilResumed.
+  ///
+  /// In en, this message translates to:
+  /// **'From {from}, until resumed'**
+  String pauseUntilResumed(String from);
+
+  /// No description provided for @reqReasonHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Business hours changed'**
+  String get reqReasonHours;
+
+  /// No description provided for @reqReasonMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More waste'**
+  String get reqReasonMore;
+
+  /// No description provided for @reqReasonLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Less waste'**
+  String get reqReasonLess;
+
+  /// No description provided for @reqReasonClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed or renovation'**
+  String get reqReasonClosed;
+
+  /// No description provided for @reqReasonFestival.
+  ///
+  /// In en, this message translates to:
+  /// **'Festival or holiday'**
+  String get reqReasonFestival;
+
+  /// No description provided for @reqReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get reqReasonOther;
+
+  /// No description provided for @aboutMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed pickup'**
+  String get aboutMissed;
+
+  /// No description provided for @aboutStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff behaviour'**
+  String get aboutStaff;
+
+  /// No description provided for @aboutWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong weight'**
+  String get aboutWeight;
+
+  /// No description provided for @aboutFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback or suggestion'**
+  String get aboutFeedback;
+
+  /// No description provided for @complaintAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'What it is about'**
+  String get complaintAbout;
+
+  /// No description provided for @complaintWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened'**
+  String get complaintWhat;
+
+  /// No description provided for @complaintPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup'**
+  String get complaintPickup;
+
+  /// No description provided for @complaintPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'A photo is attached'**
+  String get complaintPhoto;
+
+  /// No description provided for @yourReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reply'**
+  String get yourReply;
+
+  /// No description provided for @inboxTabEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here'**
+  String get inboxTabEmptyTitle;
+
+  /// No description provided for @inboxTabEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This list is empty right now.'**
+  String get inboxTabEmptyMessage;
+
+  /// No description provided for @decisionNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision Not Saved'**
+  String get decisionNotSaved;
+
+  /// No description provided for @recommendedByName.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended by {name}'**
+  String recommendedByName(String name);
+
+  /// No description provided for @lastPickupOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Last pickup {date}'**
+  String lastPickupOn(String date);
+
+  /// No description provided for @noPickupYetLine.
+  ///
+  /// In en, this message translates to:
+  /// **'No pickup yet'**
+  String get noPickupYetLine;
+
+  /// No description provided for @statusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get statusPaused;
+
+  /// No description provided for @categoryBiWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Bi-weekly'**
+  String get categoryBiWeekly;
+
+  /// No description provided for @categoryMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get categoryMonthly;
+
+  /// No description provided for @categoryOneTime.
+  ///
+  /// In en, this message translates to:
+  /// **'One time'**
+  String get categoryOneTime;
+
+  /// No description provided for @pickupNotCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup Not Cancelled'**
+  String get pickupNotCancelled;
+
+  /// No description provided for @numberOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'{number}'**
+  String numberOnly(String number);
 }
 
 class _IecLocalizationsDelegate

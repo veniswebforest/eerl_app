@@ -1,3 +1,5 @@
+import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
@@ -20,9 +22,19 @@ enum IecCancelReason { closed, noWaste, renovation, other }
 /// IEC-M03 Cancel a Pickup, for a source that called. Pops the cancelled
 /// pickup, or nothing on back.
 class IecCancelPickupScreen extends StatefulWidget {
-  const IecCancelPickupScreen({super.key, required this.source});
+  const IecCancelPickupScreen({super.key, required this.source, this.onSubmit});
 
   final IecSourceDetail source;
+
+  /// Saves the cancellation (the phone's database and outbox, in the main
+  /// app) before the popup says it is cancelled. When it throws, its
+  /// message is shown and the form stays. Left out on sample data.
+  final Future<void> Function(
+    IecPickupRow pickup,
+    IecCancelReason reason,
+    String? note,
+  )?
+  onSubmit;
 
   @override
   State<IecCancelPickupScreen> createState() => _IecCancelPickupScreenState();
@@ -32,6 +44,7 @@ class _IecCancelPickupScreenState extends State<IecCancelPickupScreen> {
   final _note = TextEditingController();
   IecPickupRow? _pickup;
   IecCancelReason? _reason;
+  var _saving = false;
 
   @override
   void dispose() {
@@ -44,6 +57,30 @@ class _IecCancelPickupScreenState extends State<IecCancelPickupScreen> {
     final l10n = IecLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
     final source = widget.source;
+    final submit = widget.onSubmit;
+    if (submit != null) {
+      if (_saving) return;
+      setState(() => _saving = true);
+      final note = _note.text.trim();
+      try {
+        await submit(_pickup!, _reason!, note.isEmpty ? null : note);
+      } catch (error) {
+        if (mounted) {
+          ModuleToast.show(
+            context,
+            kind: ModuleToastKind.error,
+            title: l10n.pickupNotCancelled,
+            message: error is LocalWriteValidationException
+                ? error.message
+                : l10n.requestNotSentMessage,
+          );
+        }
+        return;
+      } finally {
+        if (mounted) setState(() => _saving = false);
+      }
+      if (!mounted) return;
+    }
     final message = l10n.pickupCancelledMessage(
       DateFormat('EEE d MMM', locale).format(_pickup!.date),
       source.name,

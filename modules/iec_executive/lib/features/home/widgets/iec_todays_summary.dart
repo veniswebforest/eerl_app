@@ -1,9 +1,7 @@
+import 'package:eerl_app/shared/widgets/dashboard/dashboard_count_tile.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_status_colors.dart';
-import 'package:eerl_app/core/theme/app_text_styles.dart';
-import 'package:eerl_app/shared/widgets/dashboard/dashboard_card.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:iec_executive/core/iec_assets.dart';
 import 'package:iec_executive/features/dashboard/model/iec_tab.dart';
 import 'package:iec_executive/features/home/model/iec_home_data.dart';
@@ -86,67 +84,5 @@ class IecTodaysSummary extends StatelessWidget {
   }
 }
 
-/// One count: icon, number and a short label, stacked so four fit a row.
-class IecCountTile extends StatelessWidget {
-  const IecCountTile({
-    super.key,
-    required this.icon,
-    required this.background,
-    required this.label,
-    required this.value,
-    required this.valueColor,
-    this.onTap,
-  });
-
-  final String icon;
-  final Color background;
-  final String label;
-  final String value;
-  final Color valueColor;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return DashboardCard(
-      onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
-      radius: 14,
-      child: Column(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: background,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: SvgPicture.asset(icon, width: 18, height: 18),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: AppTextStyles.boldH6_20.copyWith(color: valueColor),
-          ),
-          const SizedBox(height: 2),
-          // A short label sits in the middle of the room a longer one takes,
-          // so the icons and figures of the row stay level.
-          Expanded(
-            child: Center(
-              child: Text(
-                label,
-                maxLines: 3,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.mediumSH9_12.copyWith(
-                  color: AppColors.neutral900,
-                  height: 1.2,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+/// One count of the summary row: the main app's shared tile.
+typedef IecCountTile = DashboardCountTile;

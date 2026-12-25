@@ -1,10 +1,10 @@
 # EERL Outbound — SQLite Schema & Queries
 
-> Local context snapshot from [EERL-DOCS `outbound/sqlite-schema-and-queries.md`](https://github.com/WebforestAgency/EERL-DOCS/blob/main/outbound/sqlite-schema-and-queries.md) (commit d9c0174, 24 Dec 2026), captured on 24 Dec 2026. Covers the Driver and Pickup Supervisor (outbound) module. Before 18 Dec the doc lived at [this Claude Docs artifact](https://claude.ai/artifact/SgG4rrHB8JVR2nbLL3Cfyz#024ceeac-c7d4), no longer updated. Update only when the user explicitly requests it.
+> Local context snapshot from [EERL-DOCS `outbound/sqlite-schema-and-queries.md`](https://github.com/WebforestAgency/EERL-DOCS/blob/main/outbound/sqlite-schema-and-queries.md) (commit 348a764, 25 Dec 2026), captured on 25 Dec 2026. Covers the Driver and Pickup Supervisor (outbound) module. Before 18 Dec the doc lived at [this Claude Docs artifact](https://claude.ai/artifact/SgG4rrHB8JVR2nbLL3Cfyz#024ceeac-c7d4), no longer updated. Update only when the user explicitly requests it.
 
 Oct 14, 2026 · @Chintan Adhvaryu
 
-Every table the app keeps for outbound collection, and every statement and query it runs: the schema, how `/bootstrap` fills it, the outbox writes, and each screen's queries, role by role. **EERL Outbound — Offline Data Guide** explains the flows and the reasons; this doc is what to type. Fixed-point tables and queries stay in the fixed-point SQLite doc.
+Every table the app keeps for outbound collection, and every statement and query it runs: the schema, how `/bootstrap` fills it, the outbox writes, and each screen's queries, role by role. **EERL Outbound — Offline Data Guide** explains the flows and the reasons; this doc is what to type. Fixed-point tables and queries stay in the fixed-point SQLite doc. The whole flow in diagrams: [How It Works, in Pictures](how-it-works.md).
 
 ## Conventions
 
@@ -22,7 +22,7 @@ Outbound uses the fixed-point doc's conventions and its shared tables, so one sy
 | `sync_state` | `'synced'` = matches the server. `'pending'` = changed on the phone, waiting in the outbox. `'failed'` = the server refused it; shown in Sync Status. Only on tables the phone writes to. |
 | Parameters | `:me` = `me.user.id`; `:my_name`, `:my_phone` = `me.user.name`, `.phone`; `:today`, `:tomorrow`, `:yesterday` = IST days; `:now` = the current UTC time. |
 | Transactions | A write and its outbox item run in one transaction; so does one `/bootstrap` page. |
-| Shared tables | `sync_meta`, `my_roles`, `outbox`, `outbox_photos`, `photos`, `notifications` and `items` are the fixed-point doc's. Outbound only adds tables, and adds lines to the shared sync steps. `my_roles.role_key` may also hold `PICKUP_SUPERVISOR`, `DRIVER`, `IEC` or `WAREHOUSE`. |
+| Shared tables | `sync_meta`, `my_roles`, `outbox`, `outbox_photos`, `photos`, `notifications` and `items` are the fixed-point doc's. Outbound only adds tables, and adds lines to the shared sync steps. `my_roles.role_key` may also hold `PICKUP_SUPERVISOR`, `DRIVER`, `IEC`, `WAREHOUSE` or `SOURCE` (the customer). |
 | Reference and records | Reference tables come whole, as `replace`. Record tables come as `upserts` and `deletes`. |
 
 ## The schema
@@ -112,7 +112,7 @@ CREATE TABLE areas (
   pickup_supervisor_name TEXT
 );
 
-CREATE TABLE source_categories (           -- the pickup point type picker: Shop, Society… (IEC)
+CREATE TABLE source_categories (           -- the pickup point type picker: Shop, Society… (IEC, Source)
   id   TEXT PRIMARY KEY,
   name TEXT NOT NULL
 );
@@ -120,15 +120,16 @@ CREATE TABLE source_categories (           -- the pickup point type picker: Shop
 
 Who gets which table. A role that does not get a table never sees its key; a key missing from a response means "no change".
 
-| Table | Pickup Supervisor | IEC Executive | Driver, Warehouse Incharge |
-| --- | --- | --- | --- |
-| `my_warehouses` (from `me`) | — | — | the warehouses they are placed at |
-| `warehouses` | every active warehouse with a code | the same | their own |
-| `warehouse_shifts` | every warehouse's | — | their warehouses' |
-| `outbound_vehicles`, `warehouse_drivers`, `warehouse_labour` | every warehouse's (vans and labour switched off too) | — | — |
-| `cities` | active | active | — |
-| `areas` | the ones they cover | every active one | — |
-| `source_categories` | — | active types for pickup points | — |
+| Table | Pickup Supervisor | IEC Executive | Driver, Warehouse Incharge | Source (the customer) |
+| --- | --- | --- | --- | --- |
+| `my_warehouses` (from `me`) | — | — | the warehouses they are placed at | — |
+| `warehouses` | every active warehouse with a code | the same | their own | — |
+| `warehouse_shifts` | every warehouse's | — | their warehouses' | — |
+| `outbound_vehicles`, `warehouse_drivers`, `warehouse_labour` | every warehouse's (vans and labour switched off too) | — | — | — |
+| `cities` | active | active | — | active |
+| `areas` | the ones they cover | every active one | — | every active one, without the supervisor |
+| `source_categories` | — | active types for pickup points | — | active types for pickup points |
+| `source_profile` (from `me.source`) | — | — | — | their pickup point |
 
 ### Pickup points and leads
 
@@ -295,7 +296,7 @@ CREATE TABLE due_pickups (                  -- one pickup visit
   id                   TEXT PRIMARY KEY,    -- made by the server for scheduled ones; by the app for an extra one
   source_id            TEXT NOT NULL REFERENCES outbound_sources (id),
   origin               TEXT NOT NULL,       -- SCHEDULE | EXTRA
-  status               TEXT NOT NULL,       -- REQUESTED (an extra the IEC asked for) | DECLINED | DUE | PLANNED (on a trip)
+  status               TEXT NOT NULL,       -- REQUESTED (an extra the customer or the IEC asked for) | DECLINED | DUE | PLANNED (on a trip)
                                             -- | AT_GATE | COLLECTED | NOT_COLLECTED (0 kg) | SKIPPED
                                             -- | CANCELLED (by the system) | SOURCE_CANCELLED (the pickup point called it off)
   scheduled_for        TEXT NOT NULL,       -- the day the schedule meant (YYYY-MM-DD, IST)
@@ -504,7 +505,7 @@ CREATE TABLE supervisor_flags (             -- something for the Pickup Supervis
 
 ### Issues and requests
 
-A trip issue is a problem the driver raises. A request is anything that needs a yes: the Pickup Supervisor asks the Collection Head, the IEC asks the pickup point's supervisor or the Collection Head, and the driver asks the trip's supervisor to correct a stop.
+A trip issue is a problem the driver raises. A request is anything that needs a yes: the Pickup Supervisor asks the Collection Head, the IEC asks the pickup point's supervisor or the Collection Head, the driver asks the trip's supervisor to correct a stop, and the customer (Source) asks the IEC who looks after its pickup point, or its supervisor. An **extra pickup** is not in this table: it is a `due_pickups` row with status `REQUESTED`.
 
 ```sql
 CREATE TABLE trip_issues (                  -- a problem the driver raised
@@ -630,6 +631,78 @@ CREATE TABLE source_dues (                  -- what each of the supervisor's pic
   next_due_on  TEXT,                        -- YYYY-MM-DD
   last_paid_on TEXT
 );
+```
+
+### The customer's own tables (Source)
+
+Filled only on a phone signed in as a Source. The customer's pickups are here, never in `due_pickups`. Its requests are in `outbound_requests`, like everyone's.
+
+```sql
+CREATE TABLE source_profile (      -- one row: me.source
+  id TEXT PRIMARY KEY,                           -- the pickup point
+  number TEXT,
+  name TEXT NOT NULL,
+  status TEXT NOT NULL,                          -- ACTIVE | PAUSED
+  category TEXT,
+  pickup_category TEXT,                          -- DAILY | WEEKLY | BI_WEEKLY | MONTHLY | ON_CALL | ONE_TIME
+  material_mode TEXT,                            -- SORTED | MIXED
+  items TEXT NOT NULL,                           -- JSON [{itemId, name}]
+  schedule_summary TEXT,                         -- e.g. "Every Mon, Wed and Fri, 08:00–10:00": show as is
+  schedule_slots TEXT,                           -- JSON [{start, end}]
+  schedule_starts_on TEXT,
+  allows_extra INTEGER NOT NULL,                 -- 0/1
+  pause_from TEXT, pause_to TEXT, pause_reason TEXT,  -- the pause covering today; pause_to NULL = until resumed
+  city TEXT, area TEXT, zone TEXT,
+  address TEXT, lat REAL, lng REAL,
+  contact_name TEXT, contact_role TEXT, contact_phone TEXT, contact_email TEXT,
+  login_email TEXT,
+  registered_on TEXT,
+  agreement_ends_on TEXT,
+  iec_name TEXT, iec_phone TEXT,
+  supervisor_name TEXT, supervisor_phone TEXT,
+  route_name TEXT, vehicle_number TEXT, driver_name TEXT, warehouse_name TEXT,  -- the usual vehicle; all NULL = on no route
+  signed_in_with TEXT                            -- PHONE | EMAIL, from the /auth answers
+);
+
+CREATE TABLE source_pickups (
+  id TEXT PRIMARY KEY,
+  source_id TEXT NOT NULL,
+  origin TEXT NOT NULL,                          -- SCHEDULE | EXTRA
+  state TEXT NOT NULL,                           -- SCHEDULED | REQUESTED | DECLINED | COLLECTED | NOTHING_COLLECTED
+                                                 -- | SKIPPED | CANCELLED | CANCELLED_BY_SOURCE
+  due_date TEXT NOT NULL,
+  scheduled_for TEXT NOT NULL,
+  window_start TEXT, window_end TEXT,            -- HH:MM; both NULL = any time
+  moved_from TEXT,
+  expected_qty_kg REAL,
+  note TEXT,
+  decline_reason TEXT,
+  skip_reasons TEXT NOT NULL,                    -- JSON array: SOURCE_CLOSED, HOLIDAY, SOURCE_ASKED, VEHICLE_UNAVAILABLE,
+                                                 --   CAPACITY_FULL, NOT_ENOUGH_TIME, OTHER
+  skip_note TEXT,
+  cancel_reason TEXT,                            -- CANCELLED only: 'Paused' | 'Warehouse holiday'
+  source_cancel_reason TEXT,                     -- CLOSED | NO_MATERIAL | HOLIDAY | SHIFTED | OTHER
+  source_cancel_note TEXT,
+  vehicle_number TEXT, driver_name TEXT, driver_phone TEXT,  -- once on a trip; NULL = "shown the day before"
+  collected_at TEXT,
+  total_kg REAL,                                 -- 0 for NOTHING_COLLECTED
+  weight_approved INTEGER NOT NULL,              -- 1 once the warehouse approved
+  zero_kg_reason TEXT,                           -- CLOSED | NO_MATERIAL | REFUSED | NOT_REACHABLE | VEHICLE_FULL | OTHER
+  photo_urls TEXT NOT NULL,                      -- JSON array
+  updated_at TEXT NOT NULL,
+  sync_state TEXT NOT NULL DEFAULT 'synced'      -- 'pending': an extra pickup asked for offline
+);
+CREATE INDEX source_pickups_due ON source_pickups (due_date);
+
+CREATE TABLE source_pickup_items (
+  id TEXT PRIMARY KEY,
+  pickup_id TEXT NOT NULL REFERENCES source_pickups (id),
+  item_id TEXT NOT NULL,
+  quantity REAL NOT NULL,
+  unit TEXT NOT NULL,                            -- KG, PCS…
+  sort_order INTEGER NOT NULL
+);
+CREATE INDEX source_pickup_items_pickup ON source_pickup_items (pickup_id);
 ```
 
 ### `sync_meta` keys for outbound
@@ -779,6 +852,25 @@ DELETE FROM sync_meta WHERE key = 'outbound_cash_balance';
 DELETE FROM source_dues;
 ```
 
+The customer's pickup point. `me.source` is an object for a Source and `null` for everyone else; it comes on `/me`, on the sign-in answer and on every `/bootstrap`. Replace the one row:
+
+```sql
+DELETE FROM source_profile;
+INSERT INTO source_profile (id, number, name, status, category, pickup_category, material_mode, items,
+  schedule_summary, schedule_slots, schedule_starts_on, allows_extra, pause_from, pause_to, pause_reason,
+  city, area, zone, address, lat, lng, contact_name, contact_role, contact_phone, contact_email, login_email,
+  registered_on, agreement_ends_on, iec_name, iec_phone, supervisor_name, supervisor_phone,
+  route_name, vehicle_number, driver_name, warehouse_name, signed_in_with)
+VALUES (:id, :number, :name, :status, :category, :pickupCategory, :materialMode, :items_json,
+  :schedule_summary, :schedule_slots_json, :schedule_startsOn, :allowsExtra, :pause_from, :pause_to, :pause_reason,
+  :city, :area, :zone, :address, :lat, :lng, :contact_name, :contact_role, :contact_phone, :contact_email, :loginEmail,
+  :registeredOn, :agreementEndsOn, :iec_name, :iec_phone, :pickupSupervisor_name, :pickupSupervisor_phone,
+  :usualVehicle_routeName, :usualVehicle_plateNumber, :usualVehicle_driverName, :usualVehicle_warehouseName,
+  :signed_in_with);
+-- :signed_in_with: me.signedInWith on the /auth answers. /bootstrap's me has none: read the stored
+--   value before the DELETE and write it back here.
+```
+
 ### Step reference tables (`replace`)
 
 Only for the keys present in `tables` (who gets which: The schema, Reference tables). None of these has a `sync_state` column, so each is emptied and refilled, in the same transaction as the fixed-point reference tables. Every one of them comes again whenever any reference data of the company changes.
@@ -831,7 +923,8 @@ Insert or update by primary key, but **never over a row that is pending here**: 
 | `pickup_trips` (`trip_stops`) | Pickup Supervisor: the trips of their routes. Driver: the trips they drive. Warehouse Incharge: the trips of their warehouses | A trip day in the window or later |
 | `supervisor_flags` | Pickup Supervisor: their own | Open ones |
 | `trip_issues` | Driver: the ones they raised. Pickup Supervisor: the ones they handle | Open and escalated ones |
-| `outbound_requests` | Pickup Supervisor, IEC, Driver: the ones they raised and the ones sent to them | Waiting ones |
+| `outbound_requests` | Pickup Supervisor, IEC, Driver: the ones they raised and the ones sent to them. Source: the ones it raised | Waiting ones |
+| `source_pickups` (`source_pickup_items`) | Source: its own pickup point's | Due in the window or later |
 | `supervisor_cash_book` | Pickup Supervisor: their own lines | — |
 | `supervisor_cash_requests` | Pickup Supervisor: their own | Pending ones |
 | `source_payments` | Pickup Supervisor: their own | Paid in the window |
@@ -913,9 +1006,11 @@ DELETE FROM outbound_sources WHERE id = :id AND sync_state = 'synced';
 
 -- source_leads: per row in upserts
 INSERT INTO source_leads (id, name, category_id, contact_name, contact_phone, contact_role, lat, lng, address,
-  area_id, notes, photo_urls, status, next_follow_up_on, converted_source_id, created_at, updated_at, sync_state)
+  area_id, notes, photo_urls, status, next_follow_up_on, converted_source_id, recommended_by_source_id,
+  recommended_by_name, created_at, updated_at, sync_state)
 VALUES (:id, :name, :category_id, :contact_name, :contact_phone, :contact_role, :lat, :lng, :address,
-  :area_id, :notes, :photo_urls, :status, :next_follow_up_on, :converted_source_id, :created_at, :updated_at, 'synced')
+  :area_id, :notes, :photo_urls, :status, :next_follow_up_on, :converted_source_id, :recommended_by_source_id,
+  :recommended_by_name, :created_at, :updated_at, 'synced')
 ON CONFLICT (id) DO UPDATE SET
   name = excluded.name, category_id = excluded.category_id, contact_name = excluded.contact_name,
   contact_phone = excluded.contact_phone, contact_role = excluded.contact_role,
@@ -923,6 +1018,8 @@ ON CONFLICT (id) DO UPDATE SET
   address = excluded.address, area_id = excluded.area_id, notes = excluded.notes,
   photo_urls = excluded.photo_urls, status = excluded.status,
   next_follow_up_on = excluded.next_follow_up_on, converted_source_id = excluded.converted_source_id,
+  recommended_by_source_id = excluded.recommended_by_source_id,
+  recommended_by_name = excluded.recommended_by_name,
   created_at = excluded.created_at, updated_at = excluded.updated_at, sync_state = 'synced'
 WHERE source_leads.sync_state = 'synced';
 -- its visits: replace them, unless the lead is pending
@@ -1190,9 +1287,42 @@ WHERE outbound_requests.sync_state = 'synced';
 DELETE FROM outbound_requests WHERE id = :id AND sync_state = 'synced';
 ```
 
+The customer's pickups (Source only). Each upserted pickup brings all its items on the same page:
+
+```sql
+INSERT INTO source_pickups (id, source_id, origin, state, due_date, scheduled_for, window_start, window_end,
+  moved_from, expected_qty_kg, note, decline_reason, skip_reasons, skip_note, cancel_reason, source_cancel_reason,
+  source_cancel_note, vehicle_number, driver_name, driver_phone, collected_at, total_kg, weight_approved,
+  zero_kg_reason, photo_urls, updated_at)
+VALUES (:id, :source_id, :origin, :state, :due_date, :scheduled_for, :window_start, :window_end,
+  :moved_from, :expected_qty_kg, :note, :decline_reason, :skip_reasons, :skip_note, :cancel_reason, :source_cancel_reason,
+  :source_cancel_note, :vehicle_number, :driver_name, :driver_phone, :collected_at, :total_kg, :weight_approved,
+  :zero_kg_reason, :photo_urls, :updated_at)
+ON CONFLICT (id) DO UPDATE SET
+  source_id = excluded.source_id, origin = excluded.origin, state = excluded.state, due_date = excluded.due_date,
+  scheduled_for = excluded.scheduled_for, window_start = excluded.window_start, window_end = excluded.window_end,
+  moved_from = excluded.moved_from, expected_qty_kg = excluded.expected_qty_kg, note = excluded.note,
+  decline_reason = excluded.decline_reason, skip_reasons = excluded.skip_reasons, skip_note = excluded.skip_note,
+  cancel_reason = excluded.cancel_reason, source_cancel_reason = excluded.source_cancel_reason,
+  source_cancel_note = excluded.source_cancel_note, vehicle_number = excluded.vehicle_number,
+  driver_name = excluded.driver_name, driver_phone = excluded.driver_phone, collected_at = excluded.collected_at,
+  total_kg = excluded.total_kg, weight_approved = excluded.weight_approved, zero_kg_reason = excluded.zero_kg_reason,
+  photo_urls = excluded.photo_urls, updated_at = excluded.updated_at;
+
+-- An upserted pickup brings all its items: per upserted pickup, before its items
+DELETE FROM source_pickup_items WHERE pickup_id = :id;
+-- per row of source_pickup_items
+INSERT INTO source_pickup_items (id, pickup_id, item_id, quantity, unit, sort_order)
+VALUES (:id, :pickup_id, :item_id, :quantity, :unit, :sort_order);
+
+-- per id in deletes: a pickup that left the window, or one the customer is no longer shown
+DELETE FROM source_pickup_items WHERE pickup_id = :id;
+DELETE FROM source_pickups WHERE id = :id;
+```
+
 ### Scope reset
 
-Add these to the fixed-point scope reset, in the same transaction, after the outbox has been sent. The scope key also changes when the warehouses you are placed at change, or when pickup points are moved away from you.
+Add these to the fixed-point scope reset, in the same transaction, after the outbox has been sent. The scope key also changes when the warehouses you are placed at change, when pickup points are moved away from you, or when a request you had not answered was escalated past you (from the server release after 25 Dec 2026).
 
 ```sql
 DELETE FROM my_warehouses;
@@ -1208,6 +1338,7 @@ DELETE FROM trip_stops; DELETE FROM pickup_trips; DELETE FROM supervisor_flags;
 DELETE FROM trip_issues; DELETE FROM outbound_requests;
 DELETE FROM supervisor_cash_book; DELETE FROM supervisor_cash_requests; DELETE FROM source_payments;
 DELETE FROM source_dues;
+DELETE FROM source_profile; DELETE FROM source_pickup_items; DELETE FROM source_pickups;   -- the customer's
 DELETE FROM sync_meta WHERE key LIKE 'outbound_%';
 ```
 
@@ -1249,11 +1380,16 @@ Leads (with the contact's optional role, which the registration form copies) and
 ```sql
 -- A lead (add or edit). Merge: an unsent lead_save for the same id is replaced, not duplicated.
 BEGIN;
-INSERT OR REPLACE INTO source_leads (id, name, category_id, contact_name, contact_phone, contact_role, lat, lng,
-  address, area_id, notes, photo_urls, status, next_follow_up_on, converted_source_id,
-  created_at, updated_at, sync_state)
+INSERT INTO source_leads (id, name, category_id, contact_name, contact_phone, contact_role, lat, lng,
+  address, area_id, notes, photo_urls, status, next_follow_up_on, created_at, updated_at, sync_state)
 VALUES (:id, :name, :category_id, :contact_name, :contact_phone, :contact_role, :lat, :lng,
-  :address, :area_id, :notes, :photo_urls, :status, :next_follow_up_on, NULL, :now, :now, 'pending');
+  :address, :area_id, :notes, :photo_urls, :status, :next_follow_up_on, :now, :now, 'pending')
+ON CONFLICT (id) DO UPDATE SET      -- an edit: keeps who recommended it, the pickup point it became and its first date
+  name = excluded.name, category_id = excluded.category_id, contact_name = excluded.contact_name,
+  contact_phone = excluded.contact_phone, contact_role = excluded.contact_role,
+  lat = excluded.lat, lng = excluded.lng, address = excluded.address, area_id = excluded.area_id,
+  notes = excluded.notes, photo_urls = excluded.photo_urls, status = excluded.status,
+  next_follow_up_on = excluded.next_follow_up_on, updated_at = excluded.updated_at, sync_state = 'pending';
 UPDATE outbox SET body = :body_json
  WHERE entity = 'source_leads' AND entity_id = :id AND kind = 'lead_save' AND status = 'queued';
 INSERT INTO outbox (method, path, body, entity, entity_id, kind, refs, status, created_at)
@@ -1788,7 +1924,7 @@ COMMIT;
 --   drop the write and sync. 422 NOTE_REQUIRED: ask for a note.
 ```
 
-### Requests (Pickup Supervisor, IEC, Driver)
+### Requests (Pickup Supervisor, IEC, Driver, Source)
 
 Ask, answer, follow up and escalate. Who may ask what:
 
@@ -1798,6 +1934,9 @@ Ask, answer, follow up and escalate. Who may ask what:
 | Pickup Supervisor | `PICKUP_POINT_CHANGE`, `START_PICKUPS`, `STOP_PICKUPS`, `PAUSE_PICKUPS` | `sourceId` (yours); `fromDate`, except for `PICKUP_POINT_CHANGE` | The same |
 | IEC (Ask for approval) | `START_PICKUPS`, `SCHEDULE_CHANGE`, `PAUSE_PICKUPS`, `ROUTE_OR_VEHICLE`, `OTHER` | `sendTo`, `sourceId` (registered or looked after by you), `fromDate` | `SUPERVISOR`: the pickup point's supervisor (`422 NO_SUPERVISOR` when none); `COLLECTION_HEAD`: your reporting manager, else your city's Collection Head (the person in me.outbound.collectionHead) |
 | Driver (Correction request) | `ENTRY_CORRECTION` | `entryId` of a Collected stop you recorded, and `correction` | The trip's supervisor |
+| Source | `SCHEDULE_CHANGE`, `PAUSE_PICKUPS`, `PICKUP_POINT_CHANGE` | `reason` with `schedule` or `fromDate`; `pickupPoint` | The IEC who looks after its pickup point; none: the office |
+| Source | `ENTRY_CORRECTION` (report a mistake) | `duePickupId`, `reason` (`correction` when it has the figures) | The trip's supervisor |
+| Source | `COMPLAINT` | `sendTo` (`SUPERVISOR` or `IEC`), `reason` | The one it chose; nobody there: the office |
 
 Approving a `PAUSE_PICKUPS` adds the pause to the pickup point; approving a correction changes the stop's entry (the old figures kept as `previous`) and a trip being checked is checked again (a Source's mistake report only while the warehouse has not approved the trip). An approved SCHEDULE\_CHANGE that carries a whole schedule becomes the new schedule from its start date, and an approved PICKUP\_POINT\_CHANGE changes the pickup point's details. A COMPLAINT is answered (ANSWERED), not approved. Every other kind is only answered: the approver makes the change.
 
@@ -1829,7 +1968,7 @@ COMMIT;
 --   warehouse has not approved (409 TRIP_APPROVED), one waiting per stop (409 ALREADY_ASKED).
 -- A PAUSE_PICKUPS is from today or later (422 DATE_PASSED).
 
--- The supervisor, or the IEC, answers one sent to them (Approval requests).
+-- The supervisor, or the IEC, answers one sent to them (the supervisor's Approval requests, the IEC's Inbox).
 -- :status = 'APPROVED' | 'DECLINED' | 'ANSWERED' (a complaint)
 BEGIN;
 UPDATE outbound_requests SET status = :status, reply = :reply, decided_by_name = :my_name, decided_at = :now,
@@ -1855,11 +1994,15 @@ VALUES ('POST', '/outbound-requests/' || :id || '/follow-up', '{}', 'outbound_re
   'queued', :now);
 COMMIT;
 
--- Escalate: an IEC's request to a supervisor, after 3 follow-ups (a Source's: to its city's Collection Head) (409 NOT_YET, 409 NOT_ALLOWED).
--- It goes to the IEC's reporting manager.
+-- Escalate, after 3 follow-ups (409 NOT_YET, 409 NOT_ALLOWED): an IEC's request to a supervisor goes to the IEC's
+-- reporting manager; a Source's request or complaint goes to its city's Collection Head. NULL: the office.
+-- The server's answer brings who has it now.
 BEGIN;
-UPDATE outbound_requests SET send_to = 'COLLECTION_HEAD', assignee_id = NULL,
-  assignee_name = (SELECT value FROM sync_meta WHERE key = 'supervisor_name'),
+UPDATE outbound_requests SET send_to = 'COLLECTION_HEAD',
+  assignee_id = CASE raised_as WHEN 'SOURCE' THEN
+    (SELECT value FROM sync_meta WHERE key = 'outbound_collection_head_id') END,
+  assignee_name = (SELECT value FROM sync_meta
+    WHERE key = CASE raised_as WHEN 'SOURCE' THEN 'outbound_collection_head_name' ELSE 'supervisor_name' END),
   escalated_at = :now, sync_state = 'pending', updated_at = :now
 WHERE id = :id;
 INSERT INTO outbox (method, path, body, entity, entity_id, kind, refs, status, created_at)
@@ -2001,20 +2144,43 @@ Online only: `GET /collection-report` (Outbox and uploads, Online only). Show th
 
 ### Approval Requests, Decline a Request, Request Approved
 
-Corrections and IEC requests sent to you, with the extra pickups waiting for you (`due_pickups` with status `REQUESTED`). :tab = 'TO\_APPROVE' | 'DONE'.
+Everything waiting for the supervisor's yes or no, in one list: corrections (drivers' and customers'), IEC requests and customers' complaints from `outbound_requests`, and the **extra pickups the customer or the IEC asked for** from `due_pickups`. The drawer's "Extra pickup requests" opens this screen on **To approve**, not the Unassigned screen.
+
+| Where the pickup is | When | `due_pickups` |
+| --- | --- | --- |
+| **Approval requests › To approve** (also Home's Approvals count, and the drawer's "Extra pickup requests") | The customer or the IEC asked; you have not answered | `status` = `'REQUESTED'` |
+| **Approval requests › Done** | You accepted or declined it | `decided_at` is set |
+| Its trip | Accepted, and its pickup point is on a route: the server puts it on that day's trip | `trip_id` is set |
+| **Unassigned › Extra pickups** | Accepted (or added by you), on no trip, for today or tomorrow | `status` = `'DUE'`, `trip_id` NULL |
+| **Flags** ("Unassigned extra pickup") | Accepted, for a later day, and its pickup point is on no route. It joins the Extra pickups tab the day before | a `supervisor_flags` row, `UNASSIGNED_EXTRA` |
 
 ```sql
-SELECT 'REQUEST' AS what, r.id, r.kind, r.source_name, r.trip_number, r.details, r.proposed, r.raised_by_name,
-  r.raised_as, r.raised_at AS sent_at, r.status
-FROM outbound_requests r
-WHERE r.assignee_id = :me AND r.send_to = 'SUPERVISOR' AND (:tab = 'TO_APPROVE') = (r.status = 'WAITING')
-UNION ALL
-SELECT 'EXTRA_PICKUP', p.id, 'EXTRA_PICKUP', p.source_name, NULL, p.note, NULL, p.requested_by_name, NULL,
-  p.updated_at, p.status
-FROM due_pickups p
-WHERE p.pickup_supervisor_id = :me AND p.origin = 'EXTRA' AND (:tab = 'TO_APPROVE') = (p.status = 'REQUESTED')
-ORDER BY sent_at DESC;
+-- To approve and Done, in one list. :tab = 'TO_APPROVE' | 'DONE'
+SELECT * FROM (
+  SELECT 'REQUEST' AS what, r.id, r.kind, r.reason, r.source_id, r.source_name, r.trip_number, r.details,
+    r.proposed, r.proposed_summary, r.photo_url, r.due_pickup_id, r.from_date, r.to_date,
+    NULL AS window_start, NULL AS window_end, NULL AS expected_qty_kg,
+    r.raised_by_name, r.raised_as, r.raised_at AS sent_at, r.status, r.reply, r.decided_at,
+    0 AS day_passed, r.sync_state
+  FROM outbound_requests r
+  WHERE r.assignee_id = :me AND r.send_to = 'SUPERVISOR' AND (:tab = 'TO_APPROVE') = (r.status = 'WAITING')
+  UNION ALL
+  SELECT 'EXTRA_PICKUP', p.id, 'EXTRA_PICKUP', NULL, p.source_id, p.source_name, NULL, p.note,
+    NULL, NULL, NULL, NULL, p.due_date, NULL,
+    p.window_start, p.window_end, p.expected_qty_kg,
+    p.requested_by_name, NULL, p.updated_at,
+    CASE p.status WHEN 'REQUESTED' THEN 'WAITING' WHEN 'DECLINED' THEN 'DECLINED' ELSE 'APPROVED' END,
+    p.decline_reason, p.decided_at,
+    p.due_date < :today, p.sync_state
+  FROM due_pickups p
+  WHERE p.pickup_supervisor_id = :me AND p.origin = 'EXTRA'
+    AND CASE :tab WHEN 'TO_APPROVE' THEN p.status = 'REQUESTED'
+                  ELSE p.status <> 'REQUESTED' AND p.decided_at IS NOT NULL END   -- not the ones you added yourself
+)
+ORDER BY COALESCE(decided_at, sent_at) DESC;
 ```
+
+An extra pickup's card: the pickup point, who asked (`raised_by_name`: the pickup point's name when the customer asked), the day (`from_date`), the time window ("Any time" when NULL), the expected kg and the note. `day_passed` = 1: its day went by unanswered; show "The day has passed" and only Decline. A complaint has only Answer; for a customer's report show `reason` in words and `photo_url`.
 
 A correction's before and after, per item (the Approval requests card, and the driver's stop):
 
@@ -2028,11 +2194,11 @@ WHERE r.id = :id;
 -- A Mixed stop: s.total_kg against json_extract(r.proposed, '$.totalKg').
 ```
 
-The extra pickups waiting for you, with what the IEC asked for (Extra pickup requests in the drawer):
+Only the extra pickups waiting for you, by day:
 
 ```sql
 SELECT p.id, p.source_id, p.source_name, p.due_date, p.window_start, p.window_end,
-       p.expected_qty_kg, p.note, p.requested_by_name, p.sync_state
+       p.expected_qty_kg, p.note, p.requested_by_name, p.due_date < :today AS day_passed, p.sync_state
 FROM due_pickups p
 WHERE p.pickup_supervisor_id = :me AND p.status = 'REQUESTED'
 ORDER BY p.due_date, p.window_start;
@@ -2123,7 +2289,7 @@ SELECT EXISTS (SELECT 1 FROM source_pauses
 
 ### Unassigned: Sources, Extra Pickups, Detail, Empty
 
-Worked out on the phone: your Active and Paused pickup points on no active route, and today's and tomorrow's `DUE` pickups on no trip. An extra pickup on a pickup point with no route also raises an `UNASSIGNED_EXTRA` flag.
+Worked out on the phone: your Active and Paused pickup points on no active route, and today's and tomorrow's `DUE` pickups on no trip. An extra pickup still waiting for your answer (`REQUESTED`) is not here: it is in Approval requests. One accepted for a later day comes here the day before; until then it shows only as the flag. An extra pickup on a pickup point with no route also raises an `UNASSIGNED_EXTRA` flag.
 
 ```sql
 SELECT s.id, s.name, s.number, s.area_id
@@ -2813,9 +2979,190 @@ ORDER BY p.due_date DESC;
 
 The writes from this screen: an extra pickup, a schedule change, a pause or its end, and Cancelled by source (IEC Executive writes).
 
+### Inbox
+
+What the customer sends to the IEC (IEC-M05), since 4 Dec 2026.
+
+| Tab (Figma: IEC-M05 Inbox) | What it lists | Buttons |
+| --- | --- | --- |
+| To approve | Waiting schedule changes, pauses and pickup point changes (person, address, pin, area) | Approve, Decline (a reply is required) |
+| Complaints | Waiting complaints | Answer (a reply is required) |
+| Recommendations | Leads a customer suggested, until the first visit | Opens the lead |
+| Done | What was approved, declined or answered | None |
+| Escalations | Nothing arrives for it yet | Its empty state |
+
+```sql
+-- Home: the Inbox card's number (everything waiting for this IEC)
+SELECT COUNT(*) AS approvals
+FROM outbound_requests
+WHERE assignee_id = :me AND send_to = 'IEC' AND status = 'WAITING';
+
+-- The number on each tab
+SELECT
+  (SELECT COUNT(*) FROM outbound_requests
+    WHERE assignee_id = :me AND send_to = 'IEC' AND status = 'WAITING' AND kind <> 'COMPLAINT') AS to_approve,
+  (SELECT COUNT(*) FROM outbound_requests
+    WHERE assignee_id = :me AND send_to = 'IEC' AND status = 'WAITING' AND kind = 'COMPLAINT')  AS complaints,
+  (SELECT COUNT(*) FROM source_leads
+    WHERE recommended_by_source_id IS NOT NULL AND status = 'NEW')                              AS recommendations,
+  (SELECT COUNT(*) FROM outbound_requests
+    WHERE assignee_id = :me AND send_to = 'IEC' AND status <> 'WAITING')                        AS done;
+
+-- To approve, Complaints and Done. :tab = 'TO_APPROVE' | 'COMPLAINTS' | 'DONE'
+SELECT r.id, r.kind, r.reason, r.source_id, r.source_name, r.details, r.proposed_summary, r.from_date, r.to_date,
+  r.photo_url, r.due_pickup_id, r.raised_by_name, r.raised_by_phone, r.raised_at AS sent_at, r.follow_ups,
+  r.status, r.reply, r.decided_at, r.sync_state
+FROM outbound_requests r
+WHERE r.assignee_id = :me AND r.send_to = 'IEC'
+  AND CASE :tab
+    WHEN 'TO_APPROVE' THEN r.status = 'WAITING' AND r.kind <> 'COMPLAINT'
+    WHEN 'COMPLAINTS' THEN r.status = 'WAITING' AND r.kind = 'COMPLAINT'
+    WHEN 'DONE'       THEN r.status <> 'WAITING'
+  END
+ORDER BY COALESCE(r.decided_at, r.raised_at) DESC;
+
+-- Recommendations: businesses a customer suggested that nobody has visited yet. A card opens the lead.
+SELECT id, name, contact_name, contact_phone, address, recommended_by_name, created_at
+FROM source_leads
+WHERE recommended_by_source_id IS NOT NULL AND status = 'NEW'
+ORDER BY created_at DESC;
+
+-- A request's screen, "Now": a schedule change
+SELECT summary FROM pickup_schedules
+WHERE source_id = :source_id AND effective_from <= :today
+ORDER BY effective_from DESC LIMIT 1;
+
+-- "Now": a pickup point change
+SELECT contact_name, contact_role, contact_phone, contact_email, address, area_name, lat, lng
+FROM outbound_sources WHERE id = :source_id;
+
+-- A complaint's pickup, when due_pickup_id is set
+SELECT due_date, window_start, window_end, status FROM due_pickups WHERE id = :due_pickup_id;
+
+-- Approve, Decline, Answer. :status = 'APPROVED' | 'DECLINED' | 'ANSWERED'
+BEGIN;
+UPDATE outbound_requests SET status = :status, reply = :reply, decided_by_name = :my_name, decided_at = :now,
+  sync_state = 'pending', updated_at = :now
+WHERE id = :id;
+INSERT INTO outbox (method, path, body, entity, entity_id, kind, refs, status, created_at)
+VALUES ('POST', '/outbound-requests/' || :id || '/decide', :body_json, 'outbound_requests', :id, 'decide', '[]',
+  'queued', :now);
+COMMIT;
+-- body: {"decision": "APPROVE" | "DECLINE" | "ANSWER", "reply"}. A reply is required to decline or answer.
+-- A COMPLAINT takes only ANSWER; anything else APPROVE or DECLINE (else 422 NOT_FOR_KIND).
+-- 409 DATE_PASSED: the new schedule's first day has gone; decline it. 409 AREA_INACTIVE, 409 SOURCE_ENDED: decline.
+```
+
 ### Ask for Approval, My Requests
 
 My requests: the query under Pickup Supervisor screens, My Requests. The IEC chooses who to ask (the pickup point's supervisor, or the Collection Head); the write is Requests (Ask). **Escalate** shows on a request to a supervisor after 3 follow-ups.
+
+## Source screens (the customer)
+
+The customer signs in with its own login (`role_key` `SOURCE`, one per pickup point). Its phone holds `source_profile`, `source_pickups` with their items, `items`, `cities`, `areas`, `source_categories` and its own `outbound_requests`. My collection (`GET /source/collection`) and Recommend a business (`PUT /source/recommendations/{id}`) are online only. What each screen shows, the request bodies and the notifications: the three 4 Dec 2026 entries of the changelog.
+
+### Home, Pickups, My Pickup Point
+
+```sql
+-- Home "Next pickup" and the Upcoming tab (today and later), soonest first
+SELECT * FROM source_pickups
+WHERE state IN ('SCHEDULED', 'REQUESTED') AND due_date >= :today
+ORDER BY due_date, window_start;
+
+-- The Past tab: everything before today, and today's once recorded or called off, newest first.
+-- "words" is set for a day that went by: a requested one nobody answered, a scheduled one nobody recorded.
+SELECT p.*, (SELECT COUNT(*) FROM source_pickup_items i WHERE i.pickup_id = p.id) AS item_count,
+  CASE WHEN p.due_date < :today AND p.state = 'REQUESTED' THEN 'Not answered'
+       WHEN p.due_date < :today AND p.state = 'SCHEDULED' THEN 'Not collected' END AS words
+FROM source_pickups p
+WHERE p.due_date < :today OR p.state NOT IN ('SCHEDULED', 'REQUESTED')
+ORDER BY p.due_date DESC, p.window_start DESC;
+
+-- Home "Last pickup"
+SELECT * FROM source_pickups WHERE state = 'COLLECTED' ORDER BY due_date DESC, collected_at DESC LIMIT 1;
+
+-- One pickup's record: kg by item, with the names
+SELECT i.quantity, i.unit, m.name AS item_name
+FROM source_pickup_items i LEFT JOIN items m ON m.id = i.item_id
+WHERE i.pickup_id = :pickup_id ORDER BY i.sort_order;
+
+-- My pickup point, the Home header, the Extra pickup card
+SELECT * FROM source_profile LIMIT 1;
+-- allows_extra = 0 or status = 'PAUSED': hide Extra pickup, show "Call your Pickup Supervisor for an extra pickup".
+```
+
+### Ask for an Extra Pickup
+
+Show the card only when `source_profile.allows_extra = 1` and `status` = `'ACTIVE'`. The request goes to the pickup point's Pickup Supervisor, who finds it in Approval requests.
+
+```sql
+BEGIN;
+INSERT INTO source_pickups (id, source_id, origin, state, due_date, scheduled_for, window_start, window_end,
+  moved_from, expected_qty_kg, note, decline_reason, skip_reasons, skip_note, cancel_reason, source_cancel_reason,
+  source_cancel_note, vehicle_number, driver_name, driver_phone, collected_at, total_kg, weight_approved,
+  zero_kg_reason, photo_urls, updated_at, sync_state)
+SELECT :id, p.id, 'EXTRA', 'REQUESTED', :date, :date, :window_start, :window_end,
+  NULL, :expected_qty_kg, :note, NULL, '[]', NULL, NULL, NULL,
+  NULL, NULL, NULL, NULL, NULL, NULL, 0,
+  NULL, '[]', :now, 'pending'
+FROM source_profile p;
+INSERT INTO outbox (method, path, body, entity, entity_id, kind, refs, status, created_at)
+VALUES ('PUT', '/due-pickups/' || :id, :body_json, 'source_pickups', :id, 'extra', '[]', 'queued', :now);
+COMMIT;
+-- body: {"sourceId": source_profile.id, "date" (today to 60 days ahead), "windowStart", "windowEnd" (both or
+--   neither), "expectedQtyKg" (kg; Small / Medium / Large only fill it in), "note"}.
+-- 2xx: the answer may carry "warning" (already a pickup that day): show it. Then:
+UPDATE source_pickups SET sync_state = 'synced' WHERE id = :id;
+-- (the next /bootstrap brings the server's row)
+-- Refused: 409 EXTRA_NOT_ALLOWED, 409 SOURCE_PAUSED, 422 DATE_IN_PAST / TOO_FAR / WAREHOUSE_CLOSED / SOURCE_PAUSED
+--   (field "date"). Park it and show the message:
+UPDATE source_pickups SET sync_state = 'failed' WHERE id = :id;
+-- Discard a failed one:
+DELETE FROM source_pickups WHERE id = :id AND sync_state = 'failed';
+```
+
+### My Requests
+
+The other asks (schedule change, pause, pickup point change, complaint, report a mistake) are written with Requests (Ask), Follow up and Escalate.
+
+```sql
+-- My requests: requests and complaints, waiting first. Who has it: assignee_name, NULL = "our office".
+SELECT r.*,
+  CASE r.status WHEN 'WAITING' THEN 'Waiting' WHEN 'APPROVED' THEN 'Approved' WHEN 'DECLINED' THEN 'Declined'
+    WHEN 'ANSWERED' THEN 'Answered' END AS status_words,
+  (r.status = 'WAITING' AND r.sync_state = 'synced' AND (r.last_follow_up_at IS NULL OR
+    date(r.last_follow_up_at, '+5 hours', '+30 minutes') < date('now', '+5 hours', '+30 minutes'))) AS can_follow_up,
+  (r.status = 'WAITING' AND r.send_to IN ('SUPERVISOR', 'IEC') AND r.follow_ups >= 3) AS can_escalate
+FROM outbound_requests r
+WHERE r.raised_by_id = :me AND (:tab = 'ALL' OR r.status = :tab)
+ORDER BY r.status = 'WAITING' DESC, r.raised_at DESC;
+
+-- Extra pickups waiting or declined, for the same list (an accepted one shows under Upcoming).
+-- words = 'Not answered' once the day has gone by.
+SELECT p.id, p.due_date, p.window_start, p.window_end, p.expected_qty_kg, p.note, p.decline_reason, p.state,
+  CASE WHEN p.state = 'REQUESTED' AND p.due_date < :today THEN 'Not answered'
+       WHEN p.state = 'REQUESTED' THEN 'Waiting' ELSE 'Declined' END AS words,
+  p.sync_state, p.updated_at
+FROM source_pickups p WHERE p.origin = 'EXTRA' AND p.state IN ('REQUESTED', 'DECLINED')
+ORDER BY p.updated_at DESC;
+
+-- A pickup's record: its complaints and mistake reports, with their replies
+SELECT id, kind, reason, details, status, reply, decided_by_name, raised_at
+FROM outbound_requests WHERE due_pickup_id = :pickup_id ORDER BY raised_at DESC;
+
+-- Report a mistake: only on state = 'COLLECTED', hidden while one is waiting
+SELECT NOT EXISTS (SELECT 1 FROM outbound_requests WHERE due_pickup_id = :pickup_id AND kind = 'ENTRY_CORRECTION'
+  AND raised_as = 'SOURCE' AND status = 'WAITING') AS can_report;
+
+-- Area picker (pickup point change, Recommend a business)
+SELECT a.id, a.name, c.name AS city_name, a.pin_codes FROM areas a JOIN cities c ON c.id = a.city_id
+ORDER BY c.name, a.name;
+
+-- Type of business
+SELECT id, name FROM source_categories ORDER BY name;
+```
+
+An approved schedule change is applied by the server **from its start date**: until that day `source_profile.schedule_summary` still reads the old schedule. Show the approved request's `proposed_summary` with "from {from\_date}" until then.
 
 ## Warehouse Incharge screens
 
@@ -2856,6 +3203,274 @@ The weighbridge: the loaded weight first, the empty weight after unloading, bags
 ## Changelog
 
 Newest first. Every entry carries all its SQL; nothing refers back to an earlier entry.
+
+### 25 Dec 2026: extra pickup requests: where the Pickup Supervisor sees them (correction)
+
+**A correction to this documentation; the server does not change.** When a customer (or an IEC) asks for an extra pickup, it reaches the Pickup Supervisor's phone in `due_pickups` with `status` = `'REQUESTED'`. The place for it is **Approval requests › To approve**, beside the other requests. It does **not** appear under Unassigned › Extra pickups: that tab holds only pickups already accepted. The two docs said different things about the drawer's "Extra pickup requests": it opens **Approval requests on To approve**.
+
+| Where the pickup is | When | `due_pickups` |
+| --- | --- | --- |
+| **Approval requests › To approve** (also Home's Approvals count, and the drawer's "Extra pickup requests") | The customer or the IEC asked; you have not answered | `status` = `'REQUESTED'` |
+| **Approval requests › Done** | You accepted or declined it | `decided_at` is set |
+| Its trip | Accepted, and its pickup point is on a route: the server puts it on that day's trip | `trip_id` is set |
+| **Unassigned › Extra pickups** | Accepted (or added by you), on no trip, for today or tomorrow | `status` = `'DUE'`, `trip_id` NULL |
+| **Flags** ("Unassigned extra pickup") | Accepted, for a later day, and its pickup point is on no route. It joins the Extra pickups tab the day before | a `supervisor_flags` row, `UNASSIGNED_EXTRA` |
+
+What changes on the Approval requests screen:
+
+- The list now carries what an extra pickup's card shows: who asked, the day (`from_date`), the time window ("Any time" when NULL), the expected kg and the note. When the customer asked, `raised_by_name` is the pickup point's name.
+- **Done** no longer lists the extra pickups the supervisor added themselves.
+- `day_passed` = 1: the day went by before anyone answered. Show "The day has passed" and offer only Decline (accepting answers `409 DATE_PASSED`).
+- An accepted extra pickup whose pickup point is on no route opens "Assign source to a route", as before.
+
+No table changes, and nothing changes in how `/bootstrap` is saved: requests already on the phone show as soon as the screen reads them. `:me` is `me.user.id`; `:today` and `:tomorrow` are IST days.
+
+```sql
+-- Home, Approvals: everything waiting for you, extra pickups included
+SELECT
+  (SELECT COUNT(*) FROM outbound_requests WHERE assignee_id = :me AND send_to = 'SUPERVISOR' AND status = 'WAITING')
+  + (SELECT COUNT(*) FROM due_pickups WHERE pickup_supervisor_id = :me AND status = 'REQUESTED') AS approvals;
+
+-- To approve and Done, in one list. :tab = 'TO_APPROVE' | 'DONE'
+SELECT * FROM (
+  SELECT 'REQUEST' AS what, r.id, r.kind, r.reason, r.source_id, r.source_name, r.trip_number, r.details,
+    r.proposed, r.proposed_summary, r.photo_url, r.due_pickup_id, r.from_date, r.to_date,
+    NULL AS window_start, NULL AS window_end, NULL AS expected_qty_kg,
+    r.raised_by_name, r.raised_as, r.raised_at AS sent_at, r.status, r.reply, r.decided_at,
+    0 AS day_passed, r.sync_state
+  FROM outbound_requests r
+  WHERE r.assignee_id = :me AND r.send_to = 'SUPERVISOR' AND (:tab = 'TO_APPROVE') = (r.status = 'WAITING')
+  UNION ALL
+  SELECT 'EXTRA_PICKUP', p.id, 'EXTRA_PICKUP', NULL, p.source_id, p.source_name, NULL, p.note,
+    NULL, NULL, NULL, NULL, p.due_date, NULL,
+    p.window_start, p.window_end, p.expected_qty_kg,
+    p.requested_by_name, NULL, p.updated_at,
+    CASE p.status WHEN 'REQUESTED' THEN 'WAITING' WHEN 'DECLINED' THEN 'DECLINED' ELSE 'APPROVED' END,
+    p.decline_reason, p.decided_at,
+    p.due_date < :today, p.sync_state
+  FROM due_pickups p
+  WHERE p.pickup_supervisor_id = :me AND p.origin = 'EXTRA'
+    AND CASE :tab WHEN 'TO_APPROVE' THEN p.status = 'REQUESTED'
+                  ELSE p.status <> 'REQUESTED' AND p.decided_at IS NOT NULL END   -- not the ones you added yourself
+)
+ORDER BY COALESCE(decided_at, sent_at) DESC;
+
+-- Only the extra pickups waiting for you, by day
+SELECT p.id, p.source_id, p.source_name, p.due_date, p.window_start, p.window_end,
+       p.expected_qty_kg, p.note, p.requested_by_name, p.due_date < :today AS day_passed, p.sync_state
+FROM due_pickups p
+WHERE p.pickup_supervisor_id = :me AND p.status = 'REQUESTED'
+ORDER BY p.due_date, p.window_start;
+
+-- Accept
+BEGIN;
+UPDATE due_pickups SET status = 'DUE', decided_at = :now, sync_state = 'pending', updated_at = :now
+WHERE id = :id AND status = 'REQUESTED';
+INSERT INTO outbox (method, path, body, entity, entity_id, kind, refs, status, created_at)
+VALUES ('POST', '/due-pickups/' || :id || '/accept', '{}', 'due_pickups', :id, 'accept', '[]', 'queued', :now);
+COMMIT;
+
+-- Decline. body_json: {"reason"}, 3 to 500 characters; the one who asked sees it
+BEGIN;
+UPDATE due_pickups SET status = 'DECLINED', decline_reason = :reason, decided_at = :now, sync_state = 'pending',
+  updated_at = :now
+WHERE id = :id AND status = 'REQUESTED';
+INSERT INTO outbox (method, path, body, entity, entity_id, kind, refs, status, created_at)
+VALUES ('POST', '/due-pickups/' || :id || '/decline', :body_json, 'due_pickups', :id, 'decline', '[]', 'queued', :now);
+COMMIT;
+-- 409 DATE_PASSED (accept after the day): decline it. 409 WRONG_STATE: already answered. Drop the write and sync.
+
+-- Accepted (or added by you), due today or tomorrow, on no trip
+SELECT p.id, p.source_id, p.source_name, p.due_date, p.window_start, p.window_end, p.origin
+FROM due_pickups p
+WHERE p.pickup_supervisor_id = :me AND p.status = 'DUE' AND p.trip_id IS NULL
+  AND p.due_date IN (:today, :tomorrow)
+ORDER BY p.due_date, p.window_start IS NULL, p.window_start, p.source_name;
+```
+
+**On the customer's phone** the same request is a `source_pickups` row (`state` = `'REQUESTED'`), under Upcoming and in My requests. When its day goes by unanswered, show **"Not answered"** instead of "Waiting":
+
+```sql
+-- Extra pickups waiting or declined, for the same list (an accepted one shows under Upcoming).
+-- words = 'Not answered' once the day has gone by.
+SELECT p.id, p.due_date, p.window_start, p.window_end, p.expected_qty_kg, p.note, p.decline_reason, p.state,
+  CASE WHEN p.state = 'REQUESTED' AND p.due_date < :today THEN 'Not answered'
+       WHEN p.state = 'REQUESTED' THEN 'Waiting' ELSE 'Declined' END AS words,
+  p.sync_state, p.updated_at
+FROM source_pickups p WHERE p.origin = 'EXTRA' AND p.state IN ('REQUESTED', 'DECLINED')
+ORDER BY p.updated_at DESC;
+
+-- The Past tab: everything before today, and today's once recorded or called off, newest first.
+-- "words" is set for a day that went by: a requested one nobody answered, a scheduled one nobody recorded.
+SELECT p.*, (SELECT COUNT(*) FROM source_pickup_items i WHERE i.pickup_id = p.id) AS item_count,
+  CASE WHEN p.due_date < :today AND p.state = 'REQUESTED' THEN 'Not answered'
+       WHEN p.due_date < :today AND p.state = 'SCHEDULED' THEN 'Not collected' END AS words
+FROM source_pickups p
+WHERE p.due_date < :today OR p.state NOT IN ('SCHEDULED', 'REQUESTED')
+ORDER BY p.due_date DESC, p.window_start DESC;
+```
+
+### 25 Dec 2026: the IEC, the customer and the Pickup Supervisor: corrections after a full check
+
+We ran every flow of these three roles against the server with new users and compared each step with these docs. Below is what was wrong or missing here. **Steps 1 to 4 need no server release.** Step 5 needs the next one.
+
+**1. IEC: a lead a customer recommended (please check your code).** The main text saved `source_leads` without `recommended_by_source_id` and `recommended_by_name`, so the Inbox's **Recommendations** tab stays empty. Use this statement for every `source_leads` row in `upserts`:
+
+```sql
+-- source_leads: per row in upserts
+INSERT INTO source_leads (id, name, category_id, contact_name, contact_phone, contact_role, lat, lng, address,
+  area_id, notes, photo_urls, status, next_follow_up_on, converted_source_id, recommended_by_source_id,
+  recommended_by_name, created_at, updated_at, sync_state)
+VALUES (:id, :name, :category_id, :contact_name, :contact_phone, :contact_role, :lat, :lng, :address,
+  :area_id, :notes, :photo_urls, :status, :next_follow_up_on, :converted_source_id, :recommended_by_source_id,
+  :recommended_by_name, :created_at, :updated_at, 'synced')
+ON CONFLICT (id) DO UPDATE SET
+  name = excluded.name, category_id = excluded.category_id, contact_name = excluded.contact_name,
+  contact_phone = excluded.contact_phone, contact_role = excluded.contact_role,
+  lat = excluded.lat, lng = excluded.lng,
+  address = excluded.address, area_id = excluded.area_id, notes = excluded.notes,
+  photo_urls = excluded.photo_urls, status = excluded.status,
+  next_follow_up_on = excluded.next_follow_up_on, converted_source_id = excluded.converted_source_id,
+  recommended_by_source_id = excluded.recommended_by_source_id,
+  recommended_by_name = excluded.recommended_by_name,
+  created_at = excluded.created_at, updated_at = excluded.updated_at, sync_state = 'synced'
+WHERE source_leads.sync_state = 'synced';
+```
+
+Editing a lead on the phone also wiped those two columns, and `converted_source_id`, until the next sync. The lead's save is now:
+
+```sql
+BEGIN;
+INSERT INTO source_leads (id, name, category_id, contact_name, contact_phone, contact_role, lat, lng,
+  address, area_id, notes, photo_urls, status, next_follow_up_on, created_at, updated_at, sync_state)
+VALUES (:id, :name, :category_id, :contact_name, :contact_phone, :contact_role, :lat, :lng,
+  :address, :area_id, :notes, :photo_urls, :status, :next_follow_up_on, :now, :now, 'pending')
+ON CONFLICT (id) DO UPDATE SET      -- an edit: keeps who recommended it, the pickup point it became and its first date
+  name = excluded.name, category_id = excluded.category_id, contact_name = excluded.contact_name,
+  contact_phone = excluded.contact_phone, contact_role = excluded.contact_role,
+  lat = excluded.lat, lng = excluded.lng, address = excluded.address, area_id = excluded.area_id,
+  notes = excluded.notes, photo_urls = excluded.photo_urls, status = excluded.status,
+  next_follow_up_on = excluded.next_follow_up_on, updated_at = excluded.updated_at, sync_state = 'pending';
+UPDATE outbox SET body = :body_json
+ WHERE entity = 'source_leads' AND entity_id = :id AND kind = 'lead_save' AND status = 'queued';
+INSERT INTO outbox (method, path, body, entity, entity_id, kind, refs, status, created_at)
+SELECT 'PUT', '/source-leads/' || :id, :body_json, 'source_leads', :id, 'lead_save', '[]', 'queued', :now
+WHERE changes() = 0;
+COMMIT;
+```
+
+A lead already saved without the two columns gets them the next time the server sends it, or at once with a full download (drop the saved cursor). To see which leads the phone knows as recommended:
+
+```sql
+SELECT id, name, recommended_by_name, status FROM source_leads WHERE recommended_by_source_id IS NOT NULL;
+```
+
+**2. The customer (role key `SOURCE`) is now in the main text**, not only in the changelog: its menu, what it downloads, its three tables, its sync statements, its writes and its screens. If you built it from the 4 Dec 2026 entries, there is nothing to change. The Scope reset must also empty its tables:
+
+```sql
+DELETE FROM source_profile;
+DELETE FROM source_pickup_items;
+DELETE FROM source_pickups;
+```
+
+**3. Rules that were missing**
+
+| Call | What was missing |
+| --- | --- |
+| `POST /outbound-requests/{id}/decide` | The **IEC** uses it too, for what is sent to them. `decision` is `APPROVE`, `DECLINE` or `ANSWER`: a complaint takes only `ANSWER`, everything else only the other two (`422 NOT_FOR_KIND`). `reply` is required to decline and to answer. Also refused: `409 DATE_PASSED` (the new schedule's first day has gone: decline it), `409 AREA_INACTIVE`, `409 SOURCE_ENDED` |
+| `PUT /outbound-requests/{id}` from a customer | `reason`, `schedule`, `pickupPoint`, `duePickupId`, `photoUrl`, and `sendTo` for a complaint. `details` may be left out when there is a `reason` on a schedule change or a pause, and on a pickup point change |
+| `POST /outbound-requests/{id}/escalate` | The **customer** may use it too, after 3 follow-ups: it goes to its city's Collection Head |
+| `PUT /source-leads/{id}` | `PIN_INCOMPLETE`: `lat` without `lng`, or the other way round |
+
+Notifications: `LEAD_RECOMMENDED` was missing ("New lead from a customer", to the IEC, opens `eerl://source-leads/<id>`). `PICKUP_REQUEST_DECIDED` goes to whoever asked, the customer or the IEC. A complaint arrives as "New complaint" and its answer as "Complaint answered", with the types `OUTBOUND_REQUEST_RAISED` and `OUTBOUND_REQUEST_DECIDED`.
+
+**4. An approved schedule change starts on its start date.** Until that day the customer's `me.source.schedule` (`source_profile.schedule_summary`) still reads the old schedule. In between, show the approved request's words with its date:
+
+```sql
+SELECT proposed_summary, from_date FROM outbound_requests
+WHERE raised_by_id = :me AND kind = 'SCHEDULE_CHANGE' AND status = 'APPROVED' AND from_date > :today
+ORDER BY from_date LIMIT 1;
+```
+
+**5. After the next server release: a request escalated past you leaves your phone.** When the customer or an IEC escalates a request, the supervisor or IEC who had it can no longer answer it (`404`). Today the row stays on their phone as Waiting. From the next release their `me.scopeKey` changes, so the app does its usual Scope reset and downloads again without it. There is nothing to build if the Scope reset works. If an answer was still queued, it comes back `404`: drop it and sync.
+
+### 25 Dec 2026: the IEC's Inbox: show what the customer sends (correction)
+
+**A correction to this documentation; the server does not change.** The Offline Data Guide said the server sends nothing for the IEC's Inbox (IEC-M05) and that its tabs show their empty states. That stopped being true on 4 Dec 2026: a customer's schedule change, pause, pickup point change or complaint reaches the IEC's phone in `outbound_requests` with `send_to` = `'IEC'` and `assignee_id` = the IEC's user id. If the Inbox was built as an empty screen, connect it now.
+
+**Nothing changes in the tables or in how `/bootstrap` is saved.** The columns it reads (`reason`, `photo_url` and `proposed_summary` on `outbound_requests`; `recommended_by_source_id` and `recommended_by_name` on `source_leads`) were added in the 4 Dec 2026 entry, and rows already on the phone show up as soon as the screen reads them.
+
+| Tab (Figma: IEC-M05 Inbox) | What it lists | Buttons |
+| --- | --- | --- |
+| To approve | Waiting schedule changes, pauses and pickup point changes (person, address, pin, area) | Approve, Decline (a reply is required) |
+| Complaints | Waiting complaints | Answer (a reply is required) |
+| Recommendations | Leads a customer suggested, until the first visit | Opens the lead |
+| Done | What was approved, declined or answered | None |
+| Escalations | Nothing arrives for it yet | Its empty state |
+
+`:me` is the signed-in user's id (`me.user.id`). An **extra pickup** the customer asks for does not come here: it goes to the Pickup Supervisor's Approval requests.
+
+```sql
+-- Home: the Inbox card's number (everything waiting for this IEC)
+SELECT COUNT(*) AS approvals
+FROM outbound_requests
+WHERE assignee_id = :me AND send_to = 'IEC' AND status = 'WAITING';
+
+-- The number on each tab
+SELECT
+  (SELECT COUNT(*) FROM outbound_requests
+    WHERE assignee_id = :me AND send_to = 'IEC' AND status = 'WAITING' AND kind <> 'COMPLAINT') AS to_approve,
+  (SELECT COUNT(*) FROM outbound_requests
+    WHERE assignee_id = :me AND send_to = 'IEC' AND status = 'WAITING' AND kind = 'COMPLAINT')  AS complaints,
+  (SELECT COUNT(*) FROM source_leads
+    WHERE recommended_by_source_id IS NOT NULL AND status = 'NEW')                              AS recommendations,
+  (SELECT COUNT(*) FROM outbound_requests
+    WHERE assignee_id = :me AND send_to = 'IEC' AND status <> 'WAITING')                        AS done;
+
+-- To approve, Complaints and Done. :tab = 'TO_APPROVE' | 'COMPLAINTS' | 'DONE'
+SELECT r.id, r.kind, r.reason, r.source_id, r.source_name, r.details, r.proposed_summary, r.from_date, r.to_date,
+  r.photo_url, r.due_pickup_id, r.raised_by_name, r.raised_by_phone, r.raised_at AS sent_at, r.follow_ups,
+  r.status, r.reply, r.decided_at, r.sync_state
+FROM outbound_requests r
+WHERE r.assignee_id = :me AND r.send_to = 'IEC'
+  AND CASE :tab
+    WHEN 'TO_APPROVE' THEN r.status = 'WAITING' AND r.kind <> 'COMPLAINT'
+    WHEN 'COMPLAINTS' THEN r.status = 'WAITING' AND r.kind = 'COMPLAINT'
+    WHEN 'DONE'       THEN r.status <> 'WAITING'
+  END
+ORDER BY COALESCE(r.decided_at, r.raised_at) DESC;
+
+-- Recommendations: businesses a customer suggested that nobody has visited yet. A card opens the lead.
+SELECT id, name, contact_name, contact_phone, address, recommended_by_name, created_at
+FROM source_leads
+WHERE recommended_by_source_id IS NOT NULL AND status = 'NEW'
+ORDER BY created_at DESC;
+
+-- A request's screen, "Now": a schedule change
+SELECT summary FROM pickup_schedules
+WHERE source_id = :source_id AND effective_from <= :today
+ORDER BY effective_from DESC LIMIT 1;
+
+-- "Now": a pickup point change
+SELECT contact_name, contact_role, contact_phone, contact_email, address, area_name, lat, lng
+FROM outbound_sources WHERE id = :source_id;
+
+-- A complaint's pickup, when due_pickup_id is set
+SELECT due_date, window_start, window_end, status FROM due_pickups WHERE id = :due_pickup_id;
+
+-- Approve, Decline, Answer. :status = 'APPROVED' | 'DECLINED' | 'ANSWERED'
+BEGIN;
+UPDATE outbound_requests SET status = :status, reply = :reply, decided_by_name = :my_name, decided_at = :now,
+  sync_state = 'pending', updated_at = :now
+WHERE id = :id;
+INSERT INTO outbox (method, path, body, entity, entity_id, kind, refs, status, created_at)
+VALUES ('POST', '/outbound-requests/' || :id || '/decide', :body_json, 'outbound_requests', :id, 'decide', '[]',
+  'queued', :now);
+COMMIT;
+-- body: {"decision": "APPROVE" | "DECLINE" | "ANSWER", "reply"}. A reply is required to decline or answer.
+-- A COMPLAINT takes only ANSWER; anything else APPROVE or DECLINE (else 422 NOT_FOR_KIND).
+-- 409 DATE_PASSED: the new schedule's first day has gone; decline it. 409 AREA_INACTIVE, 409 SOURCE_ENDED: decline.
+```
 
 ### 23 Dec 2026: labourers: an alternative number with whose it is
 
@@ -3092,7 +3707,7 @@ SELECT * FROM outbound_requests WHERE id = :id;
 
 ### 4 Dec 2026: the Source app: what the customer asks
 
-The Source (customer) can now ask for an extra pickup; a schedule change, a pause, or a change to its pickup point details (person, address, pin, area); send a complaint; report a mistake in a collected pickup; and recommend a business. Its asks appear in My requests with status, who has it, follow-ups and the reply. The **IEC Executive** now answers what is sent to them (`send_to` = `'IEC'`): the IEC's phone needs an Approval requests list. The **Pickup Supervisor** gets the Source's complaints and mistake reports in the Approval requests list it already has. Works with the server release that carries it.
+The Source (customer) can now ask for an extra pickup; a schedule change, a pause, or a change to its pickup point details (person, address, pin, area); send a complaint; report a mistake in a collected pickup; and recommend a business. Its asks appear in My requests with status, who has it, follow-ups and the reply. The **IEC Executive** now answers what is sent to them (`send_to` = `'IEC'`): they appear in the IEC's **Inbox** (Figma: IEC-M05 Inbox). The **Pickup Supervisor** gets the Source's complaints and mistake reports in the Approval requests list it already has. Works with the server release that carries it.
 
 **1. Once: schema**
 
@@ -3364,7 +3979,7 @@ SELECT id, name FROM source_categories ORDER BY name;
 - An approved one is already applied by the server: the next `/me` and `/bootstrap` bring the new schedule, the pause or the new details in `source_profile`, and the visits in `source_pickups`.
 - An approved mistake report changes the pickup's kg only if the warehouse had not yet approved it; otherwise the supervisor's `reply` is the answer.
 
-**7. The IEC Executive's phone (new): Approval requests sent to them (`send_to = 'IEC'`)**
+**7. The IEC Executive's phone (new): the Inbox, IEC-M05 (`send_to = 'IEC'`)**
 
 ```sql
 -- the Home count

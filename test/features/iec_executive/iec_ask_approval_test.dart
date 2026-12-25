@@ -1,3 +1,5 @@
+import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
+import 'package:iec_executive/features/approval/model/iec_approval_request.dart';
 import 'package:eerl_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -140,6 +142,88 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, find.byKey(const Key('iec-new-request')));
     expect(find.byType(IecAskApprovalScreen), findsOneWidget);
+  });
+
+  Future<void> pumpForm(
+    WidgetTester tester,
+    Future<void> Function(IecApprovalRequest request) onSubmit,
+  ) async {
+    tester.view.physicalSize = const Size(375, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: IecLocalizationScope(
+          child: IecAskApprovalScreen(
+            data: IecApprovalMockData.form,
+            onSubmit: onSubmit,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('in the app the request is saved before Request sent shows', (
+    tester,
+  ) async {
+    IecApprovalRequest? saved;
+    await pumpForm(tester, (request) async => saved = request);
+    await _send(tester);
+
+    expect(saved, isNotNull);
+    expect(saved!.point.name, 'Krishna Kirana Store');
+    expect(saved!.sendTo.code, 'SUPERVISOR');
+    expect(saved!.kind.code, 'START_PICKUPS');
+    expect(saved!.from, DateTime(2026, 10, 26));
+    expect(saved!.to, isNull);
+    expect(saved!.details, 'Please add Mon and Thu.');
+    expect(find.byKey(const Key('iec-request-sent-popup')), findsOneWidget);
+  });
+
+  testWidgets('a save that is refused says why and keeps the form: never '
+      'Request sent', (tester) async {
+    await pumpForm(
+      tester,
+      (_) async => throw const LocalWriteValidationException(
+        'This pickup point has no Pickup Supervisor yet.',
+      ),
+    );
+    await _send(tester);
+
+    expect(find.byKey(const Key('iec-request-sent-popup')), findsNothing);
+    expect(find.text('Request Not Sent'), findsOneWidget);
+    expect(
+      find.text('This pickup point has no Pickup Supervisor yet.'),
+      findsOneWidget,
+    );
+    // Still on the form, with what was typed.
+    expect(find.text('Please add Mon and Thu.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('in the app, with no pickup points on the phone, New request '
+      'says so instead of opening an empty form', (tester) async {
+    tester.view.physicalSize = const Size(375, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: IecDashboardShell(live: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byKey(const Key('iec-new-request')));
+
+    expect(find.byType(IecAskApprovalScreen), findsNothing);
+    expect(find.text('No pickup points yet'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('fits a narrow phone in every language', (tester) async {

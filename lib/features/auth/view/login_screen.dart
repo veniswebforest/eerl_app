@@ -94,18 +94,31 @@ class _LoginScreenState extends State<LoginScreen>
     if (_hasEmailError) setState(() => _hasEmailError = false);
   }
 
-  /// The mobile API accepts only a phone number for login codes, so a valid
-  /// email stops here until the server offers email login.
-  void _onEmailContinue() {
-    final isValid = InputValidators.isValidEmail(_emailController.text);
+  /// Sign-in by email (a customer's login). The server says why when it
+  /// sends no code (an unknown or staff email, a switched-off login): its
+  /// sentence is shown as it comes and the email screen stays.
+  Future<void> _onEmailContinue() async {
+    final email = _emailController.text.trim();
+    final isValid = InputValidators.isValidEmail(email);
     setState(() => _hasEmailError = !isValid);
     if (!isValid) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    AppSnackbar.error(
-      context,
-      title: context.l10n.toastLoginFailed,
-      message: context.l10n.emailLoginUnavailable,
-    );
+    final authProvider = context.read<AuthProvider>();
+    final success = await authProvider.sendEmailCode(email);
+    if (!mounted) return;
+    if (success) {
+      // The email stays in the provider, not in the route.
+      context.push(AppRoutes.otp);
+      return;
+    }
+    final errorMessage = authProvider.errorMessage;
+    if (errorMessage != null && errorMessage.isNotEmpty) {
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastOtpNotSent,
+        message: errorMessage,
+      );
+    }
   }
 
   void _onContinue() async {

@@ -15,7 +15,10 @@ enum CustomerPickupState {
   cancelled,
 
   /// Scheduled, the day has passed and nothing was recorded.
-  notCollected;
+  notCollected,
+
+  /// An extra pickup asked for whose day went by with no answer.
+  notAnswered;
 
   /// Still to come: shown under Upcoming.
   bool get isUpcoming =>

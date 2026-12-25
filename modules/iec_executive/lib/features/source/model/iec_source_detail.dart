@@ -1,3 +1,5 @@
+import 'package:iec_executive/features/inbox/model/iec_inbox_data.dart';
+
 /// Outcome chip of a pickup.
 enum IecPickupState {
   scheduled,
@@ -15,6 +17,7 @@ class IecPickupRow {
     required this.state,
     required this.detail,
     this.time,
+    this.id,
   });
 
   final DateTime date;
@@ -25,14 +28,24 @@ class IecPickupRow {
 
   /// The window of an upcoming pickup, for the cancel form.
   final String? time;
+
+  /// The pickup's id on the phone (`due_pickups.id`); null on sample data.
+  final String? id;
 }
 
 /// A request of this source waiting for the IEC, as its row words it.
 class IecWaitingRow {
-  const IecWaitingRow({required this.requestIndex, required this.detail});
+  const IecWaitingRow({
+    this.requestIndex = 0,
+    required this.detail,
+    this.request,
+  });
 
-  /// Which inbox request it opens.
+  /// On sample data: which sample request it opens.
   final int requestIndex;
+
+  /// On the phone's data: the request itself.
+  final IecInboxRequest? request;
   final String detail;
 }
 
@@ -62,18 +75,30 @@ class IecSourceDetail {
     this.upcoming = const [],
     this.recent = const [],
     this.waiting = const [],
+    this.id,
+    this.paused = false,
   });
 
   final String name;
   final String number;
-  final DateTime activeSince;
+
+  /// The pickup point's id on the phone; null on sample data.
+  final String? id;
+
+  /// Pickups are paused now.
+  final bool paused;
+
+  /// Null when the phone does not know the day.
+  final DateTime? activeSince;
   final String area;
   final String category;
   final String materialMode;
   final String material;
   final String schedule;
   final String route;
-  final DateTime agreementTill;
+
+  /// Null with no agreement.
+  final DateTime? agreementTill;
   final String payment;
   final String contactName;
   final String contactRole;

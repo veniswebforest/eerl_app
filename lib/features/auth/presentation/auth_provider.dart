@@ -1,3 +1,5 @@
+import 'package:eerl_app/core/local_database/app_database.dart';
+import 'package:eerl_app/core/local_database/outbound/outbound_tables.dart';
 import 'dart:async';
 import 'package:eerl_app/core/logging/app_logger.dart';
 import 'package:eerl_app/features/auth/data/auth_repository.dart';
@@ -17,6 +19,9 @@ class AuthProvider extends ChangeNotifier {
   final bool _ownsRepository;
 
   String _phoneNumber = '';
+
+  /// Set while signing in by email (a Source login); empty for the phone.
+  String _email = '';
   String _otp = '';
   bool _isLoading = false;
   bool _isResending = false;
@@ -34,6 +39,8 @@ class AuthProvider extends ChangeNotifier {
 
   // Getters
   String get phoneNumber => _phoneNumber;
+  String get email => _email;
+  bool get usesEmail => _email.isNotEmpty;
   String get otp => _otp;
   bool get isLoading => _isLoading;
   bool get isResending => _isResending;
@@ -110,6 +117,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      _email = '';
       final response = await _repository.sendOtp(_phoneNumber);
       _sendOtpResponse = response;
       _otp = '';
@@ -137,9 +145,60 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Sign-in by email: asks for a code for [email]. False with
+  /// [errorMessage] set when the server sends none (an unknown or staff
+  /// email, a suspended login): the caller stays on the email screen.
+  Future<bool> sendEmailCode(String email) async {
+    if (_isLoading) return false;
+    _isLoading = true;
+    _isResending = false;
+    _hasLoginError = false;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final response = await _repository.sendEmailCode(email.trim());
+      _email = email.trim();
+      _sendOtpResponse = response;
+      _otp = '';
+      _hasOtpError = false;
+      _isVerified = false;
+      _verifyOtpResponse = null;
+      final expirySeconds = response.expiresInSeconds;
+      startResendTimer(
+        seconds: expirySeconds != null && expirySeconds > 0
+            ? expirySeconds
+            : 30,
+      );
+      return true;
+    } on AuthApiException catch (error) {
+      _errorMessage = error.message;
+      return false;
+    } catch (error) {
+      _errorMessage = 'Unable to send the login code. Please try again.';
+      AppLogger.error('AUTH', 'Send email code failed: $error');
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// `PHONE` or `EMAIL` is kept for Profile's "Signed in with": only the
+  /// sign-in answer carries it.
+  Future<void> _rememberSignedInWith(VerifyOtpResponse response) async {
+    try {
+      await AppDatabase.instance.setSyncMeta(
+        OutboundTables.signedInWithMetaKey,
+        response.me?.signedInWith ?? (usesEmail ? 'EMAIL' : 'PHONE'),
+      );
+    } catch (error) {
+      AppLogger.error('AUTH', 'Could not keep how the user signed in: $error');
+    }
+  }
+
   Future<bool> verifyOtp() async {
     if (_isLoading) return false;
-    if (!isPhoneValid) {
+    if (!usesEmail && !isPhoneValid) {
       _hasOtpError = true;
       _errorMessage = 'Enter a valid 10-digit Indian mobile number.';
       notifyListeners();
@@ -160,10 +219,10 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _repository.verifyOtp(
-        phone: _phoneNumber,
-        otp: _otp,
-      );
+      final response = usesEmail
+          ? await _repository.verifyEmailCode(email: _email, code: _otp)
+          : await _repository.verifyOtp(phone: _phoneNumber, otp: _otp);
+      await _rememberSignedInWith(response);
       _verifyOtpResponse = response;
       _isVerified = true;
       return true;
@@ -184,7 +243,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<bool> resendOtp() async {
     if (_resendSeconds > 0 || _isLoading) return false;
-    if (!isPhoneValid) {
+    if (!usesEmail && !isPhoneValid) {
       _errorMessage = 'Enter a valid 10-digit Indian mobile number.';
       notifyListeners();
       return false;
@@ -197,7 +256,9 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _repository.sendOtp(_phoneNumber);
+      final response = usesEmail
+          ? await _repository.sendEmailCode(_email)
+          : await _repository.sendOtp(_phoneNumber);
       _sendOtpResponse = response;
       _otp = '';
       _hasOtpError = false;
@@ -244,6 +305,7 @@ class AuthProvider extends ChangeNotifier {
   void reset() {
     final hadState =
         _phoneNumber.isNotEmpty ||
+        _email.isNotEmpty ||
         _otp.isNotEmpty ||
         _isLoading ||
         _hasLoginError ||
@@ -255,6 +317,7 @@ class AuthProvider extends ChangeNotifier {
         _verifyOtpResponse != null ||
         _resendSeconds != 30;
     _phoneNumber = '';
+    _email = '';
     _otp = '';
     _isLoading = false;
     _isResending = false;

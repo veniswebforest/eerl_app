@@ -25,10 +25,6 @@ abstract final class CustomerAssets {
   static const profilePin = '$_own/profile_pin.svg';
   static const profileList = '$_own/profile_list.svg';
 
-  /// The corner drawings of the Profile card (top right, bottom left).
-  static const profileDecoTop = '$_own/profile_deco_top.svg';
-  static const profileDecoBottom = '$_own/profile_deco_bottom.svg';
-
   /// The pencil of an "Edit …" button.
   static const edit = '$_own/edit.svg';
 
@@ -45,6 +41,9 @@ abstract final class CustomerAssets {
   static const check = '$_supervisor/route_actions/check_green.svg';
   static const clock = '$_supervisor/route_detail/clock.svg';
   static const dashedCircle = '$_supervisor/driver/stops/pending.svg';
+
+  /// The info sign of a note (18 px, drawn amber).
+  static const info = '$_supervisor/supervisor/sources/info.svg';
   static const approved = '$_supervisor/supervisor/attention/approved.svg';
   static const declined = '$_supervisor/supervisor/attention/declined.svg';
 

@@ -59,16 +59,16 @@ class CustomerNotificationsScreen extends StatelessWidget {
         ])
           if (group.isNotEmpty) ...[
             if (group == earlier && today.isNotEmpty)
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
             Text(
               name,
               style: AppTextStyles.semiboldH7_18.copyWith(
                 color: AppColors.neutral950,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             DashboardCard(
-              radius: 12,
+              radius: 14,
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
@@ -132,9 +132,10 @@ class _NoticeRow extends StatelessWidget {
         AppColors.secondary100,
       ),
       CustomerNoticeKind.held => (
+        // Skipped or declined: the shared "missed" red, as in My pickups.
         CustomerAssets.pause,
-        AppColors.orange,
-        AppColors.orangeLight,
+        AppColors.red600,
+        AppColors.red50,
       ),
       CustomerNoticeKind.done => (
         CustomerAssets.checkCircle,
@@ -146,10 +147,22 @@ class _NoticeRow extends StatelessWidget {
       key: Key('customer-notice-${notice.id}'),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(0, 12, 12, 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // A slim bar in the notice's colour, as on every role's list.
+            Container(
+              width: 4,
+              height: 40,
+              margin: const EdgeInsets.only(right: 12),
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: const BorderRadius.horizontal(
+                  right: Radius.circular(4),
+                ),
+              ),
+            ),
             Container(
               width: 40,
               height: 40,
@@ -170,15 +183,15 @@ class _NoticeRow extends StatelessWidget {
                 children: [
                   Text(
                     notice.title,
-                    style: AppTextStyles.mediumSH7_16.copyWith(
+                    style: AppTextStyles.semiboldH9_14.copyWith(
                       color: AppColors.neutral950,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     notice.body,
-                    style: AppTextStyles.mediumSH8_14.copyWith(
-                      height: 20 / 14,
+                    style: AppTextStyles.mediumSH9_12.copyWith(
+                      height: 17 / 12,
                       color: AppColors.neutral700,
                     ),
                   ),

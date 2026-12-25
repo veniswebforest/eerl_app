@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_attention_screens.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
@@ -108,9 +109,14 @@ class _PickupSupervisorDashboardShellState
                 } else if (item == 'routes') {
                   openTab('routes');
                 } else if (item == 'extra-pickup') {
-                  // Nav item 2 (Sources), on its second tab: Extra pickups.
-                  _sourcesTab.value = 1;
-                  openTab('sources');
+                  // Docs, 25 Dec 2026: they wait under Approval requests ›
+                  // To approve; Unassigned holds only accepted pickups.
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          const PickupSupervisorApprovalRequestsScreen(),
+                    ),
+                  );
                 } else if (item == 'sync-status') {
                   showSupervisorSyncDialog(context);
                 } else if (item == 'notifications') {

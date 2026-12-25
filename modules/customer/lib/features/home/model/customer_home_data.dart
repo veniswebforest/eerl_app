@@ -70,6 +70,8 @@ class CustomerHomeData {
     this.closedDays = const {},
     this.pausedDays = const {},
     this.scheduleSummary,
+    this.scheduleToCome,
+    this.scheduleToComeFrom,
     this.scheduleWeekdays = const {},
     this.iecName,
     this.recentPickups = const [],
@@ -98,6 +100,8 @@ class CustomerHomeData {
       closedDays = const {},
       pausedDays = const {},
       scheduleSummary = null,
+      scheduleToCome = null,
+      scheduleToComeFrom = null,
       scheduleWeekdays = const {},
       iecName = null,
       recentPickups = const [],
@@ -139,6 +143,11 @@ class CustomerHomeData {
 
   /// "Mon, Wed, Fri · 8–10 am": shown as it is.
   final String? scheduleSummary;
+
+  /// An approved schedule change that has not started yet, and its first
+  /// day: until then [scheduleSummary] still reads the old schedule.
+  final String? scheduleToCome;
+  final DateTime? scheduleToComeFrom;
 
   /// The schedule's weekdays (1 = Monday … 7 = Sunday), to say which pickups
   /// a pause calls off.

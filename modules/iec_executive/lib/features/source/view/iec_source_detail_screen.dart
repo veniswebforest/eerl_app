@@ -1,3 +1,5 @@
+import 'package:iec_executive/features/inbox/model/iec_inbox_data.dart';
+import 'package:iec_executive/features/request/model/iec_request_outcome.dart';
 import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:eerl_app/core/utils/phone_dialer.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
@@ -23,9 +25,29 @@ import 'package:intl/intl.dart';
 /// IEC-M03 Source Detail. Opens from My pickup points and from an approved
 /// registration; back returns there.
 class IecSourceDetailScreen extends StatefulWidget {
-  const IecSourceDetailScreen({super.key, required this.source});
+  const IecSourceDetailScreen({
+    super.key,
+    required this.source,
+    this.onCancelPickup,
+    this.onDecide,
+  });
 
   final IecSourceDetail source;
+
+  /// Save a pickup the pickup point called off, and a decision on what it
+  /// sent (in the main app). Left out on sample data.
+  final Future<void> Function(
+    IecPickupRow pickup,
+    IecCancelReason reason,
+    String? note,
+  )?
+  onCancelPickup;
+  final Future<void> Function(
+    IecInboxRequest request,
+    IecRequestOutcome outcome,
+    String? reply,
+  )?
+  onDecide;
 
   @override
   State<IecSourceDetailScreen> createState() => _IecSourceDetailScreenState();
@@ -42,6 +64,7 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
     final cancelled = await pushIecScreen<IecPickupRow>(
       context,
       (_) => IecCancelPickupScreen(
+        onSubmit: widget.onCancelPickup,
         source: IecSourceDetail(
           name: _source.name,
           number: _source.number,
@@ -82,13 +105,23 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
   }
 
   Future<void> _openRequest(IecWaitingRow row) async {
+    final live = row.request;
+    final decide = widget.onDecide;
     final outcome = await pushIecScreen<Object>(
       context,
-      (_) => IecRequestScreen(
-        request: IecInboxMockData.current.toApprove
-            .where((r) => r.sourceName == 'Shree Sai Dairy')
-            .elementAt(row.requestIndex),
-      ),
+      (_) => live != null
+          // On the phone's data: the request itself, decided for real.
+          ? IecRequestScreen(
+              request: live,
+              onDecide: decide == null
+                  ? null
+                  : (outcome, reply) => decide(live, outcome, reply),
+            )
+          : IecRequestScreen(
+              request: IecInboxMockData.current.toApprove
+                  .where((r) => r.sourceName == 'Shree Sai Dairy')
+                  .elementAt(row.requestIndex),
+            ),
     );
     if (outcome != null && mounted) setState(() => _waiting.remove(row));
   }
@@ -121,22 +154,33 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
               children: [
                 DashboardPageHeader(
                   title: source.name,
-                  subtitle: l10n.activeSince(
-                    source.number,
-                    DateFormat('d MMM yyyy', locale).format(source.activeSince),
-                  ),
+                  subtitle: source.activeSince == null
+                      ? source.number
+                      : l10n.activeSince(
+                          source.number,
+                          DateFormat(
+                            'd MMM yyyy',
+                            locale,
+                          ).format(source.activeSince!),
+                        ),
                   onBack: () => Navigator.of(context).maybePop(),
                 ),
                 gap,
                 // 1. Where it stands: active, and until when.
                 AppDetailStatusBanner(
-                  tone: AppDetailTone.done,
-                  title: l10n.active,
-                  detailLabel: l10n.agreementTillLabel,
-                  detail: DateFormat(
-                    'd MMM yyyy',
-                    locale,
-                  ).format(source.agreementTill),
+                  tone: source.paused
+                      ? AppDetailTone.pending
+                      : AppDetailTone.done,
+                  title: source.paused ? l10n.statusPaused : l10n.active,
+                  detailLabel: source.agreementTill == null
+                      ? null
+                      : l10n.agreementTillLabel,
+                  detail: source.agreementTill == null
+                      ? null
+                      : DateFormat(
+                          'd MMM yyyy',
+                          locale,
+                        ).format(source.agreementTill!),
                 ),
                 gap,
                 // 2. This month's pickups, with the kind of source.
@@ -145,10 +189,14 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
                   label: l10n.collectedIn(
                     DateFormat('MMMM', locale).format(source.month),
                   ),
-                  value: source.planned == 0
-                      ? '${source.collectedKg} · '
-                            '${l10n.pickupsCount(source.collected)}'
-                      : '${source.collectedKg} · ${l10n.pickupsOf(source.collected, source.planned)}',
+                  // The weight leads where the phone has one.
+                  value: [
+                    if (source.collectedKg.trim().isNotEmpty)
+                      source.collectedKg,
+                    source.planned == 0
+                        ? l10n.pickupsCount(source.collected)
+                        : l10n.pickupsOf(source.collected, source.planned),
+                  ].join(' · '),
                   chips: [
                     for (final (icon, label) in [
                       (Icons.event_repeat_outlined, source.category),

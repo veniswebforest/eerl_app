@@ -32,6 +32,21 @@ class AuthRepository {
     return response;
   }
 
+  Future<SendOtpResponse> sendEmailCode(String email) =>
+      _remoteService.sendEmailCode(email);
+
+  Future<VerifyOtpResponse> verifyEmailCode({
+    required String email,
+    required String code,
+  }) async {
+    final response = await _remoteService.verifyEmailCode(
+      email: email,
+      code: code,
+    );
+    await _sessionStorage.saveSession(response);
+    return response;
+  }
+
   Future<bool> isSessionValid() {
     return _sessionStorage.isSessionValid();
   }

@@ -91,6 +91,10 @@ class IecPickupPointCard extends StatelessWidget {
               grey(switch (point.category) {
                 IecPickupCategory.weekly => l10n.categoryWeekly,
                 IecPickupCategory.onCall => l10n.categoryOnCall,
+                IecPickupCategory.daily => l10n.categoryDaily,
+                IecPickupCategory.biWeekly => l10n.categoryBiWeekly,
+                IecPickupCategory.monthly => l10n.categoryMonthly,
+                IecPickupCategory.oneTime => l10n.categoryOneTime,
               }),
               grey(switch (point.material) {
                 IecMaterialMode.sorted => l10n.materialSorted,
@@ -105,10 +109,17 @@ class IecPickupPointCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            l10n.lastPickup(
-              DateFormat('EEE d MMM', locale).format(point.lastPickupOn),
-              point.lastPickupKg.toStringAsFixed(1),
-            ),
+            // The weight shows only where the phone has one.
+            switch ((point.lastPickupOn, point.lastPickupKg)) {
+              (null, _) => l10n.noPickupYetLine,
+              (final on?, null) => l10n.lastPickupOn(
+                DateFormat('EEE d MMM', locale).format(on),
+              ),
+              (final on?, final kg?) => l10n.lastPickup(
+                DateFormat('EEE d MMM', locale).format(on),
+                kg.toStringAsFixed(1),
+              ),
+            },
             style: line,
           ),
           const SizedBox(height: 8),

@@ -5544,4 +5544,17 @@ class DriverLocalizationsEn extends DriverLocalizations {
   @override
   String get rpNotSharedFailed =>
       'The PDF could not be made. Please try again.';
+
+  @override
+  String get apDayPassed => 'The day has passed. You can only decline it.';
+
+  @override
+  String apAboutKg(String kg) {
+    return 'About $kg kg';
+  }
+
+  @override
+  String apAskedBy(String name) {
+    return 'Asked by $name';
+  }
 }

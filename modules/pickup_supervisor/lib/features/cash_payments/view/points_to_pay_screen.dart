@@ -25,6 +25,7 @@ class PointsToPayScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DriverLocalizationScope(
     child: OutboundLiveBuilder<LivePointsToPay>(
+      pullToRefresh: true,
       load: LivePointsToPay.load,
       fallback: const _PointsView(),
       builder: (context, live, _) => _PointsView(live: live),

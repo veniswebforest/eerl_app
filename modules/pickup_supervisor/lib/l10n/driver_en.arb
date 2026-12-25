@@ -2218,23 +2218,83 @@
     }
   },
   "ctClash": "Clash: {name} is also on {route}, {time}.",
-  "@ctClash": {"placeholders": {"name": {"type": "String"}, "route": {"type": "String"}, "time": {"type": "String"}}},
+  "@ctClash": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "route": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "ctSavedTeamBody": "The change is saved for {date}.",
-  "@ctSavedTeamBody": {"placeholders": {"date": {"type": "String"}}},
+  "@ctSavedTeamBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "ctChangeLine": "{what}: {now} for {before}",
-  "@ctChangeLine": {"placeholders": {"what": {"type": "String"}, "now": {"type": "String"}, "before": {"type": "String"}}},
+  "@ctChangeLine": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "now": {
+        "type": "String"
+      },
+      "before": {
+        "type": "String"
+      }
+    }
+  },
   "ctReasonLine": "Reason: {reason}",
-  "@ctReasonLine": {"placeholders": {"reason": {"type": "String"}}},
+  "@ctReasonLine": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "ctChangedStops": "Changed for this trip only.",
   "dlAddDriverTo": "Add driver to {warehouse}",
-  "@dlAddDriverTo": {"placeholders": {"warehouse": {"type": "String"}}},
+  "@dlAddDriverTo": {
+    "placeholders": {
+      "warehouse": {
+        "type": "String"
+      }
+    }
+  },
   "dlAddLabourTo": "Add labour to {warehouse}",
-  "@dlAddLabourTo": {"placeholders": {"warehouse": {"type": "String"}}},
+  "@dlAddLabourTo": {
+    "placeholders": {
+      "warehouse": {
+        "type": "String"
+      }
+    }
+  },
   "liveNoTripMessage": "No trip has been put for you today. You’ll get a message when one is added.",
   "liveNoTripMessageFrom": "{name} hasn’t put you on a trip today. You’ll get a message when one is added.",
-  "@liveNoTripMessageFrom": {"placeholders": {"name": {"type": "String"}}},
+  "@liveNoTripMessageFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "livePickupPointsNoArea": "{count} pickup points · by category",
-  "@livePickupPointsNoArea": {"placeholders": {"count": {"type": "int"}}},
+  "@livePickupPointsNoArea": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "ctDriverForTrip": "Driver for this trip",
   "ctLabourForTrip": "Labour for this trip",
   "ctReplaces": "Replaces {name} (absent)",
@@ -3909,11 +3969,40 @@
   "toastCorrectionNotSent": "Correction Not Sent",
   "toastCorrectionDeclined": "Correction Declined!",
   "toastExtraDeclined": "Extra Pickup Declined!",
-  "@toastPersonSavedBody": {"placeholders": {"name": {"type": "String"}}},
-  "@addRouteSavedSubtitle": {"placeholders": {"route": {"type": "String"}}},
+  "@toastPersonSavedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@addRouteSavedSubtitle": {
+    "placeholders": {
+      "route": {
+        "type": "String"
+      }
+    }
+  },
   "rdStatusChecking": "Being checked",
   "rpNotSharedTitle": "Report Not Shared",
   "rpNotSharedOffline": "Needs a connection. Check your internet and try again.",
   "rpNotSharedPeriod": "Pick 366 days or fewer, then share again.",
-  "rpNotSharedFailed": "The PDF could not be made. Please try again."
+  "rpNotSharedFailed": "The PDF could not be made. Please try again.",
+  "apDayPassed": "The day has passed. You can only decline it.",
+  "apAboutKg": "About {kg} kg",
+  "@apAboutKg": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "apAskedBy": "Asked by {name}",
+  "@apAskedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

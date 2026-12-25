@@ -1,4 +1,4 @@
-enum IecPickupCategory { weekly, onCall }
+enum IecPickupCategory { weekly, onCall, daily, biWeekly, monthly, oneTime }
 
 enum IecMaterialMode { sorted, mixed }
 
@@ -43,20 +43,29 @@ class IecPickupPoint {
     required this.contact,
     required this.supervisor,
     this.registeredBy,
+    this.id,
   });
 
   final String name;
   final IecPickupCategory category;
   final IecMaterialMode material;
   final String area;
-  final DateTime lastPickupOn;
-  final double lastPickupKg;
+
+  /// Null when nothing was collected yet.
+  final DateTime? lastPickupOn;
+
+  /// Null on the phone's data: an IEC's phone holds no weights.
+  final double? lastPickupKg;
   final IecAttention attention;
   final IecPerson contact;
   final IecPerson supervisor;
 
   /// Shown on "Assigned to me" cards.
   final String? registeredBy;
+
+  /// The pickup point's id on the phone (`outbound_sources.id`); null on
+  /// sample data.
+  final String? id;
 }
 
 class IecPickupPointsData {

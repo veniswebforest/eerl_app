@@ -1,9 +1,19 @@
+import 'package:iec_executive/features/live/iec_live_notifications.dart';
+import 'package:iec_executive/features/live/iec_live_points.dart';
+import 'package:iec_executive/features/pickup_points/model/iec_pickup_point.dart';
+import 'package:iec_executive/features/source/model/iec_source_detail.dart';
+import 'package:iec_executive/features/inbox/model/iec_inbox_data.dart';
+import 'package:iec_executive/features/live/iec_live_inbox.dart';
+import 'package:eerl_app/shared/widgets/app_pull_to_refresh.dart';
+import 'package:iec_executive/features/live/iec_live_requests.dart';
+import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
+import 'package:eerl_app/shared/widgets/app_snackbar.dart';
+import 'package:iec_executive/features/approval/model/iec_approval_request.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
 import 'package:eerl_app/features/dashboard/widgets/dynamic_bottom_nav_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:iec_executive/core/iec_assets.dart';
-import 'package:iec_executive/core/iec_coming_soon.dart';
 import 'package:iec_executive/features/live/iec_live_data.dart';
 import 'package:iec_executive/features/live/iec_live_registrations.dart';
 import 'package:iec_executive/features/register_source/model/iec_source_draft.dart';
@@ -175,15 +185,20 @@ class _IecDashboardShellState extends State<IecDashboardShell> {
               backgroundColor: AppColors.backgroundColor,
               drawer: IecDrawer(data: _data, onSelected: _onDrawerAction),
               drawerScrimColor: Colors.black.withValues(alpha: 0.6),
-              body: IndexedStack(
-                index: index,
-                children: [
-                  for (final item in items)
-                    KeyedSubtree(
-                      key: ValueKey('iec-page-${item.pageKey}'),
-                      child: item.page,
-                    ),
-                ],
+              // Pull down on Home, My visits or My registrations: what
+              // waits is sent, then /bootstrap downloads.
+              body: AppPullToRefresh(
+                onRefresh: _refreshAction,
+                child: IndexedStack(
+                  index: index,
+                  children: [
+                    for (final item in items)
+                      KeyedSubtree(
+                        key: ValueKey('iec-page-${item.pageKey}'),
+                        child: item.page,
+                      ),
+                  ],
+                ),
               ),
               bottomNavigationBar: DynamicBottomNavBar(
                 items: items,
@@ -202,45 +217,265 @@ class _IecDashboardShellState extends State<IecDashboardShell> {
 
   void _openTab(IecTab tab) => setState(() => _selected = tab);
 
-  void _openInbox() => pushIecScreen<void>(
-    context,
-    (_) => IecInboxScreen(
-      data: _isLive ? IecInboxMockData.empty : IecInboxMockData.current,
-    ),
-  );
-
-  void _openPickupPoints() => pushIecScreen<void>(
-    context,
-    (_) => IecPickupPointsScreen(
-      data: _isLive
-          ? IecPickupPointsMockData.empty
-          : IecPickupPointsMockData.current,
-    ),
-  );
-
-  /// Writes that are not joined yet say so instead of losing what was typed.
-  bool _notJoined() {
-    if (_isLive) showIecComingSoon(_scaffoldKey.currentContext ?? context);
-    return _isLive;
+  /// Pull to refresh in the app: send the outbox, then download. The
+  /// screens read the database again when it ends. Null on sample data.
+  Future<void> Function()? get _refreshAction {
+    final session = _isLive ? _session : null;
+    return session?.syncNow;
   }
 
+  /// The Inbox. In the app it lists what customers sent to this IEC, read
+  /// from the phone, and a decision is saved before the request leaves its
+  /// list; a refresh syncs and reads the lists again.
+  Future<void> _openInbox() async {
+    final session = _isLive ? _session : null;
+    if (session == null) {
+      await pushIecScreen<void>(
+        context,
+        (_) => IecInboxScreen(
+          data: _isLive ? IecInboxMockData.empty : IecInboxMockData.current,
+        ),
+      );
+      return;
+    }
+    final inside = _scaffoldKey.currentContext ?? context;
+    final l10n = IecLocalizations.of(inside);
+    final locale = Localizations.localeOf(inside).toString();
+    Future<IecInboxData> read() =>
+        IecLiveInbox.load(session, l10n: l10n, locale: locale);
+    final data = ValueNotifier<IecInboxData>(await read());
+    if (!mounted) {
+      data.dispose();
+      return;
+    }
+    await pushIecScreen<void>(
+      context,
+      (_) => ValueListenableBuilder<IecInboxData>(
+        valueListenable: data,
+        builder: (_, value, _) => AppPullToRefresh(
+          onRefresh: () async {
+            await session.syncNow();
+            data.value = await read();
+          },
+          child: IecInboxScreen(
+            data: value,
+            onDecide: (request, outcome, reply) =>
+                IecLiveInbox.decide(session, request, outcome, reply),
+            // The recommendation's lead, as My visits holds it.
+            onOpenLead: (lead) {
+              for (final known in _visits.leads) {
+                if (known.id == lead.id) {
+                  _openLead(known);
+                  return;
+                }
+              }
+            },
+          ),
+        ),
+      ),
+    );
+    data.dispose();
+  }
+
+  /// My pickup points. In the app both tabs are read from the phone, a
+  /// card opens that pickup point, and a refresh syncs and reads again.
+  Future<void> _openPickupPoints() async {
+    final session = _isLive ? _session : null;
+    if (session == null) {
+      await pushIecScreen<void>(
+        context,
+        (_) => IecPickupPointsScreen(
+          data: _isLive
+              ? IecPickupPointsMockData.empty
+              : IecPickupPointsMockData.current,
+        ),
+      );
+      return;
+    }
+    final data = ValueNotifier<IecPickupPointsData>(
+      await IecLivePoints.list(session),
+    );
+    if (!mounted) {
+      data.dispose();
+      return;
+    }
+    await pushIecScreen<void>(
+      context,
+      (_) => ValueListenableBuilder<IecPickupPointsData>(
+        valueListenable: data,
+        builder: (_, value, _) => AppPullToRefresh(
+          onRefresh: () async {
+            await session.syncNow();
+            data.value = await IecLivePoints.list(session);
+          },
+          child: IecPickupPointsScreen(
+            data: value,
+            onOpen: (point) async {
+              await _openSource(point.id ?? '');
+              // A cancelled pickup or a decision changes the card.
+              if (mounted) data.value = await IecLivePoints.list(session);
+            },
+          ),
+        ),
+      ),
+    );
+    data.dispose();
+  }
+
+  /// One pickup point on the phone's data: its pickups can be called off
+  /// and what it sent can be decided, each saved before the screen says so.
+  Future<void> _openSource(String sourceId) async {
+    final session = _session;
+    if (session == null || sourceId.isEmpty) return;
+    final inside = _scaffoldKey.currentContext ?? context;
+    final l10n = IecLocalizations.of(inside);
+    final locale = Localizations.localeOf(inside).toString();
+    Future<IecSourceDetail?> read() async {
+      final inbox = await IecLiveInbox.load(
+        session,
+        l10n: l10n,
+        locale: locale,
+      );
+      return IecLivePoints.detail(
+        session,
+        sourceId,
+        l10n: l10n,
+        waiting: [...inbox.toApprove, ...inbox.complaintList],
+      );
+    }
+
+    final first = await read();
+    if (!mounted) return;
+    if (first == null) {
+      if (!inside.mounted) return;
+      // Not on the phone (yet): say so instead of an empty screen.
+      AppSnackbar.show(
+        inside,
+        title: l10n.noPickupPointsTitle,
+        message: l10n.noPickupPointsMessage,
+      );
+      return;
+    }
+    final detail = ValueNotifier<IecSourceDetail>(first);
+    Future<void> reload() async {
+      final next = await read();
+      if (next != null) detail.value = next;
+    }
+
+    await pushIecScreen<void>(
+      context,
+      (_) => ValueListenableBuilder<IecSourceDetail>(
+        valueListenable: detail,
+        builder: (_, value, _) => AppPullToRefresh(
+          onRefresh: () async {
+            await session.syncNow();
+            await reload();
+          },
+          child: IecSourceDetailScreen(
+            // A new copy of the lists each time the data is read again.
+            key: ObjectKey(value),
+            source: value,
+            onCancelPickup: (pickup, reason, note) async {
+              await IecLivePoints.cancelPickup(
+                session,
+                pickup,
+                reason,
+                note,
+                l10n,
+              );
+            },
+            onDecide: (request, outcome, reply) =>
+                IecLiveInbox.decide(session, request, outcome, reply),
+          ),
+        ),
+      ),
+    );
+    detail.dispose();
+  }
+
+  /// Home's New request: the Ask for approval form. In the app it is
+  /// filled from the pickup points on the phone and saved with the main
+  /// app's `askRequest` (the row and its outbox item in one transaction).
   Future<void> _newRequest() async {
-    if (_notJoined()) return;
+    var form = IecApprovalMockData.form;
+    if (_isLive) {
+      final session = _session;
+      final points = session == null
+          ? const <IecApprovalPoint>[]
+          : await IecLiveRequests.points(session);
+      if (!mounted) return;
+      if (points.isEmpty) {
+        // Nothing to ask about until a registration is approved.
+        // The module's texts live under the shell's own scaffold.
+        final inside = _scaffoldKey.currentContext ?? context;
+        if (!inside.mounted) return;
+        final l10n = IecLocalizations.of(inside);
+        AppSnackbar.show(
+          inside,
+          title: l10n.noPickupPointsTitle,
+          message: l10n.noPickupPointsMessage,
+        );
+        return;
+      }
+      final today = DateUtils.dateOnly(DateTime.now());
+      form = IecApprovalFormData(
+        today: today,
+        from: today,
+        points: points,
+        collectionHeadName: _live?.home.collectionHead?.name ?? '',
+      );
+    }
     final seeRequests = await pushIecScreen<bool>(
       context,
-      (_) => IecAskApprovalScreen(data: IecApprovalMockData.form),
+      (_) => IecAskApprovalScreen(
+        data: form,
+        onSubmit: _isLive ? _saveRequest : null,
+      ),
     );
     if (seeRequests == true && mounted) _openRequests();
   }
 
-  void _openRequests() => pushIecScreen<void>(
-    context,
-    (_) => IecMyRequestsScreen(
-      data: _isLive
-          ? IecMyRequestsMockData.empty
-          : IecMyRequestsMockData.current,
-    ),
-  );
+  /// Saves an Ask for approval through the main app's write.
+  Future<void> _saveRequest(IecApprovalRequest request) async {
+    final l10n = IecLocalizations.of(_scaffoldKey.currentContext ?? context);
+    final session = _session;
+    if (session == null) {
+      throw LocalWriteValidationException(l10n.requestNotSentMessage);
+    }
+    await IecLiveRequests.save(session, request, l10n);
+  }
+
+  /// My requests. In the app they are read from the phone, and a follow-up
+  /// or an escalation is saved before the card changes.
+  Future<void> _openRequests() async {
+    final session = _isLive ? _session : null;
+    var data = _isLive
+        ? IecMyRequestsMockData.empty
+        : IecMyRequestsMockData.current;
+    if (session != null) {
+      data = await IecLiveRequests.myRequests(session);
+      if (!mounted) return;
+    }
+    await pushIecScreen<void>(
+      context,
+      (_) => IecMyRequestsScreen(
+        data: data,
+        onFollowUp: session == null
+            ? null
+            : (request) => IecLiveRequests.followUp(session, request),
+        onEscalate: session == null
+            ? null
+            : (request) => IecLiveRequests.escalate(session, request),
+        // Pull to refresh: sync, then the list is read again.
+        onRefresh: session == null
+            ? null
+            : () async {
+                await session.syncNow();
+                return IecLiveRequests.myRequests(session);
+              },
+      ),
+    );
+  }
 
   Future<void> _logVisit() async {
     final result = await pushIecScreen<IecVisitResult>(
@@ -384,7 +619,11 @@ class _IecDashboardShellState extends State<IecDashboardShell> {
       case IecRegistrationAction.delete:
         setState(() => _registrations.remove(registration));
       case IecRegistrationAction.openSource:
-        if (_notJoined()) return;
+        if (_isLive) {
+          // The approved registration is this pickup point.
+          await _openSource(registration.id ?? '');
+          return;
+        }
         await pushIecScreen<void>(
           context,
           // Just approved: nothing collected yet.
@@ -450,13 +689,85 @@ class _IecDashboardShellState extends State<IecDashboardShell> {
     if (deleted == true && mounted) await widget.onLogout?.call(context);
   }
 
+  /// Notifications on the phone's data: a tapped one is marked read, then
+  /// opens what it is about. One that points at nothing on this phone (an
+  /// escalated issue, an extra pickup) keeps its words in the list.
+  Future<void> _openLiveNotifications(OutboundLiveSession session) async {
+    final locale = Localizations.localeOf(
+      _scaffoldKey.currentContext ?? context,
+    ).toString();
+    final notes = ValueNotifier<IecNotifications>(
+      await IecLiveNotifications.load(session, locale: locale),
+    );
+    if (!mounted) {
+      notes.dispose();
+      return;
+    }
+    Future<void> reload() async =>
+        notes.value = await IecLiveNotifications.load(session, locale: locale);
+    final opened = await pushIecScreen<IecNote>(
+      context,
+      (pageContext) => ValueListenableBuilder<IecNotifications>(
+        valueListenable: notes,
+        builder: (_, value, _) => AppPullToRefresh(
+          onRefresh: () async {
+            await session.syncNow();
+            await reload();
+          },
+          child: IecNotificationsScreen(
+            notifications: value,
+            onOpen: (note) async {
+              await IecLiveNotifications.markRead(session, note);
+              if (!pageContext.mounted) return;
+              if (note.target == IecNoteTarget.none) {
+                await reload();
+              } else {
+                Navigator.of(pageContext).pop(note);
+              }
+            },
+          ),
+        ),
+      ),
+    );
+    notes.dispose();
+    if (!mounted || opened == null) return;
+    final id = opened.recordId ?? '';
+    switch (opened.target) {
+      case IecNoteTarget.myRequests:
+        _openRequests();
+      case IecNoteTarget.myVisits:
+        _openTab(IecTab.myVisits);
+      case IecNoteTarget.registrations:
+        _openTab(IecTab.myRegistrations);
+      case IecNoteTarget.inbox:
+        _openInbox();
+      case IecNoteTarget.source:
+        // The approved registration's pickup point.
+        await _openSource(id);
+      case IecNoteTarget.lead:
+        // The recommended lead, as My visits holds it; else the Inbox,
+        // where Recommendations lists it.
+        for (final known in _visits.leads) {
+          if (known.id == id) return _openLead(known);
+        }
+        _openInbox();
+      case IecNoteTarget.none:
+        break;
+    }
+  }
+
   Future<void> _openNotifications() async {
+    final session = _isLive ? _session : null;
+    if (session != null) return _openLiveNotifications(session);
     final target = await pushIecScreen<IecNoteTarget>(
       context,
-      (_) => IecNotificationsScreen(
-        notifications: _isLive
-            ? const IecNotifications()
-            : IecProfileMockData.notifications,
+      (_) => AppPullToRefresh(
+        onRefresh: _refreshAction,
+        child: IecNotificationsScreen(
+          notifications: _isLive
+              ? const IecNotifications()
+              : IecProfileMockData.notifications,
+        ),
       ),
     );
     if (!mounted) return;
@@ -467,6 +778,9 @@ class _IecDashboardShellState extends State<IecDashboardShell> {
         _openTab(IecTab.myVisits);
       case IecNoteTarget.registrations:
         _openTab(IecTab.myRegistrations);
+      // Only the app's own notifications lead there.
+      case IecNoteTarget.inbox || IecNoteTarget.lead || IecNoteTarget.source:
+        break;
       case IecNoteTarget.none || null:
         break;
     }

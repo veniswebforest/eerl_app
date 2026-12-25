@@ -9499,6 +9499,24 @@ abstract class DriverLocalizations {
   /// In en, this message translates to:
   /// **'The PDF could not be made. Please try again.'**
   String get rpNotSharedFailed;
+
+  /// No description provided for @apDayPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'The day has passed. You can only decline it.'**
+  String get apDayPassed;
+
+  /// No description provided for @apAboutKg.
+  ///
+  /// In en, this message translates to:
+  /// **'About {kg} kg'**
+  String apAboutKg(String kg);
+
+  /// No description provided for @apAskedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked by {name}'**
+  String apAskedBy(String name);
 }
 
 class _DriverLocalizationsDelegate

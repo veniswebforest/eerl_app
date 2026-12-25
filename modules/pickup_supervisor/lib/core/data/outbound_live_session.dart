@@ -1,3 +1,4 @@
+import 'package:eerl_app/shared/widgets/app_pull_to_refresh.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -290,12 +291,18 @@ class OutboundLiveBuilder<T> extends StatefulWidget {
     required this.builder,
     required this.fallback,
     this.zero,
+    this.pullToRefresh = false,
   });
 
   /// The screen with every figure 0, for the signed-in app before its data
   /// is there (no session yet, or behind the login cover): never [fallback]'s
   /// sample data.
   final WidgetBuilder? zero;
+
+  /// True on a Home or a list screen: pulling down sends what waits in the
+  /// outbox and downloads with `/bootstrap` ([OutboundLiveSession.syncNow]);
+  /// the screen then reads the database again. Not for forms.
+  final bool pullToRefresh;
 
   final Future<T> Function(OutboundLiveSession session) load;
   final Widget Function(
@@ -400,7 +407,10 @@ class _OutboundLiveBuilderState<T> extends State<OutboundLiveBuilder<T>> {
           }
           return const Center(child: CircularProgressIndicator());
         }
-        return widget.builder(context, data, session);
+        final screen = widget.builder(context, data, session);
+        return widget.pullToRefresh
+            ? AppPullToRefresh(onRefresh: session.syncNow, child: screen)
+            : screen;
       },
     );
   }

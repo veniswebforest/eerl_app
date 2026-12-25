@@ -1,3 +1,6 @@
+import 'package:eerl_app/shared/widgets/app_pull_to_refresh.dart';
+import 'package:customer/core/customer_send_refused.dart';
+import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:customer/core/customer_coming_soon.dart';
 import 'package:customer/features/account/model/customer_account.dart';
 import 'package:customer/features/account/view/customer_edit_address_screen.dart';
@@ -52,6 +55,10 @@ class CustomerDashboardShell extends StatefulWidget {
     this.onEscalate,
     this.onChangePerson,
     this.onChangeAddress,
+    this.onNoticeOpened,
+    this.pendingCount = 0,
+    this.onSync,
+    this.onRefresh,
     this.locate,
   });
 
@@ -85,6 +92,17 @@ class CustomerDashboardShell extends StatefulWidget {
   final Future<void> Function(CustomerPersonChange change)? onChangePerson;
   final Future<void> Function(CustomerAddressChange change)? onChangeAddress;
 
+  /// What waits in the outbox, for Home's online card, and Sync Now.
+  final int pendingCount;
+  final Future<void> Function()? onSync;
+
+  /// Pull to refresh on Home and on every list: sends what waits, then
+  /// downloads. Without it (sample data) nothing can be pulled.
+  final Future<void> Function()? onRefresh;
+
+  /// A notification was opened: the host marks it read.
+  final Future<void> Function(CustomerNotice notice)? onNoticeOpened;
+
   /// The phone's location for the address form; the device's GPS when left
   /// out.
   final CustomerLocate? locate;
@@ -101,6 +119,40 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
   /// download brings the server's rows.
   final _changed = <String, CustomerRequest>{};
 
+  /// Ticks when new data arrives, so the lists pushed over Home show it
+  /// too (a pushed route does not rebuild with Home).
+  final _tick = ValueNotifier<int>(0);
+
+  @override
+  void didUpdateWidget(CustomerDashboardShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.homeData != widget.homeData) {
+      // What the phone now holds replaces what was shown meanwhile.
+      _changed.clear();
+      // After this frame: the pushed lists cannot be marked for a rebuild
+      // while Home itself is being built.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _tick.value++;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _tick.dispose();
+    super.dispose();
+  }
+
+  /// A pushed list on the latest data, with pull to refresh. [builder]
+  /// reads [_data] itself, so it is read again on every tick.
+  Widget _live(WidgetBuilder builder) => ListenableBuilder(
+    listenable: _tick,
+    builder: (context, _) => AppPullToRefresh(
+      onRefresh: widget.onRefresh,
+      child: Builder(builder: builder),
+    ),
+  );
+
   List<CustomerRequest> get _requests => [
     for (final request in _data.requests) _changed[request.id] ?? request,
   ];
@@ -110,6 +162,33 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
       (widget.live
           ? CustomerHomeData.empty(DateUtils.dateOnly(DateTime.now()))
           : CustomerHomeMockData.current);
+
+  /// True when the last form could not be sent: its "sent" popup is not
+  /// shown, and the form stays as filled.
+  bool _refused = false;
+
+  /// Sends a form. A refusal (the phone's own check, or the server's
+  /// answer to an online call) is shown as it comes and remembered in
+  /// [_refused]; nothing is ever reported as sent that was not.
+  Future<void> _try(Future<void>? Function() send) async {
+    _refused = false;
+    try {
+      await send();
+    } catch (error) {
+      _refused = true;
+      if (!mounted) return;
+      final l10n = CustomerLocalizations.of(context);
+      AppSnackbar.error(
+        context,
+        title: l10n.couldNotSend,
+        message: switch (error) {
+          CustomerSendRefused(:final message) => message,
+          LocalWriteValidationException(:final message) => message,
+          _ => l10n.tryAgain,
+        },
+      );
+    }
+  }
 
   /// Pushes [page] with the module's texts.
   void _push(BuildContext context, Widget page) {
@@ -123,8 +202,8 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
   void _openCollection(BuildContext context, CustomerPeriod period) {
     _push(
       context,
-      Builder(
-        builder: (context) => CustomerCollectionScreen(
+      _live(
+        (context) => CustomerCollectionScreen(
           data: _data,
           initialPeriod: period,
           onShare: () => _share(context),
@@ -150,11 +229,13 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
   /// My requests, with Follow up and Escalate.
   void _openRequests(BuildContext context) => _push(
     context,
-    StatefulBuilder(
-      builder: (listContext, refresh) => CustomerRequestsScreen(
-        requests: _requests,
-        onFollowUp: (request) => _followUp(listContext, request, refresh),
-        onEscalate: (request) => _escalate(listContext, request, refresh),
+    _live(
+      (_) => StatefulBuilder(
+        builder: (listContext, refresh) => CustomerRequestsScreen(
+          requests: _requests,
+          onFollowUp: (request) => _followUp(listContext, request, refresh),
+          onEscalate: (request) => _escalate(listContext, request, refresh),
+        ),
       ),
     ),
   );
@@ -169,10 +250,14 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
       showCustomerComingSoon(context);
       return;
     }
-    await send?.call(request);
+    await _try(() => send?.call(request));
+    if (_refused) return;
     final next = request.copyWith(
       followUps: request.followUps + 1,
       followUpDates: [...request.followUpDates, _data.today],
+      // Once a day: today's is used.
+      canFollowUp: false,
+      followUpUsedToday: true,
     );
     _changed[request.id] = next;
     refresh(() {});
@@ -207,14 +292,17 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
       CustomerEscalateScreen(
         request: request,
         collectionHeadName: head,
-        onSubmit: (text) async => send?.call(request, text),
+        onSubmit: (text) => _try(() => send?.call(request, text)),
         onSent: (formContext) async {
+          if (_refused) return;
           final l10n = CustomerLocalizations.of(formContext);
           // It is the Collection Head's now: nobody above to escalate to.
           _changed[request.id] = request.copyWith(
             withName: head ?? '',
             withRole: l10n.roleHead,
             canFollowUp: false,
+            // The Collection Head has it: nobody above to go to.
+            canGoHigher: false,
           );
           Navigator.of(formContext).pop();
           refresh(() {});
@@ -224,9 +312,17 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
             context,
             popupKey: const Key('customer-escalation-sent'),
             title: l10n.sentToHead,
-            message: name.isEmpty
-                ? l10n.sentToHeadBodyNoName(request.followUps)
-                : l10n.sentToHeadBody(name, request.followUps),
+            message: switch ((request.isComplaint, name.isEmpty)) {
+              (true, true) => l10n.sentToHeadBodyNoName(request.followUps),
+              (true, false) => l10n.sentToHeadBody(name, request.followUps),
+              (false, true) => l10n.sentToHeadBodyRequestNoName(
+                request.followUps,
+              ),
+              (false, false) => l10n.sentToHeadBodyRequest(
+                name,
+                request.followUps,
+              ),
+            },
           );
         },
       ),
@@ -235,17 +331,18 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
 
   /// Notifications: each one opens what it is about.
   void _notifications(BuildContext context) {
-    final data = _data;
     _push(
       context,
-      Builder(
-        builder: (listContext) => CustomerNotificationsScreen(
-          notices: data.notices,
-          now: data.now ?? data.today,
+      _live(
+        (listContext) => CustomerNotificationsScreen(
+          notices: _data.notices,
+          now: _data.now ?? _data.today,
           onOpen: (notice) {
+            // Marked read by the host; opening it does not wait for that.
+            widget.onNoticeOpened?.call(notice).catchError((Object _) {});
             switch (notice.target) {
               case CustomerNoticeTarget.pickup:
-                final pickup = data.pickups
+                final pickup = _data.pickups
                     .where((p) => p.id == notice.pickupId)
                     .firstOrNull;
                 // A pickup that left the history window: nothing to open.
@@ -305,8 +402,9 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
                 areaName: data.area,
                 checkedBy: data.iecName,
                 locate: widget.locate,
-                onSubmit: (change) async => send?.call(change),
+                onSubmit: (change) => _try(() => send?.call(change)),
                 onSent: (formContext) async {
+                  if (_refused) return;
                   final l10n = CustomerLocalizations.of(formContext);
                   final name = data.iecName?.trim() ?? '';
                   final who = name.isEmpty
@@ -337,8 +435,9 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
                 pickupPointName: data.pickupPointName,
                 point: data.point,
                 checkedBy: data.iecName,
-                onSubmit: (change) async => send?.call(change),
+                onSubmit: (change) => _try(() => send?.call(change)),
                 onSent: (formContext) async {
+                  if (_refused) return;
                   final l10n = CustomerLocalizations.of(formContext);
                   final name = data.iecName?.trim() ?? '';
                   final who = name.isEmpty
@@ -381,8 +480,9 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
           closedDays: data.closedDays,
           pausedDays: data.pausedDays,
         ),
-        onSubmit: (request) async => save?.call(request),
+        onSubmit: (request) => _try(() => save?.call(request)),
         onSent: (formContext) async {
+          if (_refused) return;
           if (cannotSave) {
             showCustomerComingSoon(formContext);
             return;
@@ -419,6 +519,7 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
     String meanwhile, {
     required bool canSend,
   }) async {
+    if (_refused) return;
     if (!canSend) {
       showCustomerComingSoon(formContext);
       return;
@@ -446,7 +547,7 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
       context,
       CustomerChangeScheduleScreen(
         info: _schedule,
-        onSubmit: (request) async => send?.call(request),
+        onSubmit: (request) => _try(() => send?.call(request)),
         onSent: (formContext) => _requestSent(
           context,
           formContext,
@@ -464,7 +565,7 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
       context,
       CustomerPauseScreen(
         info: _schedule,
-        onSubmit: (request) async => send?.call(request),
+        onSubmit: (request) => _try(() => send?.call(request)),
         onSent: (formContext) => _requestSent(
           context,
           formContext,
@@ -477,13 +578,12 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
 
   /// My pickups: Upcoming and Past. A card opens the pickup.
   void _pickups(BuildContext context, {bool past = false}) {
-    final data = _data;
     _push(
       context,
-      Builder(
-        builder: (listContext) => CustomerPickupsScreen(
-          pickups: data.pickups,
-          today: data.today,
+      _live(
+        (listContext) => CustomerPickupsScreen(
+          pickups: _data.pickups,
+          today: _data.today,
           showPast: past,
           onOpen: (pickup) => _pickup(listContext, pickup),
         ),
@@ -510,10 +610,9 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
   /// Report a mistake, then "Request sent" and back to the record.
   void _mistake(BuildContext context, CustomerPickupRecord pickup) {
     final send = widget.onReportMistake;
-    if (widget.live && send == null) {
-      showCustomerComingSoon(context);
-      return;
-    }
+    // Inside the app the form always opens. Until the host can send it,
+    // Send request answers Coming Soon instead of "Request sent".
+    final cannotSend = widget.live && send == null;
     final data = _data;
     _push(
       context,
@@ -521,8 +620,13 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
         pickup: pickup,
         supervisorName: data.supervisorName,
         onAddPhoto: () => showCustomerComingSoon(context),
-        onSubmit: (report) async => send?.call(report),
+        onSubmit: (report) => _try(() => send?.call(report)),
         onSent: (formContext) async {
+          if (_refused) return;
+          if (cannotSend) {
+            showCustomerComingSoon(formContext);
+            return;
+          }
           final l10n = CustomerLocalizations.of(formContext);
           final name = data.supervisorName?.trim() ?? '';
           final who = name.isEmpty
@@ -554,8 +658,9 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
       CustomerRecommendScreen(
         areas: data.areas,
         businessTypes: data.businessTypes,
-        onSubmit: (recommendation) async => send?.call(recommendation),
+        onSubmit: (recommendation) => _try(() => send?.call(recommendation)),
         onSent: (formContext, businessName) async {
+          if (_refused) return false;
           if (cannotSend) {
             showCustomerComingSoon(formContext);
             return false;
@@ -575,10 +680,9 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
   /// The form, then back to Home with the "Complaint sent" toast.
   void _complaint(BuildContext context) {
     final send = widget.onSendComplaint;
-    if (widget.live && send == null) {
-      showCustomerComingSoon(context);
-      return;
-    }
+    // Inside the app the form always opens. Until the host can send it,
+    // Send answers Coming Soon instead of "Complaint sent".
+    final cannotSend = widget.live && send == null;
     final data = _data;
     _push(
       context,
@@ -589,8 +693,13 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
         // The photo is uploaded by the host; until it is, the box answers
         // Coming Soon.
         onAddPhoto: () => showCustomerComingSoon(context),
-        onSubmit: (complaint) async => send?.call(complaint),
+        onSubmit: (complaint) => _try(() => send?.call(complaint)),
         onSent: (formContext, sentTo) {
+          if (_refused) return;
+          if (cannotSend) {
+            showCustomerComingSoon(formContext);
+            return;
+          }
           final l10n = CustomerLocalizations.of(formContext);
           final name =
               (sentTo == CustomerComplaintTo.supervisor
@@ -626,6 +735,10 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
               onOpenCollection: (period) => _openCollection(context, period),
               onShareMilestone: () => _share(context),
               onOpenPickups: () => _pickups(context),
+              onOpenPastPickups: () => _pickups(context, past: true),
+              pendingCount: widget.pendingCount,
+              onSync: widget.onSync,
+              onRefresh: widget.onRefresh,
               onOpenNextPickup: () {
                 // The soonest pickup still to come; the list without one.
                 final today = DateUtils.dateOnly(_data.today);

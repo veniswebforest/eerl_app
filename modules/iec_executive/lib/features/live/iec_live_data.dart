@@ -75,6 +75,7 @@ class IecLiveData {
           );
     }
 
+    final inbox = await q.iecInboxCounts();
     final leads = <IecLead>[];
     final mobiles = <String, String>{};
     for (final row in await q.iecLeadCards()) {
@@ -98,6 +99,10 @@ class IecLiveData {
           street: address.split(',').first,
           area: _text(row['area_name']),
           followUpOn: _day(row['next_follow_up_on']),
+          // A customer suggested this business (4 Dec 2026).
+          recommendedBy: _text(row['recommended_by_name']).isEmpty
+              ? null
+              : _text(row['recommended_by_name']),
           // A lead saved without a visit still has its own status.
           visits:
               visitsByLead[id] ??
@@ -164,8 +169,11 @@ class IecLiveData {
         collectionHead: headName == null || headName.isEmpty
             ? null
             : IecContact(name: headName, phone: headPhone ?? ''),
-        // The Source app that fills the Inbox is not built yet.
-        inbox: const IecInboxCounts(),
+        // What customers sent to this IEC and still waits (25 Dec 2026).
+        inbox: IecInboxCounts(
+          toApprove: _int(inbox['to_approve']),
+          complaints: _int(inbox['complaints']),
+        ),
         pickupPoints: IecPickupPointCounts(
           total: points.length,
           registeredByMe: registeredByMe

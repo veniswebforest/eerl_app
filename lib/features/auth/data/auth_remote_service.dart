@@ -52,6 +52,42 @@ class AuthRemoteService {
     return result;
   }
 
+  /// Sign-in by email (a Source login): answers in the same shape as
+  /// [sendOtp]. `supervisorName` null means the code was emailed.
+  Future<SendOtpResponse> sendEmailCode(String email) async {
+    final uri = Uri.parse(
+      '${AppConstants.apiBaseUrl}${AppConstants.sendEmailCodePath}',
+    );
+    final body = await _postJson(
+      uri: uri,
+      requestBody: {'email': email},
+      fallbackError: 'Unable to send the login code. Please try again.',
+    );
+    return SendOtpResponse.fromJson(_responseData(body));
+  }
+
+  /// Answers exactly as [verifyOtp].
+  Future<VerifyOtpResponse> verifyEmailCode({
+    required String email,
+    required String code,
+  }) async {
+    final uri = Uri.parse(
+      '${AppConstants.apiBaseUrl}${AppConstants.verifyEmailCodePath}',
+    );
+    final body = await _postJson(
+      uri: uri,
+      requestBody: {'email': email, 'code': code},
+      fallbackError: 'Unable to verify the login code. Please try again.',
+    );
+    final result = VerifyOtpResponse.fromJson(_responseData(body));
+    if (!result.hasValidSession) {
+      throw const AuthApiException(
+        message: 'The server returned an invalid session. Please try again.',
+      );
+    }
+    return result;
+  }
+
   Future<Map<String, dynamic>> _postJson({
     required Uri uri,
     required Map<String, dynamic> requestBody,

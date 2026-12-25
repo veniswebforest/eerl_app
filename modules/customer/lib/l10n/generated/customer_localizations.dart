@@ -2100,6 +2100,288 @@ abstract class CustomerLocalizations {
   /// In en, this message translates to:
   /// **'Until then, your current address stays.'**
   String get untilAddressStays;
+
+  /// No description provided for @requestSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule change'**
+  String get requestSchedule;
+
+  /// No description provided for @requestPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get requestPause;
+
+  /// No description provided for @requestPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup point details'**
+  String get requestPoint;
+
+  /// No description provided for @requestCorrection.
+  ///
+  /// In en, this message translates to:
+  /// **'Correction · pickup on {day}'**
+  String requestCorrection(String day);
+
+  /// No description provided for @requestCorrectionPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Correction'**
+  String get requestCorrectionPlain;
+
+  /// No description provided for @requestComplaint.
+  ///
+  /// In en, this message translates to:
+  /// **'Complaint'**
+  String get requestComplaint;
+
+  /// No description provided for @requestComplaintAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Complaint · {about}'**
+  String requestComplaintAbout(String about);
+
+  /// No description provided for @requestExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra pickup'**
+  String get requestExtra;
+
+  /// No description provided for @requestOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Request'**
+  String get requestOther;
+
+  /// No description provided for @pauseRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} – {to}'**
+  String pauseRange(String from, String to);
+
+  /// No description provided for @pauseUntilResumed.
+  ///
+  /// In en, this message translates to:
+  /// **'From {from}, until resumed'**
+  String pauseUntilResumed(String from);
+
+  /// No description provided for @replyBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: “{reply}”'**
+  String replyBy(String name, String reply);
+
+  /// No description provided for @reasonWith.
+  ///
+  /// In en, this message translates to:
+  /// **'{summary} · Reason: {reason}'**
+  String reasonWith(String summary, String reason);
+
+  /// No description provided for @skipSourceClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The pickup point was closed'**
+  String get skipSourceClosed;
+
+  /// No description provided for @skipHoliday.
+  ///
+  /// In en, this message translates to:
+  /// **'Holiday'**
+  String get skipHoliday;
+
+  /// No description provided for @skipSourceAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'You asked us to skip it'**
+  String get skipSourceAsked;
+
+  /// No description provided for @skipVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'No vehicle was available'**
+  String get skipVehicle;
+
+  /// No description provided for @skipCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'The vehicle was full'**
+  String get skipCapacity;
+
+  /// No description provided for @skipTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough time'**
+  String get skipTime;
+
+  /// No description provided for @skipOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other reason'**
+  String get skipOther;
+
+  /// No description provided for @cancelledPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get cancelledPaused;
+
+  /// No description provided for @cancelledHoliday.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouse holiday'**
+  String get cancelledHoliday;
+
+  /// No description provided for @modeSorted.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorted'**
+  String get modeSorted;
+
+  /// No description provided for @modeMixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed'**
+  String get modeMixed;
+
+  /// No description provided for @materialSorted.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorted: {items}'**
+  String materialSorted(String items);
+
+  /// No description provided for @mixedWaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed waste'**
+  String get mixedWaste;
+
+  /// No description provided for @couldNotSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send'**
+  String get couldNotSend;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Please try again.'**
+  String get tryAgain;
+
+  /// No description provided for @offlineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re offline'**
+  String get offlineTitle;
+
+  /// No description provided for @offlineRecommend.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommending a business needs the internet. Connect and try again.'**
+  String get offlineRecommend;
+
+  /// No description provided for @changePointDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the pickup point details'**
+  String get changePointDetails;
+
+  /// No description provided for @callYourContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Please call your Ecovision contact.'**
+  String get callYourContact;
+
+  /// No description provided for @pointChangePerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Person: {value}'**
+  String pointChangePerson(String value);
+
+  /// No description provided for @pointChangeMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile: {value}'**
+  String pointChangeMobile(String value);
+
+  /// No description provided for @pointChangeEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email: {value}'**
+  String pointChangeEmail(String value);
+
+  /// No description provided for @pointChangeAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address: {value}'**
+  String pointChangeAddress(String value);
+
+  /// No description provided for @summaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get summaryTitle;
+
+  /// No description provided for @summaryUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming pickups'**
+  String get summaryUpcoming;
+
+  /// No description provided for @summaryPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Past pickups'**
+  String get summaryPast;
+
+  /// No description provided for @summaryWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests waiting'**
+  String get summaryWaiting;
+
+  /// No description provided for @escalateTitleRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Escalate request'**
+  String get escalateTitleRequest;
+
+  /// No description provided for @notAnsweredPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} ({role}) has not answered after {count} follow-ups.'**
+  String notAnsweredPlain(String name, String role, int count);
+
+  /// No description provided for @sentToHeadBodyRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, our Collection Head, can see your request and your {count} follow-ups. The reply will show in My requests.'**
+  String sentToHeadBodyRequest(String name, int count);
+
+  /// No description provided for @sentToHeadBodyRequestNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'Our Collection Head can see your request and your {count} follow-ups. The reply will show in My requests.'**
+  String sentToHeadBodyRequestNoName(int count);
+
+  /// No description provided for @statusNotAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Not answered'**
+  String get statusNotAnswered;
+
+  /// No description provided for @scheduleFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'New schedule from {date}'**
+  String scheduleFrom(String date);
+
+  /// No description provided for @escalateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Escalate opens after {limit} follow-ups with no answer. Done so far: {done} of {limit}. You can follow up once a day.'**
+  String escalateHint(int limit, int done);
 }
 
 class _CustomerLocalizationsDelegate

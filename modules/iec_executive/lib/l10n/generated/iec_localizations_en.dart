@@ -1603,4 +1603,146 @@ class IecLocalizationsEn extends IecLocalizations {
 
   @override
   String get noPickupsPlannedTitle => 'No Pickups Yet';
+
+  @override
+  String get requestNotSent => 'Request Not Sent';
+
+  @override
+  String get requestNotSentMessage => 'Please try again.';
+
+  @override
+  String get noSupervisorForPoint =>
+      'This pickup point has no Pickup Supervisor yet. Send it to the Collection Head.';
+
+  @override
+  String get requestPausePickups => 'Pause pickups';
+
+  @override
+  String get requestPointDetails => 'Pickup point details';
+
+  @override
+  String get requestComplaint => 'Complaint';
+
+  @override
+  String get answer => 'Answer';
+
+  @override
+  String get answerSheetTitle => 'Answer the complaint';
+
+  @override
+  String get answerReplyHint => 'Write your answer';
+
+  @override
+  String get answerAndSend => 'Send answer';
+
+  @override
+  String get answeredToastTitle => 'Complaint Answered!';
+
+  @override
+  String answeredToastMessage(String source) {
+    return '$source sees your answer.';
+  }
+
+  @override
+  String get statusAnswered => 'Answered';
+
+  @override
+  String get pauseNone => 'No pause now';
+
+  @override
+  String pauseRange(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String pauseUntilResumed(String from) {
+    return 'From $from, until resumed';
+  }
+
+  @override
+  String get reqReasonHours => 'Business hours changed';
+
+  @override
+  String get reqReasonMore => 'More waste';
+
+  @override
+  String get reqReasonLess => 'Less waste';
+
+  @override
+  String get reqReasonClosed => 'Closed or renovation';
+
+  @override
+  String get reqReasonFestival => 'Festival or holiday';
+
+  @override
+  String get reqReasonOther => 'Other';
+
+  @override
+  String get aboutMissed => 'Missed pickup';
+
+  @override
+  String get aboutStaff => 'Staff behaviour';
+
+  @override
+  String get aboutWeight => 'Wrong weight';
+
+  @override
+  String get aboutFeedback => 'Feedback or suggestion';
+
+  @override
+  String get complaintAbout => 'What it is about';
+
+  @override
+  String get complaintWhat => 'What happened';
+
+  @override
+  String get complaintPickup => 'Pickup';
+
+  @override
+  String get complaintPhoto => 'A photo is attached';
+
+  @override
+  String get yourReply => 'Your reply';
+
+  @override
+  String get inboxTabEmptyTitle => 'Nothing here';
+
+  @override
+  String get inboxTabEmptyMessage => 'This list is empty right now.';
+
+  @override
+  String get decisionNotSaved => 'Decision Not Saved';
+
+  @override
+  String recommendedByName(String name) {
+    return 'Recommended by $name';
+  }
+
+  @override
+  String lastPickupOn(String date) {
+    return 'Last pickup $date';
+  }
+
+  @override
+  String get noPickupYetLine => 'No pickup yet';
+
+  @override
+  String get statusPaused => 'Paused';
+
+  @override
+  String get categoryBiWeekly => 'Bi-weekly';
+
+  @override
+  String get categoryMonthly => 'Monthly';
+
+  @override
+  String get categoryOneTime => 'One time';
+
+  @override
+  String get pickupNotCancelled => 'Pickup Not Cancelled';
+
+  @override
+  String numberOnly(String number) {
+    return '$number';
+  }
 }

@@ -22,6 +22,7 @@ class PickupSupervisorIssuesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DriverLocalizationScope(
     child: OutboundLiveBuilder<List<SupervisorIssue>>(
+      pullToRefresh: true,
       load: loadLiveIssues,
       fallback: const _IssuesView(),
       builder: (context, issues, _) =>

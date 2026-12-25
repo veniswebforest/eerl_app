@@ -28,6 +28,7 @@ class DriverLabourDirectoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DriverLocalizationScope(
     child: OutboundLiveBuilder<LiveDriverLabour>(
+      pullToRefresh: true,
       load: LiveDriverLabour.load,
       fallback: _DirectoryView(
         initialKind: initialKind,

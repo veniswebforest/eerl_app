@@ -218,6 +218,7 @@ abstract final class CustomerHomeMockData {
     CustomerRequest(
       id: 'r-7',
       title: 'Complaint · bags left at the gate',
+      isComplaint: true,
       subject: 'bags left at the gate',
       status: CustomerRequestStatus.waiting,
       summary: 'Fri 16 Oct · bags left outside the gate after the pickup',
@@ -290,6 +291,7 @@ abstract final class CustomerHomeMockData {
     CustomerRequest(
       id: 'r-1',
       title: 'Complaint · missed pickup',
+      isComplaint: true,
       subject: 'missed pickup',
       status: CustomerRequestStatus.answered,
       summary: 'Wed 14 Oct',

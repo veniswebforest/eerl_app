@@ -165,37 +165,54 @@ class _RequestCard extends StatelessWidget {
       state = request.reply;
     }
 
-    final (label, icon, foreground, background) = switch (request.status) {
-      CustomerRequestStatus.waiting => (
-        l10n.filterWaiting,
-        SharedIcons.clock,
-        AppStatusColors.pendingText,
-        AppStatusColors.pendingSoft,
-      ),
-      CustomerRequestStatus.approved => (
-        l10n.filterApproved,
-        CustomerAssets.approved,
-        AppColors.primary500,
-        AppColors.primary50,
-      ),
-      CustomerRequestStatus.declined => (
-        l10n.filterDeclined,
-        CustomerAssets.declined,
-        AppColors.red600,
-        AppColors.red50,
-      ),
-      CustomerRequestStatus.answered => (
-        l10n.filterAnswered,
-        CustomerAssets.answered,
-        AppColors.areaBlue,
-        AppColors.secondary100,
-      ),
-    };
+    final (label, icon, foreground, background) = request.notAnswered
+        // An extra pickup whose day went by: nobody will answer it now.
+        ? (
+            l10n.statusNotAnswered,
+            SharedIcons.clock,
+            AppColors.red600,
+            AppColors.red50,
+          )
+        : switch (request.status) {
+            CustomerRequestStatus.waiting => (
+              l10n.filterWaiting,
+              SharedIcons.clock,
+              AppStatusColors.pendingText,
+              AppStatusColors.pendingSoft,
+            ),
+            CustomerRequestStatus.approved => (
+              l10n.filterApproved,
+              CustomerAssets.approved,
+              AppColors.primary500,
+              AppColors.primary50,
+            ),
+            CustomerRequestStatus.declined => (
+              l10n.filterDeclined,
+              CustomerAssets.declined,
+              AppColors.red600,
+              AppColors.red50,
+            ),
+            CustomerRequestStatus.answered => (
+              l10n.filterAnswered,
+              CustomerAssets.answered,
+              AppColors.areaBlue,
+              AppColors.secondary100,
+            ),
+          };
     final limit = CustomerRequest.followUpsBeforeEscalation;
     return DashboardCard(
       key: Key('customer-request-${request.id}'),
-      radius: 12,
-      padding: const EdgeInsets.all(16),
+      radius: 14,
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      // Waiting amber, approved green, declined red, answered blue.
+      accent: request.notAnswered
+          ? AppColors.red600
+          : switch (request.status) {
+              CustomerRequestStatus.waiting => AppStatusColors.pending,
+              CustomerRequestStatus.approved => AppColors.primary500,
+              CustomerRequestStatus.declined => AppColors.red600,
+              CustomerRequestStatus.answered => AppColors.secondary500,
+            },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -240,7 +257,12 @@ class _RequestCard extends StatelessWidget {
             l10n.sentOn(day(request.sentOn)),
             style: small.copyWith(color: AppColors.captionGrey),
           ),
-          if (waiting && request.canFollowUp) ...[
+          // Follow up works once a day; once used it stays in sight but
+          // cannot be pressed, so Escalate (after 3) is never hidden with it.
+          if (waiting &&
+              (request.canFollowUp ||
+                  request.followUpUsedToday ||
+                  request.canEscalate)) ...[
             const SizedBox(height: 12),
             Row(
               children: [
@@ -248,29 +270,45 @@ class _RequestCard extends StatelessWidget {
                   child: DashboardButton(
                     key: Key('customer-follow-up-${request.id}'),
                     label: l10n.followUp,
-                    variant: DashboardButtonVariant.outlined,
-                    height: 44,
-                    radius: 10,
-                    onPressed: onFollowUp,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: DashboardButton(
-                    key: Key('customer-escalate-${request.id}'),
-                    label: request.canEscalate
-                        ? l10n.escalate
-                        : l10n.escalateAfter(limit),
-                    variant: request.canEscalate
-                        ? DashboardButtonVariant.filled
+                    variant: request.canFollowUp
+                        ? DashboardButtonVariant.outlined
                         : DashboardButtonVariant.muted,
                     height: 44,
                     radius: 10,
-                    onPressed: request.canEscalate ? onEscalate : null,
+                    onPressed: request.canFollowUp ? onFollowUp : null,
                   ),
                 ),
+                // With the Collection Head already: nobody above, so no
+                // Escalate at all (not a locked "after 3").
+                if (request.canGoHigher) ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DashboardButton(
+                      key: Key('customer-escalate-${request.id}'),
+                      label: request.canEscalate
+                          ? l10n.escalate
+                          : l10n.escalateAfter(limit),
+                      variant: request.canEscalate
+                          ? DashboardButtonVariant.filled
+                          : DashboardButtonVariant.muted,
+                      height: 44,
+                      radius: 10,
+                      onPressed: request.canEscalate ? onEscalate : null,
+                    ),
+                  ),
+                ],
               ],
             ),
+            // What "Escalate after 3" means, and how far it is: without
+            // this the locked button does not say 3 of what.
+            if (request.canGoHigher && !request.canEscalate) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.escalateHint(limit, request.followUps),
+                key: Key('customer-escalate-hint-${request.id}'),
+                style: small.copyWith(color: AppColors.captionGrey),
+              ),
+            ],
           ],
         ],
       ),

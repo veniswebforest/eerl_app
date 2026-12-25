@@ -15,7 +15,12 @@ class IecMyRequest {
     this.reply,
     this.followUps = 0,
     this.followedUpToday = false,
+    this.id,
   });
+
+  /// The request's id on the phone (`outbound_requests.id`); null on
+  /// sample data.
+  final String? id;
 
   final IecApprovalKind kind;
   final String pointName;
@@ -64,6 +69,7 @@ class IecMyRequest {
     reply: reply,
     followUps: followUps,
     followedUpToday: followedUpToday,
+    id: id,
   );
 }
 

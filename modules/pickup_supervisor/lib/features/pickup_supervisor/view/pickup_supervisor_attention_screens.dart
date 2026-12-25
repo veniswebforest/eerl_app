@@ -60,6 +60,7 @@ class _PickupSupervisorApprovalRequestsScreenState
         builder: (context) {
           final l10n = DriverLocalizations.of(context);
           return OutboundLiveBuilder<(List<LiveApproval>, List<LiveApproval>)>(
+            pullToRefresh: true,
             load: (session) async => (
               await LiveApproval.load(session, l10n, toApprove: true),
               await LiveApproval.load(session, l10n, toApprove: false),
@@ -142,8 +143,10 @@ class _PickupSupervisorApprovalRequestsScreenState
             source: a.source,
             detail: a.detail,
             time: a.time,
+            // Its day went by unanswered: only Decline.
+            note: a.dayPassed ? l10n.apDayPassed : null,
             declineLabel: l10n.attentionDecline,
-            approveLabel: l10n.attentionApprove,
+            approveLabel: a.dayPassed ? null : l10n.attentionApprove,
             onDecline: () => _decline(
               context,
               l10n,
@@ -387,6 +390,7 @@ class _PickupSupervisorMyRequestsScreenState
         builder: (context) {
           final l10n = DriverLocalizations.of(context);
           return OutboundLiveBuilder<List<LiveMyRequest>>(
+            pullToRefresh: true,
             load: (session) async {
               // Who the empty state names: the Collection Head.
               final head = await session.queries.collectionHead();

@@ -78,7 +78,26 @@ void main() {
       expect(find.text('Usual vehicle · GJ-05-AB-1234'), findsOneWidget);
       expect(find.text('Last pickup · Wed 21 Oct · 18.5 kg'), findsOneWidget);
 
-      expect(find.text('3 waiting'), findsOneWidget);
+      // The online card, then the counts in one row.
+      expect(find.text('You’re Online'), findsOneWidget);
+      expect(find.text('Upcoming pickups'), findsOneWidget);
+      expect(find.text('Past pickups'), findsOneWidget);
+      expect(find.text('Requests waiting'), findsOneWidget);
+      // 3 waiting: the count tile, and the badge on My requests.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('customer-tile-waiting')),
+          matching: find.text('3'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('customer-action-requests')),
+          matching: find.text('3'),
+        ),
+        findsOneWidget,
+      );
       for (final key in [
         'extra-pickup',
         'schedule',
@@ -89,6 +108,37 @@ void main() {
       ]) {
         expect(find.byKey(Key('customer-action-$key')), findsOneWidget);
       }
+    });
+
+    testWidgets('each count is what its list holds, and opens that list', (
+      tester,
+    ) async {
+      await _pump(tester, data: _working, size: const Size(375, 812));
+
+      final today = DateUtils.dateOnly(_working.today);
+      final upcoming = _working.pickups
+          .where((p) => p.state.isUpcoming && !p.date.isBefore(today))
+          .length;
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('customer-tile-upcoming')),
+          matching: find.text('$upcoming'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('customer-tile-past')),
+          matching: find.text('${_working.pickups.length - upcoming}'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('customer-tile-past')));
+      await tester.pumpAndSettle();
+      // My pickups, already on Past.
+      expect(find.text('My pickups'), findsOneWidget);
+      expect(find.text('Wed 21 Oct'), findsOneWidget);
     });
 
     testWidgets('shows the new user', (tester) async {

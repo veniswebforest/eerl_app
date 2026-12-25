@@ -9,8 +9,8 @@ import 'package:eerl_app/shared/widgets/dashboard/dashboard_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-/// Home's "Milestone reached" card: the trophy between two soft amber glows,
-/// the thank-you line and Share.
+/// Home's "Milestone reached" card, one compact row: the trophy, the
+/// thank-you line and Share, on a soft amber glow.
 class CustomerMilestoneCard extends StatelessWidget {
   const CustomerMilestoneCard({
     super.key,
@@ -44,41 +44,44 @@ class CustomerMilestoneCard extends StatelessWidget {
                 stops: const [0, .42, .58, 1],
               ),
             ),
+            // One compact row: the trophy, the words, then Share.
             child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: SizedBox(
-                width: double.infinity,
-                child: Column(
-                  children: [
-                    SvgPicture.asset(
-                      CustomerAssets.trophy,
-                      width: 81,
-                      height: 83,
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  SvgPicture.asset(
+                    CustomerAssets.trophy,
+                    width: 44,
+                    height: 45,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.milestoneReached,
+                          style: AppTextStyles.semiboldH8_16.copyWith(
+                            color: AppColors.neutral950,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          l10n.milestoneThanks(milestone.reached),
+                          style: AppTextStyles.mediumSH9_12.copyWith(
+                            color: AppColors.neutral700,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      l10n.milestoneReached,
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.semiboldH7_18.copyWith(
-                        color: AppColors.neutral950,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      l10n.milestoneThanks(milestone.reached),
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.mediumSH8_14.copyWith(
-                        color: AppColors.neutral700,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    CustomerMilestoneShareButton(
-                      key: const Key('customer-home-share-milestone'),
-                      large: true,
-                      onTap: onShare,
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  CustomerMilestoneShareButton(
+                    key: const Key('customer-home-share-milestone'),
+                    large: true,
+                    onTap: onShare,
+                  ),
+                ],
               ),
             ),
           ),

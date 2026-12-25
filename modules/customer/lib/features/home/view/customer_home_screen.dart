@@ -1,3 +1,11 @@
+import 'package:eerl_app/shared/widgets/app_pull_to_refresh.dart';
+import 'package:eerl_app/core/constants/shared_icons.dart';
+import 'package:eerl_app/core/theme/app_status_colors.dart';
+import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
+import 'package:eerl_app/features/role_switcher/widgets/active_role_switch_card.dart';
+import 'package:eerl_app/shared/widgets/app_online_status_card.dart';
+import 'package:eerl_app/shared/widgets/dashboard/dashboard_action_grid.dart';
+import 'package:eerl_app/shared/widgets/dashboard/dashboard_count_tile.dart';
 import 'package:customer/core/customer_assets.dart';
 import 'package:customer/core/customer_layout.dart';
 import 'package:customer/core/widgets/customer_period_chips.dart';
@@ -6,7 +14,6 @@ import 'package:customer/features/home/model/customer_home_data.dart';
 import 'package:customer/features/home/widgets/customer_collection_card.dart';
 import 'package:customer/features/home/widgets/customer_milestone_card.dart';
 import 'package:customer/features/home/widgets/customer_next_pickup_card.dart';
-import 'package:customer/features/home/widgets/customer_quick_action.dart';
 import 'package:customer/l10n/generated/customer_localizations.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
@@ -34,6 +41,10 @@ class CustomerHomeScreen extends StatefulWidget {
     required this.onPause,
     required this.onOpenRequests,
     required this.onRecommend,
+    this.onOpenPastPickups,
+    this.pendingCount = 0,
+    this.onSync,
+    this.onRefresh,
     required this.onComplaint,
   });
 
@@ -53,6 +64,16 @@ class CustomerHomeScreen extends StatefulWidget {
   final VoidCallback onPause;
   final VoidCallback onOpenRequests;
   final VoidCallback onRecommend;
+
+  /// Opens My pickups on Past; [onOpenPickups] when left out.
+  final VoidCallback? onOpenPastPickups;
+
+  /// What waits in the outbox, for the online card; Sync Now sends it.
+  final int pendingCount;
+  final Future<void> Function()? onSync;
+
+  /// Pull down on Home: send what waits, then download (`/bootstrap`).
+  final Future<void> Function()? onRefresh;
   final VoidCallback onComplaint;
 
   @override
@@ -73,6 +94,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       ?data.area,
     ].where((part) => part.isNotEmpty).join(' · ');
     final milestone = data.milestone;
+    // The summary counts what the two tabs of My pickups list.
+    final today = DateUtils.dateOnly(data.today);
+    final upcoming = data.pickups
+        .where((p) => p.state.isUpcoming && !p.date.isBefore(today))
+        .length;
+    final past = data.pickups.length - upcoming;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: ColoredBox(
@@ -98,177 +125,233 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 ),
               ),
             ),
-            SingleChildScrollView(
-              key: const PageStorageKey<String>('customer-home-scroll'),
-              child: Column(
-                children: [
-                  DashboardHeaderPanel(
-                    child: _centered(
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _Header(
-                            title: data.pickupPointName,
-                            subtitle: subtitle,
-                            unread: data.hasUnreadNotifications,
-                            onBell: widget.onOpenNotifications,
-                            onProfile: widget.onOpenProfile,
-                          ),
-                          const SizedBox(height: 24),
-                          Text(
-                            l10n.myCollection,
-                            style: AppTextStyles.semiboldH7_18.copyWith(
-                              color: AppColors.neutral950,
+            AppPullToRefresh(
+              onRefresh: widget.onRefresh,
+              child: SingleChildScrollView(
+                key: const PageStorageKey<String>('customer-home-scroll'),
+                child: Column(
+                  children: [
+                    DashboardHeaderPanel(
+                      child: _centered(
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _Header(
+                              title: data.pickupPointName,
+                              subtitle: subtitle,
+                              unread: data.hasUnreadNotifications,
+                              onBell: widget.onOpenNotifications,
+                              onProfile: widget.onOpenProfile,
                             ),
-                          ),
-                          const SizedBox(height: 16),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: CustomerPeriodChips(
-                                  periods: const [
-                                    CustomerPeriod.today,
-                                    CustomerPeriod.week,
-                                    CustomerPeriod.month,
-                                    CustomerPeriod.year,
-                                  ],
-                                  selected: _period,
-                                  onSelected: (period) =>
-                                      setState(() => _period = period),
+                            const SizedBox(height: 16),
+                            // Only when the login holds more than one role.
+                            const ActiveRoleSwitchCard(
+                              role: DashboardUserRole.source,
+                            ),
+                            // The same online card, words and Sync Now rule
+                            // as every role.
+                            AppOnlineStatusCard(
+                              pendingCount: widget.pendingCount,
+                              onSyncNow: widget.onSync,
+                              syncKey: const Key('customer-home-sync-now'),
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              l10n.summaryTitle,
+                              style: AppTextStyles.semiboldH7_18.copyWith(
+                                color: AppColors.neutral950,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            // Each count opens the list it counted.
+                            DashboardCountRow(
+                              tiles: [
+                                DashboardCountTile(
+                                  key: const Key('customer-tile-upcoming'),
+                                  icon: CustomerAssets.calendar,
+                                  iconColor: AppColors.secondary500,
+                                  background: AppColors.secondary100,
+                                  label: l10n.summaryUpcoming,
+                                  value: '$upcoming',
+                                  valueColor: AppColors.secondary500,
+                                  onTap: widget.onOpenPickups,
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              _Link(
-                                key: const Key('customer-see-details'),
-                                label: l10n.seeDetails,
-                                style: AppTextStyles.semiboldH10_12,
-                                onTap: () => widget.onOpenCollection(_period),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          CustomerCollectionCard(
-                            collection: data.collection(_period),
-                            onTap: () => widget.onOpenCollection(_period),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      4,
-                      20,
-                      MediaQuery.paddingOf(context).bottom + 32,
-                    ),
-                    child: _centered(
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (milestone != null) ...[
-                            CustomerMilestoneCard(
-                              milestone: milestone,
-                              onShare: widget.onShareMilestone,
+                                DashboardCountTile(
+                                  key: const Key('customer-tile-past'),
+                                  icon: CustomerAssets.truck,
+                                  iconColor: AppColors.primary600,
+                                  background: AppColors.primary100,
+                                  label: l10n.summaryPast,
+                                  value: '$past',
+                                  valueColor: AppColors.primary600,
+                                  onTap:
+                                      widget.onOpenPastPickups ??
+                                      widget.onOpenPickups,
+                                ),
+                                DashboardCountTile(
+                                  key: const Key('customer-tile-waiting'),
+                                  icon: SharedIcons.clockLarge,
+                                  iconColor: AppStatusColors.pendingText,
+                                  background: AppStatusColors.pendingSoft,
+                                  label: l10n.summaryWaiting,
+                                  value: '${data.waitingRequests}',
+                                  valueColor: AppStatusColors.pendingText,
+                                  onTap: widget.onOpenRequests,
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 24),
-                          ],
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  l10n.nextPickup,
-                                  style: AppTextStyles.semiboldH7_18.copyWith(
-                                    color: AppColors.neutral950,
+                            const SizedBox(height: 16),
+                            Text(
+                              l10n.myCollection,
+                              style: AppTextStyles.semiboldH7_18.copyWith(
+                                color: AppColors.neutral950,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: CustomerPeriodChips(
+                                    periods: const [
+                                      CustomerPeriod.today,
+                                      CustomerPeriod.week,
+                                      CustomerPeriod.month,
+                                      CustomerPeriod.year,
+                                    ],
+                                    selected: _period,
+                                    onSelected: (period) =>
+                                        setState(() => _period = period),
                                   ),
                                 ),
-                              ),
-                              _Link(
-                                key: const Key('customer-all-pickups'),
-                                label: l10n.allPickups,
-                                style: AppTextStyles.boldH7_16,
-                                onTap: widget.onOpenPickups,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          CustomerNextPickupCard(
-                            pickup: data.nextPickup,
-                            lastPickup: data.lastPickup,
-                            today: data.today,
-                            onTap: widget.onOpenNextPickup,
-                          ),
-                          const SizedBox(height: 24),
-                          Text(
-                            l10n.quickActions,
-                            style: AppTextStyles.semiboldH7_18.copyWith(
-                              color: AppColors.neutral950,
+                                const SizedBox(width: 8),
+                                _Link(
+                                  key: const Key('customer-see-details'),
+                                  label: l10n.seeDetails,
+                                  style: AppTextStyles.semiboldH10_12,
+                                  onTap: () => widget.onOpenCollection(_period),
+                                ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: 16),
-                          CustomerQuickAction(
-                            key: const Key('customer-action-extra-pickup'),
-                            icon: CustomerAssets.extraPickup,
-                            iconBackground: AppColors.secondary100,
-                            title: l10n.extraPickup,
-                            hint: l10n.extraPickupHint,
-                            onTap: widget.onExtraPickup,
-                          ),
-                          const SizedBox(height: 16),
-                          // Change schedule and Pause pickups each have
-                          // their own row, so either is one tap from Home.
-                          CustomerQuickAction(
-                            key: const Key('customer-action-schedule'),
-                            icon: CustomerAssets.schedule,
-                            iconBackground: AppColors.purpleLight,
-                            title: l10n.changeScheduleTitle,
-                            hint: l10n.changeScheduleBody,
-                            onTap: widget.onChangeSchedule,
-                          ),
-                          const SizedBox(height: 16),
-                          CustomerQuickAction(
-                            key: const Key('customer-action-pause'),
-                            icon: CustomerAssets.pause,
-                            iconBackground: AppColors.orangeLight,
-                            title: l10n.pausePickups,
-                            hint: l10n.pausePickupsBody,
-                            onTap: widget.onPause,
-                          ),
-                          const SizedBox(height: 16),
-                          CustomerQuickAction(
-                            key: const Key('customer-action-requests'),
-                            icon: CustomerAssets.requests,
-                            iconBackground: AppColors.primary50,
-                            title: l10n.myRequests,
-                            hint: l10n.myRequestsHint,
-                            badge: data.waitingRequests > 0
-                                ? l10n.waitingCount(data.waitingRequests)
-                                : null,
-                            onTap: widget.onOpenRequests,
-                          ),
-                          const SizedBox(height: 16),
-                          CustomerQuickAction(
-                            key: const Key('customer-action-recommend'),
-                            icon: CustomerAssets.requests,
-                            iconBackground: AppColors.primary50,
-                            title: l10n.recommendBusiness,
-                            hint: l10n.recommendBusinessHint,
-                            onTap: widget.onRecommend,
-                          ),
-                          const SizedBox(height: 16),
-                          CustomerQuickAction(
-                            key: const Key('customer-action-complaint'),
-                            icon: CustomerAssets.complaint,
-                            iconBackground: AppColors.red100,
-                            title: l10n.complaint,
-                            hint: l10n.complaintHint,
-                            onTap: widget.onComplaint,
-                          ),
-                        ],
+                            const SizedBox(height: 4),
+                            CustomerCollectionCard(
+                              collection: data.collection(_period),
+                              onTap: () => widget.onOpenCollection(_period),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        4,
+                        20,
+                        MediaQuery.paddingOf(context).bottom + 32,
+                      ),
+                      child: _centered(
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (milestone != null) ...[
+                              CustomerMilestoneCard(
+                                milestone: milestone,
+                                onShare: widget.onShareMilestone,
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    l10n.nextPickup,
+                                    style: AppTextStyles.semiboldH7_18.copyWith(
+                                      color: AppColors.neutral950,
+                                    ),
+                                  ),
+                                ),
+                                _Link(
+                                  key: const Key('customer-all-pickups'),
+                                  label: l10n.allPickups,
+                                  style: AppTextStyles.boldH7_16,
+                                  onTap: widget.onOpenPickups,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            CustomerNextPickupCard(
+                              pickup: data.nextPickup,
+                              lastPickup: data.lastPickup,
+                              today: data.today,
+                              onTap: widget.onOpenNextPickup,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              l10n.quickActions,
+                              style: AppTextStyles.semiboldH7_18.copyWith(
+                                color: AppColors.neutral950,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            // The modules as a compact icon grid: three to a
+                            // row on a phone, all six in one row on a tablet.
+                            LayoutBuilder(
+                              builder: (context, box) => DashboardActionGrid(
+                                columns: box.maxWidth >= 560 ? 6 : 3,
+                                items: [
+                                  DashboardActionItem(
+                                    key: const Key(
+                                      'customer-action-extra-pickup',
+                                    ),
+                                    label: l10n.extraPickup,
+                                    icon: CustomerAssets.extraPickup,
+                                    color: AppColors.secondary500,
+                                    onTap: widget.onExtraPickup,
+                                  ),
+                                  DashboardActionItem(
+                                    key: const Key('customer-action-schedule'),
+                                    label: l10n.changeScheduleTitle,
+                                    icon: CustomerAssets.schedule,
+                                    color: AppColors.purple,
+                                    onTap: widget.onChangeSchedule,
+                                  ),
+                                  DashboardActionItem(
+                                    key: const Key('customer-action-pause'),
+                                    label: l10n.pausePickups,
+                                    icon: CustomerAssets.pause,
+                                    color: AppColors.orange,
+                                    onTap: widget.onPause,
+                                  ),
+                                  DashboardActionItem(
+                                    key: const Key('customer-action-requests'),
+                                    label: l10n.myRequests,
+                                    icon: SharedIcons.clockLarge,
+                                    color: AppStatusColors.pendingText,
+                                    badge: data.waitingRequests,
+                                    onTap: widget.onOpenRequests,
+                                  ),
+                                  DashboardActionItem(
+                                    key: const Key('customer-action-recommend'),
+                                    label: l10n.recommendBusiness,
+                                    icon: CustomerAssets.requests,
+                                    color: AppColors.primary600,
+                                    onTap: widget.onRecommend,
+                                  ),
+                                  DashboardActionItem(
+                                    key: const Key('customer-action-complaint'),
+                                    label: l10n.complaint,
+                                    icon: CustomerAssets.complaint,
+                                    color: AppColors.red600,
+                                    onTap: widget.onComplaint,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

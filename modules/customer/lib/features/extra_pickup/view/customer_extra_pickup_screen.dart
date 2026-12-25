@@ -248,7 +248,7 @@ class _CustomerExtraPickupScreenState extends State<CustomerExtraPickupScreen> {
                           key: const Key('customer-extra-note'),
                           controller: _note,
                           hint: l10n.noteHint,
-                          height: 133,
+                          height: 104,
                           maxLength: _noteMax,
                           footnote: l10n.noteCount(
                             _note.text.characters.length,

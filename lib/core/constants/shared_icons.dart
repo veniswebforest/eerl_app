@@ -15,6 +15,11 @@ abstract final class SharedIcons {
   /// 14 px clock, thin line (1.25), in the common pending text colour.
   static const clock = '$_root/clock.svg';
 
+  /// The same clock for a large icon (18 to 24 px): line 1 on its 14 px
+  /// box, which draws about 1.7 at 24 px, as the other module icons. The
+  /// 14 px clocks above look two to three times too thick at that size.
+  static const clockLarge = '$_root/clock_large.svg';
+
   /// 45 px bell alone: draw it with `AppUnreadBell`, which adds the round
   /// background and the red unread dot.
   static const notificationUnread = '$_root/notification_unread.svg';
@@ -66,6 +71,7 @@ abstract final class SharedIcons {
   static const all = {
     waiting,
     clock,
+    clockLarge,
     notificationUnread,
     alert,
     scale,

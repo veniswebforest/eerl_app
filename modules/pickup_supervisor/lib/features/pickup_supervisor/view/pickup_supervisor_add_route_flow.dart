@@ -2198,11 +2198,7 @@ class _ReviewVehicleCard extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                SvgPicture.asset(
-                  SharedIcons.scale,
-                  width: 20,
-                  height: 20,
-                ),
+                SvgPicture.asset(SharedIcons.scale, width: 20, height: 20),
                 const SizedBox(width: 6),
                 Text(
                   capacity!,

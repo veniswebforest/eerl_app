@@ -325,6 +325,16 @@ class OutgoingSyncService {
         await _dropTransferDecision(item, 'HTTP 404');
         return;
       }
+      if (response.statusCode == 404 &&
+          item['entity'] == OutboundTables.outboundRequests &&
+          item['kind'] == 'decide') {
+        // The request was escalated past this person while the answer was
+        // queued (docs, 25 Dec 2026): drop the answer; the next /bootstrap
+        // takes the request off the phone.
+        await _dropOutboundMovedOn(item);
+        _log('DROPPED #$seq 404 (request escalated past this user)');
+        return;
+      }
       await _fail(
         item,
         'HTTP ${response.statusCode}${code == null ? '' : ' $code'}',

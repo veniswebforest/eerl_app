@@ -1,6 +1,6 @@
 # EERL Mobile — SQLite Schema & Queries
 
-> Local context snapshot from [EERL-DOCS `fixed-point/sqlite-schema-and-queries.md`](https://github.com/WebforestAgency/EERL-DOCS/blob/main/fixed-point/sqlite-schema-and-queries.md) (commit d9c0174, 24 Dec 2026), captured on 24 Dec 2026. Before 18 Dec the doc lived at [this Claude Docs artifact](https://claude.ai/artifact/WEnT56TBowJyGgxjNvD3kD#1323c428-fc8e), no longer updated. Update only when the user explicitly requests it.
+> Local context snapshot from [EERL-DOCS `fixed-point/sqlite-schema-and-queries.md`](https://github.com/WebforestAgency/EERL-DOCS/blob/main/fixed-point/sqlite-schema-and-queries.md) (commit 348a764, 25 Dec 2026), captured on 25 Dec 2026. Before 18 Dec the doc lived at [this Claude Docs artifact](https://claude.ai/artifact/WEnT56TBowJyGgxjNvD3kD#1323c428-fc8e), no longer updated. Update only when the user explicitly requests it.
 
 Oct 8, 2026 · @Chintan Adhvaryu
 
@@ -149,7 +149,8 @@ CREATE TABLE center_people (            -- sent only to someone who hands out ta
   PRIMARY KEY (user_id, center_id)
 );
 CREATE TABLE destinations (             -- sent to everyone who sees transfers; only places still open (28 Oct 2026)
-  id TEXT PRIMARY KEY, name TEXT NOT NULL
+  id TEXT PRIMARY KEY, name TEXT NOT NULL,
+  company_code TEXT                     -- NULL = this company; e.g. AHD = another LLP of the group
 );
 CREATE TABLE transfer_vehicles (       -- sent to everyone who sees transfers; only trucks still in use (8 Oct 2026, part 4; corrected 28 Oct 2026)
   id TEXT PRIMARY KEY,

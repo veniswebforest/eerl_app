@@ -101,6 +101,7 @@ class RouteDetailScreen extends StatelessWidget {
     if (id == null && routeId != null && routeWeek == null) {
       return DriverLocalizationScope(
         child: OutboundLiveBuilder<LiveRouteWeek>(
+          pullToRefresh: true,
           load: (session) => LiveRouteWeek.load(session, routeId),
           fallback: _RouteDetailView(screen: this),
           builder: (context, week, _) => _RouteDetailView(
@@ -126,6 +127,7 @@ class RouteDetailScreen extends StatelessWidget {
         builder: (context) {
           final l10n = DriverLocalizations.of(context);
           return OutboundLiveBuilder<LiveTripDetail?>(
+            pullToRefresh: true,
             load: (session) => LiveTripDetail.load(session, id, l10n),
             fallback: _RouteDetailView(screen: this),
             builder: (context, data, _) => data == null

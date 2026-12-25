@@ -35,7 +35,21 @@ class IecUnsent {
 enum IecNoteKind { offline, done, due, rejected }
 
 /// Where tapping a notification leads.
-enum IecNoteTarget { none, myRequests, myVisits, registrations }
+enum IecNoteTarget {
+  none,
+  myRequests,
+  myVisits,
+  registrations,
+
+  /// What is sent to me: the Inbox.
+  inbox,
+
+  /// The lead a customer recommended ([IecNote.recordId]).
+  lead,
+
+  /// The pickup point's page ([IecNote.recordId]).
+  source,
+}
 
 class IecNote {
   const IecNote({
@@ -44,7 +58,19 @@ class IecNote {
     required this.message,
     required this.time,
     this.target = IecNoteTarget.none,
+    this.id,
+    this.recordId,
+    this.unread = false,
   });
+
+  /// The notification's own id, on the phone's data.
+  final String? id;
+
+  /// The id at the end of its link: the lead, the pickup point, the request.
+  final String? recordId;
+
+  /// Not opened yet: its title is bold.
+  final bool unread;
 
   final IecNoteKind kind;
   final String title;

@@ -47,6 +47,11 @@ abstract final class OutboundTables {
   static const sourcePayments = 'source_payments';
   static const sourceDues = 'source_dues';
 
+  // The Source (customer) app: its pickup point, its pickups and their items.
+  static const sourceProfile = 'source_profile';
+  static const sourcePickups = 'source_pickups';
+  static const sourcePickupItems = 'source_pickup_items';
+
   /// Every outbound table, in creation order.
   static const values = <String>[
     myWarehouses,
@@ -78,6 +83,9 @@ abstract final class OutboundTables {
     supervisorCashRequests,
     sourcePayments,
     sourceDues,
+    sourceProfile,
+    sourcePickups,
+    sourcePickupItems,
   ];
 
   /// Reference tables sent whole as `replace` (Step reference tables).
@@ -105,6 +113,7 @@ abstract final class OutboundTables {
     outboundRequests,
     supervisorCashRequests,
     sourcePayments,
+    sourcePickups,
   };
 
   /// The order the scope reset empties them in (children before parents).
@@ -138,6 +147,9 @@ abstract final class OutboundTables {
     supervisorCashRequests,
     sourcePayments,
     sourceDues,
+    sourceProfile,
+    sourcePickupItems,
+    sourcePickups,
   ];
 
   /// `sync_meta` keys written from `me.outbound` (removed when it is null).
@@ -157,4 +169,8 @@ abstract final class OutboundTables {
   ];
 
   static const cashBalanceMetaKey = 'outbound_cash_balance';
+
+  /// `PHONE` or `EMAIL`, from the sign-in answer. `/bootstrap`'s `me` does
+  /// not carry it, so it is kept here to fill `source_profile.signed_in_with`.
+  static const signedInWithMetaKey = 'source_signed_in_with';
 }

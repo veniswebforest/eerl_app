@@ -361,10 +361,11 @@ class _CustomerMistakeScreenState extends State<CustomerMistakeScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.info_outline_rounded,
-                size: 20,
-                color: AppColors.amberDeep,
+              SvgPicture.asset(
+                CustomerAssets.info,
+                width: 18,
+                height: 18,
+                colorFilter: SharedIcons.tint(AppColors.amberDeep),
               ),
               const SizedBox(width: 8),
               Expanded(

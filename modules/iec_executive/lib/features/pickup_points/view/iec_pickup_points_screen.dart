@@ -18,9 +18,13 @@ import 'package:iec_executive/core/iec_layout.dart';
 /// IEC-M03 My Pickup Points. Opens from Home › See my pickup points and the
 /// side drawer; back returns there.
 class IecPickupPointsScreen extends StatefulWidget {
-  const IecPickupPointsScreen({super.key, required this.data});
+  const IecPickupPointsScreen({super.key, required this.data, this.onOpen});
 
   final IecPickupPointsData data;
+
+  /// Opens a pickup point on the phone's data. Left out on sample data,
+  /// where the sample detail opens.
+  final void Function(IecPickupPoint point)? onOpen;
 
   @override
   State<IecPickupPointsScreen> createState() => _IecPickupPointsScreenState();
@@ -120,12 +124,19 @@ class _IecPickupPointsScreenState extends State<IecPickupPointsScreen> {
                     separatorBuilder: (_, _) => const SizedBox(height: 24),
                     itemBuilder: (context, i) => IecPickupPointCard(
                       point: shown[i],
-                      onTap: () => pushIecScreen<void>(
-                        context,
-                        (_) => IecSourceDetailScreen(
-                          source: IecSourceMockData.active(shown[i].name),
-                        ),
-                      ),
+                      onTap: () {
+                        final open = widget.onOpen;
+                        if (open != null) {
+                          open(shown[i]);
+                          return;
+                        }
+                        pushIecScreen<void>(
+                          context,
+                          (_) => IecSourceDetailScreen(
+                            source: IecSourceMockData.active(shown[i].name),
+                          ),
+                        );
+                      },
                       onCall: (who) => PhoneDialer.call(context, who.phone),
                     ),
                   ),

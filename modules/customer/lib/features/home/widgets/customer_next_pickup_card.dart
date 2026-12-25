@@ -31,7 +31,8 @@ class CustomerNextPickupCard extends StatelessWidget {
     final pickup = this.pickup, last = lastPickup;
     return DashboardCard(
       key: const Key('customer-next-pickup'),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(8),
+      radius: 14,
       onTap: onTap,
       child: Container(
         width: double.infinity,
@@ -45,11 +46,11 @@ class CustomerNextPickupCard extends StatelessWidget {
           children: [
             Text(
               pickup == null ? l10n.firstPickupTitle : _day(context, pickup),
-              style: AppTextStyles.semiboldH7_18.copyWith(
+              style: AppTextStyles.semiboldH8_16.copyWith(
                 color: AppColors.neutral950,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             if (pickup == null)
               Text(
                 l10n.firstPickupBody,
@@ -69,14 +70,14 @@ class CustomerNextPickupCard extends StatelessWidget {
                     l10n.anyTime,
               ),
               if (pickup.vehicleNumber != null) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 _Row(
                   icon: CustomerAssets.truck,
                   text: l10n.usualVehicle(pickup.vehicleNumber!),
                 ),
               ],
               if (last != null) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 _Row(
                   // The main app's shared scale, in the rows' dark green.
                   icon: SharedIcons.scale,

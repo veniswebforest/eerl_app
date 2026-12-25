@@ -88,6 +88,7 @@ class _PickupSupervisorSourcesScreenState
     return DriverLocalizationScope(
       child: Builder(
         builder: (context) => OutboundLiveBuilder<LiveUnassigned>(
+          pullToRefresh: true,
           load: LiveUnassigned.load,
           fallback: _page(null),
           builder: (context, live, _) => _page(live),

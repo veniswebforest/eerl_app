@@ -1,5 +1,6 @@
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
+import 'package:customer/core/customer_assets.dart';
 import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -17,10 +18,10 @@ class CustomerInfoNote extends StatelessWidget {
 
   final String text;
 
-  /// The info sign when left out.
+  /// A Material icon, when the note needs one that is not drawn.
   final IconData? icon;
 
-  /// An SVG in place of [icon], drawn in the note's amber.
+  /// An SVG, drawn in the note's amber; the info sign when left out.
   final String? svgIcon;
 
   /// False for the plain note with no outline (a change that is waiting).
@@ -41,18 +42,14 @@ class CustomerInfoNote extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (svgIcon != null)
-            SvgPicture.asset(
-              svgIcon!,
-              width: 20,
-              height: 20,
-              colorFilter: SharedIcons.tint(AppColors.amberDeep),
-            )
+          if (icon != null)
+            Icon(icon, size: 20, color: AppColors.amberDeep)
           else
-            Icon(
-              icon ?? Icons.info_outline_rounded,
-              size: 20,
-              color: AppColors.amberDeep,
+            SvgPicture.asset(
+              svgIcon ?? CustomerAssets.info,
+              width: svgIcon == null ? 18 : 20,
+              height: svgIcon == null ? 18 : 20,
+              colorFilter: SharedIcons.tint(AppColors.amberDeep),
             ),
           const SizedBox(width: 8),
           Expanded(

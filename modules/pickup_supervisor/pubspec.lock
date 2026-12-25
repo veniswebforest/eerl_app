@@ -225,6 +225,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.9"
+  customer:
+    dependency: transitive
+    description:
+      path: "../customer"
+      relative: true
+    source: path
+    version: "1.0.0+1"
   dbus:
     dependency: transitive
     description:

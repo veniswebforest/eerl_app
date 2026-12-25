@@ -5520,4 +5520,17 @@ class DriverLocalizationsGu extends DriverLocalizations {
   @override
   String get rpNotSharedFailed =>
       'PDF બની શક્યું નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.';
+
+  @override
+  String get apDayPassed => 'દિવસ નીકળી ગયો છે. તમે તેને ફક્ત નકારી શકો છો.';
+
+  @override
+  String apAboutKg(String kg) {
+    return 'આશરે $kg કિલો';
+  }
+
+  @override
+  String apAskedBy(String name) {
+    return '$name એ માગ્યું';
+  }
 }

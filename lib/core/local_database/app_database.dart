@@ -18,7 +18,7 @@ class AppDatabase {
 
   static const _logTag = '[AppDatabase]';
   static const databaseName = 'eerl_local.db';
-  static const databaseVersion = 20;
+  static const databaseVersion = 22;
 
   static Database? _database;
   static Future<Database>? _openingDatabase;
@@ -400,6 +400,40 @@ class AppDatabase {
       await _ensurePersonAltPhoneSchema(db);
       _log('Added the alternative number columns in version 20');
     }
+    if (oldVersion < 21) {
+      // 4 Dec 2026, no scope reset: a phone that signs in as a Source gets
+      // a new scope key and downloads everything; the other roles' requests
+      // get their new columns on the next /bootstrap.
+      await _ensureSourceAppSchema(db);
+      _log('Added the Source app tables and columns in version 21');
+    }
+    if (oldVersion < 22) {
+      // 25 Dec 2026: a lead's contact role (Owner, Manager…). It comes with
+      // the next /bootstrap that sends the lead.
+      await _ensureOutboundSchema(db);
+      await _addMissingColumns(db, OutboundTables.sourceLeads, const {
+        'contact_role': 'TEXT',
+      });
+      _log('Added the lead contact role column in version 22');
+    }
+  }
+
+  /// 4 Dec 2026: the Source (customer) app. Its three tables, the reason,
+  /// photo and proposed summary of a request, and who recommended a lead.
+  Future<void> _ensureSourceAppSchema(DatabaseExecutor db) async {
+    await _ensureOutboundSchema(db);
+    await _addMissingColumns(db, OutboundTables.outboundRequests, const {
+      'reason': 'TEXT',
+      'photo_url': 'TEXT',
+      'proposed_summary': 'TEXT',
+    });
+    await _addMissingColumns(db, OutboundTables.sourceLeads, const {
+      'recommended_by_source_id': 'TEXT',
+      'recommended_by_name': 'TEXT',
+    });
+    await _addMissingColumns(db, OutboundTables.sourcePickups, const {
+      'sync_state': "TEXT NOT NULL DEFAULT 'synced'",
+    });
   }
 
   /// 23 Dec 2026: when and where each photo was taken (phone only) and the

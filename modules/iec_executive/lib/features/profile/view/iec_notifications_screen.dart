@@ -16,9 +16,17 @@ import 'package:pickup_supervisor/core/widgets/module_empty_state.dart';
 
 /// IEC-M04 Notifications. Pops where a tapped one leads.
 class IecNotificationsScreen extends StatelessWidget {
-  const IecNotificationsScreen({super.key, required this.notifications});
+  const IecNotificationsScreen({
+    super.key,
+    required this.notifications,
+    this.onOpen,
+  });
 
   final IecNotifications notifications;
+
+  /// In the app: a tapped notification is marked read and opened by the
+  /// host. Without it the screen pops where the note leads.
+  final ValueChanged<IecNote>? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +99,7 @@ class IecNotificationsScreen extends StatelessWidget {
                           endIndent: 16,
                           color: AppColors.cool400,
                         ),
-                      _Note(note: note),
+                      _Note(note: note, onOpen: onOpen),
                     ],
                   ],
                 ),
@@ -104,9 +112,10 @@ class IecNotificationsScreen extends StatelessWidget {
 }
 
 class _Note extends StatelessWidget {
-  const _Note({required this.note});
+  const _Note({required this.note, this.onOpen});
 
   final IecNote note;
+  final ValueChanged<IecNote>? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -125,7 +134,9 @@ class _Note extends StatelessWidget {
       IecNoteKind.rejected => AppColors.rejectedDeep,
     };
     return InkWell(
-      onTap: note.target == IecNoteTarget.none
+      onTap: onOpen != null
+          ? () => onOpen!(note)
+          : note.target == IecNoteTarget.none
           ? null
           : () => Navigator.of(context).pop(note.target),
       child: Padding(
@@ -162,9 +173,12 @@ class _Note extends StatelessWidget {
                   children: [
                     Text(
                       note.title,
-                      style: AppTextStyles.mediumSH7_16.copyWith(
-                        color: AppColors.neutral950,
-                      ),
+                      // Not opened yet reads heavier.
+                      style:
+                          (note.unread
+                                  ? AppTextStyles.semiboldH8_16
+                                  : AppTextStyles.mediumSH7_16)
+                              .copyWith(color: AppColors.neutral950),
                     ),
                     const SizedBox(height: 8),
                     Text(

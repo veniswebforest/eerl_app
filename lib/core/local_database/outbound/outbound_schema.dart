@@ -200,6 +200,7 @@ abstract final class OutboundSchema {
       category_id         TEXT REFERENCES source_categories (id),
       contact_name        TEXT,
       contact_phone       TEXT,
+      contact_role        TEXT,
       lat                 REAL,
       lng                 REAL,
       address             TEXT,
@@ -209,6 +210,8 @@ abstract final class OutboundSchema {
       status              TEXT NOT NULL,
       next_follow_up_on   TEXT,
       converted_source_id TEXT REFERENCES outbound_sources (id),
+      recommended_by_source_id TEXT,
+      recommended_by_name TEXT,
       created_at          TEXT,
       updated_at          TEXT,
       sync_state          TEXT NOT NULL DEFAULT 'synced'
@@ -456,7 +459,10 @@ abstract final class OutboundSchema {
       from_date          TEXT,
       to_date            TEXT,
       details            TEXT NOT NULL,
+      reason             TEXT,
+      photo_url          TEXT,
       proposed           TEXT,
+      proposed_summary   TEXT,
       previous           TEXT,
       status             TEXT NOT NULL,
       reply              TEXT,
@@ -518,6 +524,87 @@ abstract final class OutboundSchema {
       next_due_on  TEXT,
       last_paid_on TEXT
     )''',
+    // ----------------------------------------------------- the Source app
+    // 4 Dec 2026: one row, `me.source` (the customer's own pickup point).
+    '''
+    CREATE TABLE IF NOT EXISTS source_profile (
+      id                 TEXT PRIMARY KEY,
+      number             TEXT,
+      name               TEXT NOT NULL,
+      status             TEXT NOT NULL,
+      category           TEXT,
+      pickup_category    TEXT,
+      material_mode      TEXT,
+      items              TEXT NOT NULL,
+      schedule_summary   TEXT,
+      schedule_slots     TEXT,
+      schedule_starts_on TEXT,
+      allows_extra       INTEGER NOT NULL,
+      pause_from         TEXT,
+      pause_to           TEXT,
+      pause_reason       TEXT,
+      city               TEXT,
+      area               TEXT,
+      zone               TEXT,
+      address            TEXT,
+      lat                REAL,
+      lng                REAL,
+      contact_name       TEXT,
+      contact_role       TEXT,
+      contact_phone      TEXT,
+      contact_email      TEXT,
+      login_email        TEXT,
+      registered_on      TEXT,
+      agreement_ends_on  TEXT,
+      iec_name           TEXT,
+      iec_phone          TEXT,
+      supervisor_name    TEXT,
+      supervisor_phone   TEXT,
+      route_name         TEXT,
+      vehicle_number     TEXT,
+      driver_name        TEXT,
+      warehouse_name     TEXT,
+      signed_in_with     TEXT
+    )''',
+    '''
+    CREATE TABLE IF NOT EXISTS source_pickups (
+      id                   TEXT PRIMARY KEY,
+      source_id            TEXT NOT NULL,
+      origin               TEXT NOT NULL,
+      state                TEXT NOT NULL,
+      due_date             TEXT NOT NULL,
+      scheduled_for        TEXT NOT NULL,
+      window_start         TEXT,
+      window_end           TEXT,
+      moved_from           TEXT,
+      expected_qty_kg      REAL,
+      note                 TEXT,
+      decline_reason       TEXT,
+      skip_reasons         TEXT NOT NULL,
+      skip_note            TEXT,
+      cancel_reason        TEXT,
+      source_cancel_reason TEXT,
+      source_cancel_note   TEXT,
+      vehicle_number       TEXT,
+      driver_name          TEXT,
+      driver_phone         TEXT,
+      collected_at         TEXT,
+      total_kg             REAL,
+      weight_approved      INTEGER NOT NULL,
+      zero_kg_reason       TEXT,
+      photo_urls           TEXT NOT NULL,
+      updated_at           TEXT NOT NULL,
+      sync_state           TEXT NOT NULL DEFAULT 'synced'
+    )''',
+    '''
+    CREATE TABLE IF NOT EXISTS source_pickup_items (
+      id         TEXT PRIMARY KEY,
+      pickup_id  TEXT NOT NULL REFERENCES source_pickups (id),
+      item_id    TEXT NOT NULL,
+      quantity   REAL NOT NULL,
+      unit       TEXT NOT NULL,
+      sort_order INTEGER NOT NULL
+    )''',
   ];
 
   static const createIndexQueries = <String>[
@@ -538,6 +625,8 @@ abstract final class OutboundSchema {
     'CREATE INDEX IF NOT EXISTS trip_issues_status ON trip_issues (status, raised_at)',
     'CREATE INDEX IF NOT EXISTS outbound_requests_status ON outbound_requests (status, send_to)',
     'CREATE INDEX IF NOT EXISTS outbound_requests_entry ON outbound_requests (entry_id)',
+    'CREATE INDEX IF NOT EXISTS source_pickups_due ON source_pickups (due_date)',
+    'CREATE INDEX IF NOT EXISTS source_pickup_items_pickup ON source_pickup_items (pickup_id)',
   ];
 
   static const indexNames = <String>[
@@ -558,5 +647,7 @@ abstract final class OutboundSchema {
     'trip_issues_status',
     'outbound_requests_status',
     'outbound_requests_entry',
+    'source_pickups_due',
+    'source_pickup_items_pickup',
   ];
 }
