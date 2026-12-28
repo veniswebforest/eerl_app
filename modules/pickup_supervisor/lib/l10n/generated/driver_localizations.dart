@@ -9517,6 +9517,48 @@ abstract class DriverLocalizations {
   /// In en, this message translates to:
   /// **'Asked by {name}'**
   String apAskedBy(String name);
+
+  /// No description provided for @liveKindComplaint.
+  ///
+  /// In en, this message translates to:
+  /// **'Complaint'**
+  String get liveKindComplaint;
+
+  /// No description provided for @apAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get apAnswer;
+
+  /// No description provided for @apAnswerComplaintTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer the complaint'**
+  String get apAnswerComplaintTitle;
+
+  /// No description provided for @apAnswerComplaintBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} sees your answer in My requests.'**
+  String apAnswerComplaintBody(String name);
+
+  /// No description provided for @apSendAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Send answer'**
+  String get apSendAnswer;
+
+  /// No description provided for @apAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered'**
+  String get apAnswered;
+
+  /// No description provided for @toastComplaintAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Complaint answered'**
+  String get toastComplaintAnswered;
 }
 
 class _DriverLocalizationsDelegate

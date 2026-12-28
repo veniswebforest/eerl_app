@@ -145,8 +145,13 @@ class _PickupSupervisorApprovalRequestsScreenState
             time: a.time,
             // Its day went by unanswered: only Decline.
             note: a.dayPassed ? l10n.apDayPassed : null,
-            declineLabel: l10n.attentionDecline,
-            approveLabel: a.dayPassed ? null : l10n.attentionApprove,
+            // A complaint is answered, not approved or declined.
+            declineLabel: a.isComplaint ? null : l10n.attentionDecline,
+            approveLabel: a.isComplaint
+                ? l10n.apAnswer
+                : a.dayPassed
+                ? null
+                : l10n.attentionApprove,
             onDecline: () => _decline(
               context,
               l10n,
@@ -155,14 +160,16 @@ class _PickupSupervisorApprovalRequestsScreenState
                   : _ApprovalKind.correction,
               live: a,
             ),
-            onApprove: () => _approve(
-              context,
-              l10n,
-              a.isExtraPickup
-                  ? _ApprovalKind.extraPickup
-                  : _ApprovalKind.correction,
-              live: a,
-            ),
+            onApprove: a.isComplaint
+                ? () => _answer(context, l10n, a)
+                : () => _approve(
+                    context,
+                    l10n,
+                    a.isExtraPickup
+                        ? _ApprovalKind.extraPickup
+                        : _ApprovalKind.correction,
+                    live: a,
+                  ),
           ),
       ];
     }
@@ -210,6 +217,11 @@ class _PickupSupervisorApprovalRequestsScreenState
                 ? ApprovalStatusTag(
                     status: ApprovalStatus.declined,
                     label: l10n.attentionDeclined,
+                  )
+                : a.answered
+                ? ApprovalStatusTag(
+                    status: ApprovalStatus.approved,
+                    label: l10n.apAnswered,
                   )
                 : approved(),
           ),
@@ -281,6 +293,58 @@ class _PickupSupervisorApprovalRequestsScreenState
       }
       return false;
     }
+  }
+
+  /// A customer's complaint: the answer is typed, saved, then said.
+  Future<void> _answer(
+    BuildContext context,
+    DriverLocalizations l10n,
+    LiveApproval live,
+  ) async {
+    final who = _orThey(
+      l10n,
+      live.raisedBy.isEmpty ? live.sourceName : live.raisedBy,
+    );
+    final reply = await showModuleSheet<String>(
+      context,
+      builder: (_) => ApprovalDeclineSheet(
+        title: l10n.apAnswerComplaintTitle,
+        message: l10n.apAnswerComplaintBody(who),
+        initialReply: '',
+        hint: l10n.apReplyHint,
+        confirmLabel: l10n.apSendAnswer,
+        cancelLabel: l10n.apCancel,
+      ),
+    );
+    if (reply == null || !mounted) return;
+    final session = OutboundLiveSession.of(this.context);
+    if (session == null) return;
+    try {
+      await session.change(
+        () => session.writes.decideRequest(
+          requestId: live.id,
+          decision: RequestDecision.answer,
+          reply: reply,
+        ),
+      );
+    } on LocalWriteValidationException catch (error) {
+      if (mounted) {
+        ModuleToast.show(
+          this.context,
+          kind: ModuleToastKind.error,
+          title: l10n.toastAnswerNotSent,
+          message: error.message,
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+    ModuleToast.show(
+      this.context,
+      kind: ModuleToastKind.success,
+      title: l10n.toastComplaintAnswered,
+      message: l10n.apAnswerComplaintBody(who),
+    );
   }
 
   /// The name, or "they" when the server sent none.

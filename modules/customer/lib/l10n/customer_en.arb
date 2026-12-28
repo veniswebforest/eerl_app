@@ -754,14 +754,6 @@
   },
   "followUp": "Follow up",
   "escalate": "Escalate",
-  "escalateAfter": "Escalate after {count}",
-  "@escalateAfter": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "noRequestsTitle": "No requests yet",
   "noRequestsBody": "Extra pickups, changes and complaints you send us show up here, with our reply.",
   "followUpSent": "Follow-up sent",
@@ -1041,5 +1033,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "extraCallSupervisor": "Call your Pickup Supervisor for an extra pickup.",
+  "escalateNotYet": "Escalate Not Open Yet"
 }

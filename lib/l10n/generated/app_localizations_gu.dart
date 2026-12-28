@@ -5360,4 +5360,16 @@ class AppLocalizationsGu extends AppLocalizations {
   @override
   String get collectionScaleIosMessage =>
       'કાંટો ફક્ત Android પર જોડાય છે. iPhone અને iPad પર વજન ટાઇપ કરો.';
+
+  @override
+  String get noRoleAccessTitle => 'મોબાઇલ ઍપ પર ઍક્સેસ નથી';
+
+  @override
+  String noRoleAccessMessageFor(String number) {
+    return '$number પાસે મોબાઇલ ઍપ વાપરી શકે એવો કોઈ રોલ નથી. કૃપા કરીને તમારા મેનેજર અથવા ઑફિસનો સંપર્ક કરો.';
+  }
+
+  @override
+  String get noRoleAccessMessage =>
+      'આ ખાતા પાસે મોબાઇલ ઍપ વાપરી શકે એવો કોઈ રોલ નથી. કૃપા કરીને તમારા મેનેજર અથવા ઑફિસનો સંપર્ક કરો.';
 }

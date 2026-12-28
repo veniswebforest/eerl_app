@@ -8,7 +8,6 @@ import '../../../core/router/role_home_navigation.dart';
 import '../../../core/services/app_lock_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../dashboard/model/bottom_nav_item_model.dart';
 import '../widgets/logo_component.dart';
 
 class AppLockScreen extends StatefulWidget {
@@ -72,8 +71,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
           'active_role',
         );
         if (!mounted) return;
-        final role = DashboardUserRoleX.fromKey(storedRole);
-        goToRoleHome(context, role);
+        goToStoredRoleHome(context, storedRole);
       }
     } else {
       if (widget.onAuthFailed != null) {

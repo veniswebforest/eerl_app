@@ -350,7 +350,6 @@ void main() {
       await _home(tester, onFollowUp: (request) async => followed = request);
       await _tap(tester, 'customer-action-requests');
 
-      expect(find.text('Escalate after 3'), findsOneWidget);
       await _tap(tester, 'customer-follow-up-r-5');
       expect(followed!.id, 'r-5');
       expect(find.text('Follow-up sent'), findsOneWidget);

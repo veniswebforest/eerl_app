@@ -5378,4 +5378,16 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get collectionScaleIosMessage =>
       'कांटा सिर्फ़ Android पर जुड़ता है। iPhone और iPad पर वज़न टाइप करें।';
+
+  @override
+  String get noRoleAccessTitle => 'मोबाइल ऐप पर एक्सेस नहीं है';
+
+  @override
+  String noRoleAccessMessageFor(String number) {
+    return '$number के पास ऐसी कोई भूमिका नहीं है जो मोबाइल ऐप का उपयोग कर सके। कृपया अपने मैनेजर या कार्यालय से संपर्क करें।';
+  }
+
+  @override
+  String get noRoleAccessMessage =>
+      'इस खाते के पास ऐसी कोई भूमिका नहीं है जो मोबाइल ऐप का उपयोग कर सके। कृपया अपने मैनेजर या कार्यालय से संपर्क करें।';
 }

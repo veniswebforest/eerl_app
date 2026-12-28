@@ -1,6 +1,6 @@
 # EERL Outbound — How It Works, in Pictures
 
-> Local context snapshot from [EERL-DOCS `outbound/how-it-works.md`](https://github.com/WebforestAgency/EERL-DOCS/blob/main/outbound/how-it-works.md) (commit a574ee8, 25 Dec 2026), captured on 25 Dec 2026. Covers the outbound module (Driver, Pickup Supervisor, IEC Executive, Warehouse Incharge and the Source app) as diagrams. Its links to `offline-data-guide.md` and `sqlite-schema-and-queries.md` are the source's file names: in this folder those documents are `outbound-overall-requirements.md` and `outbound-schema-and-queries.md`. Update only when the user explicitly requests it.
+> Local context snapshot from [EERL-DOCS `outbound/how-it-works.md`](https://github.com/WebforestAgency/EERL-DOCS/blob/main/outbound/how-it-works.md) (commit 348a764, 25 Dec 2026), captured on 25 Dec 2026. Covers the outbound module (Driver, Pickup Supervisor, IEC Executive, Warehouse Incharge and the Source app) as diagrams. Its links to `offline-data-guide.md` and `sqlite-schema-and-queries.md` are the source's file names: in this folder those documents are `outbound-overall-requirements.md` and `outbound-schema-and-queries.md`. Update only when the user explicitly requests it.
 
 Our vehicles go out to shops, societies and offices, collect their waste on a schedule, and bring it to a warehouse. This page shows that whole journey in diagrams. Read it first; the screens, fields and SQL are in the two docs beside it:
 

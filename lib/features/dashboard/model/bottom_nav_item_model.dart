@@ -26,6 +26,31 @@ extension DashboardUserRoleX on DashboardUserRole {
     DashboardUserRole.source => 'SOURCE',
   };
 
+  /// The role a server key stands for, or null when the mobile app has no
+  /// screens for it (a web-only role, or one added later).
+  static DashboardUserRole? tryFromKey(String? key) {
+    final normalized = key
+        ?.trim()
+        .toUpperCase()
+        .replaceAll('-', '_')
+        .replaceAll(' ', '_');
+    return switch (normalized) {
+      'SUPERVISOR' => DashboardUserRole.supervisor,
+      'PICKUP_SUPERVISOR' => DashboardUserRole.pickupSupervisor,
+      'ADMIN' => DashboardUserRole.admin,
+      'COLLECTION_MANAGER' => DashboardUserRole.collectionManager,
+      'IEC' || 'IEC_AGENT' => DashboardUserRole.iecAgent,
+      'DRIVER' => DashboardUserRole.driver,
+      'SOURCE' => DashboardUserRole.source,
+      'AGENT' || 'COLLECTION_AGENT' => DashboardUserRole.collectionAgent,
+      _ => null,
+    };
+  }
+
+  /// True when [key] names a role and the mobile app has none for it.
+  static bool isUnknownKey(String? key) =>
+      (key?.trim().isNotEmpty ?? false) && tryFromKey(key) == null;
+
   static DashboardUserRole fromKey(String? key) {
     if (key == null) return DashboardUserRole.collectionAgent;
     final normalized = key

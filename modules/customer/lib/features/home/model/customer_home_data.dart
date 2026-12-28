@@ -67,6 +67,7 @@ class CustomerHomeData {
     this.lastPickup,
     this.waitingRequests = 0,
     this.supervisorName,
+    this.extraAllowed = true,
     this.closedDays = const {},
     this.pausedDays = const {},
     this.scheduleSummary,
@@ -97,6 +98,7 @@ class CustomerHomeData {
       lastPickup = null,
       waitingRequests = 0,
       supervisorName = null,
+      extraAllowed = true,
       closedDays = const {},
       pausedDays = const {},
       scheduleSummary = null,
@@ -135,6 +137,10 @@ class CustomerHomeData {
 
   /// The Pickup Supervisor who decides an extra pickup.
   final String? supervisorName;
+
+  /// False when the pickup point may not ask for extra pickups or is
+  /// paused: the Extra pickup tile goes and a line says to call instead.
+  final bool extraAllowed;
 
   /// Warehouse holidays and days inside a pause (date only): an extra pickup
   /// cannot be asked for on them.

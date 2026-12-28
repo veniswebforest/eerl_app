@@ -1055,11 +1055,6 @@ class CustomerLocalizationsGu extends CustomerLocalizations {
   String get escalate => 'આગળ મોકલો';
 
   @override
-  String escalateAfter(int count) {
-    return '$count પછી આગળ મોકલો';
-  }
-
-  @override
   String get noRequestsTitle => 'હજી કોઈ વિનંતી નથી';
 
   @override
@@ -1341,4 +1336,11 @@ class CustomerLocalizationsGu extends CustomerLocalizations {
   String escalateHint(int limit, int done) {
     return '$limit ફૉલો-અપ પછી પણ જવાબ ન મળે તો આગળ મોકલવાનું ખૂલે છે. અત્યાર સુધી: $limit માંથી $done. તમે દિવસમાં એક વાર ફૉલો-અપ કરી શકો છો.';
   }
+
+  @override
+  String get extraCallSupervisor =>
+      'વધારાના પિકઅપ માટે તમારા પિકઅપ સુપરવાઇઝરને કૉલ કરો.';
+
+  @override
+  String get escalateNotYet => 'આગળ મોકલવાનું હજી ખૂલ્યું નથી';
 }

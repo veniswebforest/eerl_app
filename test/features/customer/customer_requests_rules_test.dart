@@ -63,10 +63,17 @@ void main() {
       'cannot be pressed again', (tester) async {
     await pump(tester, [_request('r-1', followUps: 2)]);
     expect(enabled(tester, 'customer-follow-up-r-1'), isTrue);
-    // Two so far: Escalate is still locked.
-    expect(find.text('Escalate after 3'), findsOneWidget);
-    expect(enabled(tester, 'customer-escalate-r-1'), isFalse);
-    // The locked button says what the 3 are, and how far it is.
+    // Two so far: Escalate is locked, but a tap says how far it is and
+    // opens nothing.
+    DashboardButton escalate() => tester.widget<DashboardButton>(
+      find.byKey(const Key('customer-escalate-r-1')),
+    );
+    expect(escalate().label, 'Escalate');
+    expect(escalate().variant, DashboardButtonVariant.muted);
+    await tester.tap(find.byKey(const Key('customer-escalate-r-1')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Escalate Not Open Yet'), findsOneWidget);
     expect(
       find.text(
         'Escalate opens after 3 follow-ups with no answer. Done so far: 2 '
@@ -74,6 +81,10 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.text('Escalate request'), findsNothing);
+    // The bar leaves by itself.
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('customer-follow-up-r-1')));
     await tester.pumpAndSettle();
@@ -82,13 +93,14 @@ void main() {
 
     // Once a day: the button stays in sight but is off; Escalate is on.
     expect(enabled(tester, 'customer-follow-up-r-1'), isFalse);
-    expect(find.text('Escalate'), findsOneWidget);
-    expect(enabled(tester, 'customer-escalate-r-1'), isTrue);
-    // Open now: nothing left to explain.
-    expect(find.byKey(const Key('customer-escalate-hint-r-1')), findsNothing);
+    expect(escalate().variant, DashboardButtonVariant.filled);
+    // Open now: a tap opens the form.
+    await tester.tap(find.byKey(const Key('customer-escalate-r-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Escalate request'), findsOneWidget);
   });
 
-  testWidgets('with today\'s follow-up used, Escalate after 3 is still in '
+  testWidgets('with today\'s follow-up used, Escalate (after 3) is still in '
       'reach', (tester) async {
     await pump(tester, [
       _request(
@@ -99,7 +111,14 @@ void main() {
       ),
     ]);
     expect(enabled(tester, 'customer-follow-up-r-1'), isFalse);
-    expect(enabled(tester, 'customer-escalate-r-1'), isTrue);
+    expect(
+      tester
+          .widget<DashboardButton>(
+            find.byKey(const Key('customer-escalate-r-1')),
+          )
+          .variant,
+      DashboardButtonVariant.filled,
+    );
   });
 
   testWidgets('a request with the Collection Head has Follow up alone: nobody '
@@ -107,8 +126,6 @@ void main() {
     await pump(tester, [_request('r-1', followUps: 4, canGoHigher: false)]);
     expect(enabled(tester, 'customer-follow-up-r-1'), isTrue);
     expect(find.byKey(const Key('customer-escalate-r-1')), findsNothing);
-    expect(find.text('Escalate after 3'), findsNothing);
-    expect(find.byKey(const Key('customer-escalate-hint-r-1')), findsNothing);
   });
 
   testWidgets('a request (not a complaint) escalates in its own words, with '
@@ -148,6 +165,48 @@ void main() {
     expect(find.text('My requests'), findsOneWidget);
     // It is the Collection Head's now.
     expect(find.byKey(const Key('customer-escalate-r-1')), findsNothing);
+  });
+
+  testWidgets('Home hides Extra pickup when it is not allowed, and says to '
+      'call instead', (tester) async {
+    final base = CustomerHomeMockData.workingDay;
+    tester.view.physicalSize = const Size(375, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<void> show(bool allowed) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(allowed),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CustomerDashboardShell(
+            homeData: CustomerHomeData(
+              today: base.today,
+              pickupPointName: base.pickupPointName,
+              extraAllowed: allowed,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show(true);
+    expect(
+      find.byKey(const Key('customer-action-extra-pickup')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('customer-extra-call')), findsNothing);
+
+    await show(false);
+    expect(find.byKey(const Key('customer-action-extra-pickup')), findsNothing);
+    expect(
+      find.text('Call your Pickup Supervisor for an extra pickup.'),
+      findsOneWidget,
+    );
+    // The other five stay.
+    expect(find.byKey(const Key('customer-action-schedule')), findsOneWidget);
+    expect(find.byKey(const Key('customer-action-complaint')), findsOneWidget);
   });
 
   testWidgets('a decided request has neither button', (tester) async {

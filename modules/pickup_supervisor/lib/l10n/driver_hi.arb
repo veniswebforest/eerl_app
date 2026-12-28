@@ -1704,5 +1704,12 @@
   "rpNotSharedFailed": "PDF नहीं बन सका। कृपया फिर से कोशिश करें।",
   "apDayPassed": "दिन निकल गया है। आप इसे केवल अस्वीकार कर सकते हैं।",
   "apAboutKg": "लगभग {kg} किलो",
-  "apAskedBy": "{name} ने माँगा"
+  "apAskedBy": "{name} ने माँगा",
+  "liveKindComplaint": "शिकायत",
+  "apAnswer": "जवाब दें",
+  "apAnswerComplaintTitle": "शिकायत का जवाब दें",
+  "apAnswerComplaintBody": "{name} आपका जवाब मेरे अनुरोध में देखेंगे।",
+  "apSendAnswer": "जवाब भेजें",
+  "apAnswered": "जवाब दिया",
+  "toastComplaintAnswered": "शिकायत का जवाब दिया गया"
 }

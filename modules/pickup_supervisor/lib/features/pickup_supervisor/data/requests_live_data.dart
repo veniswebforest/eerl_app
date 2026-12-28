@@ -15,6 +15,7 @@ String requestKindLabel(DriverLocalizations l10n, String? kind) =>
       'SCHEDULE_CHANGE' => l10n.liveKindSchedule,
       'ROUTE_OR_VEHICLE' => l10n.liveKindRoute,
       'ENTRY_CORRECTION' => l10n.liveKindCorrection,
+      'COMPLAINT' => l10n.liveKindComplaint,
       _ => l10n.liveKindOther,
     };
 
@@ -43,7 +44,12 @@ class LiveApproval {
     this.sourceName = '',
     this.raisedBy = '',
     this.dayPassed = false,
+    this.isComplaint = false,
   });
+
+  /// A customer's complaint: it is answered, never approved or declined
+  /// (the server's `422 NOT_FOR_KIND`).
+  final bool isComplaint;
 
   /// An extra pickup whose day went by before anyone answered: accepting
   /// answers `409 DATE_PASSED`, so only Decline is offered.
@@ -64,6 +70,8 @@ class LiveApproval {
   final String status;
 
   bool get declined => status == 'DECLINED';
+
+  bool get answered => status == 'ANSWERED';
 
   static String _kg(num kg) =>
       kg == kg.roundToDouble() ? '${kg.round()}' : '$kg';
@@ -124,6 +132,7 @@ class LiveApproval {
             status: row['status'] as String? ?? '',
             sourceName: row['source_name'] as String? ?? '',
             raisedBy: row['raised_by_name'] as String? ?? '',
+            isComplaint: row['kind'] == 'COMPLAINT',
           ),
     ];
   }

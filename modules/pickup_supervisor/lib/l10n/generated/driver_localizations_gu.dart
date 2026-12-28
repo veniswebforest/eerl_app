@@ -5533,4 +5533,27 @@ class DriverLocalizationsGu extends DriverLocalizations {
   String apAskedBy(String name) {
     return '$name એ માગ્યું';
   }
+
+  @override
+  String get liveKindComplaint => 'ફરિયાદ';
+
+  @override
+  String get apAnswer => 'જવાબ આપો';
+
+  @override
+  String get apAnswerComplaintTitle => 'ફરિયાદનો જવાબ આપો';
+
+  @override
+  String apAnswerComplaintBody(String name) {
+    return '$name તમારો જવાબ મારી વિનંતીઓમાં જોશે.';
+  }
+
+  @override
+  String get apSendAnswer => 'જવાબ મોકલો';
+
+  @override
+  String get apAnswered => 'જવાબ આપ્યો';
+
+  @override
+  String get toastComplaintAnswered => 'ફરિયાદનો જવાબ અપાયો';
 }

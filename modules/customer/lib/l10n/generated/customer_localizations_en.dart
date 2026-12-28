@@ -1057,11 +1057,6 @@ class CustomerLocalizationsEn extends CustomerLocalizations {
   String get escalate => 'Escalate';
 
   @override
-  String escalateAfter(int count) {
-    return 'Escalate after $count';
-  }
-
-  @override
   String get noRequestsTitle => 'No requests yet';
 
   @override
@@ -1343,4 +1338,11 @@ class CustomerLocalizationsEn extends CustomerLocalizations {
   String escalateHint(int limit, int done) {
     return 'Escalate opens after $limit follow-ups with no answer. Done so far: $done of $limit. You can follow up once a day.';
   }
+
+  @override
+  String get extraCallSupervisor =>
+      'Call your Pickup Supervisor for an extra pickup.';
+
+  @override
+  String get escalateNotYet => 'Escalate Not Open Yet';
 }

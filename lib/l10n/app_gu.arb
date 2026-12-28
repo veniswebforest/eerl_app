@@ -1840,5 +1840,8 @@
   "collectionScaleShort": "કાંટો",
   "collectionScaleDisconnect": "ડિસ્કનેક્ટ કરો",
   "collectionOptional": "(વૈકલ્પિક)",
-  "collectionScaleIosMessage": "કાંટો ફક્ત Android પર જોડાય છે. iPhone અને iPad પર વજન ટાઇપ કરો."
+  "collectionScaleIosMessage": "કાંટો ફક્ત Android પર જોડાય છે. iPhone અને iPad પર વજન ટાઇપ કરો.",
+  "noRoleAccessTitle": "મોબાઇલ ઍપ પર ઍક્સેસ નથી",
+  "noRoleAccessMessageFor": "{number} પાસે મોબાઇલ ઍપ વાપરી શકે એવો કોઈ રોલ નથી. કૃપા કરીને તમારા મેનેજર અથવા ઑફિસનો સંપર્ક કરો.",
+  "noRoleAccessMessage": "આ ખાતા પાસે મોબાઇલ ઍપ વાપરી શકે એવો કોઈ રોલ નથી. કૃપા કરીને તમારા મેનેજર અથવા ઑફિસનો સંપર્ક કરો."
 }

@@ -89,7 +89,7 @@ class ApprovalRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Decline alone when accepting is no longer possible.
-    final hasActions = declineLabel != null;
+    final hasActions = declineLabel != null || approveLabel != null;
     return ModuleStatusStrip(
       // To approve amber; approved green, declined red: as its tag.
       color: switch (tag) {
@@ -169,18 +169,19 @@ class ApprovalRequestCard extends StatelessWidget {
               const SizedBox(height: 6),
               Row(
                 children: [
-                  Expanded(
-                    child: ModuleButton(
-                      key: const Key('approval-decline'),
-                      label: declineLabel!,
-                      variant: ModuleButtonVariant.outline,
-                      height: 44,
-                      radius: 10,
-                      onPressed: onDecline,
+                  if (declineLabel != null)
+                    Expanded(
+                      child: ModuleButton(
+                        key: const Key('approval-decline'),
+                        label: declineLabel!,
+                        variant: ModuleButtonVariant.outline,
+                        height: 44,
+                        radius: 10,
+                        onPressed: onDecline,
+                      ),
                     ),
-                  ),
                   if (approveLabel != null) ...[
-                    const SizedBox(width: 12),
+                    if (declineLabel != null) const SizedBox(width: 12),
                     Expanded(
                       child: ModuleButton(
                         key: const Key('approval-approve'),

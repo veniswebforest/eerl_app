@@ -146,6 +146,21 @@ void main() {
                 'raised_at': '2026-11-27T03:00:00.000Z',
               },
               {
+                // A customer's complaint sent to the supervisor.
+                'id': 'rq-c',
+                'kind': 'COMPLAINT',
+                'reason': 'MISSED_PICKUP',
+                'raised_by_id': 'u-src',
+                'raised_by_name': 'City Bakery',
+                'raised_as': 'SOURCE',
+                'send_to': 'SUPERVISOR',
+                'assignee_id': _me,
+                'source_name': 'City Bakery',
+                'details': 'The vehicle did not come on Wed',
+                'status': 'WAITING',
+                'raised_at': '2026-11-27T02:00:00.000Z',
+              },
+              {
                 'id': 'rq-2',
                 'kind': 'VEHICLE',
                 'raised_by_id': _me,
@@ -314,6 +329,61 @@ void main() {
       'decision': 'DECLINE',
       'reply': 'The slip says 21 kg',
     });
+  });
+
+  testWidgets('Approvals: a complaint is answered, never approved or '
+      'declined', (tester) async {
+    tall(tester);
+    await tester.pumpWidget(
+      app(const PickupSupervisorApprovalRequestsScreen()),
+    );
+    await settle(tester);
+    final card = find.byKey(const Key('approval-request-rq-c'));
+    expect(
+      find.descendant(of: card, matching: find.textContaining('Complaint')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.byKey(const Key('approval-decline')),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: card, matching: find.text('Answer')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.descendant(
+        of: card,
+        matching: find.byKey(const Key('approval-approve')),
+      ),
+    );
+    await settle(tester);
+    expect(find.text('Answer the complaint'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('approval-decline-reply')),
+      'Sorry, the vehicle broke down. We come tomorrow.',
+    );
+    await tester.tap(find.byKey(const Key('approval-decline-confirm')));
+    await settle(tester);
+
+    final sent = (await outbox(
+      tester,
+    )).where((o) => o['path'] == '/outbound-requests/rq-c/decide');
+    expect(jsonDecode(sent.single['body']! as String), {
+      'decision': 'ANSWER',
+      'reply': 'Sorry, the vehicle broke down. We come tomorrow.',
+    });
+    // It left To approve and reads Answered under Done.
+    expect(card, findsNothing);
+    // The toast sits over the tabs until it leaves.
+    await tester.pump(const Duration(seconds: 6));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('approval-tab-done')));
+    await settle(tester);
+    expect(find.text('Answered'), findsOneWidget);
   });
 
   testWidgets('My requests lists my answered request', (tester) async {

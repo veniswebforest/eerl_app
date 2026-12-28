@@ -1,3 +1,5 @@
+import 'package:eerl_app/core/router/app_routes.dart';
+import 'package:go_router/go_router.dart';
 import 'dart:async';
 
 import 'package:eerl_app/core/local_database/app_database.dart';
@@ -21,12 +23,16 @@ class OtpScreen extends StatefulWidget {
     super.key,
     required this.phoneNumber,
     this.onAuthenticated,
+    this.onNoRoleAccess,
     this.loadInitialRole,
     this.startInitialSync,
   });
 
   final String phoneNumber;
   final ValueChanged<DashboardUserRole>? onAuthenticated;
+
+  /// Instead of opening the "no access" screen (tests).
+  final VoidCallback? onNoRoleAccess;
   final Future<DashboardUserRole> Function()? loadInitialRole;
   final Future<void> Function()? startInitialSync;
 
@@ -119,12 +125,31 @@ class _OtpScreenState extends State<OtpScreen>
     if (success) {
       // verifyOtp only succeeds after the API returns and its validated session
       // is persisted. Navigation must not wait for Bootstrap or image caching.
-      final responseRoles =
-          authProvider.verifyOtpResponse?.roles
-              .map(DashboardUserRoleX.fromKey)
-              .toSet()
-              .toList(growable: false) ??
-          const <DashboardUserRole>[];
+      final roleKeys = authProvider.verifyOtpResponse?.roles ?? const [];
+      // Only the roles the mobile app has screens for.
+      final responseRoles = roleKeys
+          .map(DashboardUserRoleX.tryFromKey)
+          .whereType<DashboardUserRole>()
+          .toSet()
+          .toList(growable: false);
+      if (roleKeys.isNotEmpty && responseRoles.isEmpty) {
+        // The account has roles, and none of them works on the phone: say
+        // so on its own screen instead of opening somebody else's home.
+        final onNoRole = widget.onNoRoleAccess;
+        if (onNoRole != null) {
+          onNoRole();
+          return;
+        }
+        await AppDatabase.instance.setSyncMeta('active_role', roleKeys.first);
+        if (!mounted) return;
+        context.go(
+          AppRoutes.noRoleAccess,
+          extra: authProvider.usesEmail
+              ? authProvider.email
+              : '+91 ${widget.phoneNumber}',
+        );
+        return;
+      }
       var role = responseRoles.length == 1
           ? responseRoles.single
           : await (widget.loadInitialRole ?? _storedDashboardRole)();

@@ -62,6 +62,13 @@ class OutboundWrites {
     String status = 'NEW',
     String? nextFollowUpOn,
   }) => _tx((txn) async {
+    // The server's `PIN_INCOMPLETE`, said before saving.
+    if ((lat == null) != (lng == null)) {
+      throw const LocalWriteValidationException(
+        'Give both the latitude and the longitude, or neither.',
+        field: 'lat',
+      );
+    }
     final p = {
       ..._who,
       'id': id,
@@ -183,6 +190,23 @@ class OutboundWrites {
     String? agreementEndsOn,
   }) => _tx((txn) async {
     String? col(String key) => row[key] as String?;
+    // A lead that is a source already is not registered a second time (the
+    // server's `422 LEAD_CONVERTED`): the save goes to that source, as an
+    // update, without the lead's id.
+    final fromLead = col('lead_id');
+    if (fromLead != null) {
+      final known = await txn.rawQuery(
+        '''SELECT COALESCE(
+             (SELECT converted_source_id FROM source_leads WHERE id = ?1),
+             (SELECT id FROM outbound_sources WHERE lead_id = ?1 LIMIT 1)) AS id''',
+        [fromLead],
+      );
+      final existing = known.single['id'] as String?;
+      if (existing != null && existing != id) {
+        id = existing;
+        body = {...body}..remove('leadId');
+      }
+    }
     final p = {
       ..._who,
       'id': id,

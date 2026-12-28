@@ -14,7 +14,6 @@ import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/features/auth/data/auth_session_storage.dart';
 import 'package:eerl_app/features/auth/presentation/auth_provider.dart';
 import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
-import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
 import 'package:eerl_app/shared/widgets/loader_widget.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -66,19 +65,14 @@ class _SplashScreenState extends State<SplashScreen>
       if (appLockProvider.isLockEnabled) {
         context.go(AppRoutes.appLock);
       } else {
-        final role = await _storedDashboardRole();
+        final role = await AppDatabase.instance.getSyncMeta('active_role');
         if (mounted) {
-          goToRoleHome(context, role);
+          goToStoredRoleHome(context, role);
         }
       }
     } else {
       context.go(AppRoutes.login);
     }
-  }
-
-  Future<DashboardUserRole> _storedDashboardRole() async {
-    final role = await AppDatabase.instance.getSyncMeta('active_role');
-    return DashboardUserRoleX.fromKey(role);
   }
 
   @override

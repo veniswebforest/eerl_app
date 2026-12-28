@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:eerl_app/core/local_database/app_database.dart';
+import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:eerl_app/features/outbound/data/outbound_clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -279,6 +280,29 @@ void main() {
           "SELECT contact_role FROM source_leads WHERE id = 'l-1'",
         )).single['contact_role'],
         'Manager',
+      );
+    });
+
+    test('half a map pin is refused before saving (PIN_INCOMPLETE)', () async {
+      await expectLater(
+        session().writes.saveLead(id: 'l-3', name: 'Half pin', lat: 21.17),
+        throwsA(isA<LocalWriteValidationException>()),
+      );
+      expect(
+        await db.rawQuery("SELECT 1 FROM source_leads WHERE id = 'l-3'"),
+        isEmpty,
+      );
+      await session().writes.saveLead(
+        id: 'l-3',
+        name: 'Whole pin',
+        lat: 21.17,
+        lng: 72.83,
+      );
+      expect(
+        (await db.rawQuery(
+          "SELECT lng FROM source_leads WHERE id = 'l-3'",
+        )).single['lng'],
+        72.83,
       );
     });
 

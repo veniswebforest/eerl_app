@@ -1704,5 +1704,12 @@
   "rpNotSharedFailed": "PDF બની શક્યું નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.",
   "apDayPassed": "દિવસ નીકળી ગયો છે. તમે તેને ફક્ત નકારી શકો છો.",
   "apAboutKg": "આશરે {kg} કિલો",
-  "apAskedBy": "{name} એ માગ્યું"
+  "apAskedBy": "{name} એ માગ્યું",
+  "liveKindComplaint": "ફરિયાદ",
+  "apAnswer": "જવાબ આપો",
+  "apAnswerComplaintTitle": "ફરિયાદનો જવાબ આપો",
+  "apAnswerComplaintBody": "{name} તમારો જવાબ મારી વિનંતીઓમાં જોશે.",
+  "apSendAnswer": "જવાબ મોકલો",
+  "apAnswered": "જવાબ આપ્યો",
+  "toastComplaintAnswered": "ફરિયાદનો જવાબ અપાયો"
 }

@@ -2,6 +2,7 @@ import 'package:customer/core/customer_assets.dart';
 import 'package:customer/core/widgets/customer_form_page.dart';
 import 'package:customer/features/account/model/customer_account.dart';
 import 'package:customer/l10n/generated/customer_localizations.dart';
+import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_status_colors.dart';
@@ -285,30 +286,29 @@ class _RequestCard extends StatelessWidget {
                   Expanded(
                     child: DashboardButton(
                       key: Key('customer-escalate-${request.id}'),
-                      label: request.canEscalate
-                          ? l10n.escalate
-                          : l10n.escalateAfter(limit),
+                      label: l10n.escalate,
                       variant: request.canEscalate
                           ? DashboardButtonVariant.filled
                           : DashboardButtonVariant.muted,
                       height: 44,
                       radius: 10,
-                      onPressed: request.canEscalate ? onEscalate : null,
+                      // Locked, it still answers a tap: it says how many
+                      // follow-ups are done and how many it takes.
+                      onPressed: request.canEscalate
+                          ? onEscalate
+                          : () => AppSnackbar.show(
+                              context,
+                              title: l10n.escalateNotYet,
+                              message: l10n.escalateHint(
+                                limit,
+                                request.followUps,
+                              ),
+                            ),
                     ),
                   ),
                 ],
               ],
             ),
-            // What "Escalate after 3" means, and how far it is: without
-            // this the locked button does not say 3 of what.
-            if (request.canGoHigher && !request.canEscalate) ...[
-              const SizedBox(height: 8),
-              Text(
-                l10n.escalateHint(limit, request.followUps),
-                key: Key('customer-escalate-hint-${request.id}'),
-                style: small.copyWith(color: AppColors.captionGrey),
-              ),
-            ],
           ],
         ],
       ),

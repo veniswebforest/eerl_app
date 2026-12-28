@@ -428,10 +428,7 @@ void main() {
     expect(find.textContaining('A Labor'), findsOneWidget);
     expect(find.textContaining('Other Labor'), findsNothing);
 
-    await tester.drag(
-      find.byType(SingleChildScrollView),
-      const Offset(0, 350),
-    );
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, 350));
     await tester.pump();
     await tester.tap(find.byKey(const Key('supervisor-mrf-back')));
     await tester.pump();

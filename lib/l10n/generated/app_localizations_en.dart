@@ -5385,4 +5385,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get collectionScaleIosMessage =>
       'Scales connect on Android only. On iPhone and iPad, type the weight.';
+
+  @override
+  String get noRoleAccessTitle => 'No access on the mobile app';
+
+  @override
+  String noRoleAccessMessageFor(String number) {
+    return '$number has no role that can use the mobile app. Please contact your manager or the office.';
+  }
+
+  @override
+  String get noRoleAccessMessage =>
+      'This account has no role that can use the mobile app. Please contact your manager or the office.';
 }

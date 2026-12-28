@@ -5545,4 +5545,27 @@ class DriverLocalizationsHi extends DriverLocalizations {
   String apAskedBy(String name) {
     return '$name ने माँगा';
   }
+
+  @override
+  String get liveKindComplaint => 'शिकायत';
+
+  @override
+  String get apAnswer => 'जवाब दें';
+
+  @override
+  String get apAnswerComplaintTitle => 'शिकायत का जवाब दें';
+
+  @override
+  String apAnswerComplaintBody(String name) {
+    return '$name आपका जवाब मेरे अनुरोध में देखेंगे।';
+  }
+
+  @override
+  String get apSendAnswer => 'जवाब भेजें';
+
+  @override
+  String get apAnswered => 'जवाब दिया';
+
+  @override
+  String get toastComplaintAnswered => 'शिकायत का जवाब दिया गया';
 }

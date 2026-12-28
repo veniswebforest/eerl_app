@@ -215,6 +215,11 @@ abstract final class CustomerLiveData {
           .where((r) => r.status == CustomerRequestStatus.waiting)
           .length,
       supervisorName: _orNull(profile?['supervisor_name']),
+      // Docs: allows_extra = 0 or status = 'PAUSED' hides Extra pickup.
+      extraAllowed:
+          profile == null ||
+          (profile['allows_extra'] != 0 &&
+              _text(profile['status']) != 'PAUSED'),
       iecName: _orNull(profile?['iec_name']),
       pausedDays: _pausedDays(profile, today),
       recentPickups: [

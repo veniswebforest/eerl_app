@@ -21,6 +21,7 @@ class AppRoutes {
 
   // ── Feature routes ───────────────────────────────────────────────
   static const String roleSwitcher = '/role-switcher';
+  static const String noRoleAccess = '/no-role-access';
   static const String wallet = '/wallet';
   static const String logExpense = '/wallet/log-expense';
   static const String requestCash = '/wallet/request-cash';

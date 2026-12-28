@@ -208,10 +208,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(
-        of: banner,
-        matching: find.text('Thu 15 Oct, 8–10 am'),
-      ),
+      find.descendant(of: banner, matching: find.text('Thu 15 Oct, 8–10 am')),
       findsOneWidget,
     );
     // No vehicle or driver on a skipped pickup.

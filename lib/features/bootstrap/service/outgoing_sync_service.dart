@@ -325,6 +325,14 @@ class OutgoingSyncService {
         await _dropTransferDecision(item, 'HTTP 404');
         return;
       }
+      if (response.statusCode == 422 &&
+          code == 'LEAD_CONVERTED' &&
+          item['entity'] == OutboundTables.outboundSources &&
+          item['kind'] == 'source_save' &&
+          await _retargetConvertedLeadSave(item)) {
+        _log('RE-QUEUED #$seq 422 LEAD_CONVERTED as an update of its source');
+        return;
+      }
       if (response.statusCode == 404 &&
           item['entity'] == OutboundTables.outboundRequests &&
           item['kind'] == 'decide') {
@@ -1056,6 +1064,80 @@ class OutgoingSyncService {
       }
     });
     AppLogger.syncError('OUTBOX_FAILED', '#${item['seq']}: $error');
+  }
+
+  /// A registration sent for a lead that is a source already: when the
+  /// phone knows which source (`source_leads.converted_source_id`), the same
+  /// details are sent to that source as an update, and the duplicate the
+  /// phone made is removed. False when the source is not known yet: the item
+  /// fails as before and is tried again after the next download.
+  Future<bool> _retargetConvertedLeadSave(Map<String, Object?> item) async {
+    final duplicateId = item['entity_id']! as String;
+    Object? decoded;
+    try {
+      decoded = jsonDecode('${item['body'] ?? ''}');
+    } on FormatException {
+      return false;
+    }
+    if (decoded is! Map) return false;
+    final leadId = decoded['leadId'];
+    if (leadId is! String) return false;
+    var moved = false;
+    await _database.runInTransaction((txn) async {
+      final rows = await txn.query(
+        OutboundTables.sourceLeads,
+        columns: const ['converted_source_id'],
+        where: 'id = ?',
+        whereArgs: [leadId],
+      );
+      final sourceId = rows.isEmpty
+          ? null
+          : rows.single['converted_source_id'] as String?;
+      if (sourceId == null || sourceId == duplicateId) return;
+      final body = Map<String, Object?>.from(decoded! as Map)..remove('leadId');
+      await txn.update(
+        DatabaseTables.outbox,
+        {
+          'path': '/outbound-sources/$sourceId',
+          'entity_id': sourceId,
+          'body': jsonEncode(body),
+          'status': 'queued',
+          'last_error': null,
+        },
+        where: 'seq = ?',
+        whereArgs: [item['seq']],
+      );
+      // The second copy the phone made for the same business.
+      await txn.rawDelete(
+        'DELETE FROM ${OutboundTables.sourceItemRates} WHERE terms_id IN '
+        '(SELECT id FROM ${OutboundTables.sourcePaymentTerms} WHERE source_id = ?)',
+        [duplicateId],
+      );
+      for (final child in const [
+        OutboundTables.outboundSourceItems,
+        OutboundTables.pickupSchedules,
+        OutboundTables.sourcePaymentTerms,
+      ]) {
+        await txn.delete(
+          child,
+          where: 'source_id = ?',
+          whereArgs: [duplicateId],
+        );
+      }
+      await txn.delete(
+        OutboundTables.outboundSources,
+        where: 'id = ?',
+        whereArgs: [duplicateId],
+      );
+      await txn.update(
+        OutboundTables.outboundSources,
+        {'sync_state': 'pending'},
+        where: 'id = ?',
+        whereArgs: [sourceId],
+      );
+      moved = true;
+    });
+    return moved;
   }
 
   bool _hasInvalidPhotoUrlDetail(Map<String, Object?> response) {

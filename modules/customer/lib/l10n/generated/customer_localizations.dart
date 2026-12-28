@@ -1915,12 +1915,6 @@ abstract class CustomerLocalizations {
   /// **'Escalate'**
   String get escalate;
 
-  /// No description provided for @escalateAfter.
-  ///
-  /// In en, this message translates to:
-  /// **'Escalate after {count}'**
-  String escalateAfter(int count);
-
   /// No description provided for @noRequestsTitle.
   ///
   /// In en, this message translates to:
@@ -2382,6 +2376,18 @@ abstract class CustomerLocalizations {
   /// In en, this message translates to:
   /// **'Escalate opens after {limit} follow-ups with no answer. Done so far: {done} of {limit}. You can follow up once a day.'**
   String escalateHint(int limit, int done);
+
+  /// No description provided for @extraCallSupervisor.
+  ///
+  /// In en, this message translates to:
+  /// **'Call your Pickup Supervisor for an extra pickup.'**
+  String get extraCallSupervisor;
+
+  /// No description provided for @escalateNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Escalate Not Open Yet'**
+  String get escalateNotYet;
 }
 
 class _CustomerLocalizationsDelegate

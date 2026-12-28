@@ -418,6 +418,17 @@ void main() {
     expect(asks['x-new']!.notAnswered, isFalse);
   });
 
+  test('Extra pickup is off when the pickup point may not ask, or is '
+      'paused', () async {
+    expect((await load()).extraAllowed, isTrue);
+    await db.rawUpdate('UPDATE source_profile SET allows_extra = 0');
+    expect((await load()).extraAllowed, isFalse);
+    await db.rawUpdate(
+      "UPDATE source_profile SET allows_extra = 1, status = 'PAUSED'",
+    );
+    expect((await load()).extraAllowed, isFalse);
+  });
+
   test(
     'an approved schedule change shows with its day until it starts',
     () async {

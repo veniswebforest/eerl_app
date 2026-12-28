@@ -4004,5 +4004,19 @@
         "type": "String"
       }
     }
+  },
+  "liveKindComplaint": "Complaint",
+  "apAnswer": "Answer",
+  "apAnswerComplaintTitle": "Answer the complaint",
+  "apAnswerComplaintBody": "{name} sees your answer in My requests.",
+  "apSendAnswer": "Send answer",
+  "apAnswered": "Answered",
+  "toastComplaintAnswered": "Complaint answered",
+  "@apAnswerComplaintBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

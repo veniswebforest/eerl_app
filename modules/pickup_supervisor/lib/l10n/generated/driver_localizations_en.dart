@@ -5557,4 +5557,27 @@ class DriverLocalizationsEn extends DriverLocalizations {
   String apAskedBy(String name) {
     return 'Asked by $name';
   }
+
+  @override
+  String get liveKindComplaint => 'Complaint';
+
+  @override
+  String get apAnswer => 'Answer';
+
+  @override
+  String get apAnswerComplaintTitle => 'Answer the complaint';
+
+  @override
+  String apAnswerComplaintBody(String name) {
+    return '$name sees your answer in My requests.';
+  }
+
+  @override
+  String get apSendAnswer => 'Send answer';
+
+  @override
+  String get apAnswered => 'Answered';
+
+  @override
+  String get toastComplaintAnswered => 'Complaint answered';
 }

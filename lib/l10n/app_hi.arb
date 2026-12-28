@@ -1840,5 +1840,8 @@
   "collectionScaleShort": "कांटा",
   "collectionScaleDisconnect": "डिस्कनेक्ट करें",
   "collectionOptional": "(वैकल्पिक)",
-  "collectionScaleIosMessage": "कांटा सिर्फ़ Android पर जुड़ता है। iPhone और iPad पर वज़न टाइप करें।"
+  "collectionScaleIosMessage": "कांटा सिर्फ़ Android पर जुड़ता है। iPhone और iPad पर वज़न टाइप करें।",
+  "noRoleAccessTitle": "मोबाइल ऐप पर एक्सेस नहीं है",
+  "noRoleAccessMessageFor": "{number} के पास ऐसी कोई भूमिका नहीं है जो मोबाइल ऐप का उपयोग कर सके। कृपया अपने मैनेजर या कार्यालय से संपर्क करें।",
+  "noRoleAccessMessage": "इस खाते के पास ऐसी कोई भूमिका नहीं है जो मोबाइल ऐप का उपयोग कर सके। कृपया अपने मैनेजर या कार्यालय से संपर्क करें।"
 }

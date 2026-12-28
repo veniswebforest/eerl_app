@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:eerl_app/features/agent_status/view/agent_status_screen.dart';
+import 'package:eerl_app/features/auth/view/no_role_access_screen.dart';
 import 'package:eerl_app/features/auth/presentation/auth_provider.dart';
 import 'package:eerl_app/features/auth/view/app_lock_screen.dart';
 import 'package:eerl_app/features/auth/view/login_screen.dart';
@@ -120,6 +121,17 @@ class AppRouter {
     ),
 
     // ── Feature routes ──────────────────────────────────────────
+    GoRoute(
+      path: AppRoutes.noRoleAccess,
+      parentNavigatorKey: rootNavigatorKey,
+      builder: (context, state) => NoRoleAccessScreen(
+        identifier: state.extra as String?,
+        onLogout: () async {
+          await context.read<AuthProvider>().logout();
+          router.go(AppRoutes.login);
+        },
+      ),
+    ),
     GoRoute(
       path: AppRoutes.roleSwitcher,
       parentNavigatorKey: rootNavigatorKey,

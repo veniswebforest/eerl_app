@@ -10032,6 +10032,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scales connect on Android only. On iPhone and iPad, type the weight.'**
   String get collectionScaleIosMessage;
+
+  /// No description provided for @noRoleAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No access on the mobile app'**
+  String get noRoleAccessTitle;
+
+  /// No description provided for @noRoleAccessMessageFor.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} has no role that can use the mobile app. Please contact your manager or the office.'**
+  String noRoleAccessMessageFor(String number);
+
+  /// No description provided for @noRoleAccessMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has no role that can use the mobile app. Please contact your manager or the office.'**
+  String get noRoleAccessMessage;
 }
 
 class _AppLocalizationsDelegate

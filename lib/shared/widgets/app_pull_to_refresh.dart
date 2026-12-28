@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 /// scrolls up and down can be pulled, however deep it sits, and a list too
 /// short to scroll (or an empty state in a scroll view) can be pulled too:
 /// that is when people pull most.
-///
+
 /// With [onRefresh] null the child shows as it is (sample data, a preview).
 class AppPullToRefresh extends StatelessWidget {
   const AppPullToRefresh({

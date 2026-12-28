@@ -39,6 +39,16 @@ void goToRoleHome(
   }
 }
 
+/// Opens the home of the role stored as active, or the "no access" screen
+/// when that role is one the mobile app has no screens for.
+void goToStoredRoleHome(BuildContext context, String? storedRoleKey) {
+  if (DashboardUserRoleX.isUnknownKey(storedRoleKey)) {
+    context.go(AppRoutes.noRoleAccess);
+    return;
+  }
+  goToRoleHome(context, DashboardUserRoleX.fromKey(storedRoleKey));
+}
+
 String homeLocationForRole(DashboardUserRole role) => switch (role) {
   DashboardUserRole.driver => AppRoutes.driverHome,
   DashboardUserRole.pickupSupervisor => AppRoutes.pickupSupervisorHome,

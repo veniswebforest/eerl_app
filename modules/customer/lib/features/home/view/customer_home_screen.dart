@@ -6,6 +6,7 @@ import 'package:eerl_app/features/role_switcher/widgets/active_role_switch_card.
 import 'package:eerl_app/shared/widgets/app_online_status_card.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_action_grid.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_count_tile.dart';
+import 'package:customer/core/widgets/customer_info_note.dart';
 import 'package:customer/core/customer_assets.dart';
 import 'package:customer/core/customer_layout.dart';
 import 'package:customer/core/widgets/customer_period_chips.dart';
@@ -105,6 +106,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       child: ColoredBox(
         color: AppColors.backgroundColor,
         child: Stack(
+          // The whole screen, also when the page is shorter than it (a tall
+          // phone, a tablet): the wash stays at the foot of the screen and
+          // no bare block is left under the page.
+          fit: StackFit.expand,
           children: [
             // The soft green wash at the foot of the screen, behind the page.
             const Positioned(
@@ -298,15 +303,16 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                               builder: (context, box) => DashboardActionGrid(
                                 columns: box.maxWidth >= 560 ? 6 : 3,
                                 items: [
-                                  DashboardActionItem(
-                                    key: const Key(
-                                      'customer-action-extra-pickup',
+                                  if (widget.data.extraAllowed)
+                                    DashboardActionItem(
+                                      key: const Key(
+                                        'customer-action-extra-pickup',
+                                      ),
+                                      label: l10n.extraPickup,
+                                      icon: CustomerAssets.extraPickup,
+                                      color: AppColors.secondary500,
+                                      onTap: widget.onExtraPickup,
                                     ),
-                                    label: l10n.extraPickup,
-                                    icon: CustomerAssets.extraPickup,
-                                    color: AppColors.secondary500,
-                                    onTap: widget.onExtraPickup,
-                                  ),
                                   DashboardActionItem(
                                     key: const Key('customer-action-schedule'),
                                     label: l10n.changeScheduleTitle,
@@ -346,6 +352,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 ],
                               ),
                             ),
+                            if (!widget.data.extraAllowed) ...[
+                              const SizedBox(height: 10),
+                              CustomerInfoNote(
+                                key: const Key('customer-extra-call'),
+                                text: l10n.extraCallSupervisor,
+                              ),
+                            ],
                           ],
                         ),
                       ),
