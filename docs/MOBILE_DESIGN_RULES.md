@@ -2,7 +2,7 @@
 
 Read this before you design a new screen or change an old one. It covers every role and all four projects (`@main`, `@driver-ps`, `@iec`, `@customer`) on iPhone, iPad, Android phone and Android tablet.
 
-**Last updated:** 25 Dec 2026. The admin panel has its own version: `docs/design/admin-design-rules.html`.
+**Last updated:** 29 Dec 2026. The admin panel has its own version: `docs/design/admin-design-rules.html`.
 
 ## How to use this file
 
@@ -67,6 +67,7 @@ Main app widgets are in `lib/shared/widgets/`, except the two role cards: `lib/f
 | Empty-state drawing (worker and bin) | `AppEmptyIllustration` (`opacity: .3` for a list that is only empty for now) |
 | Date under a field | `DashboardPickerBox` (`placeholder: true` while empty) with `DashboardDatePicker` (`closedDays` get a red dot, `blockedDays` are grey, `onDisabledTap` says why) |
 | Header bell | `AppUnreadBell` (grey round background; pass `cool50` on a Home or Profile header; `unread: false` hides the red dot). On `DashboardAppBar` pass `notificationUnread` |
+| Header bell of the Collection Agent and Supervisor | `AppNotificationBell` (`lib/features/notifications/widgets/app_notification_bell.dart`): the unread count of the active role as a number (`99+` at most, nothing at 0), and the tap that opens Notifications. On all six bottom-bar tabs, last in the header's actions (after a filter or the language); pass `cool50` on a green header. Do not draw another bell, dot or count in a screen |
 | Yes / no question | `AppConfirmationDialog` |
 | Actions and Account part of a Profile | `ProfileActionsSection` (`lib/features/profile/widgets/`): Sync Data, Export Outbox, App Lock, Logout, Delete Account. A role gives only its sync and logout popups |
 | Short message after an action (toast bar) | `AppSnackbar` or `AppTopNotification` in `@main`, `ModuleToast` in `@driver-ps` and `@iec`, `AppSnackbar` in `@customer`. All three draw the same bar. See section 8 |
@@ -140,6 +141,7 @@ Font: Manrope, through `AppTextStyles`. In `@driver-ps` use `DriverTextStyles`, 
 | Part | Size |
 | --- | --- |
 | Side margin | 20 |
+| Above the header of a bottom-bar tab (Collection Agent, Supervisor) | `AppScreenHeaderMetrics.tabTopInset` (8), sides 20: title and bell stay in place when the tab changes |
 | Under the header / between cards | 16 / 12 |
 | Card | corners 14, padding 14, shadow `HomeStyles.cardShadow` |
 | Status strip | 4 wide |

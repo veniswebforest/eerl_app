@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:ui' as ui;
 
 import 'package:eerl_app/core/utils/input_formatters.dart';
@@ -7,7 +9,7 @@ import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
-import 'package:eerl_app/features/bootstrap/service/outgoing_sync_service.dart';
+import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
 import 'package:eerl_app/features/transfer_requests/widgets/transfer_dispatch_date_time_picker.dart';
 import 'package:eerl_app/features/transfer_requests/widgets/transfer_request_detail_widgets.dart';
 import 'package:eerl_app/shared/widgets/custom_app_bar.dart';
@@ -34,6 +36,7 @@ class SupervisorTransferApprovalScreen extends StatefulWidget {
     required this.onApproved,
     this.vehicles,
     this.destinations,
+    this.syncAfterDecision,
   });
 
   final TransferModel transfer;
@@ -42,6 +45,7 @@ class SupervisorTransferApprovalScreen extends StatefulWidget {
   final VoidCallback onApproved;
   final List<TransferVehicleModel>? vehicles;
   final List<DestinationModel>? destinations;
+  final Future<void> Function()? syncAfterDecision;
 
   @override
   State<SupervisorTransferApprovalScreen> createState() =>
@@ -422,7 +426,7 @@ class _SupervisorTransferApprovalScreenState
                 : 'supervisor-transfer-confirm',
           ),
           onPressed: _step == _ApprovalStep.vehicle
-              ? (_vehicleReady
+              ? (_vehicleReady && !_submitting
                     ? () => setState(() => _step = _ApprovalStep.destination)
                     : null)
               : (_canSubmit ? _submit : null),
@@ -436,12 +440,21 @@ class _SupervisorTransferApprovalScreenState
               borderRadius: BorderRadius.circular(12),
             ),
           ),
-          child: Text(
-            _step == _ApprovalStep.vehicle
-                ? context.l10n.transferContinuePlain
-                : context.l10n.supervisorTransferConfirm,
-            style: AppTextStyles.boldH7_16,
-          ),
+          child: _submitting
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Text(
+                  _step == _ApprovalStep.vehicle
+                      ? context.l10n.transferContinuePlain
+                      : context.l10n.supervisorTransferConfirm,
+                  style: AppTextStyles.boldH7_16,
+                ),
         ),
       ),
     ),
@@ -527,8 +540,14 @@ class _SupervisorTransferApprovalScreenState
         vehicleArrivalTime: _expectedAt,
         note: _description.text,
       );
-      await OutgoingSyncService.instance.drain();
+      // Saved on the phone; the API call goes in the background.
+      unawaited(
+        (widget.syncAfterDecision ??
+            BootstrapSyncService.instance.triggerAfterLocalMutation)(),
+      );
       if (!mounted) return;
+      // The success dialog covers the page and only leads away from it.
+      setState(() => _submitting = false);
       await showDialog<void>(
         context: context,
         barrierDismissible: false,

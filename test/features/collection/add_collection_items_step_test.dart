@@ -386,6 +386,23 @@ void main() {
       expect(find.text('Pending'), findsOneWidget);
     });
 
+    for (final width in [320.0, 390.0, 1024.0]) {
+      testWidgets('step 2 names the collection type at $width wide', (
+        tester,
+      ) async {
+        await pump(tester, collectionId: 'draft-1', size: Size(width, 812));
+        final type = find.byKey(const Key('collection-step-one-type'));
+        expect(tester.widget<Text>(type).data, 'D2D');
+        final vehicle = find.byKey(const Key('collection-step-one-detail-0'));
+        // Its own line on a phone, one line with the rest on a tablet.
+        expect(
+          tester.getTopLeft(type).dy < tester.getTopLeft(vehicle).dy,
+          width < 480,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('edit on the summary goes back to step 1', (tester) async {
       await pump(tester, collectionId: 'draft-1');
       await tester.tap(find.byKey(const Key('collection-step-one-edit')));

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
@@ -12,6 +11,7 @@ import 'package:eerl_app/features/local_data/presentation/local_query_controller
 import 'package:eerl_app/shared/widgets/app_screen_header.dart';
 import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 import '../model/stock_item.dart';
+import '../model/stock_totals.dart';
 import '../widgets/stock_material_card.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
 
@@ -141,7 +141,7 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
                           AppDetailHero(
                             icon: Icons.inventory_2_outlined,
                             label: context.l10n.supervisorTotalStocks,
-                            value: _totals(items),
+                            value: StockTotals.label(items),
                             chips: [
                               AppDetailChip(
                                 icon: Icons.category_outlined,
@@ -195,22 +195,6 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
       ),
     ),
   );
-
-  /// The stage's total per unit, e.g. "3,080.00 KG" or "980.00 KG · 40 PCS".
-  String _totals(List<StockModel> items) {
-    final totals = <String, double>{};
-    for (final item in items) {
-      final unit = item.unitCode?.trim().isNotEmpty == true
-          ? item.unitCode!.trim()
-          : 'KG';
-      totals[unit] = (totals[unit] ?? 0) + item.qty;
-    }
-    final format = NumberFormat('#,##0.00');
-    return [
-      for (final entry in totals.entries)
-        '${format.format(entry.value)} ${entry.key}',
-    ].join(' · ');
-  }
 
   String _fallbackImage(StockModel item, int index) {
     final name = (item.name ?? item.itemId).toLowerCase();

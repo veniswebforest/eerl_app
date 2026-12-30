@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:io';
 import 'dart:ui';
 
@@ -6,7 +8,7 @@ import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/core/utils/image_compressor.dart';
 import 'package:eerl_app/core/utils/ist_date_time.dart';
-import 'package:eerl_app/features/bootstrap/service/outgoing_sync_service.dart';
+import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/supervisor_requests/widgets/supervisor_request_assets.dart';
 import 'package:eerl_app/features/supervisor_requests/widgets/supervisor_request_detail_widgets.dart';
@@ -345,7 +347,7 @@ class _SupervisorResolveRequestScreenState
         requestId: widget.request.id,
         notes: _descriptionController.text,
       );
-      await OutgoingSyncService.instance.drain();
+      unawaited(BootstrapSyncService.instance.triggerAfterLocalMutation());
       if (!mounted) return;
       setState(() => _isSubmitting = false);
       await _showSuccessDialog();

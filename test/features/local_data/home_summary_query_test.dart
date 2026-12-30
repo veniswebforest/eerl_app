@@ -1,3 +1,4 @@
+import 'package:eerl_app/features/stock/model/stock_totals.dart';
 import 'package:eerl_app/core/local_database/app_database.dart';
 import 'package:eerl_app/core/local_database/database_tables.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_data_source.dart';
@@ -134,6 +135,10 @@ void main() {
     expect(supervisor.transfersDone, 1);
     expect(supervisor.totalTransfers, 3);
     expect(supervisor.stockKg, 40);
+    // Pieces are kept apart from the kg, never added to them; the Home tile
+    // puts each unit on its own line.
+    expect(supervisor.stockByUnit, {'KG': 40.0, 'PCS': 99.0});
+    expect(StockTotals.labelOf(supervisor.stockByUnit), '40.00 KG\n99.00 PCS');
     expect(supervisor.pendingExpenses, 3);
 
     // When agent-2 also submits a collection today, active agents count increases to 2.

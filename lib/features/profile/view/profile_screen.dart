@@ -1,18 +1,15 @@
 import 'package:flutter/material.dart';
 
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/providers/locale_provider.dart';
-import 'package:eerl_app/core/router/app_routes.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/app_language_selector.dart';
 import 'package:eerl_app/shared/widgets/app_screen_header.dart';
 import 'package:eerl_app/shared/widgets/cached_app_image.dart';
-import 'package:go_router/go_router.dart';
 import '../widgets/profile_actions_section.dart';
 import '../widgets/profile_assets.dart';
 import '../widgets/profile_info_card.dart';
@@ -27,6 +24,7 @@ import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
 import 'package:eerl_app/shared/widgets/app_version_label.dart';
+import 'package:eerl_app/features/notifications/widgets/app_notification_bell.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, this.isSupervisor = false});
@@ -136,7 +134,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           bottom: false,
           child: ListView(
             padding: const EdgeInsets.only(
-              top: AppScreenHeaderMetrics.topInset,
+              top: AppScreenHeaderMetrics.tabTopInset,
               bottom: 112,
             ),
             children: [
@@ -249,15 +247,9 @@ class _ProfileHeader extends StatelessWidget {
                 subtitle: context.l10n.profileSubtitle,
                 actions: [
                   AppLanguageSelector(provider: localeProvider),
-                  InkWell(
-                    key: const Key('profile-notification-button'),
-                    onTap: () => context.push(AppRoutes.notifications),
-                    borderRadius: BorderRadius.circular(24),
-                    child: SvgPicture.asset(
-                      ProfileAssets.notification,
-                      width: 45,
-                      height: 45,
-                    ),
+                  const AppNotificationBell(
+                    key: Key('profile-notification-button'),
+                    background: AppColors.cool50,
                   ),
                 ],
               ),

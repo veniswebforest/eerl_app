@@ -49,7 +49,7 @@ void main() {
     String body,
     String link,
     String at, {
-    String role = 'IEC',
+    String? role = 'IEC',
     String? readAt,
   }) => db.insert('notifications', {
     'id': id,
@@ -132,6 +132,16 @@ void main() {
       'eerl://trip-issues/i-2',
       '2026-12-25T03:00:00.000Z',
       role: 'PICKUP_SUPERVISOR',
+    );
+    // An older one with no role is left out too.
+    await note(
+      'n-old',
+      'ISSUE_ESCALATED',
+      'Older notification',
+      'No role on it.',
+      'eerl://trip-issues/i-3',
+      '2026-12-25T03:05:00.000Z',
+      role: null,
     );
   });
 

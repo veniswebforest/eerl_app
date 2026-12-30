@@ -9,6 +9,7 @@ import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart'
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
+import 'package:eerl_app/features/tasks/model/task_list_item.dart';
 import 'home_assets.dart';
 import 'home_module_grid.dart';
 import 'home_styles.dart';
@@ -20,6 +21,7 @@ class SupervisorQuickActions extends StatefulWidget {
     required this.onAgentsStatusTap,
     required this.onCheckStockTap,
     required this.onApprovalsTap,
+    this.onTasksTap,
     this.onVerificationTap,
     this.onTransfersTap,
     this.onRequestsTap,
@@ -33,6 +35,10 @@ class SupervisorQuickActions extends StatefulWidget {
   final VoidCallback onAgentsStatusTap;
   final VoidCallback onCheckStockTap;
   final Future<void> Function() onApprovalsTap;
+
+  /// Opens the task list on the tab of the tapped count: Pending opens Open,
+  /// Completed opens Closed. Without it the counts are not tappable.
+  final Future<void> Function(TaskListStatus status)? onTasksTap;
 
   /// More main modules for the grid; a tile shows only when it has a tap.
   final VoidCallback? onVerificationTap;
@@ -88,6 +94,11 @@ class _SupervisorQuickActionsState extends State<SupervisorQuickActions> {
     await _tasksController.load();
   }
 
+  Future<void> _openTasks(TaskListStatus status) async {
+    await widget.onTasksTap!(status);
+    if (mounted) await _tasksController.load();
+  }
+
   Future<void> _openApprovals() async {
     await widget.onApprovalsTap();
     await _expensesController.load();
@@ -109,18 +120,15 @@ class _SupervisorQuickActionsState extends State<SupervisorQuickActions> {
             final pendingCount = tasks
                 .where((task) => task.status.toUpperCase() == 'PENDING')
                 .length;
-            final completedCount = tasks
-                .where(
-                  (task) => const {
-                    'COMPLETED',
-                    'CLOSED',
-                  }.contains(task.status.toUpperCase()),
-                )
-                .length;
+            // Every task that is no longer pending (completed, closed or
+            // cancelled): the same rule as the task list's Closed tab, which
+            // this count opens.
+            final completedCount = tasks.length - pendingCount;
             return _AssignedTasksCard(
               pendingCount: hasCounts ? pendingCount : null,
               completedCount: hasCounts ? completedCount : null,
               onTap: _openAssignTask,
+              onCountTap: widget.onTasksTap == null ? null : _openTasks,
             );
           },
         ),
@@ -218,11 +226,13 @@ class _AssignedTasksCard extends StatelessWidget {
     required this.pendingCount,
     required this.completedCount,
     required this.onTap,
+    this.onCountTap,
   });
 
   final int? pendingCount;
   final int? completedCount;
   final VoidCallback onTap;
+  final ValueChanged<TaskListStatus>? onCountTap;
 
   @override
   Widget build(BuildContext context) {
@@ -301,6 +311,9 @@ class _AssignedTasksCard extends StatelessWidget {
                   label: context.l10n.supervisorPending,
                   background: AppStatusColors.pendingSurface,
                   valueColor: AppStatusColors.pendingText,
+                  onTap: onCountTap == null
+                      ? null
+                      : () => onCountTap!(TaskListStatus.open),
                 ),
               ),
               const SizedBox(width: 8),
@@ -311,6 +324,9 @@ class _AssignedTasksCard extends StatelessWidget {
                   label: context.l10n.supervisorCompleted,
                   background: AppColors.primary50,
                   valueColor: AppColors.primary500,
+                  onTap: onCountTap == null
+                      ? null
+                      : () => onCountTap!(TaskListStatus.closed),
                 ),
               ),
             ],
@@ -329,23 +345,30 @@ class _TaskCount extends StatelessWidget {
     required this.label,
     required this.background,
     required this.valueColor,
+    this.onTap,
   });
 
   final String value;
   final String label;
   final Color background;
   final Color valueColor;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(10);
+    return Material(
+      // A light tint of the count's own colour.
+      color: valueColor.withValues(alpha: 0.12),
+      borderRadius: radius,
+      child: InkWell(onTap: onTap, borderRadius: radius, child: _content()),
+    );
+  }
+
+  Widget _content() {
     return Container(
-      constraints: const BoxConstraints(minHeight: 40),
+      constraints: const BoxConstraints(minHeight: 44),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        // A light tint of the count's own colour.
-        color: valueColor.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(10),
-      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

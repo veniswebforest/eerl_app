@@ -14,6 +14,7 @@ import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/features/auth/data/auth_session_storage.dart';
 import 'package:eerl_app/features/auth/presentation/auth_provider.dart';
 import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
+import 'package:eerl_app/features/live_signal/service/live_signal_service.dart';
 import 'package:eerl_app/shared/widgets/loader_widget.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -61,6 +62,7 @@ class _SplashScreenState extends State<SplashScreen>
           trigger: BootstrapTrigger.appOpen,
         ),
       );
+      unawaited(LiveSignalService.instance.connect());
       final appLockProvider = context.read<AppLockProvider>();
       if (appLockProvider.isLockEnabled) {
         context.go(AppRoutes.appLock);

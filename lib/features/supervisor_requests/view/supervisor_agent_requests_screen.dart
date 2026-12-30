@@ -5,6 +5,7 @@ import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
+import 'package:eerl_app/features/local_data/presentation/reload_after_sync.dart';
 import 'package:eerl_app/features/supervisor_requests/model/supervisor_agent_request.dart';
 import 'package:eerl_app/features/supervisor_requests/widgets/supervisor_agent_request_card.dart';
 import 'package:eerl_app/features/supervisor_requests/widgets/supervisor_request_assets.dart';
@@ -30,7 +31,8 @@ class SupervisorAgentRequestsScreen extends StatefulWidget {
 }
 
 class _SupervisorAgentRequestsScreenState
-    extends State<SupervisorAgentRequestsScreen> {
+    extends State<SupervisorAgentRequestsScreen>
+    with ReloadAfterSync {
   late SupervisorAgentRequestStatus _status = widget.initialStatus;
   String _query = '';
 
@@ -54,6 +56,9 @@ class _SupervisorAgentRequestsScreenState
     super.initState();
     _load();
   }
+
+  @override
+  void reloadAfterSync() => _load();
 
   Future<void> _load() async {
     final items = await EerlLocalRepository.instance.getRequests(

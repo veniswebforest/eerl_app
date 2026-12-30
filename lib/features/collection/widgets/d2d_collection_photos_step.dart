@@ -54,6 +54,7 @@ class D2dCollectionPhotosStep extends StatelessWidget {
     this.onAddItem,
     this.onRemoveItem,
     this.details = const [],
+    this.collectionType,
     this.onEditDetails,
     this.photosRequired = true,
   });
@@ -84,6 +85,9 @@ class D2dCollectionPhotosStep extends StatelessWidget {
   /// shown at the top; empty hides the card.
   final List<CollectionStepDetail> details;
 
+  /// The collection type (D2D, MRF, Ramp) and its icon, first in the summary.
+  final ({String name, String icon})? collectionType;
+
   /// Goes back to step 1 to change [details]; null hides the edit button.
   final VoidCallback? onEditDetails;
 
@@ -95,7 +99,11 @@ class D2dCollectionPhotosStep extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       if (details.isNotEmpty) ...[
-        _StepOneSummary(details: details, onEdit: onEditDetails),
+        _StepOneSummary(
+          type: collectionType,
+          details: details,
+          onEdit: onEditDetails,
+        ),
         const SizedBox(height: 12),
       ],
       Text(
@@ -908,9 +916,10 @@ class _AddCollectionItemRow extends StatelessWidget {
 
 /// Step 1's choices at the top of the items step, with a way back to edit.
 class _StepOneSummary extends StatelessWidget {
-  const _StepOneSummary({required this.details, this.onEdit});
+  const _StepOneSummary({required this.details, this.type, this.onEdit});
 
   final List<CollectionStepDetail> details;
+  final ({String name, String icon})? type;
   final VoidCallback? onEdit;
 
   @override
@@ -923,62 +932,39 @@ class _StepOneSummary extends StatelessWidget {
       color: AppColors.cool100,
       borderRadius: BorderRadius.circular(10),
     ),
-    // One line: an icon names each detail on a phone, the word itself
-    // where there is room for it.
+    // An icon names each detail on a phone, the word itself where there is
+    // room for it. On a phone the type has a line of its own, so the vehicle
+    // number and the name keep their width.
     child: LayoutBuilder(
       builder: (context, constraints) {
-        final showLabels = constraints.maxWidth >= 480;
+        final wide = constraints.maxWidth >= 480;
+        final typeDetail = type == null ? null : _type(context, type!, wide);
+        final others = [
+          for (final (index, detail) in details.indexed)
+            _detail(
+              label: detail.label,
+              value: detail.value,
+              valueKey: Key('collection-step-one-detail-$index'),
+              icon: Icon(detail.icon, size: 18, color: AppColors.neutral500),
+              showLabel: wide,
+            ),
+        ];
         return Row(
           children: [
             Expanded(
-              child: Row(
-                children: [
-                  for (final (index, detail) in details.indexed) ...[
-                    if (index > 0)
-                      Container(
-                        width: 1,
-                        height: 18,
-                        margin: const EdgeInsets.symmetric(horizontal: 10),
-                        color: AppColors.cool300,
-                      ),
-                    Flexible(
-                      child: Tooltip(
-                        message: detail.label,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (showLabels)
-                              Text(
-                                detail.label,
-                                style: AppTextStyles.mediumSH9_12.copyWith(
-                                  color: AppColors.neutral600,
-                                ),
-                              )
-                            else
-                              Icon(
-                                detail.icon,
-                                size: 18,
-                                color: AppColors.neutral500,
-                              ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                detail.value.trim().isEmpty
-                                    ? '-'
-                                    : detail.value.trim(),
-                                key: Key('collection-step-one-detail-$index'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.semiboldH9_14,
-                              ),
-                            ),
-                          ],
-                        ),
+              child: wide || typeDetail == null || others.isEmpty
+                  ? _line([?typeDetail, ...others])
+                  : Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          typeDetail,
+                          const SizedBox(height: 6),
+                          _line(others),
+                        ],
                       ),
                     ),
-                  ],
-                ],
-              ),
             ),
             if (onEdit != null)
               IconButton(
@@ -998,6 +984,76 @@ class _StepOneSummary extends StatelessWidget {
           ],
         );
       },
+    ),
+  );
+
+  Widget _type(
+    BuildContext context,
+    ({String name, String icon}) type,
+    bool showLabel,
+  ) => _detail(
+    label: context.l10n.collectionDetailType,
+    value: type.name,
+    valueKey: const Key('collection-step-one-type'),
+    icon: SvgPicture.asset(
+      type.icon,
+      width: 18,
+      height: 18,
+      colorFilter: const ColorFilter.mode(
+        AppColors.neutral500,
+        BlendMode.srcIn,
+      ),
+    ),
+    showLabel: showLabel,
+  );
+
+  /// The details side by side with a thin divider between them.
+  Widget _line(List<Widget> items) => Row(
+    children: [
+      for (final (index, item) in items.indexed) ...[
+        if (index > 0)
+          Container(
+            width: 1,
+            height: 18,
+            margin: const EdgeInsets.symmetric(horizontal: 10),
+            color: AppColors.cool300,
+          ),
+        Flexible(child: item),
+      ],
+    ],
+  );
+
+  Widget _detail({
+    required String label,
+    required String value,
+    required Key valueKey,
+    required Widget icon,
+    required bool showLabel,
+  }) => Tooltip(
+    message: label,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (showLabel)
+          Text(
+            label,
+            style: AppTextStyles.mediumSH9_12.copyWith(
+              color: AppColors.neutral600,
+            ),
+          )
+        else
+          icon,
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            value.trim().isEmpty ? '-' : value.trim(),
+            key: valueKey,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.semiboldH9_14,
+          ),
+        ),
+      ],
     ),
   );
 }

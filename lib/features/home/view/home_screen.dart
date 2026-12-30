@@ -223,6 +223,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 onAssignTaskTap: () async {
                   await context.push(AppRoutes.assignSupervisorTask);
                 },
+                onTasksTap: (status) async {
+                  await context.push(AppRoutes.supervisorTasks, extra: status);
+                },
                 onAgentsStatusTap: () => context.push(AppRoutes.agentStatus),
                 onCheckStockTap: () =>
                     navigation.selectPage('supervisor-stock'),
@@ -291,36 +294,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       physics: const AlwaysScrollableScrollPhysics(),
                       slivers: [
                         SliverPadding(
-                          padding: EdgeInsets.fromLTRB(
-                            horizontalPadding,
-                            AppScreenHeaderMetrics.topInset + 8,
-                            horizontalPadding,
+                          // The header keeps its place on every tab, also on a
+                          // narrow phone.
+                          padding: const EdgeInsets.fromLTRB(
+                            AppScreenHeaderMetrics.horizontalInset,
+                            AppScreenHeaderMetrics.tabTopInset,
+                            AppScreenHeaderMetrics.horizontalInset,
                             0,
                           ),
                           sliver: SliverToBoxAdapter(
-                            child:
-                                FutureBuilder<
-                                  ({int unreadCount, String? centerCode})
-                                >(
-                                  future: _homeHeaderContext(),
-                                  builder: (context, snapshot) =>
-                                      _CenteredHomeContent(
-                                        child: HomeAppBar(
-                                          notificationUnreadCount:
-                                              snapshot.data?.unreadCount ?? 0,
-                                          centerCode: snapshot.data?.centerCode,
-                                          onNotificationTap: () async {
-                                            await context.push(
-                                              AppRoutes.notifications,
-                                            );
-                                            if (mounted) setState(() {});
-                                          },
-                                          onWalletTap: () =>
-                                              context.push(AppRoutes.wallet),
-                                          showWalletAction: !isSupervisor,
-                                        ),
-                                      ),
-                                ),
+                            child: FutureBuilder<String?>(
+                              future: _homeCenterCode(),
+                              builder: (context, snapshot) =>
+                                  _CenteredHomeContent(
+                                    child: HomeAppBar(
+                                      centerCode: snapshot.data,
+                                      onWalletTap: () =>
+                                          context.push(AppRoutes.wallet),
+                                      showWalletAction: !isSupervisor,
+                                    ),
+                                  ),
+                            ),
                           ),
                         ),
                         const SliverToBoxAdapter(child: SizedBox(height: 16)),
@@ -415,16 +409,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return centers.isEmpty ? '' : centers.first.name;
   }
 
-  Future<({int unreadCount, String? centerCode})> _homeHeaderContext() async {
+  Future<String?> _homeCenterCode() async {
     final repository = EerlLocalRepository.instance;
     final centerId = await repository.activeCenterId;
     final center = centerId == null
         ? null
         : await repository.getCenter(centerId);
-    return (
-      unreadCount: await repository.getActiveRoleUnreadNotificationCount(),
-      centerCode: center?.code,
-    );
+    return center?.code;
   }
 
   Future<({String centerName, bool canSwitchRole})> _homeRoleContext() async {

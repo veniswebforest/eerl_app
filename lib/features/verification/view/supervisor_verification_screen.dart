@@ -16,6 +16,8 @@ import '../widgets/verification_filter_chips.dart';
 import '../widgets/verification_segmented_control.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
 import 'package:eerl_app/shared/widgets/app_load_error_view.dart';
+import 'package:eerl_app/shared/widgets/app_screen_header.dart';
+import 'package:eerl_app/features/notifications/widgets/app_notification_bell.dart';
 
 class SupervisorVerificationScreen extends StatefulWidget {
   const SupervisorVerificationScreen({
@@ -94,7 +96,13 @@ class _SupervisorVerificationScreenState
       bottom: false,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
+          // The side margins are inside the list, so the page itself is as
+          // wide as on the other tabs.
+          constraints: const BoxConstraints(
+            maxWidth:
+                AppLayout.pageMaxWidth +
+                2 * AppScreenHeaderMetrics.horizontalInset,
+          ),
           child: ListenableBuilder(
             listenable: _controller,
             builder: (context, _) {
@@ -110,7 +118,12 @@ class _SupervisorVerificationScreenState
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppScreenHeaderMetrics.horizontalInset,
+                        AppScreenHeaderMetrics.tabTopInset,
+                        AppScreenHeaderMetrics.horizontalInset,
+                        0,
+                      ),
                       sliver: SliverToBoxAdapter(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -279,40 +292,20 @@ class _VerificationHeader extends StatelessWidget {
   final String subtitle;
   final VoidCallback onFilter;
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: AppTextStyles.semiboldH6_20.copyWith(
-                color: AppColors.neutral950,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: AppTextStyles.mediumSH8_14.copyWith(
-                color: AppColors.neutral600,
-              ),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(width: 24),
+  Widget build(BuildContext context) => AppScreenHeader(
+    title: title,
+    subtitle: subtitle,
+    actions: [
       IconButton(
         key: const Key('verification-date-filter'),
         onPressed: onFilter,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints.tightFor(width: 40, height: 40),
         icon: SvgPicture.asset(
           'assets/icons/records/filter.svg',
           width: 28,
           height: 28,
         ),
       ),
+      const AppNotificationBell(key: Key('verification-notification-button')),
     ],
   );
 }

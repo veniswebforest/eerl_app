@@ -26,6 +26,7 @@ import 'core/utils/orientation_policy.dart';
 import 'features/auth/data/auth_session_storage.dart';
 import 'features/auth/presentation/auth_provider.dart';
 import 'features/bootstrap/service/bootstrap_sync_service.dart';
+import 'features/live_signal/service/live_signal_service.dart';
 import 'shared/widgets/network_status_overlay.dart';
 
 void main() async {
@@ -80,9 +81,19 @@ void main() async {
     }
     wasOffline = isOffline;
   });
+  final liveSignal = LiveSignalService.instance;
+  var syncedRevision = bootstrapSyncService.revision;
   bootstrapSyncService.addListener(() {
     if (bootstrapSyncService.sessionExpired) {
+      liveSignal.disconnect();
       AppRouter.router.go(AppRoutes.login);
+      return;
+    }
+    // After sign-in the live signal connects once the first download is in,
+    // whichever role; later syncs find it connected.
+    if (bootstrapSyncService.revision != syncedRevision) {
+      syncedRevision = bootstrapSyncService.revision;
+      unawaited(liveSignal.connect());
     }
   });
 
@@ -146,6 +157,9 @@ class _EerlAppState extends State<EerlApp> with WidgetsBindingObserver {
           trigger: BootstrapTrigger.appResume,
         ),
       );
+      unawaited(LiveSignalService.instance.resume());
+    } else if (state == AppLifecycleState.paused) {
+      LiveSignalService.instance.pause();
     }
   }
 

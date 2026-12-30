@@ -2,6 +2,7 @@ import 'package:eerl_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:eerl_app/features/tasks/model/task_list_item.dart';
 import 'package:eerl_app/features/agent_status/view/agent_status_screen.dart';
 import 'package:eerl_app/features/auth/view/no_role_access_screen.dart';
 import 'package:eerl_app/features/auth/presentation/auth_provider.dart';
@@ -375,7 +376,11 @@ class AppRouter {
     GoRoute(
       path: AppRoutes.supervisorTasks,
       parentNavigatorKey: rootNavigatorKey,
-      builder: (_, _) => const SupervisorTasksScreen(),
+      builder: (_, state) => SupervisorTasksScreen(
+        initialStatus: state.extra is TaskListStatus
+            ? state.extra! as TaskListStatus
+            : TaskListStatus.open,
+      ),
     ),
     GoRoute(
       path: AppRoutes.assignSupervisorTask,

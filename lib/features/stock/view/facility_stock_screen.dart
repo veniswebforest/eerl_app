@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
@@ -11,8 +10,10 @@ import 'package:eerl_app/features/home/widgets/zone_selector.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
-import '../../profile/widgets/profile_assets.dart';
+import 'package:eerl_app/features/notifications/widgets/app_notification_bell.dart';
+import 'package:eerl_app/shared/widgets/app_screen_header.dart';
 import '../model/stock_item.dart';
+import '../model/stock_totals.dart';
 import '../widgets/stock_stage_card.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
 
@@ -63,14 +64,6 @@ class _FacilityStockScreenState extends State<FacilityStockScreen> {
     super.dispose();
   }
 
-  (double, int) _totals(List<StockModel> rows, String stage) {
-    final matching = rows.where((row) => row.stage.toUpperCase() == stage);
-    return (
-      matching.fold<double>(0, (sum, row) => sum + row.qty),
-      matching.length,
-    );
-  }
-
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: AppColors.backgroundColor,
@@ -78,7 +71,13 @@ class _FacilityStockScreenState extends State<FacilityStockScreen> {
       bottom: false,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppLayout.pageMaxWidth),
+          // The side margins are inside the list, so the page itself is as
+          // wide as on the other tabs.
+          constraints: const BoxConstraints(
+            maxWidth:
+                AppLayout.pageMaxWidth +
+                2 * AppScreenHeaderMetrics.horizontalInset,
+          ),
           child: ListenableBuilder(
             listenable: _controller,
             builder: (context, _) {
@@ -90,37 +89,19 @@ class _FacilityStockScreenState extends State<FacilityStockScreen> {
               final stock = data?.stock ?? const <StockModel>[];
               return ListView(
                 key: const PageStorageKey('facility-stock-scroll'),
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 112),
+                padding: const EdgeInsets.fromLTRB(
+                  AppScreenHeaderMetrics.horizontalInset,
+                  AppScreenHeaderMetrics.tabTopInset,
+                  AppScreenHeaderMetrics.horizontalInset,
+                  112,
+                ),
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              context.l10n.stockTitle,
-                              style: AppTextStyles.semiboldH6_20,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              context.l10n.stockSubtitle,
-                              style: AppTextStyles.mediumSH8_14.copyWith(
-                                color: AppColors.neutral600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      InkWell(
-                        key: const Key('profile-notification-button'),
-                        onTap: () => context.push(AppRoutes.notifications),
-                        borderRadius: BorderRadius.circular(24),
-                        child: SvgPicture.asset(
-                          ProfileAssets.notification,
-                          width: 45,
-                          height: 45,
-                        ),
+                  AppScreenHeader(
+                    title: context.l10n.stockTitle,
+                    subtitle: context.l10n.stockSubtitle,
+                    actions: const [
+                      AppNotificationBell(
+                        key: Key('profile-notification-button'),
                       ),
                     ],
                   ),
@@ -198,12 +179,14 @@ class _FacilityStockScreenState extends State<FacilityStockScreen> {
       for (final definition in definitions) ...[
         Builder(
           builder: (_) {
-            final totals = _totals(stock, definition.$1);
+            final rows = stock
+                .where((row) => row.stage.toUpperCase() == definition.$1)
+                .toList(growable: false);
             return StockStageCard(
               code: definition.$1,
               description: definition.$3,
-              weight: totals.$1.toInt().toString(),
-              itemCount: '${totals.$2}',
+              totals: StockTotals.perUnit(rows),
+              itemCount: '${rows.length}',
               icon: definition.$4,
               foreground: definition.$5,
               iconBackground: definition.$6,

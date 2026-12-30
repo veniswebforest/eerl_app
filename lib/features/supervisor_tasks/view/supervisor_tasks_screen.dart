@@ -4,6 +4,7 @@ import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
+import 'package:eerl_app/features/local_data/presentation/reload_after_sync.dart';
 import 'package:eerl_app/features/supervisor_tasks/widgets/supervisor_task_assets.dart';
 import 'package:eerl_app/features/supervisor_tasks/widgets/supervisor_task_card.dart';
 import 'package:eerl_app/features/supervisor_tasks/widgets/supervisor_task_header.dart';
@@ -20,19 +21,25 @@ class SupervisorTasksScreen extends StatefulWidget {
     super.key,
     this.showEmptyState = false,
     this.showCancelledBanner = false,
+    this.initialStatus = TaskListStatus.open,
   });
 
   final bool showEmptyState;
   final bool showCancelledBanner;
 
+  /// The tab the list opens on: Home's Pending count opens Open, its
+  /// Completed count opens Closed.
+  final TaskListStatus initialStatus;
+
   @override
   State<SupervisorTasksScreen> createState() => _SupervisorTasksScreenState();
 }
 
-class _SupervisorTasksScreenState extends State<SupervisorTasksScreen> {
+class _SupervisorTasksScreenState extends State<SupervisorTasksScreen>
+    with ReloadAfterSync {
   late TaskListStatus _selectedStatus = widget.showCancelledBanner
       ? TaskListStatus.closed
-      : TaskListStatus.open;
+      : widget.initialStatus;
   String _query = '';
   bool _loading = true;
   List<TaskModel> _allTasks = const [];
@@ -65,6 +72,9 @@ class _SupervisorTasksScreenState extends State<SupervisorTasksScreen> {
     subtitle: context.l10n.supervisorTaskCancelledSuccess,
     tone: AppTopNotificationTone.error,
   );
+
+  @override
+  void reloadAfterSync() => _loadTasks();
 
   Future<void> _loadTasks() async {
     final tasks = await EerlLocalRepository.instance.getTasks(

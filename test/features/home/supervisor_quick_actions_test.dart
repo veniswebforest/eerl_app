@@ -1,3 +1,4 @@
+import 'package:eerl_app/features/tasks/model/task_list_item.dart';
 import 'package:eerl_app/features/home/widgets/supervisor_quick_actions.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/l10n/generated/app_localizations.dart';
@@ -47,8 +48,9 @@ void main() {
     );
     expect(
       find.descendant(
+        // Completed, closed and cancelled: the list's Closed tab.
         of: find.byKey(const Key('supervisor-completed-task-count')),
-        matching: find.text('2'),
+        matching: find.text('3'),
       ),
       findsOneWidget,
     );
@@ -62,6 +64,52 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('12'), findsNothing);
+  });
+
+  testWidgets('Pending and Completed counts open the task list on their tab', (
+    tester,
+  ) async {
+    final opened = <TaskListStatus>[];
+    var loads = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SupervisorQuickActions(
+              taskLoader: () async {
+                loads++;
+                return [_task('pending-1', 'PENDING')];
+              },
+              expenseLoader: () async => const [],
+              onAssignTaskTap: () async {},
+              onTasksTap: (status) async => opened.add(status),
+              onAgentsStatusTap: () {},
+              onCheckStockTap: () {},
+              onApprovalsTap: () async {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(loads, 1);
+
+    await tester.tap(find.byKey(const Key('supervisor-pending-task-count')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('supervisor-completed-task-count')));
+    await tester.pumpAndSettle();
+
+    expect(opened, [TaskListStatus.open, TaskListStatus.closed]);
+    // The counts are read again after coming back from the list.
+    expect(loads, 3);
+    expect(
+      tester
+          .getSize(find.byKey(const Key('supervisor-pending-task-count')))
+          .height,
+      greaterThanOrEqualTo(44),
+    );
   });
 
   testWidgets('main modules sit four to a row and open their screens', (

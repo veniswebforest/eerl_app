@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:eerl_app/core/local_database/app_database.dart';
 import 'package:eerl_app/core/local_database/database_tables.dart';
+import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/features/supervisor_expense/view/supervisor_expense_module_screen.dart';
 import 'package:eerl_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -82,6 +85,77 @@ void main() {
     expect(find.text('Expense Rejected!'), findsNothing);
   });
 
+  testWidgets('Approve shows the loader and does not wait for the API', (
+    tester,
+  ) async {
+    var syncs = 0;
+    await _pumpModule(
+      tester,
+      sync: () {
+        syncs++;
+        return Completer<void>().future; // never answers
+      },
+    );
+    await _openCashDetail(tester);
+    final approve = find.byKey(const Key('supervisor-cash-approve'));
+    final loader = find.descendant(
+      of: approve,
+      matching: find.byType(CircularProgressIndicator),
+    );
+    expect(loader, findsNothing);
+
+    // While it is being saved: the loader on green, no second tap.
+    await tester.tap(approve);
+    await tester.pump();
+    expect(loader, findsOneWidget);
+    expect(
+      tester.widget<ElevatedButton>(approve).style?.backgroundColor?.resolve({
+        WidgetState.disabled,
+      }),
+      AppColors.primary500,
+    );
+    expect(tester.widget<ElevatedButton>(approve).onPressed, isNull);
+    expect(
+      tester
+          .widget<OutlinedButton>(
+            find.byKey(const Key('supervisor-cash-reject')),
+          )
+          .onPressed,
+      isNull,
+    );
+
+    await _settle(tester);
+    expect(syncs, 1);
+    expect(approve, findsNothing);
+    expect(find.text('Cash Request Approved!'), findsOneWidget);
+    late List<Map<String, Object?>> outbox;
+    await tester.runAsync(() async {
+      outbox = await database.query(DatabaseTables.outbox);
+    });
+    expect(outbox.single['path'], '/cash-requests/cash-1/decide');
+  });
+
+  testWidgets('an approve that is not saved gives the button back', (
+    tester,
+  ) async {
+    await _pumpModule(tester);
+    await _openCashDetail(tester);
+    // Somebody else decided it meanwhile.
+    await tester.runAsync(
+      () => database.update(DatabaseTables.cashRequests, {
+        'status': 'REJECTED',
+      }, where: '1 = 1'),
+    );
+    final approve = find.byKey(const Key('supervisor-cash-approve'));
+    await tester.tap(approve);
+    await _settle(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Only a pending'), findsOneWidget);
+    expect(tester.widget<ElevatedButton>(approve).onPressed, isNotNull);
+    expect(find.text('Cash Request Approved!'), findsNothing);
+  });
+
   testWidgets('cash rejection returns to cash tab with cash request toast', (
     tester,
   ) async {
@@ -116,7 +190,28 @@ void main() {
   });
 }
 
-Future<void> _pumpModule(WidgetTester tester) async {
+/// Lets the real database answer: each of its steps needs real time, then a
+/// frame before the next one starts.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 15; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(const Duration(milliseconds: 40));
+  }
+}
+
+Future<void> _openCashDetail(WidgetTester tester) async {
+  await tester.tap(find.text('Cash Request'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('supervisor-cash-pending-0')));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pumpModule(
+  WidgetTester tester, {
+  Future<void> Function()? sync,
+}) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -127,7 +222,9 @@ Future<void> _pumpModule(WidgetTester tester) async {
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: SupervisorExpenseModuleScreen(syncAfterDecision: () async {}),
+        home: SupervisorExpenseModuleScreen(
+          syncAfterDecision: sync ?? () async {},
+        ),
       ),
     );
     await Future<void>.delayed(const Duration(milliseconds: 500));

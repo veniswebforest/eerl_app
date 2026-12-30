@@ -1802,21 +1802,29 @@ class SupervisorHomeSummaryModel {
     required this.transfersDone,
     required this.totalTransfers,
     required this.stockKg,
+    this.stockByUnit = const {},
     required this.pendingExpenses,
   });
   final int activeAgents;
   final int transfersDone;
   final int totalTransfers;
   final double stockKg;
+
+  /// The centre's stock summed per unit code (`KG`, `PCS`), every stage, as
+  /// the Stock screen lists it. Units are never added into one number.
+  final Map<String, double> stockByUnit;
   final int pendingExpenses;
-  factory SupervisorHomeSummaryModel.fromMap(DbMap map) =>
-      SupervisorHomeSummaryModel(
-        activeAgents: _int(map['active_agents']),
-        transfersDone: _int(map['transfers_done']),
-        totalTransfers: _int(map['total_transfers']),
-        stockKg: _double(map['stock_kg']),
-        pendingExpenses: _int(map['pending_expenses']),
-      );
+  factory SupervisorHomeSummaryModel.fromMap(
+    DbMap map, {
+    Map<String, double> stockByUnit = const {},
+  }) => SupervisorHomeSummaryModel(
+    stockByUnit: stockByUnit,
+    activeAgents: _int(map['active_agents']),
+    transfersDone: _int(map['transfers_done']),
+    totalTransfers: _int(map['total_transfers']),
+    stockKg: _double(map['stock_kg']),
+    pendingExpenses: _int(map['pending_expenses']),
+  );
 }
 
 class WalletSummaryModel {

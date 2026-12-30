@@ -67,23 +67,37 @@ void main() {
     await deleteDatabase(databasePath);
   });
 
-  test('orders active and legacy rows before other-role rows', () async {
+  test(
+    'the list and the bell hold only the active role, no unlabelled rows',
+    () async {
+      final rows = await local.getNotifications();
+
+      expect(rows.map((row) => row.id), ['agent-old']);
+      expect(rows.every((row) => !row.otherRole), isTrue);
+      // The list and the bell count the same rows.
+      expect(rows.length, await local.getActiveRoleUnreadNotificationCount());
+    },
+  );
+
+  test('after a role switch the list is the other role\'s', () async {
+    await database.setSyncMeta('active_role', 'SUPERVISOR');
+    addTearDown(() => database.setSyncMeta('active_role', 'AGENT'));
+
     final rows = await local.getNotifications();
 
-    expect(rows.map((row) => row.id), [
-      'legacy-new',
-      'agent-old',
-      'supervisor-newest',
-    ]);
-    expect(rows[0].otherRole, isFalse);
-    expect(rows[1].otherRole, isFalse);
-    expect(rows[2].otherRole, isTrue);
-    expect(rows[2].forRoleName, 'Supervisor');
-    expect(rows[2].centerId, 'center-1');
+    expect(rows.map((row) => row.id), ['supervisor-newest']);
+    expect(rows.first.centerId, 'center-1');
+  });
+
+  test('a push for another role is still found by its id', () async {
+    final row = await local.getNotification('supervisor-newest');
+
+    expect(row?.otherRole, isTrue);
+    expect(row?.forRoleName, 'Supervisor');
   });
 
   test('returns role-aware unread counts', () async {
-    expect(await local.getActiveRoleUnreadNotificationCount(), 2);
+    expect(await local.getActiveRoleUnreadNotificationCount(), 1);
     expect(await local.getOtherRoleUnreadNotificationCounts(), {
       'SUPERVISOR': 1,
     });

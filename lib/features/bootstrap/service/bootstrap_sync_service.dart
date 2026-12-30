@@ -22,6 +22,9 @@ enum BootstrapTrigger {
   localMutation,
   outboxFinished,
   pullToRefresh,
+
+  /// The server said over the live signal that something changed.
+  liveSignal,
 }
 
 class BootstrapSyncService extends ChangeNotifier {
@@ -124,6 +127,19 @@ class BootstrapSyncService extends ChangeNotifier {
   /// queued API request, and then Bootstrap refreshes the local server state.
   Future<void> triggerAfterLocalMutation() {
     return triggerBootstrap(trigger: BootstrapTrigger.localMutation);
+  }
+
+  /// The server ended the session outside a `/bootstrap` (the live signal):
+  /// the same as its `401`. The session is cleared, [sessionExpired] turns
+  /// true and the app goes to login; SQLite and the outbox stay.
+  Future<void> endSession(String code, String message) async {
+    await _onSessionExpired();
+    _lastError = BootstrapApiException(
+      message: message,
+      code: code,
+      statusCode: 401,
+    );
+    if (!_disposed) notifyListeners();
   }
 
   Future<void> _runQueued(BootstrapTrigger initialTrigger) async {

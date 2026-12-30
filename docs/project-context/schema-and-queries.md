@@ -1,6 +1,6 @@
 # EERL Mobile — SQLite Schema & Queries
 
-> Local context snapshot from [EERL-DOCS `fixed-point/sqlite-schema-and-queries.md`](https://github.com/WebforestAgency/EERL-DOCS/blob/main/fixed-point/sqlite-schema-and-queries.md) (commit 348a764, 25 Dec 2026), captured on 25 Dec 2026. Before 18 Dec the doc lived at [this Claude Docs artifact](https://claude.ai/artifact/WEnT56TBowJyGgxjNvD3kD#1323c428-fc8e), no longer updated. Update only when the user explicitly requests it.
+> Local context snapshot from [EERL-DOCS `fixed-point/sqlite-schema-and-queries.md`](https://github.com/WebforestAgency/EERL-DOCS/blob/main/fixed-point/sqlite-schema-and-queries.md) (commit 666ae64, 29 Dec 2026), captured on 29 Dec 2026. Before 18 Dec the doc lived at [this Claude Docs artifact](https://claude.ai/artifact/WEnT56TBowJyGgxjNvD3kD#1323c428-fc8e), no longer updated. Update only when the user explicitly requests it.
 
 Oct 8, 2026 · @Chintan Adhvaryu
 
@@ -1001,7 +1001,7 @@ COMMIT;
 -- the second and later prints say "Duplicate copy N" (18 Dec 2026).
 ```
 
-A rejected collection is resubmitted the same way, **keeping its slip number and `collected_at`**: skip the slip query and the `my_centers` update. An empty optional name is made from the slip number it already has: `'Driver ' || substr(slip_number, -6)`.
+A rejected collection is resubmitted the same way, **keeping its slip number and `collected_at`**, and only once something in it was changed (29 Dec 2026: sent again unchanged it stays rejected): skip the slip query and the `my_centers` update. An empty optional name is made from the slip number it already has: `'Driver ' || substr(slip_number, -6)`.
 
 ### Records
 
@@ -5982,3 +5982,180 @@ The answer is the whole person again; apply it with the statement in section 6.
 ### 9. Unchanged
 
 Ragpickers, MRF people and D2D vehicles, their tables, forms and endpoints; every collection form and what a collection stores about its giver; the menus and module keys (the directory is still the `RAGPICKERS` entry, for the agent and the supervisor); every other table and endpoint. External labour have no zone, no totals, no payments and no slips.
+
+## 29 Dec 2026 — Live signal: the server tells an open app to sync (Socket.IO)
+
+**Nothing changes in the SQLite schema or in any query.** This entry is here so that this document is complete on its own.
+
+**New, and nothing existing changes.** While the app is open, the server can now tell it that something changed, so the app syncs straight away instead of waiting for the next open or a pull-to-refresh. Example: a supervisor approves a record, and the open app of the person who made it shows that a few seconds later, untouched. The server sends only a **signal**, never data: the app answers with the same `GET /bootstrap?since=<cursor>` it already makes. **No new table, no new column, no SQL statement changes, and no API answer changes.**
+
+**When it works:** now. It is switched on on production (`https://api.eco-vision.in`) since 29 Dec 2026. The code in section 3 was run exactly as written, with `socket_io_client` 3.1.6, against the server: a refused token, connecting, a signal after a change, a quiet minute without a drop, reconnecting by itself after the server restarts, and the end of a session all behave as described here. An app build without this code works as it does today.
+
+### 1. The package
+
+```yaml
+dependencies:
+  socket_io_client: ^3.1.6
+```
+
+It must be **3.x**. The server runs Socket.IO 4.8; version 2.x of the Dart package speaks only to older servers and would never connect.
+
+### 2. The connection
+
+| | |
+|---|---|
+| Server address | The API's origin only: `https://api.eco-vision.in`. **Do not add `/api/v1/mobile` to it.** Socket.IO reads a path in the address as a "namespace", and the server refuses it. |
+| Path | `/api/v1/mobile/live/`, given with `setPath` |
+| Transport | WebSocket only: `setTransports(['websocket'])`. The server refuses anything else. |
+| Sign-in | The access token the app already holds (from `verify-otp` or `verify-email-code`), in Socket.IO's `auth`: `{'token': accessToken}`. Not in a header and not in the address. |
+| The app sends | Nothing, ever. The server listens for no events. |
+| How many | One connection for the whole app, whichever role is on screen. |
+
+### 3. Code
+
+```dart
+import 'package:socket_io_client/socket_io_client.dart' as io;
+
+io.Socket? _live;
+
+/// Call after sign-in and whenever the app comes back to the foreground.
+void connectLive(String accessToken) {
+  disconnectLive();
+
+  final socket = io.io(
+    'https://api.eco-vision.in', // the origin only, no path here
+    io.OptionBuilder()
+        .setPath('/api/v1/mobile/live/')
+        .setTransports(['websocket'])
+        .setAuth({'token': accessToken})
+        .disableAutoConnect()
+        .enableForceNew() // a new sign-in must never reuse the old connection and its token
+        .enableReconnection()
+        .setReconnectionDelay(1000) // first retry after 1 second
+        .setReconnectionDelayMax(30000) // growing to 30 seconds at most
+        .build(),
+  );
+
+  // Connected, the first time and after every reconnect: pick up what was missed.
+  socket.onConnect((_) => bootstrapIfIdle());
+
+  // Something changed on the server.
+  socket.on('sync', (_) => bootstrapIfIdle());
+
+  // The server is ending this session; it disconnects right after.
+  socket.on('session_ended', (data) {
+    final code = (data is Map) ? data['code'] : null;
+    disconnectLive();
+    if (code is String) handleSessionCode(code, data['message']);
+  });
+
+  // Refused by the server, or the network failed.
+  socket.onConnectError((err) {
+    // Refused: err is a Map like
+    //   {message: ..., data: {code: TOKEN_REVOKED, message: ...}}
+    // A network failure gives something else (a string or an exception, no data.code):
+    // leave that alone, the library retries by itself.
+    final data = (err is Map) ? err['data'] : null;
+    if (data is Map && data['code'] is String) {
+      disconnectLive();
+      handleSessionCode(data['code'], data['message']);
+    }
+  });
+
+  socket.connect();
+  _live = socket;
+}
+
+/// Call when the app goes to the background and at sign-out.
+void disconnectLive() {
+  _live?.dispose(); // dispose, not close: it also removes the listeners
+  _live = null;
+}
+```
+
+`bootstrapIfIdle()` and `handleSessionCode()` are the app's own; sections 5 and 6 say what they do.
+
+### 4. What the server sends
+
+| Event | Data | What the app does |
+|---|---|---|
+| `sync` | `{ "reason": "RECORDS", "at": "2026-12-29T10:15:02.000Z" }` | Calls `bootstrapIfIdle()`. Shows nothing and stores nothing from the event. `reason` is `RECORDS`, `NOTIFICATION`, `REFERENCE` or `SCOPE`; **do the same for all four**, it is there for your logs only. |
+| `session_ended` | `{ "code": "TOKEN_REVOKED", "message": "…" }` | The person's session is over (the token ran out, the office signed them out everywhere, switched them off, or took them off their only centre). Handle `code` as in section 6. The server disconnects right after, and the library does **not** reconnect by itself after this. |
+
+Ignore any other event name; more may be added later.
+
+### 5. When to connect, when to disconnect, and `bootstrapIfIdle()`
+
+| Moment | Do |
+|---|---|
+| Signed in (after `verify-otp` or `verify-email-code` succeeds, or the app opens with a stored session) | `connectLive(accessToken)` |
+| The app goes to the background (`AppLifecycleState.paused`) | `disconnectLive()` |
+| The app comes back to the foreground (`AppLifecycleState.resumed`) and is signed in | `connectLive(accessToken)` |
+| Sign-out | `disconnectLive()` |
+| The phone is offline | Nothing. The library retries on its own (after 1 second, growing to 30) and connects when the network is back. |
+
+`bootstrapIfIdle()` is the sync the app already runs on opening and on pull-to-refresh, with the rule it already follows:
+
+1. Send the outbox first, so the app's own writes are on the server before it asks what changed.
+2. Call `GET /bootstrap?since=<cursor>`, apply the answer, and repeat while `hasMore` is `true`.
+3. **Never run two at once.** If a sync is already running when a signal (or any other trigger) arrives, set a flag and run once more when the running one finishes. Ten signals during one sync still mean one more sync, not ten.
+
+Opening the app and connecting will both ask for a sync at almost the same moment; with rule 3 that is one sync, or two small ones.
+
+### 6. A refused connection and the end of a session
+
+The codes are the ones the API itself answers with, so the app already knows what each means:
+
+| `code` | Means | Do |
+|---|---|---|
+| `MISSING_TOKEN`, `TOKEN_INVALID`, `TOKEN_EXPIRED`, `TOKEN_REVOKED` | As a `401` from the API: the session is over | Go to login. Keep SQLite and the outbox; the outbox sends after the next sign-in. |
+| `ACCOUNT_SUSPENDED` | As the `403` from the API: the account is suspended, or phone app access is switched off | What the app does for that `403` today. |
+| `NO_CENTER_ASSIGNED`, `NO_WAREHOUSE_ASSIGNED`, `FORBIDDEN` | As the same code from `/bootstrap`: the person is not set up to use the app | What the app does for that answer from `/bootstrap` today. |
+
+**The short way:** `handleSessionCode()` may simply stop the socket and run one `/bootstrap`. The API answers that call with the same code, and the handling the app already has takes over. Then there is nothing new to map.
+
+After a refusal or a `session_ended` the socket stays closed. Connect again only after the next successful sign-in, with the new token.
+
+### 7. Who is told about what
+
+So you know what to expect while testing. The signal goes out about **2 seconds** after the change, and one connection gets at most **one signal every 5 seconds**: several changes in a row arrive as one.
+
+| What changed on the server | Whose open app gets `sync` |
+|---|---|
+| A record at a collection centre: a collection, an expense, a cash request, a category request, the wallet, a transfer, a task, a request, stock, a day close | Everyone placed at that centre |
+| Outbound work: pickup points, leads, pickups, routes, trips, flags, trip issues, the supervisor's cash, payments to pickup points, requests | Everyone in the company with an outbound role (IEC, Pickup Supervisor, Driver, Warehouse Incharge, the customer's login) |
+| Reference data: materials, prices, settings, ragpickers and MRF people, vehicles, who works where | Everyone in the company |
+| A notification | The person it is for |
+| A person's phone access, sign-out everywhere, or what they collect | That person (or `session_ended`) |
+| A role or its phone menu | Everyone |
+
+The person who made the change gets the signal too; their next `/bootstrap` is small. A signal can also arrive for something the person may not see; then `/bootstrap` simply answers with nothing new.
+
+### 8. Rules
+
+- **The signal is only a hint.** Keep every sync the app does today: on opening, on coming back from the background, when the network returns, after the outbox empties, on pull-to-refresh. If the socket never connects, nothing breaks.
+- Show nothing to the user when a signal arrives: no toast, no spinner. The screens change because SQLite changed.
+- Never send anything over the socket.
+- Do not log the access token.
+- One person can hold up to 5 connections (5 phones); a 6th closes the oldest.
+
+### 9. How to test
+
+1. Sign in as an agent and leave the app open on a list (say, My Collections) with a submitted record on it.
+2. From the admin panel, or from a second phone signed in as that centre's supervisor, approve the record.
+3. Without touching the first phone, within about 3 seconds its log shows one `GET /bootstrap` and the record's status changes on screen.
+4. In the panel switch that person's "Phone app" access off: the open app gets `session_ended` with `ACCOUNT_SUSPENDED` and behaves as it does on that `403`.
+5. Put the app in the background: the connection closes. Bring it back: it connects again and syncs once.
+
+## 29 Dec 2026 — A rejected collection sent again must have something changed
+
+**Nothing changes in the SQLite schema or in any query.** This entry is here so that this document is complete on its own.
+
+**A server fix, with one thing for the app to know.** When the phone repeats a submit because it never got the reply, and the supervisor rejected the collection in between, the server used to take the repeat as a correction: the collection went back to Pending and was paid and stocked a second time. From the next server release, a `POST /collections/{id}/submit` whose body is exactly what was sent before is always the same send repeated. It is answered `200` with the collection as it stands, also when that is `REJECTED`. No table, no column and no SQL statement changes.
+
+What it means for the app:
+
+- **A rejected collection sent again with nothing changed stays rejected.** The answer is `200` with `status: "REJECTED"`, `review.status: "REJECTED"` and the same `review.reason`. Write the answer into SQLite as always; the row stays rejected and the agent still sees the reason.
+- **So offer "Resubmit" only once something is different from the rejected version**: a quantity, an amount, a photo, the giver, a note, the payment choice. Any field counts.
+- Everything else about a resubmit is as before: the same `id`, the same slip number (`SLIP_NUMBER_CHANGED` otherwise), the same centre (`CENTER_CHANGED` otherwise), the stored `collected_at` and location sent again.
+- An outbox retry needs no change: sending the same body again is what the server now handles correctly in every state.

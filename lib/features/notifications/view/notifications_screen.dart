@@ -13,6 +13,7 @@ import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
+import 'package:eerl_app/features/notifications/service/unread_notification_count.dart';
 import 'package:eerl_app/shared/widgets/custom_app_bar.dart';
 import 'package:go_router/go_router.dart';
 import '../widgets/empty_notifications_view.dart';
@@ -121,6 +122,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (item.otherRole && !await _confirmRoleSwitch(item)) return;
     if (item.readAt == null) {
       await EerlLocalRepository.instance.markNotificationRead(item.id);
+      unawaited(UnreadNotificationCount.instance.refresh());
       unawaited(BootstrapSyncService.instance.triggerAfterLocalMutation());
       await _controller.load();
     }

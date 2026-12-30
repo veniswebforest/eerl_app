@@ -4,7 +4,6 @@ abstract final class HomeAssets {
 
   static const menu = '$_root/menu.svg';
   static const calendar = '$_root/calendar.svg';
-  static const notification = '$_root/notification.svg';
   static const zone = '$_root/zone.svg';
   static const chevronDown = '$_root/chevron_down.svg';
   static const drawerChevronRight = '$_root/drawer_chevron_right.svg';

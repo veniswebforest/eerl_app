@@ -7,6 +7,7 @@ import 'package:eerl_app/features/auth/model/auth_api_exception.dart';
 import 'package:eerl_app/features/auth/model/send_otp_response.dart';
 import 'package:eerl_app/features/auth/model/verify_otp_response.dart';
 import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
+import 'package:eerl_app/features/live_signal/service/live_signal_service.dart';
 import 'package:flutter/material.dart';
 
 /// Manages auth state (phone input, OTP input, countdown timer, validation, errors, API loading).
@@ -297,7 +298,15 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    await BootstrapSyncService.instance.clearForLogout();
+    // First, so no signal starts a sync while the data is being cleared.
+    LiveSignalService.instance.disconnect();
+    try {
+      await BootstrapSyncService.instance.clearForLogout();
+    } catch (_) {
+      // Still signed in (something waits in the outbox): listen again.
+      unawaited(LiveSignalService.instance.connect());
+      rethrow;
+    }
     await _repository.clearAllOnLogout();
     reset();
   }

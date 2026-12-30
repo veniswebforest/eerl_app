@@ -1,4 +1,5 @@
 import 'package:eerl_app/features/home/widgets/home_app_bar.dart';
+import 'package:eerl_app/features/notifications/service/unread_notification_count.dart';
 import 'package:eerl_app/l10n/generated/app_localizations.dart';
 import 'package:eerl_app/core/theme/app_dimensions.dart';
 import 'package:flutter/material.dart';
@@ -72,21 +73,17 @@ void main() {
   testWidgets('notification bell shows the active-role unread count', (
     tester,
   ) async {
+    UnreadNotificationCount.instance.value = 4;
+    addTearDown(() => UnreadNotificationCount.instance.value = 0);
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(
-          drawer: Drawer(),
-          body: HomeAppBar(notificationUnreadCount: 4),
-        ),
+        home: const Scaffold(drawer: Drawer(), body: HomeAppBar()),
       ),
     );
 
-    expect(
-      find.byKey(const Key('home-notification-unread-count')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('unread-bell-count')), findsOneWidget);
     expect(find.text('4'), findsOneWidget);
   });
 }

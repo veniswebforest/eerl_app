@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -7,7 +9,7 @@ import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/core/utils/uuid_generator.dart';
 import 'package:eerl_app/core/utils/vehicle_registration_number.dart';
-import 'package:eerl_app/features/bootstrap/service/outgoing_sync_service.dart';
+import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
 import 'package:eerl_app/shared/widgets/app_confirmation_dialog.dart';
 import 'package:eerl_app/shared/widgets/app_labeled_dropdown.dart';
 import 'package:eerl_app/shared/widgets/app_square_back_button.dart';
@@ -210,7 +212,7 @@ class _D2dVehicleManagementScreenState
       );
       return;
     }
-    await OutgoingSyncService.instance.drain();
+    unawaited(BootstrapSyncService.instance.triggerAfterLocalMutation());
     if (!mounted) return;
     setState(() {
       _showForm = false;
@@ -250,7 +252,7 @@ class _D2dVehicleManagementScreenState
       vehicle,
       !currentlyActive,
     );
-    await OutgoingSyncService.instance.drain();
+    unawaited(BootstrapSyncService.instance.triggerAfterLocalMutation());
     if (!mounted) return;
     setState(() {
       _selectedVehicle = null;

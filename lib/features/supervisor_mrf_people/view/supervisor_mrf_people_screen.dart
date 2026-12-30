@@ -1,7 +1,9 @@
+import 'dart:async';
+
 import 'package:eerl_app/core/utils/input_formatters.dart';
 import 'package:eerl_app/core/utils/input_validators.dart';
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
-import 'package:eerl_app/features/bootstrap/service/outgoing_sync_service.dart';
+import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/core/utils/uuid_generator.dart';
@@ -273,7 +275,7 @@ class _SupervisorMrfPeopleScreenState extends State<SupervisorMrfPeopleScreen> {
       )) {
         await _repository.setMrfPersonActive(removed, false);
       }
-      await OutgoingSyncService.instance.drain();
+      unawaited(BootstrapSyncService.instance.triggerAfterLocalMutation());
       if (!mounted) return;
       setState(() {
         _isSaving = false;
@@ -695,7 +697,7 @@ class _SupervisorMrfPeopleScreenState extends State<SupervisorMrfPeopleScreen> {
       setState(() => _isSaving = true);
       try {
         await _repository.setMrfPersonActive(person, false);
-        await OutgoingSyncService.instance.drain();
+        unawaited(BootstrapSyncService.instance.triggerAfterLocalMutation());
         if (!context.mounted) return;
         setState(() {
           _isSaving = false;

@@ -13,6 +13,7 @@ import 'home_styles.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
+import 'package:eerl_app/features/stock/model/stock_totals.dart';
 
 class SupervisorTodaysSummary extends StatefulWidget {
   const SupervisorTodaysSummary({
@@ -116,7 +117,7 @@ class _SupervisorTodaysSummaryState extends State<SupervisorTodaysSummary> {
             iconBackground: AppColors.purpleLight,
             label: context.l10n.supervisorTotalStocks,
             value: TextSpan(
-              text: '${(summary?.stockKg ?? 0).toStringAsFixed(2)} KG',
+              text: StockTotals.labelOf(summary?.stockByUnit ?? const {}),
             ),
             valueColor: AppColors.purple,
             tileKey: 'supervisor-summary-stock',
@@ -243,7 +244,7 @@ class _SupervisorSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final card = Container(
-      padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
+      padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
       decoration: BoxDecoration(
         color: AppColors.neutral50,
         borderRadius: BorderRadius.circular(14),
@@ -252,8 +253,8 @@ class _SupervisorSummaryCard extends StatelessWidget {
       child: Column(
         children: [
           Container(
-            width: 32,
-            height: 32,
+            width: 28,
+            height: 28,
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
               // The icon in its figure's colour, on a light tint of it.
@@ -266,7 +267,7 @@ class _SupervisorSummaryCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          // Stock in kg can be long: it shrinks to fit the tile. The line
+          // Stock in kg and pieces can be long: it shrinks to fit the tile. The line
           // keeps its full height, so every label starts at the same place.
           SizedBox(
             width: double.infinity,
@@ -275,12 +276,12 @@ class _SupervisorSummaryCard extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Text.rich(
                 item.value,
-                maxLines: 1,
+                maxLines: 2,
                 style: AppTextStyles.boldH6_20.copyWith(color: item.valueColor),
               ),
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 4),
           // A short label sits in the middle of the room a longer one takes,
           // so the icons and figures of the row stay level.
           Expanded(
@@ -292,7 +293,7 @@ class _SupervisorSummaryCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.mediumSH9_12.copyWith(
                   color: AppColors.neutral900,
-                  height: 1.2,
+                  height: 1.1,
                 ),
               ),
             ),

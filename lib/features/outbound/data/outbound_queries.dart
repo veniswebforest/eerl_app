@@ -837,11 +837,12 @@ class OutboundQueries {
 
   // --------------------------------------------------------- Drivers & Labour
 
-  /// Notifications for [role] (and those for every role), newest first.
+  /// Notifications for [role] only, newest first; the older ones that carry no
+  /// role are left out.
   Future<List<OutboundRow>> roleNotifications(String role) => _all(
     '''
     SELECT id, type, title, body, deep_link, created_at, read_at FROM notifications
-    WHERE role IS NULL OR role = :role
+    WHERE role = :role
     ORDER BY created_at DESC
     LIMIT 100''',
     {'role': role},

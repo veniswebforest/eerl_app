@@ -24,6 +24,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
 import 'package:eerl_app/shared/widgets/app_load_error_view.dart';
+import 'package:eerl_app/features/notifications/widgets/app_notification_bell.dart';
 
 class RecordsTabScreen extends StatefulWidget {
   const RecordsTabScreen({
@@ -105,7 +106,7 @@ class _RecordsTabScreenState extends State<RecordsTabScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(
                   20,
-                  AppScreenHeaderMetrics.topInset,
+                  AppScreenHeaderMetrics.tabTopInset,
                   20,
                   112,
                 ),
@@ -129,6 +130,9 @@ class _RecordsTabScreenState extends State<RecordsTabScreen> {
                                 width: 28,
                                 height: 28,
                               ),
+                            ),
+                            const AppNotificationBell(
+                              key: Key('records-notification-button'),
                             ),
                           ],
                         ),

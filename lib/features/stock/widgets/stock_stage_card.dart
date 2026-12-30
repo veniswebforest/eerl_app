@@ -5,13 +5,14 @@ import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 
 import '../../home/widgets/home_styles.dart';
+import '../model/stock_totals.dart';
 
 class StockStageCard extends StatelessWidget {
   const StockStageCard({
     super.key,
     required this.code,
     required this.description,
-    required this.weight,
+    required this.totals,
     required this.itemCount,
     required this.icon,
     required this.foreground,
@@ -21,7 +22,10 @@ class StockStageCard extends StatelessWidget {
 
   final String code;
   final String description;
-  final String weight;
+
+  /// The stage's total for each unit it holds, e.g. KG and PCS. Shown side
+  /// by side, never added together.
+  final List<StockUnitTotal> totals;
   final String itemCount;
   final String icon;
   final Color foreground;
@@ -88,18 +92,27 @@ class StockStageCard extends StatelessWidget {
             Text.rich(
               TextSpan(
                 children: [
-                  TextSpan(
-                    text: weight,
-                    style: AppTextStyles.boldH6_20.copyWith(
-                      color: AppColors.neutral900,
+                  for (final (index, total) in totals.indexed) ...[
+                    if (index > 0)
+                      TextSpan(
+                        text: StockTotals.separator,
+                        style: AppTextStyles.semiboldH9_14.copyWith(
+                          color: AppColors.neutral500,
+                        ),
+                      ),
+                    TextSpan(
+                      text: total.quantity,
+                      style: AppTextStyles.boldH6_20.copyWith(
+                        color: AppColors.neutral900,
+                      ),
                     ),
-                  ),
-                  TextSpan(
-                    text: ' KG',
-                    style: AppTextStyles.semiboldH9_14.copyWith(
-                      color: AppColors.neutral900,
+                    TextSpan(
+                      text: ' ${total.unit}',
+                      style: AppTextStyles.semiboldH9_14.copyWith(
+                        color: AppColors.neutral900,
+                      ),
                     ),
-                  ),
+                  ],
                   TextSpan(
                     text: ' ($itemCount items)',
                     style: AppTextStyles.semiboldH9_14.copyWith(

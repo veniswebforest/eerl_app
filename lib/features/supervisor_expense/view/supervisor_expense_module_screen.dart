@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:eerl_app/core/utils/input_formatters.dart';
 import 'package:eerl_app/core/utils/input_validators.dart';
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
@@ -14,9 +16,10 @@ import 'package:eerl_app/shared/widgets/app_required_text.dart';
 import 'package:eerl_app/features/supervisor_expense/model/supervisor_expense_item.dart';
 import 'package:eerl_app/features/supervisor_expense/widgets/supervisor_expense_widgets.dart';
 import 'package:eerl_app/features/supervisor_category_request/view/supervisor_category_request_screen.dart';
-import 'package:eerl_app/features/bootstrap/service/outgoing_sync_service.dart';
+import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
+import 'package:eerl_app/features/local_data/presentation/reload_after_sync.dart';
 import 'package:eerl_app/features/wallet/widgets/wallet_assets.dart';
 import 'package:eerl_app/features/wallet/widgets/wallet_screen_header.dart';
 import 'package:eerl_app/shared/widgets/app_screen_header.dart';
@@ -87,7 +90,11 @@ class _SupervisorExpenseModuleScreenState
       reason: reason,
       remarks: remarks,
     );
-    await (widget.syncAfterDecision ?? OutgoingSyncService.instance.drain)();
+    // Saved on the phone; the API call goes in the background.
+    unawaited(
+      (widget.syncAfterDecision ??
+          BootstrapSyncService.instance.triggerAfterLocalMutation)(),
+    );
   }
 
   void _openCashDetail(CashRequestModel request) => setState(() {
@@ -136,7 +143,11 @@ class _SupervisorExpenseModuleScreenState
       reason: reason,
       remarks: remarks,
     );
-    await (widget.syncAfterDecision ?? OutgoingSyncService.instance.drain)();
+    // Saved on the phone; the API call goes in the background.
+    unawaited(
+      (widget.syncAfterDecision ??
+          BootstrapSyncService.instance.triggerAfterLocalMutation)(),
+    );
   }
 
   @override
@@ -265,7 +276,8 @@ class _ExpenseListScreen extends StatefulWidget {
   State<_ExpenseListScreen> createState() => _ExpenseListScreenState();
 }
 
-class _ExpenseListScreenState extends State<_ExpenseListScreen> {
+class _ExpenseListScreenState extends State<_ExpenseListScreen>
+    with ReloadAfterSync {
   late int _filter = widget.initialFilter;
   late int _type;
   bool _loading = true;
@@ -282,8 +294,11 @@ class _ExpenseListScreenState extends State<_ExpenseListScreen> {
     _loadData();
   }
 
-  Future<void> _loadData() async {
-    if (mounted) setState(() => _loading = true);
+  @override
+  void reloadAfterSync() => _loadData(quiet: true);
+
+  Future<void> _loadData({bool quiet = false}) async {
+    if (mounted && !quiet) setState(() => _loading = true);
     try {
       final values = await Future.wait([
         widget.loadExpenses?.call() ??
@@ -944,7 +959,7 @@ class _ExpenseDetailContent extends StatelessWidget {
   }
 }
 
-class _CashRequestDetailScreen extends StatelessWidget {
+class _CashRequestDetailScreen extends StatefulWidget {
   const _CashRequestDetailScreen({
     required this.request,
     required this.onBack,
@@ -954,11 +969,35 @@ class _CashRequestDetailScreen extends StatelessWidget {
 
   final CashRequestModel request;
   final VoidCallback onBack;
-  final VoidCallback onApprove;
+  final Future<void> Function() onApprove;
   final VoidCallback onReject;
 
   @override
+  State<_CashRequestDetailScreen> createState() =>
+      _CashRequestDetailScreenState();
+}
+
+class _CashRequestDetailScreenState extends State<_CashRequestDetailScreen> {
+  bool _submitting = false;
+
+  Future<void> _approve() async {
+    setState(() => _submitting = true);
+    try {
+      await widget.onApprove();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      AppSnackbar.error(
+        context,
+        title: context.l10n.toastDecisionNotSaved,
+        message: error.toString(),
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final request = widget.request;
     final l = context.l10n;
     final status = _supervisorExpenseStatus(request.status);
     final pending = status == SupervisorExpenseStatus.pending;
@@ -978,14 +1017,15 @@ class _CashRequestDetailScreen extends StatelessWidget {
           header: AppDetailHeader(
             title: l.walletCashRequestDetailTitle,
             subtitle: _displayValue(request.number, request.id),
-            onBack: onBack,
+            onBack: widget.onBack,
           ),
           actions: pending
               ? _DecisionBar(
                   rejectKey: const Key('supervisor-cash-reject'),
                   approveKey: const Key('supervisor-cash-approve'),
-                  onReject: onReject,
-                  onApprove: onApprove,
+                  submitting: _submitting,
+                  onReject: widget.onReject,
+                  onApprove: _approve,
                 )
               : null,
           children: [
@@ -1169,6 +1209,8 @@ class _DecisionBar extends StatelessWidget {
           style: ElevatedButton.styleFrom(
             elevation: 0,
             backgroundColor: AppColors.primary500,
+            // Stays green while sending, so the white loader can be seen.
+            disabledBackgroundColor: submitting ? AppColors.primary500 : null,
             foregroundColor: Colors.white,
             textStyle: AppTextStyles.semiboldH8_16,
             shape: shape,

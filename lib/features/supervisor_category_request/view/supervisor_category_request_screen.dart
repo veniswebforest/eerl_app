@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:eerl_app/core/utils/input_formatters.dart';
 import 'package:eerl_app/core/utils/input_validators.dart';
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
@@ -12,7 +14,8 @@ import 'package:eerl_app/features/supervisor_category_request/model/supervisor_c
 import 'package:eerl_app/features/supervisor_category_request/widgets/supervisor_category_request_widgets.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
-import 'package:eerl_app/features/bootstrap/service/outgoing_sync_service.dart';
+import 'package:eerl_app/features/local_data/presentation/reload_after_sync.dart';
+import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
 import 'package:eerl_app/features/wallet/widgets/wallet_screen_header.dart';
 import 'package:eerl_app/shared/widgets/app_screen_header.dart';
 import 'package:eerl_app/shared/widgets/app_snackbar.dart';
@@ -27,10 +30,12 @@ class SupervisorCategoryRequestScreen extends StatefulWidget {
     super.key,
     required this.onBack,
     this.loadRequests,
+    this.syncAfterDecision,
   });
 
   final VoidCallback onBack;
   final Future<List<CategoryRequestModel>> Function()? loadRequests;
+  final Future<void> Function()? syncAfterDecision;
 
   @override
   State<SupervisorCategoryRequestScreen> createState() =>
@@ -56,7 +61,11 @@ class _SupervisorCategoryRequestScreenState
       outcome: outcome,
       reason: reason,
     );
-    await OutgoingSyncService.instance.drain();
+    // Saved on the phone; the API call goes in the background.
+    unawaited(
+      (widget.syncAfterDecision ??
+          BootstrapSyncService.instance.triggerAfterLocalMutation)(),
+    );
   }
 
   void _backToClosedList({bool rejected = false}) {
@@ -135,8 +144,8 @@ class _CategoryRequestListScreen extends StatefulWidget {
       _CategoryRequestListScreenState();
 }
 
-class _CategoryRequestListScreenState
-    extends State<_CategoryRequestListScreen> {
+class _CategoryRequestListScreenState extends State<_CategoryRequestListScreen>
+    with ReloadAfterSync {
   List<CategoryRequestModel> _requests = const [];
   bool _loading = true;
   Object? _error;
@@ -152,6 +161,9 @@ class _CategoryRequestListScreenState
     super.didUpdateWidget(oldWidget);
     if (oldWidget.closedTab != widget.closedTab) _loadData();
   }
+
+  @override
+  void reloadAfterSync() => _loadData();
 
   Future<void> _loadData() async {
     try {
@@ -425,7 +437,7 @@ class _CategoryTab extends StatelessWidget {
   );
 }
 
-class _CategoryRequestDetailScreen extends StatelessWidget {
+class _CategoryRequestDetailScreen extends StatefulWidget {
   const _CategoryRequestDetailScreen({
     required this.request,
     required this.onBack,
@@ -441,7 +453,22 @@ class _CategoryRequestDetailScreen extends StatelessWidget {
   final VoidCallback onApproved;
 
   @override
+  State<_CategoryRequestDetailScreen> createState() =>
+      _CategoryRequestDetailScreenState();
+}
+
+class _CategoryRequestDetailScreenState
+    extends State<_CategoryRequestDetailScreen> {
+  bool _submitting = false;
+
+  /// Saved: neither button works again, also when the success dialog is
+  /// closed by a tap outside it.
+  bool _approved = false;
+
+  @override
   Widget build(BuildContext context) {
+    final request = widget.request;
+    final decided = _submitting || _approved;
     final l = context.l10n;
     final status = switch (request.status.toUpperCase()) {
       'REJECTED' => SupervisorCategoryRequestStatus.rejected,
@@ -477,14 +504,14 @@ class _CategoryRequestDetailScreen extends StatelessWidget {
           header: AppDetailHeader(
             title: l.supervisorCategoryTitle,
             subtitle: text(request.number) ?? createdAt,
-            onBack: onBack,
+            onBack: widget.onBack,
           ),
           actions: pending
               ? AppDetailActionBar(
                   children: [
                     OutlinedButton(
                       key: const Key('category-request-reject'),
-                      onPressed: onReject,
+                      onPressed: decided ? null : widget.onReject,
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: AppColors.red500),
                         foregroundColor: AppColors.red500,
@@ -497,17 +524,32 @@ class _CategoryRequestDetailScreen extends StatelessWidget {
                     ),
                     ElevatedButton(
                       key: const Key('category-request-approve'),
-                      onPressed: () => _showApprovedDialog(context),
+                      onPressed: decided
+                          ? null
+                          : () => _showApprovedDialog(context),
                       style: ElevatedButton.styleFrom(
                         elevation: 0,
                         backgroundColor: AppColors.primary500,
+                        // Stays green while sending, so the white loader can be seen.
+                        disabledBackgroundColor: _submitting
+                            ? AppColors.primary500
+                            : null,
                         foregroundColor: Colors.white,
                         textStyle: AppTextStyles.semiboldH8_16,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: Text(l.verificationDetailApprove),
+                      child: _submitting
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(l.verificationDetailApprove),
                     ),
                   ],
                 )
@@ -578,10 +620,12 @@ class _CategoryRequestDetailScreen extends StatelessWidget {
 
   Future<void> _showApprovedDialog(BuildContext context) async {
     final l = context.l10n;
+    setState(() => _submitting = true);
     try {
-      await onApprove();
+      await widget.onApprove();
     } catch (error) {
       if (!context.mounted) return;
+      setState(() => _submitting = false);
       AppSnackbar.error(
         context,
         title: context.l10n.toastDecisionNotSaved,
@@ -590,6 +634,10 @@ class _CategoryRequestDetailScreen extends StatelessWidget {
       return;
     }
     if (!context.mounted) return;
+    setState(() {
+      _submitting = false;
+      _approved = true;
+    });
     await showDialog<void>(
       context: context,
       barrierColor: const Color(0x99000000),
@@ -620,7 +668,7 @@ class _CategoryRequestDetailScreen extends StatelessWidget {
                   key: const Key('category-request-back-to-list'),
                   onPressed: () {
                     Navigator.of(dialogContext).pop();
-                    onApproved();
+                    widget.onApproved();
                   },
                   style: ElevatedButton.styleFrom(
                     elevation: 0,

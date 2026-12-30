@@ -1082,6 +1082,9 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
         // Shown only while a material is left to add.
         photosRequired: _photosRequired,
         details: _stepOneDetails(context),
+        collectionType: _type == null
+            ? null
+            : (name: _typeLabel(context), icon: _typeIcon),
         onEditDetails: _goBack,
         onAddItem: _materials.isEmpty || _selected.length < _materials.length
             ? _addCollectionItem

@@ -362,7 +362,26 @@ class EerlLocalDataSource {
         resolvedCenter,
       ],
     );
-    return SupervisorHomeSummaryModel.fromMap(rows.single);
+    // The same rows the Stock screen lists (getStock), summed per unit.
+    final stockRows = await _database.rawQuery(
+      '''
+      SELECT COALESCE(NULLIF(UPPER(TRIM(i.unit_code)), ''), 'KG') AS unit,
+             SUM(s.qty) AS total
+      FROM ${DatabaseTables.stock} s
+      JOIN ${DatabaseTables.items} i ON i.id = s.item_id
+      JOIN ${DatabaseTables.centers} c ON c.id = s.center_id
+      WHERE s.center_id = ?
+      GROUP BY unit
+    ''',
+      [resolvedCenter],
+    );
+    return SupervisorHomeSummaryModel.fromMap(
+      rows.single,
+      stockByUnit: {
+        for (final row in stockRows)
+          row['unit'] as String: (row['total'] as num?)?.toDouble() ?? 0,
+      },
+    );
   }
 
   Future<List<CenterChannelModel>> getChannels({String? centerId}) async {
@@ -5399,15 +5418,19 @@ class EerlLocalDataSource {
     return rows.map(DayCloseModel.fromMap).toList(growable: false);
   }
 
+  /// The notification list: only the active role's, the rows the bell counts.
+  /// The older ones that carry no role (before 20 Oct 2026) are left out of
+  /// both. Another role's notifications show after switching to that role; the
+  /// role switcher has their count.
   Future<List<NotificationModel>> getNotifications() async {
     final role = await activeRole;
     final rows = await _database.rawQuery(
       '''
-      SELECT n.*, r.role_name AS for_role_name,
-        CASE WHEN n.role IS NULL OR n.role = ? THEN 0 ELSE 1 END AS other_role
+      SELECT n.*, r.role_name AS for_role_name, 0 AS other_role
       FROM ${DatabaseTables.notifications} n
       LEFT JOIN ${DatabaseTables.myRoles} r ON r.role_key = n.role
-      ORDER BY other_role, n.created_at DESC
+      WHERE n.role = ?
+      ORDER BY n.created_at DESC
     ''',
       [role],
     );
@@ -5436,7 +5459,7 @@ class EerlLocalDataSource {
       '''
       SELECT COUNT(*)
       FROM ${DatabaseTables.notifications}
-      WHERE read_at IS NULL AND (role IS NULL OR role = ?)
+      WHERE read_at IS NULL AND role = ?
     ''',
       [role],
     );

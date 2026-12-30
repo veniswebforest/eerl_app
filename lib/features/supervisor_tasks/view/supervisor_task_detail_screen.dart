@@ -1,10 +1,12 @@
+import 'dart:async';
+
 import 'dart:ui';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/core/utils/ist_date_time.dart';
-import 'package:eerl_app/features/bootstrap/service/outgoing_sync_service.dart';
+import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/supervisor_tasks/model/supervisor_task_detail_status.dart';
@@ -285,7 +287,9 @@ class _SupervisorTaskDetailScreenState
               }
               try {
                 await EerlLocalRepository.instance.cancelTask(taskId);
-                await OutgoingSyncService.instance.drain();
+                unawaited(
+                  BootstrapSyncService.instance.triggerAfterLocalMutation(),
+                );
                 if (context.mounted) Navigator.of(context).pop(true);
               } catch (_) {
                 if (!context.mounted) return;

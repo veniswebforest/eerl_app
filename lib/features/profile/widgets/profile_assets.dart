@@ -5,8 +5,6 @@ class ProfileAssets {
 
   static const portrait = 'assets/images/profile_rahul_patel.png';
   static const supervisorPortrait = 'assets/images/profile/bhavesh_shah.png';
-  static const notification =
-      'packages/pickup_supervisor/assets/icons/supervisor/profile/notification.svg';
   static const facility =
       'packages/pickup_supervisor/assets/icons/supervisor/profile/facility.svg';
   static const mobile =
