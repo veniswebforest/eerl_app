@@ -140,4 +140,45 @@ void main() {
     expect(handoverCaptureTapped, isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  for (final required in const [true, false]) {
+    testWidgets(
+      'person photo label: ${required ? 'one red star' : 'no star'} (30 Dec)',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: RampDetailsForm(
+                  people: const [],
+                  selectedPersonId: null,
+                  onPersonSelected: (_) {},
+                  onAddNewPerson: (_) async {},
+                  onDeactivatePerson: (_) {},
+                  handoverPhoto: null,
+                  photoRequired: required,
+                  onCaptureHandoverPhoto: () {},
+                  onRemoveHandoverPhoto: () {},
+                  onPreviewHandoverPhoto: () {},
+                ),
+              ),
+            ),
+          ),
+        );
+        final card = find.byKey(const Key('ramp-person-photo-card'));
+        final texts = tester
+            .widgetList<RichText>(
+              find.descendant(of: card, matching: find.byType(RichText)),
+            )
+            .map((w) => w.text.toPlainText())
+            .where((t) => t.startsWith('Capture Person Photo'));
+        expect(
+          texts.single,
+          required ? 'Capture Person Photo *' : 'Capture Person Photo',
+        );
+      },
+    );
+  }
 }

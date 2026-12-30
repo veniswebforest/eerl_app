@@ -54,6 +54,11 @@ class _LocationGateState extends State<LocationGate>
   StreamSubscription<bool>? _serviceSub;
   var _checking = false;
 
+  /// The person was asked here and said no. Android then stops showing its
+  /// prompt and "Allow location" did nothing, with no way on: from then the
+  /// page also offers the app's settings.
+  var _refused = false;
+
   LocationAccessCheck get _check => widget.checkAccess ?? _service.checkAccess;
 
   @override
@@ -83,9 +88,21 @@ class _LocationGateState extends State<LocationGate>
   Future<void> _run({bool request = false}) async {
     if (_checking) return;
     _checking = true;
-    final result = await _check(request: request);
+    var result = await _check(request: request);
     _checking = false;
     if (!mounted) return;
+    final denied =
+        result == HomeLocationState.permissionDenied ||
+        result == HomeLocationState.permissionDeniedForever;
+    if (request && denied) _refused = true;
+    if (!denied) _refused = false;
+    // A plain check cannot tell "refused for good" from "not asked yet" on
+    // Android: keep what the last prompt said.
+    if (!request &&
+        result == HomeLocationState.permissionDenied &&
+        _state == HomeLocationState.permissionDeniedForever) {
+      result = HomeLocationState.permissionDeniedForever;
+    }
     final becameReady =
         result == HomeLocationState.ready && _state != HomeLocationState.ready;
     setState(() => _state = result);
@@ -125,7 +142,17 @@ class _LocationGateState extends State<LocationGate>
       widget.child,
       if (_blocked)
         Positioned.fill(
-          child: _LocationRequiredPage(state: _state!, onFix: _fix),
+          child: _LocationRequiredPage(
+            state: _state!,
+            onFix: _fix,
+            onOpenAppSettings:
+                _refused && _state == HomeLocationState.permissionDenied
+                ? () async {
+                    await (widget.openAppSettings ??
+                        _service.openAppSettings)();
+                  }
+                : null,
+          ),
         ),
     ],
   );
@@ -133,10 +160,17 @@ class _LocationGateState extends State<LocationGate>
 
 /// Full-screen "location needed" page drawn over the app.
 class _LocationRequiredPage extends StatelessWidget {
-  const _LocationRequiredPage({required this.state, required this.onFix});
+  const _LocationRequiredPage({
+    required this.state,
+    required this.onFix,
+    this.onOpenAppSettings,
+  });
 
   final HomeLocationState state;
   final Future<void> Function() onFix;
+
+  /// Shown under the button once the person refused the prompt here.
+  final Future<void> Function()? onOpenAppSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -154,7 +188,9 @@ class _LocationRequiredPage extends StatelessWidget {
       ),
       _ => (
         l10n.locationPermissionTitle,
-        l10n.locationGatePermissionMessage,
+        onOpenAppSettings == null
+            ? l10n.locationGatePermissionMessage
+            : l10n.locationGateRefusedMessage,
         l10n.locationGateAllow,
       ),
     };
@@ -218,6 +254,26 @@ class _LocationRequiredPage extends StatelessWidget {
                       child: Text(button),
                     ),
                   ),
+                  if (onOpenAppSettings != null) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: OutlinedButton(
+                        key: const Key('location-gate-app-settings'),
+                        onPressed: onOpenAppSettings,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.primary600,
+                          side: const BorderSide(color: AppColors.primary500),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          textStyle: AppTextStyles.boldH7_16,
+                        ),
+                        child: Text(l10n.uiOpenAppSettings),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

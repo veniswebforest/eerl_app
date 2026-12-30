@@ -440,10 +440,12 @@ class _SlipPainter {
   /// Payment by, then the total in large letters.
   void _totals() {
     final widths = [_width * 0.45, _width * 0.55];
-    _row([
-      const _Cell('Payment by'),
-      _Cell(data.paidBy.toUpperCase(), align: TextAlign.right, bold: true),
-    ], widths);
+    if (data.paidBy.trim().isNotEmpty) {
+      _row([
+        const _Cell('Payment by'),
+        _Cell(data.paidBy.toUpperCase(), align: TextAlign.right, bold: true),
+      ], widths);
+    }
     final big = _font * 1.4;
     _row([
       _Cell('TOTAL', bold: true, size: big),

@@ -100,7 +100,7 @@ class _ProfileInfoRow extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   item.value,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.mediumSH7_16.copyWith(
                     color: AppColors.neutral950,

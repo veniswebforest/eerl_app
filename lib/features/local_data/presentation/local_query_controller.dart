@@ -7,14 +7,19 @@ class LocalQueryController<T> extends ChangeNotifier {
   LocalQueryController(
     this._loader, {
     BootstrapSyncService? bootstrapSyncService,
+    this._reloadOn,
   }) : _bootstrapSyncService =
            bootstrapSyncService ?? BootstrapSyncService.instance {
     _bootstrapRevision = _bootstrapSyncService.revision;
     _bootstrapSyncService.addListener(_reloadAfterBootstrap);
+    _reloadOn?.addListener(_reloadAfterLocalChange);
   }
 
   final Future<T> Function() _loader;
   final BootstrapSyncService _bootstrapSyncService;
+
+  /// Local changes that need a new read at once, without waiting for a sync.
+  final Listenable? _reloadOn;
   T? _data;
   Object? _error;
   bool _isLoading = false;
@@ -58,6 +63,10 @@ class LocalQueryController<T> extends ChangeNotifier {
     unawaited(load());
   }
 
+  void _reloadAfterLocalChange() {
+    if (!_disposed) unawaited(load());
+  }
+
   void _notify() {
     if (!_disposed) notifyListeners();
   }
@@ -66,6 +75,7 @@ class LocalQueryController<T> extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _bootstrapSyncService.removeListener(_reloadAfterBootstrap);
+    _reloadOn?.removeListener(_reloadAfterLocalChange);
     super.dispose();
   }
 }

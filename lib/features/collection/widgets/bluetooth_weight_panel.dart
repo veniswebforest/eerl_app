@@ -223,13 +223,15 @@ class BluetoothScaleButton extends StatelessWidget {
                         ? Center(
                             child: Padding(
                               padding: const EdgeInsets.all(24),
-                              child: Text(
-                                provider.errorMessage ??
-                                    (provider.isScanning
-                                        ? 'Searching for nearby Bluetooth Classic devices…'
-                                        : 'No Bluetooth Classic devices found. Make sure the scale is on and in pairing mode.'),
-                                textAlign: TextAlign.center,
-                              ),
+                              // An error is already said once, in red, above.
+                              child: provider.errorMessage?.isNotEmpty == true
+                                  ? const SizedBox.shrink()
+                                  : Text(
+                                      provider.isScanning
+                                          ? 'Searching for nearby Bluetooth Classic devices…'
+                                          : 'No Bluetooth Classic devices found. Make sure the scale is on and in pairing mode.',
+                                      textAlign: TextAlign.center,
+                                    ),
                             ),
                           )
                         : ListView.separated(
@@ -283,14 +285,23 @@ class BluetoothScaleButton extends StatelessWidget {
                     child: Row(
                       children: [
                         if (provider.status ==
-                            BluetoothScaleStatus.permissionDenied)
+                            BluetoothScaleStatus.permissionDenied) ...[
                           Expanded(
                             child: OutlinedButton(
+                              key: const Key('bluetooth-scale-ask-again'),
+                              onPressed: provider.startScan,
+                              child: Text(context.l10n.uiTryAgain),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: OutlinedButton(
+                              key: const Key('bluetooth-scale-open-settings'),
                               onPressed: provider.openSettings,
                               child: Text(context.l10n.uiOpenAppSettings),
                             ),
-                          )
-                        else
+                          ),
+                        ] else
                           Expanded(
                             child: OutlinedButton.icon(
                               onPressed: provider.isScanning

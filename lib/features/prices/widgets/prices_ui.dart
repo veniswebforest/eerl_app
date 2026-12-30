@@ -135,7 +135,8 @@ class PriceCentreSelector extends StatelessWidget {
           PopupMenuItem<String>(value: center.id, child: Text(center.name)),
       ],
       child: Container(
-        height: 60,
+        // A long centre name takes a second line; it was cut.
+        constraints: const BoxConstraints(minHeight: 60),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
           color: AppColors.neutral50,
@@ -160,6 +161,7 @@ class PriceCentreSelector extends StatelessWidget {
             Expanded(
               child: Text(
                 selected?.name ?? context.l10n.pricesCentreSuratSouth,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.semiboldH9_14.copyWith(
                   color: AppColors.neutral950,

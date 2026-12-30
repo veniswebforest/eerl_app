@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/app_image_source_provider.dart';
 import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/utils/input_formatters.dart';
@@ -25,6 +25,7 @@ import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/ragpicker_directory/widgets/ragpicker_status_confirmation_dialog.dart';
 import 'package:eerl_app/shared/widgets/app_confirmation_dialog.dart';
+import 'package:eerl_app/core/utils/ist_date_time.dart';
 import 'package:eerl_app/shared/widgets/app_top_notification.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
 import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
@@ -62,7 +63,8 @@ class AddCollectionScreen extends StatefulWidget {
   State<AddCollectionScreen> createState() => _AddCollectionScreenState();
 }
 
-class _AddCollectionScreenState extends State<AddCollectionScreen> {
+class _AddCollectionScreenState extends State<AddCollectionScreen>
+    with WidgetsBindingObserver {
   static const int _vehiclePhotoKey = -1;
   static const int _rampHandoverPhotoKey = -2;
 
@@ -102,11 +104,35 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
   /// the field loses its star and may stay empty.
   bool _giverNameRequired = true;
   bool _photosRequired = true;
+
+  /// The centre's weight-gap limit for this type, in percent; null: no
+  /// check. A line over it stops Next and Submit (the docs, 23 Dec 2026).
+  double? _weightGapPercent;
   ProfileModel? _profile;
   String? _centerId;
   String? _userId;
   String? _draftId;
   bool _saving = false;
+
+  /// What the form held when it was last written to the phone (as loaded,
+  /// or as last saved). Anything else on it is saved as a draft by itself.
+  String? _loadedInput;
+
+  /// "A draft is saved on every change" (the docs): every few seconds while
+  /// the form is open, when the app goes to the background, and on leaving.
+  /// A collection under way was lost on Back or when Android closed the app.
+  Timer? _autosaveTimer;
+  bool _autosaving = false;
+  bool _draftAutosaved = false;
+
+  /// Submitted, or saved with Save as Draft: nothing more is written.
+  bool _closed = false;
+
+  /// A rejected collection being corrected: it is never turned into a
+  /// draft, and it goes back only once something was changed (29 Dec 2026).
+  bool _resubmitting = false;
+  String? _resubmitSlipNumber;
+  String? _resubmitCollectedAt;
   late int _bootstrapRevision;
   late final Future<DeviceCoordinates?> _submissionCoordinatesPrefetch;
   BluetoothWeightProvider _weightProvider = BluetoothWeightProvider.instance;
@@ -165,6 +191,12 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
     _itemsDefaulted = widget.initialSelectedItems.isNotEmpty;
     _loadReferenceData();
     _restoreCameraResult();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_sayWhenDayIsClosed());
+    _autosaveTimer = Timer.periodic(
+      const Duration(seconds: 3),
+      (_) => unawaited(_autosave()),
+    );
   }
 
   @override
@@ -218,6 +250,19 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _autosaveTimer?.cancel();
+    // The draft kept by itself goes to the server in the background. Not
+    // from inside dispose itself: the sync tells its listeners at once, and
+    // no widget may be marked for a rebuild while the tree is being taken
+    // down ("called when widget tree was locked", seen 30 Dec 2026).
+    if (_draftAutosaved) {
+      scheduleMicrotask(
+        () => unawaited(
+          BootstrapSyncService.instance.triggerAfterLocalMutation(),
+        ),
+      );
+    }
     BootstrapSyncService.instance.removeListener(_reloadVehiclesAfterBootstrap);
     if (_weightProviderAttached) {
       _weightProvider.removeListener(_applyBluetoothWeight);
@@ -266,6 +311,8 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
         centerId: centerId,
         channel: _channel,
         allActive: true,
+        // A draft keeps the lines it has, also one without a price now.
+        keepCollectionId: widget.initialCollectionId,
       ),
       repository.getChannels(centerId: centerId),
       repository.getAssignedZoneNames(centerId: centerId, channel: _channel),
@@ -299,6 +346,7 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
           .firstOrNull;
       _giverNameRequired = setting?.giverNameRequired ?? true;
       _photosRequired = setting?.photosRequired ?? true;
+      _weightGapPercent = setting?.weightGapPercent;
       final availableTypes = channels
           .map((entry) => _collectionTypeForChannel(entry.channel))
           .whereType<CollectionType>()
@@ -333,7 +381,103 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
         _openConfiguredItems();
       }
     });
+    _loadedInput = _inputSignature();
     _weightProvider.selectTarget(_firstSelectedKgItem());
+  }
+
+  /// Everything the agent types, picks or photographs, as one text. Cards
+  /// that hold nothing are left out, so opening step 2 changes nothing.
+  String _inputSignature() {
+    String byKey(Map<int, String> values) {
+      final keys =
+          values.keys.where((k) => values[k]!.trim().isNotEmpty).toList()
+            ..sort();
+      return keys.map((k) => '$k=${values[k]!.trim()}').join(',');
+    }
+
+    final photoKeys = _photos.keys.where((k) => _photos[k]!.isNotEmpty).toList()
+      ..sort();
+    return [
+      _vehicleNumber ?? '',
+      _givenBy.trim(),
+      _ragpickerId ?? '',
+      _mrfLaborId ?? '',
+      _d2dPaymentMode.name,
+      byKey(_collectionWeights),
+      byKey(_verifiedWeights),
+      photoKeys
+          .map((k) => '$k:${_photos[k]!.map((f) => f.path).join('|')}')
+          .join(','),
+    ].join(';');
+  }
+
+  bool get _hasUnsavedInput =>
+      _loadedInput != null && _loadedInput != _inputSignature();
+
+  /// After End My Day a new collection is still taken, and counts for the
+  /// next open day (the docs). The form said nothing about it.
+  Future<void> _sayWhenDayIsClosed() async {
+    final closes = await EerlLocalRepository.instance.getDayCloses();
+    final today = DateFormat('yyyy-MM-dd').format(IstDateTime.now());
+    if (!mounted || !closes.any((close) => close.date.startsWith(today))) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      AppTopNotification.showOn(
+        AppTopNotification.overlayOf(context),
+        key: const Key('collection-day-closed-banner'),
+        title: context.l10n.collectionDayClosedTitle,
+        subtitle: context.l10n.collectionDayClosedSubtitle,
+        tone: AppTopNotificationTone.info,
+      );
+    });
+  }
+
+  /// Saves what changed as a draft, without a word and without leaving the
+  /// form. The data layer merges it with an unsent draft save of this id.
+  Future<void> _autosave() async {
+    if (!mounted ||
+        _closed ||
+        _resubmitting ||
+        _saving ||
+        _autosaving ||
+        !_hasUnsavedInput) {
+      return;
+    }
+    _autosaving = true;
+    try {
+      await _saveCollection(submit: false, silent: true);
+    } finally {
+      _autosaving = false;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Android may close the app while it is in the background.
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      unawaited(_autosave());
+    }
+  }
+
+  /// Leaving the form keeps what was entered as a draft and says so; an
+  /// untouched form just closes.
+  Future<void> _leaveForm() async {
+    await _autosave();
+    if (!mounted) return;
+    if (_draftAutosaved) {
+      AppTopNotification.showOn(
+        AppTopNotification.overlayOf(context),
+        key: const Key('collection-autosaved-banner'),
+        title: context.l10n.collectionDraftSaved,
+        subtitle: context.l10n.collectionDraftSavedSubtitle,
+        tone: AppTopNotificationTone.success,
+      );
+    }
+    setState(() => _closed = true);
+    Navigator.of(context).pop();
   }
 
   /// Adds a card for every material ticked in Configure Materials for this
@@ -402,7 +546,15 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
     CollectionModel? collection,
     List<CollectionItemModel> items,
   ) {
-    if (collection == null || collection.status != 'DRAFT') return;
+    // A draft, or a rejected collection the agent corrects and sends again
+    // under the same slip number (the docs: resubmit).
+    final status = collection?.status.trim().toUpperCase();
+    if (collection == null || (status != 'DRAFT' && status != 'REJECTED')) {
+      return;
+    }
+    _resubmitting = status == 'REJECTED';
+    _resubmitSlipNumber = _resubmitting ? collection.slipNumber : null;
+    _resubmitCollectedAt = _resubmitting ? collection.collectedAt : null;
     _vehicleNumber = _vehicles
         .where((vehicle) => vehicle.id == collection.vehicleId)
         .map((vehicle) => vehicle.plateNumber)
@@ -474,7 +626,10 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
 
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: _step == CollectionEntryStep.items && !_d2dReview,
+    canPop:
+        _step == CollectionEntryStep.items &&
+        !_d2dReview &&
+        (_closed || _resubmitting || !_hasUnsavedInput),
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) _goBack();
     },
@@ -1002,6 +1157,9 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
 
   /// Opens the material list; the picked one gets its card on this step.
   Future<void> _addCollectionItem() async {
+    // Otherwise closing the sheet gives the focus back to the last weight
+    // field: the keyboard opens again and the page jumps back to it.
+    FocusManager.instance.primaryFocus?.unfocus();
     final picked = await CollectionMaterialPickerSheet.show(
       context,
       items: _materials,
@@ -1081,6 +1239,7 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
         }),
         // Shown only while a material is left to add.
         photosRequired: _photosRequired,
+        weightGapErrors: _weightGapErrors(context),
         details: _stepOneDetails(context),
         collectionType: _type == null
             ? null
@@ -1094,14 +1253,36 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
 
   Widget _reviewStep(BuildContext context) => Column(
     children: [
+      // Only a draft that was opened shows its id. A new collection has no
+      // number yet, and the draft the form keeps by itself gives it only an
+      // internal id.
+      // A rejected collection being corrected keeps its slip number and its
+      // first time: both are shown as they will be sent.
+      if (_resubmitting && _resubmitSlipNumber != null) ...[
+        _ReviewDetailCard(
+          key: const Key('collection-review-slip'),
+          label: context.l10n.collectionDetailSlipNumber,
+          value: _resubmitSlipNumber!,
+        ),
+        const SizedBox(height: 12),
+      ] else if (!_resubmitting &&
+          widget.initialCollectionId != null &&
+          _draftId != null) ...[
+        _ReviewDetailCard(
+          label: context.l10n.collectionDetailId,
+          value: _draftId!,
+        ),
+        const SizedBox(height: 12),
+      ],
       _ReviewDetailCard(
-        label: context.l10n.collectionDetailId,
-        value: _draftId ?? '—',
-      ),
-      const SizedBox(height: 12),
-      _ReviewDetailCard(
+        key: const Key('collection-review-date'),
         label: context.l10n.collectionDetailDateTime,
-        value: DateTime.now().toLocal().toString(),
+        value: DateFormat('dd MMM yyyy, hh:mm a').format(
+          (_resubmitting
+                  ? DateTime.tryParse(_resubmitCollectedAt ?? '')?.toLocal()
+                  : null) ??
+              DateTime.now(),
+        ),
       ),
       const SizedBox(height: 12),
       _ReviewDetailCard(
@@ -1122,11 +1303,15 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
         ),
       ],
       if (_type == CollectionType.d2d) ...[
-        const SizedBox(height: 12),
-        _ReviewDetailCard(
-          label: context.l10n.collectionGivenBy,
-          value: _givenBy,
-        ),
+        // Nothing to show while the optional name is left empty.
+        if (_givenBy.trim().isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _ReviewDetailCard(
+            key: const Key('d2d-review-given-by'),
+            label: context.l10n.collectionGivenBy,
+            value: _givenBy,
+          ),
+        ],
         const SizedBox(height: 12),
         _ReviewDetailCard(
           label: context.l10n.collectionD2dVehicleNumber,
@@ -1148,7 +1333,8 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
             D2dPaymentMode.pending => context.l10n.collectionPaymentPending,
           },
         ),
-        if (_type == CollectionType.d2d) ...[
+        if (_type == CollectionType.d2d &&
+            (_photos[_vehiclePhotoKey]?.isNotEmpty ?? false)) ...[
           const SizedBox(height: 12),
           _ReviewPhotoCard(
             cardKey: const Key('d2d-review-vehicle-photo'),
@@ -1157,7 +1343,8 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
             onPreview: _showImagePreview,
           ),
         ],
-        if (_type == CollectionType.ramp) ...[
+        if (_type == CollectionType.ramp &&
+            (_photos[_rampHandoverPhotoKey]?.isNotEmpty ?? false)) ...[
           const SizedBox(height: 12),
           _ReviewPhotoCard(
             cardKey: const Key('ramp-review-handover-photo'),
@@ -1239,7 +1426,9 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
           Expanded(
             child: OutlinedButton(
               key: const Key('d2d-review-save-draft'),
-              onPressed: _saving ? null : () => _saveCollection(submit: false),
+              onPressed: _saving || _resubmitting
+                  ? null
+                  : () => _saveCollection(submit: false),
               child: Text(context.l10n.collectionSaveDraft),
             ),
           ),
@@ -1337,7 +1526,9 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
           Expanded(
             child: OutlinedButton(
               key: const Key('collection-save-draft'),
-              onPressed: _saving ? null : () => _saveCollection(submit: false),
+              onPressed: _saving || _resubmitting
+                  ? null
+                  : () => _saveCollection(submit: false),
               child: Text(context.l10n.collectionSaveDraft),
             ),
           ),
@@ -1527,13 +1718,17 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
     required NavigatorState navigator,
     required String collectionId,
   }) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final slipNumber = (await EerlLocalRepository.instance.getCollection(
+        collectionId,
+      ))?.slipNumber;
       if (!navigator.mounted) return;
       unawaited(
         showDialog<void>(
           context: navigator.context,
           barrierColor: Colors.black54,
           builder: (dialogContext) => CollectionSuccessDialog(
+            slipNumber: slipNumber,
             onPreview: () {
               Navigator.of(dialogContext).pop();
               navigator.context.push<void>(
@@ -1549,8 +1744,20 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
     });
   }
 
-  Future<void> _saveCollection({required bool submit}) async {
+  /// [silent] is the draft kept by itself: no spinner, no message and the
+  /// form stays open.
+  Future<void> _saveCollection({
+    required bool submit,
+    bool silent = false,
+  }) async {
     if (_saving) return;
+    if (_resubmitting && !submit) return;
+    if (_resubmitting && !_hasUnsavedInput) {
+      // Sent again unchanged it would stay rejected.
+      _showSubmitError(context.l10n.collectionResubmitUnchanged);
+      return;
+    }
+    final writing = _inputSignature();
     final centerId = _centerId;
     final userId = _userId;
     final profile = _profile;
@@ -1569,14 +1776,26 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
       _showSubmitError(context.l10n.collectionSupervisorRequired);
       return;
     }
-    setState(() => _saving = true);
-    final submissionCoordinates =
-        await _submissionCoordinatesPrefetch ??
-        await DeviceLocationService.instance.bestAvailableCoordinates(
-          requestPermission: true,
-        );
+    // The weight gap is checked again on the figures being sent, with the
+    // limit the phone holds now; a draft is still allowed.
+    if (submit) {
+      final overLimit = _weightGapErrors(context);
+      if (overLimit.isNotEmpty) {
+        _showSubmitError(overLimit.values.first);
+        return;
+      }
+    }
+    if (!silent) setState(() => _saving = true);
+    // Only Submit says where the collection happened. A draft has no location
+    // (docs, 6 Oct 2026), so it neither waits for a fix nor needs one.
+    final submissionCoordinates = submit
+        ? await _submissionCoordinatesPrefetch ??
+              await DeviceLocationService.instance.bestAvailableCoordinates(
+                requestPermission: true,
+              )
+        : null;
     if (!mounted) return;
-    if (submissionCoordinates == null) {
+    if (submit && submissionCoordinates == null) {
       setState(() => _saving = false);
       _showSubmitError(context.l10n.collectionLocationRequired);
       return;
@@ -1651,7 +1870,9 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
           agentName: profile.userName ?? '',
           channel: _channel,
           status: submit ? 'SUBMITTED' : 'DRAFT',
-          collectedAt: submit ? now : null,
+          // A resubmission keeps its first slip number and time: the data
+          // layer takes both from the stored row.
+          collectedAt: submit && !_resubmitting ? now : null,
           vehicleId: vehicle?.id,
           mrfPersonId: _type == CollectionType.mrfStation ? _mrfLaborId : null,
           ragpickerId: _type == CollectionType.ramp ? _ragpickerId : null,
@@ -1669,8 +1890,8 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
             (total, item) => total + (item.amount ?? 0),
           ),
           handoverPhotoUrls: handoverPhotos,
-          gpsLat: submissionCoordinates.latitude,
-          gpsLng: submissionCoordinates.longitude,
+          gpsLat: submissionCoordinates?.latitude,
+          gpsLng: submissionCoordinates?.longitude,
           updatedAt: now,
           syncState: 'pending',
         ),
@@ -1680,16 +1901,24 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
     } on CollectionAlreadySubmittedException catch (error) {
       if (!mounted) return;
       AppLogger.error('COLLECTION_SAVE', error.toString());
+      if (silent) return;
       setState(() => _saving = false);
       _showSubmitError(context.l10n.collectionAlreadySubmitted);
       return;
     } catch (error) {
       if (!mounted) return;
       AppLogger.error('COLLECTION_SAVE', error.toString());
+      if (silent) return;
       setState(() => _saving = false);
       _showSubmitError(error.toString());
       return;
     }
+    _loadedInput = writing;
+    if (silent) {
+      _draftAutosaved = true;
+      return;
+    }
+    _closed = true;
     if (!mounted) return;
     setState(() => _saving = false);
     if (!submit) {
@@ -1790,7 +2019,7 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
   void _showImagePreview(XFile image) {
     AppImagePreviewDialog.show(
       context,
-      imageProvider: FileImage(File(image.path)),
+      imageProvider: appImageSourceProvider(image.path),
     );
   }
 
@@ -1800,7 +2029,7 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
       return;
     }
     if (_step == CollectionEntryStep.items) {
-      Navigator.of(context).maybePop();
+      unawaited(_leaveForm());
     } else if (_step == CollectionEntryStep.review && _usesItemCards) {
       setState(() => _step = CollectionEntryStep.items);
     } else {
@@ -1886,11 +2115,50 @@ class _AddCollectionScreenState extends State<AddCollectionScreen> {
       if (_declaredWeight(item) > 0) item,
   ];
 
+  /// How far apart the declared and the weighed figure of a line are, in
+  /// percent to one decimal, when that is more than the centre allows; else
+  /// null. No gap while the declared weight is 0 or either box is empty.
+  double? _weightGapOver(int item) {
+    final limit = _weightGapPercent;
+    if (limit == null) return null;
+    final declared = double.tryParse(_collectionWeights[item]?.trim() ?? '');
+    final weighed = double.tryParse(_verifiedWeights[item]?.trim() ?? '');
+    if (declared == null || weighed == null || declared <= 0) return null;
+    final gap = double.parse(
+      ((declared - weighed).abs() / declared * 100).toStringAsFixed(1),
+    );
+    return gap > limit ? gap : null;
+  }
+
+  /// The reason under each line that is over the limit, in its own unit.
+  Map<int, String> _weightGapErrors(BuildContext context) {
+    final limit = _weightGapPercent;
+    if (limit == null) return const {};
+    String number(double value) => value == value.roundToDouble()
+        ? value.toInt().toString()
+        : value.toString();
+    return {
+      for (final item in _selected)
+        if (_weightGapOver(item) case final gap?)
+          item: context.l10n.collectionWeightGapError(
+            _collectionWeights[item]!.trim(),
+            _verifiedWeights[item]!.trim(),
+            item < _materials.length
+                ? (_materials[item].centreUnitName ?? _materials[item].unitCode)
+                      .toLowerCase()
+                : 'kg',
+            number(gap),
+            number(limit),
+          ),
+    };
+  }
+
   /// Next is on once one line has a declared weight and every such line has
-  /// its weighed figure and its photos.
+  /// its weighed figure and its photos, and none is over the weight gap.
   bool get _photosComplete {
     final filled = _filledItems;
     return filled.isNotEmpty &&
+        !filled.any((item) => _weightGapOver(item) != null) &&
         filled.every(
           (item) =>
               (double.tryParse(_verifiedWeights[item]?.trim() ?? '') ?? 0) >
@@ -2201,7 +2469,7 @@ class _PhotoMaterialCard extends StatelessWidget {
                   for (final (index, image) in pickedImages.indexed)
                     AppCapturedPhoto(
                       key: ValueKey('collection-image-$index'),
-                      image: FileImage(File(image.path)),
+                      image: appImageSourceProvider(image.path),
                       onTap: () => onPreview(image),
                       onRemove: () => onRemove(index),
                     ),
@@ -2302,6 +2570,7 @@ class _WeightBoxState extends State<_WeightBox> {
 
 class _ReviewDetailCard extends StatelessWidget {
   const _ReviewDetailCard({
+    super.key,
     required this.label,
     required this.value,
     this.icon,
@@ -2616,8 +2885,10 @@ class _ReviewPhotos extends StatelessWidget {
             onTap: () => onPreview(image),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(6),
-              child: Image.file(
-                File(image.path),
+              // A photo taken now is a file; one of a rejected collection
+              // being corrected is on the server.
+              child: Image(
+                image: appImageSourceProvider(image.path),
                 width: 109,
                 height: 70,
                 fit: BoxFit.cover,

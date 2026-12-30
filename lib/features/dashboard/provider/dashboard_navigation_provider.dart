@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
 import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
 import 'package:eerl_app/features/records/model/records_view_flag.dart';
@@ -72,6 +72,9 @@ class DashboardNavigationProvider extends ChangeNotifier {
     _selectedPageKey = 'supervisor-verify';
     notifyListeners();
   }
+
+  /// Home's scaffold, whose menu Back closes before it does anything else.
+  final GlobalKey<ScaffoldState> homeScaffoldKey = GlobalKey<ScaffoldState>();
 
   void setDrawerOpen(bool isOpen) {
     if (_isDrawerOpen == isOpen) return;

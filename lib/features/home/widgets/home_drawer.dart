@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/logging/app_logger.dart';
 import 'package:eerl_app/core/router/app_routes.dart';
+import 'package:eerl_app/features/home/model/role_modules.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
@@ -113,6 +114,10 @@ class _HomeDrawerState extends State<HomeDrawer> {
         ? context.l10n.roleCollectionSupervisor
         : context.l10n.drawerUserRole;
 
+    // An entry whose module the office switched off for this role is left
+    // out (the docs: show an entry only if its key is in the role's modules).
+    final modules = RoleModules.of(matchingRoles, roleKeys);
+
     return Drawer(
       width: 310,
       elevation: 0,
@@ -131,133 +136,135 @@ class _HomeDrawerState extends State<HomeDrawer> {
                       child: Column(
                         children: [
                           if (role == HomeDrawerRole.supervisor)
-                            ..._buildSupervisorItems(context)
-                          else ...[
-                            _DrawerItem(
-                              key: const Key('drawer-collection'),
-                              label: context.l10n.drawerCollection,
-                              icon: '$_iconPath/drawer_collection.svg',
-                              onTap: () {
-                                _close(context);
-                                navigation.selectPage('collections');
-                              },
-                            ),
-                            _DrawerItem(
-                              key: const Key('drawer-transfer-requests'),
-                              label: context.l10n.transferRequests,
-                              icon: '$_iconPath/drawer_transfer_requests.svg',
-                              onTap: () {
-                                _close(context);
-                                context.push(AppRoutes.transferRequests);
-                              },
-                            ),
-                            _DrawerItem(
-                              key: const Key('drawer-receipts'),
-                              label: context.l10n.drawerReceipts,
-                              icon: '$_iconPath/drawer_receipts.svg',
-                              onTap: () {
-                                _close(context);
-                                navigation.selectPage('records');
-                              },
-                            ),
-                            _DrawerItem(
-                              label: context.l10n.walletLogExpense,
-                              icon: '$_iconPath/drawer_wallet.svg',
-                              onTap: () {
-                                _close(context);
-                                context.push(AppRoutes.wallet);
-                              },
-                            ),
-                            _DrawerItem(
-                              key: const Key('drawer-configure-material'),
-                              label: context.l10n.drawerConfigureMaterials,
-                              icon: '$_iconPath/drawer_material_list.svg',
-                              onTap: () {
-                                _close(context);
-                                context.push(AppRoutes.configureMaterials);
-                              },
-                            ),
-                            _DrawerItem(
-                              key: const Key('drawer-ragpicker-directory'),
-                              label: context.l10n.drawerRagpickerDirectory,
-                              icon: '$_supervisorDrawerIconPath/ragpicker.svg',
-                              onTap: () {
-                                _close(context);
-                                context.push(AppRoutes.ragpickerDirectory);
-                              },
-                            ),
-                            _DrawerExpandableItem(
-                              icon: '$_iconPath/pending_task.svg',
-
-                              key: const Key('drawer-tasks-requests'),
-                              label: context.l10n.drawerTasksRequests,
-                              expanded: _tasksExpanded,
-                              onTap: () => setState(
-                                () => _tasksExpanded = !_tasksExpanded,
+                            ..._allowed(modules, _buildSupervisorItems(context))
+                          else
+                            ..._allowed(modules, [
+                              _DrawerItem(
+                                key: const Key('drawer-collection'),
+                                label: context.l10n.drawerCollection,
+                                icon: '$_iconPath/drawer_collection.svg',
+                                onTap: () {
+                                  _close(context);
+                                  navigation.selectPage('collections');
+                                },
                               ),
-                              children: [
-                                _DrawerChildItem(
-                                  key: const Key('drawer-tasks'),
-                                  label: context.l10n.drawerTasks,
-                                  style: AppTextStyles.semiboldH9_14.copyWith(
-                                    color: AppColors.neutral950,
-                                  ),
-                                  onTap: () {
-                                    _close(context);
-                                    context.push(AppRoutes.tasks);
-                                  },
+                              _DrawerItem(
+                                key: const Key('drawer-transfer-requests'),
+                                label: context.l10n.transferRequests,
+                                icon: '$_iconPath/drawer_transfer_requests.svg',
+                                onTap: () {
+                                  _close(context);
+                                  context.push(AppRoutes.transferRequests);
+                                },
+                              ),
+                              _DrawerItem(
+                                key: const Key('drawer-receipts'),
+                                label: context.l10n.drawerReceipts,
+                                icon: '$_iconPath/drawer_receipts.svg',
+                                onTap: () {
+                                  _close(context);
+                                  navigation.selectPage('records');
+                                },
+                              ),
+                              _DrawerItem(
+                                label: context.l10n.walletLogExpense,
+                                icon: '$_iconPath/drawer_wallet.svg',
+                                onTap: () {
+                                  _close(context);
+                                  context.push(AppRoutes.wallet);
+                                },
+                              ),
+                              _DrawerItem(
+                                key: const Key('drawer-configure-material'),
+                                label: context.l10n.drawerConfigureMaterials,
+                                icon: '$_iconPath/drawer_material_list.svg',
+                                onTap: () {
+                                  _close(context);
+                                  context.push(AppRoutes.configureMaterials);
+                                },
+                              ),
+                              _DrawerItem(
+                                key: const Key('drawer-ragpicker-directory'),
+                                label: context.l10n.drawerRagpickerDirectory,
+                                icon:
+                                    '$_supervisorDrawerIconPath/ragpicker.svg',
+                                onTap: () {
+                                  _close(context);
+                                  context.push(AppRoutes.ragpickerDirectory);
+                                },
+                              ),
+                              _DrawerExpandableItem(
+                                icon: '$_iconPath/pending_task.svg',
+
+                                key: const Key('drawer-tasks-requests'),
+                                label: context.l10n.drawerTasksRequests,
+                                expanded: _tasksExpanded,
+                                onTap: () => setState(
+                                  () => _tasksExpanded = !_tasksExpanded,
                                 ),
-                                _DrawerChildItem(
-                                  key: const Key('drawer-requests'),
-                                  label: context.l10n.drawerRequests,
-                                  style: AppTextStyles.semiboldH9_14.copyWith(
-                                    color: AppColors.neutral950,
+                                children: [
+                                  _DrawerChildItem(
+                                    key: const Key('drawer-tasks'),
+                                    label: context.l10n.drawerTasks,
+                                    style: AppTextStyles.semiboldH9_14.copyWith(
+                                      color: AppColors.neutral950,
+                                    ),
+                                    onTap: () {
+                                      _close(context);
+                                      context.push(AppRoutes.tasks);
+                                    },
                                   ),
-                                  onTap: () {
-                                    _close(context);
-                                    context.push(AppRoutes.requests);
-                                  },
-                                ),
-                              ],
-                            ),
-                            _DrawerItem(
-                              key: const Key('drawer-sync-status'),
-                              label: context.l10n.drawerSyncStatus,
-                              icon: '$_iconPath/drawer_sync_status.svg',
-                              onTap: () {
-                                _close(context);
-                                navigation.selectPage('profile');
-                              },
-                            ),
-                            _DrawerItem(
-                              key: const Key('drawer-notifications'),
-                              label: context.l10n.notifications,
-                              icon: '$_iconPath/drawer_notifications.svg',
-                              onTap: () {
-                                _close(context);
-                                context.push(AppRoutes.notifications);
-                              },
-                            ),
-                            _DrawerItem(
-                              key: const Key('drawer-help-support'),
-                              label: context.l10n.drawerHelpSupport,
-                              icon: '$_iconPath/drawer_help_support.svg',
-                              onTap: () {
-                                _close(context);
-                                context.push(AppRoutes.helpSupport);
-                              },
-                            ),
-                            _DrawerItem(
-                              key: const Key('drawer-logout'),
-                              label: context.l10n.drawerLogout,
-                              icon: '$_iconPath/drawer_logout.svg',
-                              textColor: const Color(0xFFE22424),
-                              onTap: () {
-                                _close(context);
-                                _showLogoutDialog(context);
-                              },
-                            ),
-                          ],
+                                  _DrawerChildItem(
+                                    key: const Key('drawer-requests'),
+                                    label: context.l10n.drawerRequests,
+                                    style: AppTextStyles.semiboldH9_14.copyWith(
+                                      color: AppColors.neutral950,
+                                    ),
+                                    onTap: () {
+                                      _close(context);
+                                      context.push(AppRoutes.requests);
+                                    },
+                                  ),
+                                ],
+                              ),
+                              _DrawerItem(
+                                key: const Key('drawer-sync-status'),
+                                label: context.l10n.drawerSyncStatus,
+                                icon: '$_iconPath/drawer_sync_status.svg',
+                                onTap: () {
+                                  _close(context);
+                                  navigation.selectPage('profile');
+                                },
+                              ),
+                              _DrawerItem(
+                                key: const Key('drawer-notifications'),
+                                label: context.l10n.notifications,
+                                icon: '$_iconPath/drawer_notifications.svg',
+                                onTap: () {
+                                  _close(context);
+                                  context.push(AppRoutes.notifications);
+                                },
+                              ),
+                              _DrawerItem(
+                                key: const Key('drawer-help-support'),
+                                label: context.l10n.drawerHelpSupport,
+                                icon: '$_iconPath/drawer_help_support.svg',
+                                onTap: () {
+                                  _close(context);
+                                  context.push(AppRoutes.helpSupport);
+                                },
+                              ),
+                              _DrawerItem(
+                                key: const Key('drawer-logout'),
+                                label: context.l10n.drawerLogout,
+                                icon: '$_iconPath/drawer_logout.svg',
+                                textColor: const Color(0xFFE22424),
+                                onTap: () {
+                                  _close(context);
+                                  _showLogoutDialog(context);
+                                },
+                              ),
+                            ]),
                         ],
                       ),
                     ),
@@ -271,6 +278,40 @@ class _HomeDrawerState extends State<HomeDrawer> {
       ),
     );
   }
+
+  /// The module each menu entry belongs to. An entry not named here always
+  /// shows.
+  static const _moduleOfEntry = <String, String>{
+    'drawer-collection': 'COLLECTION',
+    'drawer-transfer-requests': 'TRANSFERS',
+    'drawer-receipts': 'RECORDS',
+    'drawer-configure-material': 'MATERIAL_CONFIG',
+    'drawer-ragpicker-directory': 'RAGPICKERS',
+    'drawer-tasks-requests': 'TASKS_REQUESTS',
+    'drawer-sync-status': 'SYNC_STATUS',
+    'drawer-notifications': 'NOTIFICATIONS',
+    'drawer-help-support': 'HELP',
+    'drawer-supervisor-stock': 'STOCK',
+    'drawer-supervisor-verification': 'VERIFICATION',
+    'drawer-supervisor-tasks-requests': 'TASKS_REQUESTS',
+    'drawer-supervisor-expense': 'EXPENSE_APPROVALS',
+    'drawer-supervisor-transfer-requests': 'TRANSFERS',
+    'drawer-supervisor-mrf-person-list': 'MRF_PEOPLE',
+    'drawer-supervisor-d2d-vehicle-list': 'D2D_VEHICLES',
+    'drawer-supervisor-ragpicker-directory': 'RAGPICKERS',
+    'drawer-supervisor-agent-status': 'AGENT_STATUS',
+  };
+
+  static List<Widget> _allowed(RoleModules modules, List<Widget> entries) => [
+    for (final entry in entries)
+      if (switch (entry.key) {
+        ValueKey<String>(:final value) =>
+          _moduleOfEntry[value] == null ||
+              modules.allows(_moduleOfEntry[value]!),
+        _ => true,
+      })
+        entry,
+  ];
 
   static void _close(BuildContext context) => Navigator.of(context).pop();
 
@@ -825,7 +866,7 @@ class _ProfileHeader extends StatelessWidget {
                       Text(
                         name,
                         key: const Key('drawer-profile-name'),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: Colors.white,

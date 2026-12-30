@@ -124,9 +124,19 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
 
     return PopScope(
       // Back does not leave the app half way through the first download.
-      canPop: navigation.selectedPageKey == 'home' && !_initialSync,
+      // Nor with the menu open: Back closes the menu first (it left the app).
+      canPop:
+          navigation.selectedPageKey == 'home' &&
+          !_initialSync &&
+          !navigation.isDrawerOpen,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && navigation.selectedPageKey != 'home') {
+        if (didPop) return;
+        if (navigation.isDrawerOpen) {
+          navigation.homeScaffoldKey.currentState?.closeDrawer();
+          navigation.setDrawerOpen(false);
+          return;
+        }
+        if (navigation.selectedPageKey != 'home') {
           navigation.selectPage('home');
         }
       },

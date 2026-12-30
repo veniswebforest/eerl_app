@@ -63,7 +63,7 @@ void main() {
       expect(find.text('EERL - Sector 4'), findsOneWidget);
       expect(find.text('To Location'), findsOneWidget);
       expect(find.text('Bhatar Recycling Plant'), findsOneWidget);
-      expect(find.text('Available Stock'), findsOneWidget);
+      expect(find.text('Requested Quantity'), findsOneWidget);
       expect(find.text('2168.40 KG'), findsOneWidget);
       expect(find.text('Request Date & Time'), findsOneWidget);
       // In Request Information and in the timeline's first step.

@@ -314,10 +314,7 @@ class _MrfDetailsFormState extends State<MrfDetailsForm> {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              context.l10n.collectionMrfShort,
-              style: AppTextStyles.regularB7_14,
-            ),
+            Text(context.l10n.mrfStation, style: AppTextStyles.regularB7_14),
           ],
         ),
       ),

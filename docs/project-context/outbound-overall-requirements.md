@@ -1,6 +1,6 @@
 # EERL Outbound — Offline Data Guide
 
-> Local context snapshot from [EERL-DOCS `outbound/offline-data-guide.md`](https://github.com/WebforestAgency/EERL-DOCS/blob/main/outbound/offline-data-guide.md) (commit 666ae64, 29 Dec 2026), captured on 29 Dec 2026. Covers the Driver and Pickup Supervisor (outbound) module. Before 18 Dec the doc lived at [this Claude Docs artifact](https://claude.ai/artifact/K1WFqnaaAuULY786jWCuoE#5a529cb4-c448), no longer updated. Update only when the user explicitly requests it.
+> Local context snapshot from [EERL-DOCS `outbound/offline-data-guide.md`](https://github.com/WebforestAgency/EERL-DOCS/blob/main/outbound/offline-data-guide.md) (commit a7c0139, 30 Dec 2026), captured on 30 Dec 2026. Covers the Driver and Pickup Supervisor (outbound) module. Before 18 Dec the doc lived at [this Claude Docs artifact](https://claude.ai/artifact/K1WFqnaaAuULY786jWCuoE#5a529cb4-c448), no longer updated. Update only when the user explicitly requests it.
 
 Oct 14, 2026 · @Chintan Adhvaryu
 
@@ -1196,6 +1196,27 @@ The fixed-point edge cases still apply (Offline Data Guide, "Edge cases": sessio
 
 Newest first. The tables and statements behind each change are in the SQLite doc.
 
+### 30 Dec 2026: `schema` on the `/bootstrap` call: new keys reach only an app that asks
+
+**Nothing changes in the outbound tables or queries.** One query key is added to the `/bootstrap` call, which the whole app shares; this entry is here so that this document is complete on its own.
+
+**Why.** The app inserts each `/bootstrap` row as it arrives. On build 1.0.0 (35) a row carrying a key the phone has no column for made the app drop the whole answer: nothing was stored and the cursor did not move. So from this server release a key added to a row after the app's release is sent only to an app that says its tables are ready for it.
+
+```http
+GET /api/v1/mobile/bootstrap?since=…&appBuild=…&schema=20261230
+```
+
+| Query key | Required | Format | Meaning |
+| --- | --- | --- | --- |
+| `schema` | No | 8 digits, `YYYYMMDD` | The date of the newest entry in the Flutter docs (fixed-point and outbound) whose tables and columns this build includes. Sent on every `/bootstrap` call, like `appBuild`. |
+
+- Without `schema` the rows arrive as they were before 30 Dec 2026, so today's build keeps working.
+- The first key that needs it is in the fixed-point docs (the entry of 30 Dec 2026, part 1: `wallet_entries.counts_on`, from `schema=20261230`). **No outbound key needs it yet.** From now on, every entry here that adds a key to a `/bootstrap` row gives the date to reach.
+- Raise the number in the same build that adds the columns, never before. Anything that is not 8 digits is refused with `400 VALIDATION_ERROR`.
+- Worth doing in the app as well: build each insert from the columns the table has and skip a key it does not know, so one unexpected key can never stop the sync.
+
+No SQL changes with this entry.
+
 ### 29 Dec 2026: live signal: the server tells an open app to sync (Socket.IO)
 
 **New, and nothing existing changes.** While the app is open, the server can now tell it that something changed, so the app syncs straight away instead of waiting for the next open or a pull-to-refresh. Example: an IEC asks for an extra pickup, and the Pickup Supervisor's open app shows the request a few seconds later, untouched. The server sends only a **signal**, never data: the app answers with the same `GET /bootstrap?since=<cursor>` it already makes. **No new table, no new column, no SQL statement changes, and no API answer changes.**
@@ -1325,7 +1346,7 @@ The codes are the ones the API itself answers with, so the app already knows wha
 
 **The short way:** `handleSessionCode()` may simply stop the socket and run one `/bootstrap`. The API answers that call with the same code, and the handling the app already has takes over. Then there is nothing new to map.
 
-After a refusal or a `session_ended` the socket stays closed. Connect again only after the next successful sign-in, with the new token.
+After a refusal or a `session_ended` the socket stays closed. Connect again only after the next successful sign-in, with the new token. This holds for `ACCOUNT_SUSPENDED` too (made clearer 30 Dec 2026): the app shows the server's `message` and goes to the sign-in screen, so the person no longer counts as signed in for the table in section 5, and coming back to the foreground must not connect again. When the office switches the access back on, the person signs in again and the connection starts with that sign-in; no restart of the app is needed.
 
 **7. Who is told about what**
 

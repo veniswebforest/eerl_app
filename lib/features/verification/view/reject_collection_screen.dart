@@ -83,7 +83,11 @@ class _RejectCollectionScreenState extends State<RejectCollectionScreen> {
                 ),
                 const SizedBox(height: 24),
                 _CollectionNumberCard(
-                  value: widget.collectionNumber?.startsWith('#') == true
+                  // A slip number gets its "#"; "12 selected" (several at
+                  // once, from the list) is shown as it is.
+                  value:
+                      widget.collectionNumber?.startsWith('#') == true ||
+                          widget.collectionNumber?.contains(' ') == true
                       ? widget.collectionNumber!
                       : '#${widget.collectionNumber ?? ''}',
                 ),

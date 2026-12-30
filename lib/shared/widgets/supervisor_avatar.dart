@@ -22,12 +22,19 @@ class SupervisorAvatar extends StatelessWidget {
   final Color backgroundColor;
   final Color textColor;
 
+  static final _startsWithLetterOrDigit = RegExp(
+    r'^[\p{L}\p{N}]',
+    unicode: true,
+  );
+
   static String initials(String? name) {
     if (name == null || name.trim().isEmpty) return '?';
     final parts = name
         .trim()
         .split(RegExp(r'\s+'))
-        .where((p) => p.isNotEmpty)
+        // Only words that start with a letter or a digit: "QA Agent 1
+        // (North)" is "QA", not "Q(", and a "·" between names is skipped.
+        .where((p) => p.isNotEmpty && _startsWithLetterOrDigit.hasMatch(p))
         .toList();
     if (parts.isEmpty) return '?';
     if (parts.length > 1) {

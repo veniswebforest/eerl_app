@@ -458,7 +458,7 @@ class _SupervisorCard extends StatelessWidget {
                   child: Text(
                     'TO : $supervisorName',
                     key: const Key('request-to-supervisor-text'),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.semiboldH9_14.copyWith(
                       color: AppColors.neutral950,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
@@ -6,6 +8,7 @@ import 'package:eerl_app/core/router/app_routes.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/core/utils/ist_date_time.dart';
+import 'package:eerl_app/features/collection/model/collection_channel.dart';
 import 'package:eerl_app/features/collection/model/collection_entry_state.dart';
 import 'package:eerl_app/features/collection/widgets/collection_draft_saved_notification.dart';
 import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
@@ -51,6 +54,10 @@ class _RecordsTabScreenState extends State<RecordsTabScreen> {
     RecordsHistoryFocus.verifiedToday => _RecordsStatusFilter.verified,
     _ => _RecordsStatusFilter.all,
   };
+
+  /// Drafts are shown however old they are (docs, Drafts) until the agent
+  /// picks a date for them; History has its own.
+  _RecordsDateFilter _draftDateFilter = _RecordsDateFilter.all;
   String _query = '';
   String? _draftToDiscard;
   late final LocalQueryController<
@@ -63,16 +70,22 @@ class _RecordsTabScreenState extends State<RecordsTabScreen> {
   @override
   void initState() {
     super.initState();
-    _controller = LocalQueryController(() async {
-      final values = await Future.wait([
-        EerlLocalRepository.instance.getAgentCollections(search: _query),
-        EerlLocalRepository.instance.getAgentCollections(
-          drafts: true,
-          search: _query,
-        ),
-      ]);
-      return (history: values[0], drafts: values[1]);
-    })..load();
+    _controller = LocalQueryController(
+      () async {
+        final values = await Future.wait([
+          EerlLocalRepository.instance.getAgentCollections(search: _query),
+          EerlLocalRepository.instance.getAgentCollections(
+            drafts: true,
+            search: _query,
+          ),
+        ]);
+        return (history: values[0], drafts: values[1]);
+      },
+      reloadOn: Listenable.merge([
+        EerlLocalRepository.instance.collectionChanges,
+        EerlLocalRepository.instance.activeCenterNotifier,
+      ]),
+    )..load();
   }
 
   @override
@@ -209,7 +222,7 @@ class _RecordsTabScreenState extends State<RecordsTabScreen> {
         .where(
           (item) =>
               _matchesType(item.channel) &&
-              _matchesDate(item) &&
+              _matchesDate(item, _dateFilter) &&
               _matchesStatus(item.status),
         )
         .toList(growable: false);
@@ -259,7 +272,11 @@ class _RecordsTabScreenState extends State<RecordsTabScreen> {
 
   Widget _buildDrafts() {
     final drafts = (_controller.data?.drafts ?? const <CollectionModel>[])
-        .where((draft) => _matchesType(draft.channel) && _matchesDate(draft))
+        .where(
+          (draft) =>
+              _matchesType(draft.channel) &&
+              _matchesDate(draft, _draftDateFilter),
+        )
         .toList(growable: false);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,7 +323,7 @@ class _RecordsTabScreenState extends State<RecordsTabScreen> {
       AppRoutes.addCollection,
       extra: AddCollectionRouteData(
         initialStep: CollectionEntryStep.items,
-        initialType: _collectionType(draft.channel),
+        initialType: CollectionChannel.of(draft.channel),
         collectionId: draft.id,
       ),
     );
@@ -346,14 +363,8 @@ class _RecordsTabScreenState extends State<RecordsTabScreen> {
     };
   }
 
-  CollectionType _collectionType(String channel) =>
-      channel.toUpperCase() == 'D2D'
-      ? CollectionType.d2d
-      : channel.toUpperCase() == 'RAMP'
-      ? CollectionType.ramp
-      : CollectionType.mrfStation;
-
-  bool _matchesDate(CollectionModel item) {
+  bool _matchesDate(CollectionModel item, _RecordsDateFilter filter) {
+    if (filter == _RecordsDateFilter.all) return true;
     final rawDate = item.collectedAt ?? item.updatedAt;
     final value = DateTime.tryParse(rawDate);
     if (value == null) return true;
@@ -361,7 +372,8 @@ class _RecordsTabScreenState extends State<RecordsTabScreen> {
     final istNow = IstDateTime.now();
     final today = DateTime(istNow.year, istNow.month, istNow.day);
     final day = DateTime(istDay.year, istDay.month, istDay.day);
-    return switch (_dateFilter) {
+    return switch (filter) {
+      _RecordsDateFilter.all => true,
       _RecordsDateFilter.today => day == today,
       _RecordsDateFilter.yesterday =>
         day == today.subtract(const Duration(days: 1)),
@@ -393,7 +405,10 @@ class _RecordsTabScreenState extends State<RecordsTabScreen> {
 
   Future<void> _discardDraft() async {
     final id = _draftToDiscard;
-    if (id != null) await EerlLocalRepository.instance.discardDraft(id);
+    if (id != null) {
+      await EerlLocalRepository.instance.discardDraft(id);
+      unawaited(BootstrapSyncService.instance.triggerAfterLocalMutation());
+    }
     if (!mounted) return;
     await _controller.load();
     if (!mounted) return;
@@ -413,13 +428,18 @@ class _RecordsTabScreenState extends State<RecordsTabScreen> {
       barrierColor: Colors.black.withValues(alpha: 0.56),
       isScrollControlled: true,
       builder: (context) => _RecordsFilterSheet(
-        selectedDate: _dateFilter,
+        selectedDate: _showDrafts ? _draftDateFilter : _dateFilter,
         selectedType: _typeFilter,
+        allDates: _showDrafts,
       ),
     );
     if (selected != null && mounted) {
       setState(() {
-        _dateFilter = selected.date;
+        if (_showDrafts) {
+          _draftDateFilter = selected.date;
+        } else {
+          _dateFilter = selected.date;
+        }
         _typeFilter = selected.type;
       });
     }
@@ -505,7 +525,7 @@ class _SearchField extends StatelessWidget {
 
 enum _RecordsTypeFilter { all, d2d, mrf, ramp }
 
-enum _RecordsDateFilter { today, yesterday, lastSevenDays }
+enum _RecordsDateFilter { all, today, yesterday, lastSevenDays }
 
 enum _RecordsStatusFilter { all, pending, verified, rejected }
 
@@ -577,9 +597,13 @@ class _RecordsFilterSheet extends StatefulWidget {
   const _RecordsFilterSheet({
     required this.selectedDate,
     required this.selectedType,
+    required this.allDates,
   });
   final _RecordsDateFilter selectedDate;
   final _RecordsTypeFilter selectedType;
+
+  /// Offers "All" too: drafts are not limited to the last 7 days.
+  final bool allDates;
 
   @override
   State<_RecordsFilterSheet> createState() => _RecordsFilterSheetState();
@@ -592,6 +616,7 @@ class _RecordsFilterSheetState extends State<_RecordsFilterSheet> {
   @override
   Widget build(BuildContext context) {
     final labels = <_RecordsDateFilter, String>{
+      if (widget.allDates) _RecordsDateFilter.all: context.l10n.recordsAll,
       _RecordsDateFilter.today: context.l10n.recordsFilterToday,
       _RecordsDateFilter.yesterday: context.l10n.recordsFilterYesterday,
       _RecordsDateFilter.lastSevenDays: context.l10n.recordsFilterLastSevenDays,
@@ -635,7 +660,7 @@ class _RecordsFilterSheetState extends State<_RecordsFilterSheet> {
               label: context.l10n.recordsFilterByDate,
             ),
             const SizedBox(height: 8),
-            for (final value in _RecordsDateFilter.values)
+            for (final value in labels.keys)
               _FilterChoice(
                 key: Key('records-date-${value.name}'),
                 label: labels[value]!,

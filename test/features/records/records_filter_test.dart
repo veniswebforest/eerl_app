@@ -147,7 +147,7 @@ void main() {
     // Verify Drafts segmented control is active and drafts are shown
     expect(find.text('Collection Drafts'), findsOneWidget);
     expect(find.text('D2D'), findsOneWidget);
-    expect(find.text('RAMP'), findsOneWidget);
+    expect(find.text('Ramp'), findsOneWidget);
 
     // Type filters now live in the Figma filter bottom sheet and apply only
     // after the user confirms them.
@@ -157,7 +157,7 @@ void main() {
     await tester.tap(find.byKey(const Key('records-apply-filter')));
     await tester.pumpAndSettle();
     expect(find.text('D2D'), findsOneWidget);
-    expect(find.text('RAMP'), findsNothing);
+    expect(find.text('Ramp'), findsNothing);
 
     await tester.tap(find.byKey(const Key('records-date-filter')));
     await tester.pumpAndSettle();
@@ -165,7 +165,7 @@ void main() {
     await tester.tap(find.byKey(const Key('records-apply-filter')));
     await tester.pumpAndSettle();
     expect(find.text('D2D'), findsNothing);
-    expect(find.text('RAMP'), findsOneWidget);
+    expect(find.text('Ramp'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('records-date-filter')));
     await tester.pumpAndSettle();
@@ -173,7 +173,7 @@ void main() {
     await tester.tap(find.byKey(const Key('records-apply-filter')));
     await tester.pumpAndSettle();
     expect(find.text('D2D'), findsOneWidget);
-    expect(find.text('RAMP'), findsOneWidget);
+    expect(find.text('Ramp'), findsOneWidget);
 
     // Open Date filter sheet
     await tester.tap(find.byKey(const Key('records-date-filter')));
@@ -184,7 +184,7 @@ void main() {
     await tester.tap(find.byKey(const Key('records-apply-filter')));
     await tester.pumpAndSettle();
     expect(find.text('D2D'), findsOneWidget);
-    expect(find.text('RAMP'), findsNothing);
+    expect(find.text('Ramp'), findsNothing);
 
     // Open Date filter sheet again and select Yesterday
     await tester.tap(find.byKey(const Key('records-date-filter')));
@@ -193,16 +193,16 @@ void main() {
     await tester.tap(find.byKey(const Key('records-apply-filter')));
     await tester.pumpAndSettle();
     expect(find.text('D2D'), findsNothing);
-    expect(find.text('RAMP'), findsOneWidget);
+    expect(find.text('Ramp'), findsOneWidget);
 
-    // Last 7 days restores both dates (the design no longer has date "All").
+    // Last 7 days restores both dates.
     await tester.tap(find.byKey(const Key('records-date-filter')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('records-date-lastSevenDays')));
     await tester.tap(find.byKey(const Key('records-apply-filter')));
     await tester.pumpAndSettle();
     expect(find.text('D2D'), findsOneWidget);
-    expect(find.text('RAMP'), findsOneWidget);
+    expect(find.text('Ramp'), findsOneWidget);
 
     // Search filter on drafts
     await tester.runAsync(() async {
@@ -220,7 +220,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(CollectionDraftCard),
-        matching: find.text('RAMP'),
+        matching: find.text('Ramp'),
       ),
       findsOneWidget,
     );
@@ -241,7 +241,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(CollectionDraftCard),
-        matching: find.text('RAMP'),
+        matching: find.text('Ramp'),
       ),
       findsOneWidget,
     );

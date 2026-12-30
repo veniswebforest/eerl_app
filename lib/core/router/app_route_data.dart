@@ -5,6 +5,7 @@ import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/stock/model/stock_item.dart';
 import 'package:eerl_app/features/supervisor_tasks/model/supervisor_task_detail_status.dart';
+import 'package:eerl_app/features/tasks/model/task_list_item.dart';
 import 'package:eerl_app/features/wallet/model/cash_request_detail_status.dart';
 import 'package:eerl_app/features/wallet/model/expense_claim_detail_status.dart';
 
@@ -109,6 +110,9 @@ class _AppRouteExtraEncoder extends Converter<Object?, Object?> {
     ExpenseClaimDetailStatus value => ['ExpenseClaimDetailStatus', value.name],
     CashRequestDetailStatus value => ['CashRequestDetailStatus', value.name],
     StockStage value => ['StockStage', value.name],
+    // The tab the supervisor's task list opens on (Home's Pending and
+    // Completed counts): without it every Back from that list threw.
+    TaskListStatus value => ['TaskListStatus', value.name],
     _ => throw FormatException(
       'Cannot restore route extra ${input.runtimeType}',
     ),
@@ -162,6 +166,7 @@ class _AppRouteExtraDecoder extends Converter<Object?, Object?> {
         values[1]! as String,
       ),
       'StockStage' => StockStage.values.byName(values[1]! as String),
+      'TaskListStatus' => TaskListStatus.values.byName(values[1]! as String),
       _ => throw FormatException('Unknown restored route extra $type'),
     };
   }

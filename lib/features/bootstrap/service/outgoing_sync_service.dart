@@ -6,10 +6,12 @@ import 'package:eerl_app/core/constants/app_constants.dart';
 import 'package:eerl_app/core/local_database/app_database.dart';
 import 'package:eerl_app/core/local_database/database_tables.dart';
 import 'package:eerl_app/core/local_database/outbound/outbound_tables.dart';
+import 'package:eerl_app/core/local_database/outbox_queue.dart';
 import 'package:eerl_app/core/logging/app_logger.dart';
 import 'package:eerl_app/core/network/app_http_client.dart';
 import 'package:eerl_app/core/network/internet_connectivity_service.dart';
 import 'package:eerl_app/features/auth/data/auth_session_storage.dart';
+import 'package:eerl_app/features/bootstrap/data/bootstrap_remote_service.dart';
 import 'package:eerl_app/features/bootstrap/service/item_image_cache_service.dart';
 import 'package:eerl_app/features/outbound/data/outbound_sync_applier.dart';
 import 'package:http/http.dart' as http;
@@ -43,12 +45,120 @@ class OutgoingSyncService {
   final Future<bool> Function()? _internetAccessChecker;
   Future<void>? _activeDrain;
 
+  /// Set when the server answered a queued change with "the session is
+  /// over" (a `401`, or the account / phone access switched off) in the
+  /// last drain. The change stays queued and is sent after the next sign-in.
+  BootstrapApiException? sessionRefusal;
+
+  /// Runs a sync when a change that could not be sent is due again. The app
+  /// sets it at start; left null (tests) nothing is scheduled.
+  ///
+  /// A change waits 30 s, 2 min, 10 min, then 30 min after a lost reply (the
+  /// docs), but nothing woke the sender when that time came: it waited for
+  /// the next action or signal, minutes later on a good network.
+  void Function()? onRetryDue;
+  Timer? _retryTimer;
+
+  /// Auto sync stays on while anything is in the outbox (30 Dec 2026). A
+  /// change with a retry time was woken when it was due, but one that was
+  /// never tried (no network at the time), one waiting for its photos, or
+  /// one the server refused had no time: it sat until the person did
+  /// something or tapped Sync.
+  ///
+  /// A waiting change is tried again after [waitingRetry]; while nothing
+  /// moves the wait doubles, up to [waitingRetryLimit]. Only refused changes
+  /// left: every [refusedRetry].
+  Duration waitingRetry = const Duration(seconds: 30);
+  Duration waitingRetryLimit = const Duration(minutes: 5);
+  Duration refusedRetry = const Duration(minutes: 10);
+  int _stillWaitingRuns = 0;
+  String? _lastWaitingMark;
+
+  /// Arms the next automatic sync when none is armed. Called when a sync
+  /// run ends: a run that was skipped before the outbox was looked at (no
+  /// network, for one) would otherwise leave nothing to wake the sender.
+  Future<void> keepAutoSyncOn() async {
+    if (_retryTimer != null || _activeDrain != null) return;
+    await _scheduleRetryWakeUp();
+  }
+
+  Future<void> _scheduleRetryWakeUp() async {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    final wake = onRetryDue;
+    if (wake == null) return;
+    // Signed out, or the server ended the session: the outbox is kept and
+    // goes out after the next sign-in, which starts a sync itself.
+    final token = await _sessionStorage.getAccessToken();
+    if (sessionRefusal != null || token == null || token.trim().isEmpty) {
+      _stillWaitingRuns = 0;
+      _lastWaitingMark = null;
+      return;
+    }
+    final row = (await _database.rawQuery("""
+      SELECT
+        MIN(CASE WHEN status = 'queued' THEN next_attempt_at END) AS due,
+        SUM(CASE WHEN status <> 'failed' AND next_attempt_at IS NULL
+                 THEN 1 ELSE 0 END) AS waiting,
+        SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS refused,
+        COUNT(*) AS total,
+        MAX(seq) AS newest
+      FROM ${DatabaseTables.outbox}
+    """)).first;
+    final waiting = (row['waiting'] as num?)?.toInt() ?? 0;
+    final refused = (row['refused'] as num?)?.toInt() ?? 0;
+    final due = DateTime.tryParse(row['due'] as String? ?? '');
+
+    // The same rows as after the last run: nothing moved, so wait longer.
+    final mark = '${row['total']}/${row['newest']}/$refused';
+    _stillWaitingRuns = waiting > 0 && mark == _lastWaitingMark
+        ? _stillWaitingRuns + 1
+        : 0;
+    _lastWaitingMark = waiting > 0 ? mark : null;
+
+    Duration? wait;
+    void sooner(Duration candidate) {
+      if (wait == null || candidate < wait!) wait = candidate;
+    }
+
+    if (due != null) {
+      sooner(
+        due.toUtc().difference(DateTime.now().toUtc()) +
+            const Duration(seconds: 1),
+      );
+    }
+    if (waiting > 0) {
+      var step = waitingRetry;
+      for (var i = 0; i < _stillWaitingRuns; i++) {
+        step *= 2;
+        if (step >= waitingRetryLimit) {
+          step = waitingRetryLimit;
+          break;
+        }
+      }
+      sooner(step);
+    }
+    if (refused > 0) sooner(refusedRetry);
+    var delay = wait;
+    if (delay == null) return; // the outbox is empty
+    if (delay < const Duration(seconds: 1)) delay = const Duration(seconds: 1);
+    _retryTimer = Timer(delay, () {
+      _retryTimer = null;
+      wake();
+    });
+    _log(
+      'Next automatic sync in ${delay.inSeconds}s '
+      '(waiting=$waiting refused=$refused)',
+    );
+  }
+
   Future<void> drain() {
     final active = _activeDrain;
     if (active != null) return active;
     late final Future<void> run;
     run = _drain().whenComplete(() {
       if (identical(_activeDrain, run)) _activeDrain = null;
+      unawaited(_scheduleRetryWakeUp());
     });
     _activeDrain = run;
     return run;
@@ -81,10 +191,11 @@ class OutgoingSyncService {
       return;
     }
     await _reconcileKnownFailedConflicts(token);
+    // `last_error` stays: Sync Status shows the server's reason until the
+    // item is accepted or refused again.
     final resetCount = await _database.update(DatabaseTables.outbox, {
       'status': 'queued',
       'attempts': 0,
-      'last_error': null,
       'next_attempt_at': null,
     }, where: "status IN ('queued', 'failed')");
     _log('$reason sync re-queued $resetCount outbox item(s)');
@@ -125,9 +236,12 @@ class OutgoingSyncService {
       'status': 'failed',
     }, where: "status = 'uploading'");
 
+    sessionRefusal = null;
     await _repairUploadedPhotoReferences();
     var photoProgress = await _uploadWaitingPhotos(token);
     while (true) {
+      // The session is over: nothing more is sent until the next sign-in.
+      if (sessionRefusal != null) return;
       final next = await _nextOutboxItem();
       if (next == null) return;
       if ((next['photos_waiting'] as num?)?.toInt() != 0) {
@@ -325,6 +439,10 @@ class OutgoingSyncService {
         await _dropTransferDecision(item, 'HTTP 404');
         return;
       }
+      if (item['kind'] == 'approve_many' && response.statusCode == 404) {
+        await _splitApproveMany(item);
+        return;
+      }
       if (response.statusCode == 422 &&
           code == 'LEAD_CONVERTED' &&
           item['entity'] == OutboundTables.outboundSources &&
@@ -343,9 +461,28 @@ class OutgoingSyncService {
         _log('DROPPED #$seq 404 (request escalated past this user)');
         return;
       }
+      final refusal = BootstrapApiException(
+        message: _errorMessage(responseBody) ?? '',
+        code: _topErrorCode(responseBody) ?? code,
+        statusCode: response.statusCode,
+      );
+      if (refusal.endsSession) {
+        // Not the record's fault (the docs: stop, resume after login): it
+        // goes back in the queue and the app goes to sign-in.
+        await _database.update(
+          DatabaseTables.outbox,
+          {'status': 'queued'},
+          where: "seq = ? AND status = 'sending'",
+          whereArgs: [seq],
+        );
+        sessionRefusal = refusal;
+        _log('STOPPED at #$seq: HTTP ${response.statusCode} ${refusal.code}');
+        return;
+      }
       await _fail(
         item,
         'HTTP ${response.statusCode}${code == null ? '' : ' $code'}',
+        message: _errorMessage(responseBody),
       );
     } on TimeoutException catch (error) {
       if (apiSuccessLogged) {
@@ -492,6 +629,29 @@ class OutgoingSyncService {
         whereArgs: [seq],
       );
 
+      if (entity == DatabaseTables.collections &&
+          item['kind'] == 'approve_many') {
+        // Every id the call carried is done: approved now, or `skipped`
+        // because it was decided already. The next /bootstrap brings each
+        // one's real state (the docs, 18 Dec 2026).
+        for (final id in _approveManyIds(item)) {
+          final left = Sqflite.firstIntValue(
+            await txn.rawQuery(
+              'SELECT COUNT(*) FROM ${DatabaseTables.outbox} '
+              'WHERE entity = ? AND entity_id = ?',
+              [entity, id],
+            ),
+          );
+          if (left != 0) continue;
+          await txn.update(
+            entity,
+            {'sync_state': 'synced'},
+            where: "id = ? AND sync_state <> 'synced'",
+            whereArgs: [id],
+          );
+        }
+        return;
+      }
       if (OutboundTables.tablesWithSyncState.contains(entity)) {
         final left = Sqflite.firstIntValue(
           await txn.rawQuery(
@@ -1043,11 +1203,59 @@ class OutgoingSyncService {
     _log('RETRY #${item['seq']} in ${delay.inSeconds}s: $error');
   }
 
-  Future<void> _fail(Map<String, Object?> item, String error) async {
+  /// [message] is the server's own sentence. It is kept on a second line of
+  /// `last_error`, so Sync Status can show the person why (the docs' rule
+  /// for a refused write).
+  /// The collections one "approve several" call carries.
+  List<String> _approveManyIds(Map<String, Object?> item) {
+    try {
+      final body = jsonDecode(item['body'] as String? ?? '{}');
+      final ids = body is Map ? body['ids'] : null;
+      if (ids is List) return ids.whereType<String>().toList(growable: false);
+    } on FormatException {
+      // Falls through to the one id the row names.
+    }
+    return [item['entity_id']! as String];
+  }
+
+  /// A server that does not have `POST /collections/approve` yet answers
+  /// 404: the same approvals go out one by one, as a single approve does.
+  Future<void> _splitApproveMany(Map<String, Object?> item) async {
+    final ids = _approveManyIds(item);
+    await _database.runInTransaction((txn) async {
+      await txn.delete(
+        DatabaseTables.outbox,
+        where: 'seq = ?',
+        whereArgs: [item['seq']],
+      );
+      for (final id in ids) {
+        await OutboxQueue.enqueue(
+          txn,
+          method: 'POST',
+          path: '/collections/$id/approve',
+          entity: DatabaseTables.collections,
+          entityId: id,
+          kind: 'approve',
+          refs: [id],
+          createdAt: item['created_at'] as String?,
+        );
+      }
+    });
+    _log('SPLIT #${item['seq']} into ${ids.length} single approvals (404)');
+  }
+
+  Future<void> _fail(
+    Map<String, Object?> item,
+    String error, {
+    String? message,
+  }) async {
+    final reason = message == null || message.trim().isEmpty
+        ? error
+        : '$error\n${message.trim()}';
     await _database.runInTransaction((txn) async {
       await txn.update(
         DatabaseTables.outbox,
-        {'status': 'failed', 'last_error': error},
+        {'status': 'failed', 'last_error': reason},
         where: 'seq = ?',
         whereArgs: [item['seq']],
       );
@@ -1061,6 +1269,16 @@ class OutgoingSyncService {
           where: 'id = ?',
           whereArgs: [item['entity_id']],
         );
+        if (item['kind'] == 'approve_many') {
+          for (final id in _approveManyIds(item)) {
+            await txn.update(
+              entity,
+              {'sync_state': 'failed'},
+              where: 'id = ?',
+              whereArgs: [id],
+            );
+          }
+        }
       }
     });
     AppLogger.syncError('OUTBOX_FAILED', '#${item['seq']}: $error');
@@ -2181,6 +2399,113 @@ class OutgoingSyncService {
     return decoded is Map
         ? Map<String, Object?>.from(decoded)
         : <String, Object?>{};
+  }
+
+  /// The error's own code, not a detail's (`ACCOUNT_SUSPENDED`, whose detail
+  /// says `PHONE_ACCESS_OFF`).
+  String? _topErrorCode(Map<String, Object?> body) {
+    final error = body['error'];
+    return error is Map ? error['code']?.toString() : null;
+  }
+
+  /// The sentence the server wrote for the person: the first detail's, else
+  /// the error's own.
+  String? _errorMessage(Map<String, Object?> body) {
+    final error = body['error'];
+    if (error is! Map) return null;
+    final details = error['details'];
+    if (details is List && details.isNotEmpty && details.first is Map) {
+      final detail = (details.first as Map)['message']?.toString();
+      if (detail != null && detail.trim().isNotEmpty) return detail;
+    }
+    return error['message']?.toString();
+  }
+
+  /// Sync Status › Discard: gives up a change the server refused.
+  ///
+  /// The refused item and every later change queued for the same record
+  /// leave the queue, the phone's copy of that record goes, and the cursor is
+  /// cleared, so the next download is a full one and brings the server's
+  /// version back when it has one. A record that was never on the server
+  /// stays gone. False when [seq] is not a refused item.
+  Future<bool> discardFailedItem(int seq) async {
+    final active = _activeDrain;
+    if (active != null) await active;
+    final discarded = await _database.runInTransaction((txn) async {
+      final rows = await txn.query(
+        DatabaseTables.outbox,
+        columns: const ['seq', 'entity', 'entity_id', 'kind', 'body'],
+        where: "seq = ? AND status = 'failed'",
+        whereArgs: [seq],
+      );
+      if (rows.isEmpty) return false;
+      final entity = rows.single['entity']! as String;
+      final entityId = rows.single['entity_id']! as String;
+      if (rows.single['kind'] == 'approve_many') {
+        // The approvals are dropped, not the agents' collections: each goes
+        // back to what the server holds with the full download below.
+        await txn.delete(
+          DatabaseTables.outbox,
+          where: 'seq = ?',
+          whereArgs: [seq],
+        );
+        for (final id in _approveManyIds(rows.single)) {
+          await txn.update(
+            entity,
+            {'sync_state': 'synced'},
+            where: 'id = ?',
+            whereArgs: [id],
+          );
+        }
+        return true;
+      }
+      final queued = await txn.query(
+        DatabaseTables.outbox,
+        columns: const ['seq'],
+        where: 'entity = ? AND entity_id = ?',
+        whereArgs: [entity, entityId],
+      );
+      for (final row in queued) {
+        await txn.delete(
+          DatabaseTables.outboxPhotos,
+          where: 'outbox_seq = ?',
+          whereArgs: [row['seq']],
+        );
+      }
+      await txn.delete(
+        DatabaseTables.outbox,
+        where: 'entity = ? AND entity_id = ?',
+        whereArgs: [entity, entityId],
+      );
+      if (entity == DatabaseTables.centerItems) {
+        // The material list of one centre and type: its rows are not the
+        // person's to delete; the full download puts the server's back.
+        await txn.update(DatabaseTables.centerItems, {
+          'sync_state': 'synced',
+        }, where: "sync_state <> 'synced'");
+      } else if (_tablesWithSyncState.contains(entity) ||
+          OutboundTables.tablesWithSyncState.contains(entity)) {
+        if (entity == DatabaseTables.collections) {
+          await txn.delete(
+            DatabaseTables.collectionItems,
+            where: 'collection_id = ?',
+            whereArgs: [entityId],
+          );
+        } else if (entity == DatabaseTables.transfers) {
+          await txn.delete(
+            DatabaseTables.transferItems,
+            where: 'transfer_id = ?',
+            whereArgs: [entityId],
+          );
+        }
+        await txn.delete(entity, where: 'id = ?', whereArgs: [entityId]);
+      }
+      return true;
+    });
+    if (!discarded) return false;
+    await _database.setSyncMeta('cursor', '');
+    _log('DISCARDED #$seq by the user; the next download is a full one');
+    return true;
   }
 
   String? _errorCode(Map<String, Object?> body) {

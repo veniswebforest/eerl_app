@@ -166,11 +166,6 @@ void main() {
     ('agent home', HomeScreen(), DashboardUserRole.collectionAgent),
     ('collections', CollectionsTabScreen(), DashboardUserRole.collectionAgent),
     ('records', RecordsTabScreen(), DashboardUserRole.collectionAgent),
-    (
-      'verification',
-      Scaffold(body: SupervisorVerificationScreen()),
-      DashboardUserRole.supervisor,
-    ),
     ('agent profile', ProfileScreen(), DashboardUserRole.collectionAgent),
     ('supervisor home', HomeScreen(), DashboardUserRole.supervisor),
     (

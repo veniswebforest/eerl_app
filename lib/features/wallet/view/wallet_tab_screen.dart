@@ -199,7 +199,7 @@ class _WalletTabScreenState extends State<WalletTabScreen> {
           title: item.categoryLabel,
           date: _date(item.createdAt),
           amount: '₹${item.amount.toStringAsFixed(2)}',
-          statusLabel: item.status,
+          statusLabel: _statusWord(item.status),
           status: _claimStatus(item.status),
           onTap: () => _openExpenseClaim(item),
         ),
@@ -226,7 +226,7 @@ class _WalletTabScreenState extends State<WalletTabScreen> {
               : 'Cash request',
           date: _date(item.createdAt),
           amount: '₹${item.amount.toStringAsFixed(2)}',
-          statusLabel: item.status,
+          statusLabel: _statusWord(item.status),
           status: _claimStatus(item.status),
           onTap: () => _openCashRequest(item),
         ),
@@ -241,6 +241,13 @@ class _WalletTabScreenState extends State<WalletTabScreen> {
         ? value
         : DateFormat('dd MMM yyyy, hh:mm a').format(date);
   }
+
+  /// The status in the app's language; the stored code was shown as it is.
+  String _statusWord(String value) => switch (_claimStatus(value)) {
+    ExpenseClaimStatus.verified => context.l10n.transferStatusApproved,
+    ExpenseClaimStatus.flagged => context.l10n.transferStatusRejected,
+    ExpenseClaimStatus.pending => context.l10n.transferStatusPending,
+  };
 
   ExpenseClaimStatus _claimStatus(String value) =>
       switch (value.toUpperCase()) {

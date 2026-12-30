@@ -517,14 +517,27 @@ class _SupervisorMrfPeopleScreenState extends State<SupervisorMrfPeopleScreen> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
                     children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: _BackButton(
-                          onTap: () => setState(() {
-                            _selectedPerson = null;
-                            _view = SupervisorMrfPeopleView.list;
-                          }),
-                        ),
+                      Row(
+                        children: [
+                          _BackButton(
+                            onTap: () => setState(() {
+                              _selectedPerson = null;
+                              _view = SupervisorMrfPeopleView.list;
+                            }),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Text(
+                              _selectedPerson == null
+                                  ? context.l10n.supervisorMrfAddNewPerson
+                                  : context.l10n.edit,
+                              key: const Key('supervisor-mrf-form-title'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.semiboldH6_20,
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 24),
                       _RequiredField(

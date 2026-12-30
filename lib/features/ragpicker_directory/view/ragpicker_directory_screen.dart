@@ -461,8 +461,24 @@ class _RagpickerDirectoryScreenState extends State<RagpickerDirectoryScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: _FigmaBackButton(
-                    onTap: () => setState(() => _selectedItem = null),
+                  child: Row(
+                    children: [
+                      _FigmaBackButton(
+                        onTap: () => setState(() => _selectedItem = null),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Text(
+                          context.l10n.ragpickerDetailsTitle,
+                          key: const Key('ragpicker-detail-title'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.semiboldH6_20.copyWith(
+                            color: AppColors.neutral950,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 24),

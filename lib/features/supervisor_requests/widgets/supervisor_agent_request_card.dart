@@ -136,17 +136,21 @@ class SupervisorAgentRequestCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Flexible(child: _RequestStatusChip(status: item.status)),
+                    // The status is read whole; the time beside it shrinks
+                    // to fit when the row is narrow.
+                    _RequestStatusChip(status: item.status),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        _formatListTime(),
-                        key: ValueKey('supervisor-request-time-${item.id}'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.end,
-                        style: AppTextStyles.semiboldH10_12.copyWith(
-                          color: AppColors.neutral400,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Text(
+                          _formatListTime(),
+                          key: ValueKey('supervisor-request-time-${item.id}'),
+                          maxLines: 1,
+                          style: AppTextStyles.semiboldH10_12.copyWith(
+                            color: AppColors.neutral400,
+                          ),
                         ),
                       ),
                     ),

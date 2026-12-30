@@ -12,23 +12,10 @@ class StockMaterialCard extends StatelessWidget {
     super.key,
     required this.item,
     required this.fallbackImage,
-    this.updatedLabel,
   });
 
   final StockModel item;
   final String fallbackImage;
-
-  /// How fresh the figure is, e.g. "10m ago" (time of the last sync).
-  final String? updatedLabel;
-
-  /// "Just now", "10m ago", "3h ago" or "2d ago" for [at] seen from [now].
-  static String agoLabel(DateTime at, DateTime now) {
-    final minutes = now.difference(at).inMinutes;
-    if (minutes < 1) return 'Just now';
-    if (minutes < 60) return '${minutes}m ago';
-    if (minutes < 1440) return '${minutes ~/ 60}h ago';
-    return '${minutes ~/ 1440}d ago';
-  }
 
   @override
   Widget build(BuildContext context) => Container(
@@ -60,7 +47,7 @@ class StockMaterialCard extends StatelessWidget {
             children: [
               Text(
                 item.displayName ?? item.itemId,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.semiboldH9_14.copyWith(
                   color: AppColors.neutral950,
@@ -127,16 +114,6 @@ class StockMaterialCard extends StatelessWidget {
             ],
           ),
         ),
-        if (updatedLabel != null) ...[
-          const SizedBox(width: 8),
-          Text(
-            updatedLabel!,
-            key: const Key('stock-updated-ago'),
-            style: AppTextStyles.mediumSH9_12.copyWith(
-              color: AppColors.neutral500,
-            ),
-          ),
-        ],
       ],
     ),
   );

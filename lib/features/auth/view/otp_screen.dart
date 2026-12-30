@@ -24,6 +24,7 @@ class OtpScreen extends StatefulWidget {
     required this.phoneNumber,
     this.onAuthenticated,
     this.onNoRoleAccess,
+    this.onSetupIssue,
     this.loadInitialRole,
     this.startInitialSync,
   });
@@ -33,6 +34,9 @@ class OtpScreen extends StatefulWidget {
 
   /// Instead of opening the "no access" screen (tests).
   final VoidCallback? onNoRoleAccess;
+
+  /// Given by a test: the server says the person cannot use the app now.
+  final ValueChanged<String>? onSetupIssue;
   final Future<DashboardUserRole> Function()? loadInitialRole;
   final Future<void> Function()? startInitialSync;
 
@@ -89,6 +93,36 @@ class _OtpScreenState extends State<OtpScreen>
     if ((answer.supervisorName ?? '').trim().isNotEmpty) return null;
     final message = answer.message?.trim() ?? '';
     return message.isEmpty ? null : message;
+  }
+
+  /// Who the code went to. The server names the reporting manager and their
+  /// number; the screen showed the agent's own number as the manager's.
+  String get _codeSentMessage {
+    final l10n = context.l10n;
+    final auth = context.watch<AuthProvider>();
+    final answer = auth.sendOtpResponse;
+    final name = answer?.supervisorName?.trim() ?? '';
+    final phone = _maskNumber(answer?.supervisorPhone?.trim() ?? '');
+    if (auth.usesEmail && name.isEmpty) {
+      return l10n.otpDescription(_maskedPhone);
+    }
+    if (name.isNotEmpty && phone.isNotEmpty) {
+      return l10n.otpDescriptionManager('$name ($phone)');
+    }
+    if (name.isNotEmpty || phone.isNotEmpty) {
+      return l10n.otpDescriptionManager(name.isNotEmpty ? name : phone);
+    }
+    final message = answer?.message?.trim() ?? '';
+    return message.isNotEmpty ? message : l10n.otpDescriptionNoNumber;
+  }
+
+  /// "+91 98****11" from a full number; one already masked is left alone.
+  static String _maskNumber(String phone) {
+    if (phone.isEmpty || phone.contains('*')) return phone;
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 10) return phone;
+    final local = digits.substring(digits.length - 10);
+    return '+91 ${local.substring(0, 2)}****${local.substring(8)}';
   }
 
   /// Who the code is for: the masked number, or the masked email when the
@@ -153,8 +187,25 @@ class _OtpScreenState extends State<OtpScreen>
       var role = responseRoles.length == 1
           ? responseRoles.single
           : await (widget.loadInitialRole ?? _storedDashboardRole)();
+      if (responseRoles.length > 1 && !responseRoles.contains(role)) {
+        role = responseRoles.first;
+      }
+      if (!mounted) return;
+      // `me.setup` (30 Dec 2026): their centre is closed for now, or none is
+      // assigned. The server says why; Home would only open empty.
+      final issue = authProvider.verifyOtpResponse?.me?.setupIssue;
+      if (issue != null) {
+        final onSetupIssue = widget.onSetupIssue;
+        if (onSetupIssue != null) {
+          onSetupIssue(issue);
+          return;
+        }
+        await AppDatabase.instance.setSyncMeta('active_role', role.syncMetaKey);
+        if (!mounted) return;
+        context.go(AppRoutes.accountSetup, extra: issue);
+        return;
+      }
       if (responseRoles.length > 1) {
-        if (!responseRoles.contains(role)) role = responseRoles.first;
         final selected = await _chooseLoginRole(responseRoles, role);
         if (selected == null || !mounted) return;
         role = selected;
@@ -370,7 +421,7 @@ class _OtpScreenState extends State<OtpScreen>
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    _emailedCodeMessage ?? l10n.otpDescription(_maskedPhone),
+                    _emailedCodeMessage ?? _codeSentMessage,
                     textAlign: TextAlign.center,
                     style: AppTextStyles.regularB7_14.copyWith(
                       color: context.palette.neutral950,

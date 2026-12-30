@@ -2,7 +2,7 @@
 
 Read this before you design a new screen or change an old one. It covers every role and all four projects (`@main`, `@driver-ps`, `@iec`, `@customer`) on iPhone, iPad, Android phone and Android tablet.
 
-**Last updated:** 29 Dec 2026. The admin panel has its own version: `docs/design/admin-design-rules.html`.
+**Last updated:** 30 Dec 2026. The admin panel has its own version: `docs/design/admin-design-rules.html`.
 
 ## How to use this file
 
@@ -67,7 +67,7 @@ Main app widgets are in `lib/shared/widgets/`, except the two role cards: `lib/f
 | Empty-state drawing (worker and bin) | `AppEmptyIllustration` (`opacity: .3` for a list that is only empty for now) |
 | Date under a field | `DashboardPickerBox` (`placeholder: true` while empty) with `DashboardDatePicker` (`closedDays` get a red dot, `blockedDays` are grey, `onDisabledTap` says why) |
 | Header bell | `AppUnreadBell` (grey round background; pass `cool50` on a Home or Profile header; `unread: false` hides the red dot). On `DashboardAppBar` pass `notificationUnread` |
-| Header bell of the Collection Agent and Supervisor | `AppNotificationBell` (`lib/features/notifications/widgets/app_notification_bell.dart`): the unread count of the active role as a number (`99+` at most, nothing at 0), and the tap that opens Notifications. On all six bottom-bar tabs, last in the header's actions (after a filter or the language); pass `cool50` on a green header. Do not draw another bell, dot or count in a screen |
+| Header bell of the Collection Agent and Supervisor | `AppNotificationBell` (`lib/features/notifications/widgets/app_notification_bell.dart`): the unread count of the active role as a number (`99+` at most, nothing at 0), and the tap that opens Notifications. On the bottom-bar tabs, last in the header's actions (after a filter or the language); pass `cool50` on a green header. Not on the supervisor's Collection History: Select has the bell's place there (30 Dec, the user's decision) Do not draw another bell, dot or count in a screen |
 | Yes / no question | `AppConfirmationDialog` |
 | Actions and Account part of a Profile | `ProfileActionsSection` (`lib/features/profile/widgets/`): Sync Data, Export Outbox, App Lock, Logout, Delete Account. A role gives only its sync and logout popups |
 | Short message after an action (toast bar) | `AppSnackbar` or `AppTopNotification` in `@main`, `ModuleToast` in `@driver-ps` and `@iec`, `AppSnackbar` in `@customer`. All three draw the same bar. See section 8 |
@@ -189,6 +189,7 @@ Keep it compact: no large empty boxes, no picture cards where an icon row is eno
 - Show an action only when it can be used. Sync Now shows only when the phone is online and the outbox has entries.
 - With one role, Home does not show the role name or Switch Role.
 - Every Home count opens its list, already filtered to what it counted. The count and the list must match.
+- Ticking several rows of a list (Collection History): a round Select button in the header, grey when off, green with a ✕ while ticking; a light green bar over the list with Select all, the count and Cancel, and one line that says what to do next; the ticked card is light green with a green border; the buttons for the ticked rows are pinned at the bottom with their count.
 - One green main button per screen. Other actions are outlined. Reject and delete are red.
 - Every list handles loading, empty (an icon and one clear sentence), error (with Retry) and offline.
 - Every Home and every list can be pulled down to refresh; a list pushed over Home shows what the refresh brought without being closed and opened again.

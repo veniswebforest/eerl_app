@@ -77,6 +77,7 @@ class BootstrapMe {
     this.outbound,
     this.source,
     this.signedInWith,
+    this.setupIssue,
   });
 
   final String? scopeKey;
@@ -101,6 +102,17 @@ class BootstrapMe {
   /// `me.signedInWith`: `PHONE` or `EMAIL`. Only the sign-in answers carry
   /// it; `/bootstrap`'s `me` has none.
   final String? signedInWith;
+
+  /// `me.setup.issue` when `me.setup.complete` is false: why this person
+  /// cannot use the app now, in the server's words (their centre is closed,
+  /// no centre or warehouse yet). Null when all is well.
+  final String? setupIssue;
+
+  static String? _setupIssue(Object? setup) {
+    if (setup is! Map || setup['complete'] != false) return null;
+    final issue = setup['issue'];
+    return issue is String && issue.trim().isNotEmpty ? issue.trim() : null;
+  }
 
   factory BootstrapMe.fromJson(Map<String, dynamic> json) {
     final rawUser = json['user'];
@@ -132,6 +144,7 @@ class BootstrapMe {
       source: json['source'] is Map
           ? Map<String, Object?>.from(json['source'] as Map)
           : null,
+      setupIssue: _setupIssue(json['setup']),
       signedInWith: json['signedInWith'] is String
           ? (json['signedInWith'] as String).trim().toUpperCase()
           : null,

@@ -89,11 +89,20 @@ class _EndMyDayScreenState extends State<EndMyDayScreen> {
     } else if (customLoader == null) {
       await OutgoingSyncService.instance.retryAllAndDrain();
     }
-    final pendingOutboxCount = widget.pendingOutboxCount != null
-        ? await widget.pendingOutboxCount!()
-        : customLoader == null
-        ? (await repository.getSyncStatus()).outboxCount
-        : 0;
+    var refusedCount = 0;
+    var pendingOutboxCount = 0;
+    if (widget.pendingOutboxCount != null) {
+      pendingOutboxCount = await widget.pendingOutboxCount!();
+    } else if (customLoader == null) {
+      final status = await repository.getSyncStatus();
+      pendingOutboxCount = status.outboxCount;
+      refusedCount = status.failedCount;
+    }
+    if (refusedCount > 0 && mounted) {
+      // The day checks today's work, so a refused change must be settled
+      // first: the person is told where (it only said "must sync").
+      throw DayCloseApiException(context.l10n.syncRefusedBlocks(refusedCount));
+    }
     if (pendingOutboxCount > 0) {
       throw DayCloseApiException(
         '$pendingOutboxCount pending offline entr${pendingOutboxCount == 1 ? 'y' : 'ies'} '
@@ -386,14 +395,33 @@ class _AgentEndDayContent extends StatelessWidget {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                   children: [
-                    EndDayBalanceField(
-                      label: l10n.endDayOpeningBalance,
-                      value: _money(summary.wallet.opening),
+                    // Opening and cash received side by side: without the
+                    // cash received the figures did not add up to the
+                    // closing balance, and one row keeps that balance on
+                    // the first screen.
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: EndDayBalanceField(
+                            label: l10n.endDayOpeningBalance,
+                            value: _money(summary.wallet.opening),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: EndDayBalanceField(
+                            key: const Key('end-day-cash-received'),
+                            label: l10n.endDayCashReceived,
+                            value: _money(summary.wallet.topUps),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 16),
                     EndDayBalanceField(
                       label: l10n.endDayExpensesLogged,
-                      value: _money(summary.expenses.amount),
+                      value: _money(summary.wallet.expenses),
                     ),
                     const SizedBox(height: 16),
                     EndDayBalanceField(
@@ -438,6 +466,10 @@ class _AgentEndDayContent extends StatelessWidget {
                               : dayClose.blockedReason == 'BEFORE_LOCK_TIME' &&
                                     lockTimeLabel != null
                               ? l10n.endDayCloseAfterTime(lockTimeLabel!)
+                              // Closed already: say so, instead of "cannot
+                              // be closed yet".
+                              : dayClose.blockedReason == 'ALREADY_CLOSED'
+                              ? l10n.endDayAlreadyClosed
                               : dayClose.blockedReason == 'OPEN_DRAFTS' ||
                                     dayClose.openDrafts > 0
                               ? '${dayClose.openDrafts} ${l10n.endDayPendingCollections}'

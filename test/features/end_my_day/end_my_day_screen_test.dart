@@ -69,6 +69,59 @@ void main() {
     expect(find.byKey(const Key('confirm-end-my-day-button')), findsOneWidget);
   });
 
+  testWidgets('the cash received is shown, so the figures add up (30 Dec)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: EndMyDayScreen(
+          hasInternetAccess: () async => true,
+          now: () => DateTime(2026, 12, 30, 12),
+          // The figures the test centre's phone got on 30 Dec 2026.
+          loadData: () async => const DayCloseScreenData(
+            pendingSyncCount: 0,
+            dayClose: DayCloseData(
+              centerId: 'selected-center',
+              date: '2026-12-30',
+              lockTime: '12:20:00',
+              canClose: false,
+              blockedReason: 'BEFORE_LOCK_TIME',
+              openDrafts: 4,
+              summary: DayCloseSummary(
+                wallet: DayCloseWalletSummary(
+                  opening: -1981722.7,
+                  topUps: 2083403.7,
+                  collectionPayments: 5409.5,
+                  expenses: 2900,
+                  closing: 93371.5,
+                ),
+                collections: DayCloseCollectionsSummary(
+                  total: 8,
+                  pendingReview: 2,
+                  rejected: 1,
+                  byUnit: [],
+                ),
+                expenses: DayCloseExpensesSummary(count: 3, amount: 2900),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final received = find.byKey(const Key('end-day-cash-received'));
+    expect(received, findsOneWidget);
+    expect(
+      find.descendant(of: received, matching: find.text('₹ 20,83,403.70')),
+      findsOneWidget,
+    );
+    expect(find.text('Cash Received'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('displays day-close API values and server close state', (
     tester,
   ) async {
@@ -377,6 +430,7 @@ void main() {
     expect(find.text('-₹ 2,531.20'), findsOneWidget);
     expect(find.text('₹ 2,489.00'), findsOneWidget);
     expect(find.text('₹ 8,332.00'), findsOneWidget);
+    expect(find.text('₹ 5,01,150.00'), findsOneWidget);
     expect(find.text('₹ 4,87,797.80'), findsOneWidget);
 
     await tester.scrollUntilVisible(

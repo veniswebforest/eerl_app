@@ -10,7 +10,6 @@ import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
@@ -26,7 +25,6 @@ import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
 import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
 import 'package:eerl_app/shared/widgets/in_app_camera_screen.dart';
-import '../widgets/transfer_dispatch_date_time_picker.dart';
 import 'package:eerl_app/core/theme/app_layout.dart';
 
 class TransferDispatchFlowScreen extends StatefulWidget {
@@ -58,8 +56,6 @@ class _TransferDispatchFlowScreenState
   final _piecesController = TextEditingController();
   List<TransferDispatchPhotoModel> _vehiclePhotos = const [];
   List<TransferDispatchPhotoModel> _weighbridgePhotos = const [];
-  DateTime? _loadedAt;
-  bool _calendarExpanded = true;
   late bool _usePieces;
   bool _loadingDraft = true;
   bool _saving = false;
@@ -97,7 +93,6 @@ class _TransferDispatchFlowScreenState
             max: AppInputLimits.maxBaleCount,
           ) ==
           null &&
-      _loadedAt != null &&
       _vehiclePhotos.isNotEmpty &&
       _dispatchPhotos.length <= 5 &&
       _stockAvailability != null &&
@@ -352,28 +347,9 @@ class _TransferDispatchFlowScreenState
                 inputFormatters: AppInputFormatters.digits(maxLength: 4),
                 onChanged: (_) => setState(() {}),
               ),
-              const SizedBox(height: 8),
-              AppRequiredText(
-                context.l10n.transferLoadedAtRequired,
-                style: AppTextStyles.mediumSH8_14,
-              ),
-              const SizedBox(height: 8),
-              _LoadedAtField(
-                value: _loadedAt,
-                onTap: () =>
-                    setState(() => _calendarExpanded = !_calendarExpanded),
-              ),
-              if (_calendarExpanded) ...[
-                const SizedBox(height: 4),
-                TransferDispatchDateTimePicker(
-                  initialDateTime: _loadedAt,
-                  onCancel: () => setState(() => _calendarExpanded = false),
-                  onConfirm: (value) => setState(() {
-                    _loadedAt = value;
-                    _calendarExpanded = false;
-                  }),
-                ),
-              ],
+              // No "Loaded at" box: the handover is dated the moment Submit
+              // Transfer is pressed (the docs, `handedOverAt`). The time
+              // picked here was asked for and never sent.
               const SizedBox(height: 24),
               _PhotoField(
                 label: context.l10n.transferVehicleWeighbridgePhotoRequired,
@@ -607,57 +583,6 @@ class _WeightUnitOption extends StatelessWidget {
                       color: selected ? Colors.white : AppColors.neutral950,
                     ),
           ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _LoadedAtField extends StatelessWidget {
-  const _LoadedAtField({required this.value, required this.onTap});
-
-  final DateTime? value;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(10),
-    child: InkWell(
-      key: const Key('transfer-loaded-at-field'),
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        height: 55,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          border: Border.all(color: AppColors.cool400),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                value == null
-                    ? context.l10n.transferSelectDateTime
-                    : DateFormat('dd MMM yyyy, hh:mm a').format(value!),
-                style: AppTextStyles.regularB7_14.copyWith(
-                  color: value == null
-                      ? AppColors.cool500
-                      : AppColors.neutral950,
-                ),
-              ),
-            ),
-            SvgPicture.asset(
-              'assets/icons/tasks/calendar.svg',
-              width: 24,
-              height: 24,
-              colorFilter: const ColorFilter.mode(
-                AppColors.primary500,
-                BlendMode.srcIn,
-              ),
-            ),
-          ],
         ),
       ),
     ),

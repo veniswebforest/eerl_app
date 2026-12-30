@@ -3,6 +3,8 @@ import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'dart:io';
 
 import 'package:camera/camera.dart';
+import 'dart:async';
+import 'package:geolocator/geolocator.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -96,6 +98,19 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
   XFile? _capturedPhoto;
   bool _triedSystemCamera = false;
 
+  /// The camera permission was refused: the phone's own camera app cannot
+  /// open either, so the screen says what to do instead of closing.
+  bool _permissionRefused = false;
+
+  static bool _isPermissionError(Object? error) =>
+      error is CameraException &&
+      const {
+        'CameraAccessDenied',
+        'CameraAccessDeniedWithoutPrompt',
+        'CameraAccessRestricted',
+        'cameraPermission',
+      }.contains(error.code);
+
   @override
   void initState() {
     super.initState();
@@ -150,9 +165,13 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
       _selectedCameraIndex = InAppCameraScreen.preferredCameraIndex(_cameras);
       await _initCameraController(_cameras[_selectedCameraIndex]);
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isInitializing = false;
-        _errorMessage = 'Unable to initialize camera: $e';
+        _permissionRefused = _isPermissionError(e);
+        _errorMessage = _permissionRefused
+            ? null
+            : 'Unable to initialize camera: $e';
       });
     }
   }
@@ -174,6 +193,7 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
     setState(() {
       _isInitializing = true;
       _errorMessage = null;
+      _permissionRefused = false;
     });
 
     Object? lastError;
@@ -205,7 +225,18 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
         lastError = e;
         AppLogger.error('IN_APP_CAMERA', 'Preset ${preset.name}: $e');
         await candidate.dispose();
+        // A refusal is the same at every picture size.
+        if (_isPermissionError(e)) break;
       }
+    }
+
+    if (_isPermissionError(lastError)) {
+      if (!mounted) return;
+      setState(() {
+        _isInitializing = false;
+        _permissionRefused = true;
+      });
+      return;
     }
 
     // The camera plugin cannot drive this device's camera: the device's
@@ -343,6 +374,8 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
                   ],
                 ),
               )
+            else if (_permissionRefused)
+              _buildPermissionView()
             else if (_errorMessage != null)
               _buildErrorView()
             else
@@ -555,6 +588,52 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Camera refused: why, and the two ways on.
+  Widget _buildPermissionView() {
+    final l10n = context.l10n;
+    return Center(
+      key: const Key('camera-permission-refused'),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.no_photography_outlined,
+              color: AppColors.red400,
+              size: 56,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              l10n.cameraPermissionRefused,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 15),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              key: const Key('camera-open-app-settings'),
+              onPressed: () => unawaited(Geolocator.openAppSettings()),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary500,
+                foregroundColor: Colors.white,
+              ),
+              child: Text(l10n.uiOpenAppSettings),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              key: const Key('camera-try-again'),
+              onPressed: _cameras.isEmpty
+                  ? _initCameras
+                  : () => _initCameraController(_cameras[_selectedCameraIndex]),
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              child: Text(l10n.uiTryAgain),
+            ),
+          ],
+        ),
       ),
     );
   }

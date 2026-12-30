@@ -7,7 +7,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
+import 'package:eerl_app/core/router/app_route_data.dart';
 import 'package:eerl_app/core/router/app_routes.dart';
+import 'package:eerl_app/features/collection/model/collection_channel.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
@@ -54,6 +56,19 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
       );
       return (collection: collection, items: items);
     })..load();
+  }
+
+  /// Opens the rejected collection in the form, filled in as it was sent;
+  /// Submit there sends it again under the same slip number.
+  Future<void> _correct(CollectionModel collection) async {
+    await context.push<Object?>(
+      AppRoutes.addCollection,
+      extra: AddCollectionRouteData(
+        initialType: CollectionChannel.of(collection.channel),
+        collectionId: collection.id,
+      ),
+    );
+    if (mounted) await _controller.load();
   }
 
   @override
@@ -112,17 +127,25 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
       (l10n.collectionDetailSlipNumber, collection.slipNumber ?? collection.id),
       if (documentNumber != null)
         (l10n.collectionDetailDocumentNumber, documentNumber),
-      (
-        l10n.collectionGivenBy,
-        text(collection.givenByName) ?? l10n.verificationDetailGivenByValue,
-      ),
+      // The real person, under the name of their part; a sample name stood
+      // here when none was typed.
+      if (collection.personName case final person?)
+        (
+          switch (collection.channel.trim().toUpperCase()) {
+            'RAMP' => l10n.collectionDetailRagpicker,
+            'MRF' => l10n.collectionDetailMrfLabour,
+            _ => l10n.collectionGivenBy,
+          },
+          person,
+        ),
       if (text(collection.vehiclePlateNumber) case final plate?)
         (l10n.verificationDetailVehicleNumber, plate),
       (l10n.collectionDetailAgent, collection.agentName),
       if (text(collection.paidBy) case final paidBy?)
         (l10n.verificationDetailPaymentType, paidBy),
       if (text(collection.handedOverBy) case final labour?
-          when labour != text(collection.givenByName))
+          when labour != text(collection.givenByName) &&
+              labour != collection.personName)
         (l10n.collectionReceiptLabor.replaceAll(':', '').trim(), labour),
     ];
 
@@ -184,7 +207,11 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
                     if (collection.handoverPhotoUrls.isNotEmpty) ...[
                       const Divider(height: 24, color: AppColors.cool200),
                       Text(
-                        l10n.uiVehiclePhoto,
+                        switch (collection.channel.trim().toUpperCase()) {
+                          'RAMP' => l10n.collectionDetailRampPersonPhoto,
+                          'MRF' => l10n.collectionRampHandoverPhoto,
+                          _ => l10n.uiVehiclePhoto,
+                        },
                         style: AppTextStyles.mediumSH9_12.copyWith(
                           color: AppColors.neutral500,
                         ),
@@ -269,6 +296,57 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
               ? _DraftActions(
                   onSave: () => _save(collection, items, submit: false),
                   onSubmit: () => _save(collection, items, submit: true),
+                )
+              : rejected
+              // A rejected slip is corrected and sent again under its own
+              // number (the docs); it had nothing but Preview Slip.
+              ? Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 52,
+                        child: OutlinedButton(
+                          key: const Key('collection-detail-preview-slip'),
+                          onPressed: () => context.push<void>(
+                            AppRoutes.collectionReceipt,
+                            extra: collection.id,
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.primary600,
+                            side: const BorderSide(color: AppColors.primary500),
+                            textStyle: AppTextStyles.semiboldH9_14,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: Text(l10n.collectionDetailPreviewSlip),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SizedBox(
+                        height: 52,
+                        child: ElevatedButton(
+                          key: const Key('collection-detail-correct'),
+                          onPressed: () => _correct(collection),
+                          style: ElevatedButton.styleFrom(
+                            elevation: 0,
+                            backgroundColor: AppColors.primary500,
+                            foregroundColor: AppColors.neutral50,
+                            textStyle: AppTextStyles.semiboldH9_14,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(l10n.collectionDetailCorrectResend),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 )
               : SizedBox(
                   width: double.infinity,

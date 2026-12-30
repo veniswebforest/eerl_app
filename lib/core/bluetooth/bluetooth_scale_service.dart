@@ -171,9 +171,12 @@ class BluetoothScaleService extends ChangeNotifier {
         return true;
       }
       _status = BluetoothScaleStatus.permissionDenied;
-      _errorMessage = result == BtcPermissionStatus.permanentlyDenied
-          ? 'Nearby devices permission is permanently denied. Enable it in app settings.'
-          : 'Nearby devices permission is required to find the weighing scale.';
+      // Android answers "permanently denied" too when the question was only
+      // closed with Back, so the app cannot tell the two apart: it says what
+      // is needed and offers both ways (ask again, or app settings).
+      _errorMessage =
+          'Nearby devices permission is needed to find the weighing scale. '
+          'Allow it when asked, or in app settings.';
       notifyListeners();
       return false;
     } catch (error) {

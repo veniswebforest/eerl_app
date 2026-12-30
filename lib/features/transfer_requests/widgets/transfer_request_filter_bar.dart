@@ -62,41 +62,49 @@ class TransferRequestFilterBar extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 12),
-      SingleChildScrollView(
-        child: Row(
-          children: TransferRequestFilter.values
-              .map((filter) {
-                final selected = filter == selectedFilter;
-                return Padding(
-                  padding: EdgeInsets.only(
-                    right: filter == TransferRequestFilter.closed ? 0 : 6,
-                  ),
-                  child: Material(
-                    color: selected ? AppColors.primary500 : AppColors.cool200,
-                    borderRadius: BorderRadius.circular(18),
-                    child: InkWell(
-                      key: Key('transfer-filter-${filter.name}'),
-                      onTap: () => onFilterChanged(filter),
+      // On a narrow phone the row shrinks a little, so the last chip is seen
+      // whole; where there is room it keeps its size.
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            children: TransferRequestFilter.values
+                .map((filter) {
+                  final selected = filter == selectedFilter;
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      right: filter == TransferRequestFilter.closed ? 0 : 6,
+                    ),
+                    child: Material(
+                      color: selected
+                          ? AppColors.primary500
+                          : AppColors.cool200,
                       borderRadius: BorderRadius.circular(18),
-                      child: Container(
-                        height: 34,
-                        padding: EdgeInsets.symmetric(horizontal: 14),
-                        child: Center(
-                          child: Text(
-                            labels[filter]!,
-                            style: AppTextStyles.mediumSH8_14.copyWith(
-                              color: selected
-                                  ? AppColors.neutral50
-                                  : AppColors.neutral700,
+                      child: InkWell(
+                        key: Key('transfer-filter-${filter.name}'),
+                        onTap: () => onFilterChanged(filter),
+                        borderRadius: BorderRadius.circular(18),
+                        child: Container(
+                          height: 34,
+                          padding: EdgeInsets.symmetric(horizontal: 14),
+                          child: Center(
+                            child: Text(
+                              labels[filter]!,
+                              style: AppTextStyles.mediumSH8_14.copyWith(
+                                color: selected
+                                    ? AppColors.neutral50
+                                    : AppColors.neutral700,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                );
-              })
-              .toList(growable: false),
+                  );
+                })
+                .toList(growable: false),
+          ),
         ),
       ),
     ],

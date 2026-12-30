@@ -56,7 +56,7 @@ class AgentStatusCard extends StatelessWidget {
                   children: [
                     Text(
                       item.name,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.regularB7_14.copyWith(
                         color: AppColors.neutral950,
@@ -98,7 +98,7 @@ class AgentStatusCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     item.centerName,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.semiboldH9_14.copyWith(
                       color: AppColors.neutral950,

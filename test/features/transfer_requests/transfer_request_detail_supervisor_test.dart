@@ -231,13 +231,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('2168.40 KG'), findsOneWidget);
-    // Free to Send and the item's row.
-    expect(find.text('930.60 KG'), findsNWidgets(2));
+    // The item's row. Free to Send is the centre's stock now (30 Dec 2026),
+    // and this test gives none.
+    expect(find.text('930.60 KG'), findsOneWidget);
     expect(find.text('EERL - Sector 4'), findsOneWidget);
     expect(find.text('center-1'), findsNothing);
     expect(find.text('Dispatch'), findsOneWidget);
     expect(find.text('Vehicle Information'), findsOneWidget);
     expect(find.text('GJ-05-AB-1234'), findsOneWidget);
+    // From the truck's time the office gave (4 hours after the request).
+    // Without one the row is left out: QA App 11, an invented "4 Hours".
     expect(find.text('4 Hours'), findsOneWidget);
     expect(
       find.byKey(const Key('supervisor-transfer-vehicle-information')),
@@ -369,6 +372,58 @@ void main() {
 
     expect(find.text('SUR-AAN-2627-TRF-0001'), findsOneWidget);
     expect(find.text('Narol Warehouse (AHD)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  // QA report, App 26 (29 Dec 2026): "Free to Send" repeated the quantity
+  // asked for, so a request above the stock could not be seen and its
+  // approval was refused by the server.
+  testWidgets('a waiting request shows the stock in hand, what is free, and '
+      'says when more is asked', (tester) async {
+    tester.view.physicalSize = const Size(390, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const transfer = TransferModel(
+      id: 'transfer-9',
+      centerId: 'center-1',
+      centerName: 'EERL - Sector 4',
+      type: 'INTERNAL',
+      status: 'REQUESTED',
+      number: 'ES4-TRF-261230-009',
+      requestedBy: 'user-1',
+      requestedByName: 'Rahul Patel',
+      requestedAt: '2026-12-30T05:15:00.000Z',
+      syncState: 'synced',
+    );
+    const items = [
+      TransferItemModel(
+        id: 'item-1',
+        transferId: 'transfer-9',
+        itemId: 'pet',
+        name: 'PET Bottles',
+        qty: 500,
+        unitCode: 'KG',
+      ),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: TransferRequestDetailScreen(
+          transferId: transfer.id,
+          roleLoader: () async => 'SUPERVISOR',
+          detailLoader: (_) async => (transfer: transfer, items: items),
+          lineStockLoader: (_) async => {'pet': (inHand: 548.0, free: 316.0)},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('548.00 KG'), findsOneWidget);
+    expect(find.text('316.00 KG'), findsOneWidget);
+    expect(find.byKey(const Key('transfer-over-free-warning')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -45,6 +45,49 @@ String sheet(List<ThermalSlipLine> lines) =>
     lines.map((l) => l.text).join('\n');
 
 void main() {
+  // QA report, App 20 and App 33 (29 Dec 2026).
+  group('what the slip says', () {
+    const mrf = ThermalSlipData(
+      slipNumber: 'AAN-261229-07-003',
+      dateTime: '29-12-26 10:05AM',
+      center: 'Adajan Central Centre',
+      agent: 'Amit Sharma',
+      type: 'MRF',
+      supervisor: 'Jayesh',
+      labour: 'Dinesh',
+      paidBy: '',
+      totalAmount: null,
+      items: [
+        ThermalSlipItem(
+          name: 'Carton',
+          unit: 'KG',
+          collectedQty: 10.255,
+          verifiedQty: 10.255,
+          rate: 95,
+          amount: 974.23,
+        ),
+      ],
+    );
+
+    test('no payment taken: the slip has no "Payment by" line', () {
+      final text = sheet(ThermalSlipText.layout(mrf, 48));
+      expect(text, isNot(contains('Payment by')));
+      expect(text, contains('Supervisor Jayesh'));
+      expect(text, contains('Labour     Dinesh'));
+      // A slip that took cash still says so.
+      expect(sheet(ThermalSlipText.layout(slip, 48)), contains('Payment by'));
+    });
+
+    test('a weight keeps its third decimal, so weight x rate can be '
+        'checked', () {
+      final text = sheet(ThermalSlipText.layout(mrf, 48));
+      expect(text, contains('10.255 KG'));
+      expect(text, isNot(contains('10.26 KG')));
+      expect(ThermalSlipText.number(12.5), '12.50');
+      expect(ThermalSlipText.number(12), '12');
+    });
+  });
+
   group('slip layout', () {
     test('80 mm: the title, details, items, summary and total', () {
       final lines = ThermalSlipText.layout(slip, 48);

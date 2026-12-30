@@ -201,7 +201,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Other Hired Truck'), findsOneWidget);
-    expect(find.text('Capacity 5000 KG'), findsOneWidget);
+    // A truck that is not on the list has no capacity on record: none is
+    // invented (QA report, 30 Dec 2026).
+    expect(find.textContaining('Capacity'), findsNothing);
     expect(
       find.byKey(const Key('supervisor-transfer-other-vehicle-number')),
       findsOneWidget,

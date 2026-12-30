@@ -1,6 +1,6 @@
 # EERL Mobile — Offline Data Guide
 
-> Local context snapshot from [EERL-DOCS `fixed-point/offline-data-guide.md`](https://github.com/WebforestAgency/EERL-DOCS/blob/main/fixed-point/offline-data-guide.md) (commit 666ae64, 29 Dec 2026), captured on 29 Dec 2026. Before 18 Dec the doc lived at [this Claude Docs artifact](https://claude.ai/artifact/PyiXRt2UzSPbCu2ejoCjEu#2c3cabed-28bc.mqr00mm7t5y.3325~the-response), no longer updated. Update only when the user explicitly requests it.
+> Local context snapshot from [EERL-DOCS `fixed-point/offline-data-guide.md`](https://github.com/WebforestAgency/EERL-DOCS/blob/main/fixed-point/offline-data-guide.md) (commit a7c0139, 30 Dec 2026), captured on 30 Dec 2026. Before 18 Dec the doc lived at [this Claude Docs artifact](https://claude.ai/artifact/PyiXRt2UzSPbCu2ejoCjEu#2c3cabed-28bc.mqr00mm7t5y.3325~the-response), no longer updated. Update only when the user explicitly requests it.
 
 Oct 8, 2026 · @Chintan Adhvaryu
 
@@ -71,6 +71,8 @@ Authorization: Bearer <accessToken>
 
 No role header. Dart's HTTP client asks for gzip and unpacks it on its own, so nothing is needed for compression.
 
+Two more query keys go on every call. `appBuild` (20 Nov 2026) is the app's version and build. `schema` (30 Dec 2026) is the date, `YYYYMMDD`, of the newest entry in these docs whose tables and columns the build includes, e.g. `schema=20261230`: a key added to a row after the app's release is sent only to an app whose `schema` has reached that key's date, because a key the phone has no column for made build 1.0.0 (35) drop the whole answer. Without `schema` the rows arrive as they were before 30 Dec 2026.
+
 ### The cursor
 
 A change number, sent as a string. Every row the app cares about gets the next number from one counter each time it is created, changed or deleted. The cursor is simply the highest number you have seen.
@@ -89,7 +91,7 @@ Store it as it comes and send it back as it comes. Never parse it or do maths on
 
 ### The response
 
-Below is one page carrying **every table and every key** the app can receive: a sync where reference data changed (so the `replace` tables arrive whole) along with record changes and one delete. It was checked key for key against the server's schema. A real response carries only the tables with something to report, and `center_people` and `destinations` only reach someone who holds a supervisor role. Ids and photo URLs are shortened here.
+Below is one page carrying **every table and every key** the app can receive (with `schema=20261230`; `wallet_entries.counts_on` is left out for an app that sends no `schema`): a sync where reference data changed (so the `replace` tables arrive whole) along with record changes and one delete. It was checked key for key against the server's schema. A real response carries only the tables with something to report, and `center_people` and `destinations` only reach someone who holds a supervisor role. Ids and photo URLs are shortened here.
 
 ```json
 {
@@ -207,7 +209,7 @@ Below is one page carrying **every table and every key** the app can receive: a 
       },
       "wallet_entries": {
         "upserts": [
-          {"id": "ff3ea2ba…", "center_id": "15c937a9…", "kind": "COLLECTION_PAYMENT", "amount": -1145.7, "note": null, "collection_id": "a95407d7…", "expense_id": null, "confirmed_at": "2026-09-30T10:34:16.672Z", "created_at": "2026-09-30T10:34:16.672Z"}
+          {"id": "ff3ea2ba…", "center_id": "15c937a9…", "kind": "COLLECTION_PAYMENT", "amount": -1145.7, "note": null, "collection_id": "a95407d7…", "expense_id": null, "confirmed_at": "2026-09-30T10:34:16.672Z", "created_at": "2026-09-30T10:34:16.672Z", "counts_on": "2026-09-30"}
         ],
         "deletes": []
       },
@@ -257,7 +259,7 @@ Below is one page carrying **every table and every key** the app can receive: a 
 | --- | --- | --- |
 | `401` | Session expired | Go to login. Keep SQLite and the outbox; resume after login |
 | `403 ACCOUNT_SUSPENDED` | Account switched off | Show the message; block the app |
-| `409 NO_CENTER_ASSIGNED` | Account not set up | Show the message; nothing to do until an admin fixes it |
+| `409 NO_CENTER_ASSIGNED` | Account not set up, or (30 Dec 2026) the person's centre is closed for now: the message says which, and `details` then carries `CENTRE_NOT_ACTIVE` with the centre's name | Show the message; nothing to do until the office fixes it. Try `/bootstrap` again on Sync Data and when the app opens |
 | `400 INVALID_CURSOR` | Cursor not recognised | Drop the cursor and do a reset |
 | `5xx`, timeout | Temporary | Keep the old data; try again on the next trigger |
 
@@ -457,7 +459,7 @@ Counts are plain queries on SQLite. Money and stock start from a server figure a
 
 ### Counts — the home tiles
 
-The count queries are in Doc: Agent screens → Home and Supervisor screens → Home.
+The count queries are in Doc: Agent screens → Home and Supervisor screens → Home. "Collected Today" and the supervisor's Agent status leave rejected collections out, as the server does (30 Dec 2026).
 
 ### Wallet balance
 
@@ -465,11 +467,15 @@ The server sends each center's balance in `center_balances`. An expense and a pa
 
 The `balance_now` query is in Doc: Agent screens → Wallet.
 
+The three "today" figures on the Wallet screen (cash in, paid out, spent) count each entry on the day the office counts it on, `wallet_entries.counts_on`, not on the time it was made (30 Dec 2026): after End My Day, later money shows in the balance at once and under "today" from the next day.
+
 ### Stock in hand
 
 Same idea: the server's figure in `stock`, plus what your unsent collections brought in. A handover takes stock out the same way once it is recorded. A new transfer may ask only for what is free: that figure, less what the center's open transfers (waiting or approved) already ask for (Changelog, 8 Oct 2026 part 2).
 
 The `qty_now` query is in Doc: Agent screens → Transfers.
+
+`stock` holds no time, so show no "Just now" or other "updated" label beside a material (30 Dec 2026).
 
 When anything is still pending, show a small "includes changes not yet synced" note under the figure. The server's exact number arrives with the next `/bootstrap` after the outbox empties.
 
@@ -706,6 +712,7 @@ The supervisor approves and rejects transfers and arranges the truck. Copy the m
 
 - **Approved card and detail:** add "Truck *GJ-05-EE-1001*" (`planned_vehicle_number`) beside the truck time. Never show a fee: it is null on the agent's phone.
 - **Vehicle Details:** the vehicle number opens already filled with the arranged truck (query in part 4 §6). The agent changes it only if a different truck came; that is accepted and flagged for the supervisor.
+- **No "Loaded at" time on the dispatch form (30 Dec 2026):** `handedOverAt` is the moment Submit Transfer is pressed. "Loaded at" is only the label on Transfer Request Details that shows `handed_over_at` afterwards.
 - **Status text:** "Waiting for Collection Manager" → "Waiting for supervisor"; "Rejected By Collection Manager" / "Approved By Warehouse Supervisor" → "Rejected by *name*" / "Approved by *name*" (`decided_by_name`).
 
 ## Validation rules (28 Oct 2026)
@@ -1104,7 +1111,7 @@ No body.
 | `centerId` | Yes | UUID | The center selected in the app. One of the agent’s centers, else `403`. |
 | `type` | Yes | One of `MRF`, `D2D`, `RAMP` | Inbound channel handled by the collection point agent |
 | `slipNumber` | Yes | Text; must match `^([A-Z0-9]{2,6})-(\d{6})-(\d{2})-(\d{3})$` | The number printed on the slip, built by the shared rule. A resubmit sends the same number. |
-| `collectedAt` | Yes | Date-time, UTC (ISO 8601) | UTC, when the agent pressed Submit on the phone. Its IST date must match the slip number. |
+| `collectedAt` | Yes | Date-time, UTC (ISO 8601) | UTC, when the agent pressed Submit on the phone. Its IST date must match the slip number. More than 10 minutes ahead of the server, or more than 7 days old when it arrives: still accepted, counted on the day it arrived (30 Dec 2026). |
 | `vehicleId` | No | UUID |  |
 | `givenByName` | No | Text; 1–255 characters | Door to door. Required when `center_channels.giver_name_required` is 1 for the signed-in agent; when 0 and left empty the phone sends `Driver <agent no>-<count>` from the slip number (23 Dec 2026). |
 | `mrfLabourId` | No | UUID |  |
@@ -1126,14 +1133,16 @@ No body.
 
 - By type: **D2D** needs `vehicleId`, and `givenByName` unless `center_channels.giver_name_required` is 0 for the signed-in agent (the phone then fills in `Driver <agent no>-<count>` when it is left empty; 23 Dec 2026); **MRF** needs `mrfLabourId` and takes no handover photo; **RAMP** needs `ragpickerId` and at least one `handoverPhotoUrls` (none needed where `photos_required` is 0). A key of another type is refused (`NOT_FOR_THIS_TYPE`).
 - The vehicle, labourer or ragpicker must belong to this centre (`center_id`), or be a shared vehicle (`center_id` null). Switched-off ones are still accepted.
-- MRF: the centre must have an active MRF supervisor (`mrf_people` with `role = SUPERVISOR`, `is_active = 1`), else `NO_MRF_SUPERVISOR`.
+- MRF: print the centre's active MRF supervisor (`mrf_people` with `role = SUPERVISOR`, `is_active = 1`), and do not start an MRF collection while the phone has none. A collection made before the supervisor was removed is still accepted (since 30 Dec 2026; the server answered `409 NO_MRF_SUPERVISOR` before).
 - `lines`: 1–100, each item at most once, each with at least one photo (unless `photos_required` is 0 for the signed-in agent). An item need not be ticked in the centre's list: the agent may add any active material on the items step (23 Dec 2026). `collectedQty` greater than 0; `verifiedQty` 0 or more.
 - Weight gap (18 Dec 2026): where the type's `weight_gap_percent` is set, a line whose |collectedQty − verifiedQty| ÷ collectedQty × 100 is over it stops the save on the phone until a figure is corrected (23 Dec 2026; a warning before that). The server never refuses it: one that still arrives over the limit is flagged (`weight_gap`).
-- Prices: where `center_channels.show_price = 1` for this centre and type, send each line's `rate` and `amount = round(verifiedQty × rate, 2)` (within ₹0.01). Where it is 0, send both as null (`PRICE_HIDDEN`).
+- Prices: where `center_channels.show_price = 1` for this centre and type, send each line's `rate` and `amount = round(verifiedQty × rate, 2)` (within ₹0.01). Where it is 0, send both as null.
 - `paidBy` exactly when `center_channels.takes_payment = 1`; otherwise leave it out or send null. `PENDING` is accepted wherever Cash and UPI are (18 Dec 2026).
 - `slipNumber` = `{centre code}-{YYMMDD}-{agent number, 2 digits}-{count, 3 digits}`: the centre code and agent number from `my_centers`, the IST date of `collectedAt`, the count after `slip_last_count`. A resubmit sends the same slip number and centre.
 - Every photo URL must be a `fileUrl` issued to this user and actually uploaded (`PHOTO_NOT_ISSUED`, `PHOTO_NOT_UPLOADED`).
-- Never refused, only flagged for the admin: a slip number already used, a phone clock more than 10 minutes ahead, a submit after the day closed, a weight gap over the centre's limit.
+- The verified quantities of all lines together: at most 9,999,999.999 (`TOTAL_TOO_LARGE` on `lines`, 30 Dec 2026).
+- Never refused, only flagged for the admin: a slip number already used, a phone time more than 10 minutes ahead of the server or more than 7 days old when it arrives (30 Dec 2026: such a slip counts on the day it arrived), a submit after the day closed, a weight gap over the centre's limit.
+- Never refused either (since 30 Dec 2026): a collection made offline that only disagrees with a setting the office changed since. **Send it exactly as it was made and printed; do not change a waiting collection to fit the new settings.** That is: with its prices and `paidBy` although prices are now hidden, without them although they are now shown, without a photo or `givenByName` that is now asked for, with a vehicle removed since, or by an agent taken off the centre since (for a collection dated while they were there). The server keeps it as sent and flags it for the admin. What is wrong in itself is still refused: rates without `paidBy`, `paidBy` on MRF or without rates (`NO_PAYMENT_HERE`), `AMOUNT_MISMATCH`, a wrong slip number, another centre's vehicle or person, a photo that was not uploaded.
 
 **The server may still refuse it with:**
 
@@ -1141,7 +1150,6 @@ No body.
 - **404** `NOT_FOUND` — No such collection for this agent (or it was discarded).
 - **409** `ALREADY_SUBMITTED` — The collection was already submitted (with different content, for a submit). Only a rejected one can change.
 - **409** `CENTER_NOT_SET_UP` — The center has no code yet.
-- **409** `NO_MRF_SUPERVISOR` — MRF collection at a center with no MRF supervisor.
 - **422** `INVALID_COLLECTION` — One or more fields are wrong; `details` lists each.
 
 #### `POST /collections/{id}/approve`
@@ -1265,7 +1273,7 @@ No body.
 | `centerId` | Yes | UUID | One of the agent’s centers, else `403`. |
 | `categoryId` | Yes | UUID | From `bootstrap.centers[].expenseCategories`. A pending category cannot be used. |
 | `amount` | Yes | Number; more than 0, at most 9,999,999; at most 2 decimal places | Rupees spent. More than the wallet holds is refused. |
-| `spentAt` | Yes | Date-time, UTC (ISO 8601) | UTC, when the agent logged it on the phone. Works offline. |
+| `spentAt` | Yes | Date-time, UTC (ISO 8601) | UTC, when the agent logged it on the phone. Works offline. More than 10 minutes ahead of the server, or more than 7 days old when it arrives: still accepted, counted on the day it arrived (30 Dec 2026). |
 | `note` | No | Text; up to 255 characters |  |
 | `collectionId` | No | UUID | When the cost belongs to one collection, e.g. its vehicle hire. Null or left out: none. |
 | `photoUrls` | No | List of URLs; up to 5 |  |
@@ -1745,6 +1753,7 @@ Every server change that touches the app, newest first. Each dated section in Do
 
 | Date | Change | What the app does |
 | --- | --- | --- |
+| 30 Dec 2026 | After the test round, ten parts in one entry: `wallet_entries.counts_on` on `/bootstrap` and the Wallet's "today" figures by it; rejected collections left out of "Collected Today" and Agent status; the Verification search; no "Loaded at" time on the dispatch form; no "Just now" on Stock; a collection or expense made under an older setting is accepted; a phone date that cannot be right counts on the day it arrived; a centre closed for now is named in `409 NO_CENTER_ASSIGNED`; two sends of one new record at once both get the saved record; NUL dropped from text and `TOTAL_TOO_LARGE` for a slip over 9,999,999.999 | One new column on `wallet_entries` (no Scope reset), its insert, `schema=20261230` on every `/bootstrap` call (the key is sent only to an app that asks) and the *Today's movement* query; two count queries; two Verification queries; remove one field and one label. Nothing to change for parts 6, 7, 9 and 10. Part 8: show the server's sentence when a centre is closed for now. See the 30 Dec 2026 entry |
 | 23 Dec 2026 | Photos: when and where each was taken. `capturedAt` and `gps` on each photo of `POST /uploads/batch`; `collections.photo_away` | Four phone-only columns on `photos` and one on `collections` (no Scope reset); record the time and location when the camera takes a photo and send them with the request for the upload link, only after the server release; show a "Photo away" flag to the supervisor and leave those out of Select all |
 | 23 Dec 2026 | The driver's name and photos are required or optional per agent (same `center_channels` columns, now the signed-in agent's own values); an empty optional name becomes `Driver 07-012`; the weight gap stops the save; New collection without the “Select Waste Items” step. No new table, column or endpoint | Nothing for the per-agent values. Fill in the name at Submit and print it; disable Next and Submit while a line is over the weight gap; open the items step directly, with "Add another material" and remove on each line; Configure Material List opens from the home menu |
 | 18 Dec 2026 | Sign-in: `POST /auth/send-otp` answers `404 PHONE_NOT_REGISTERED` or `403 ACCOUNT_SUSPENDED` for a number that cannot sign in, instead of `200` | Stay on the phone number screen and show `error.message` |
@@ -2670,6 +2679,8 @@ No endpoint, request or response changed. Two Swagger corrections came with it: 
 The section is generated from the server's own schemas and is refreshed whenever a request changes.
 
 ## 30 Oct 2026 — Wallet: "spent today" counts only today's activity
+
+**The query in this entry was replaced on 30 Dec 2026** (the entry of that date, part 1: the same rule for refunds, on the day the office counts each entry on). Use that one.
 
 **Why.** On a test centre the Wallet screen showed a negative "spent today". The supervisor had rejected expenses logged on an earlier day, and the query for *Today's movement* (SQLite doc, Agent screens → Wallet) counted each refund as negative spending today. Rejected collections from an earlier day did the same to "paid out". The mistake was in our query, not in the app.
 
@@ -3644,7 +3655,7 @@ No new table, column or query, and no Scope reset. The office can now switch off
 The office can give a centre's expense category subcategories (one level, optional), for example Fuel › Diesel, Petrol. Today's app keeps working without this: it ignores the new table and column, and an expense without a subcategory is fine.
 
 - **Log Expense:** after the category, show its active subcategories as a second picker, optional. Hide the picker when the category has none, and clear it when the category changes. Send the choice as `subcategoryId` in `PUT /expenses/{id}` (null or left out = none).
-- **The server refuses** a subcategory of another category, or a switched-off one: `422 INVALID_EXPENSE`, `details[].code` `SUBCATEGORY_NOT_IN_CATEGORY`, field `subcategoryId`. Show it under the picker.
+- **The server refuses** a subcategory of another category: `422 INVALID_EXPENSE`, `details[].code` `SUBCATEGORY_NOT_IN_CATEGORY`, field `subcategoryId`. Show it under the picker. (Corrected 30 Dec 2026: an expense written offline with a subcategory or category switched off since is accepted, not refused; keep offering only the active ones.)
 - **The office may set or change it later** in the panel. The phone sees that on the next sync, in `expenses.subcategory_id`. Show the expense's category as "Fuel › Diesel" when it has one.
 - **Sync:** `expense_subcategories` is a reference table, sent whole whenever any of it changes, like `expense_categories`. Switched-off rows are kept, because an old expense may name one.
 
@@ -3788,7 +3799,7 @@ FROM center_channels WHERE center_id = :center;
 - **Photos:** when `photos_required = 0` for the type, keep the photo buttons but let the agent continue without any: a line may have no photos (`photoUrls: []`), and Ramp may go without the photo of the person (`handoverPhotoUrls: []`). Photos taken are still uploaded and sent as today. When it is 1, nothing changes (at least one per line, and Ramp's person photo).
 - **The weight gap (step 3, items):** when `weight_gap_percent` is not null, work out each line's gap as the declared and weighed quantities typed: gap = |collected − verified| ÷ collected × 100, rounded to one decimal (no gap when collected is 0). When the gap is more than `weight_gap_percent`, show the reason under the line, for example: "100 kg declared, 92 kg weighed: 8 % apart. Up to 5 % is allowed here. Correct the declared or the weighed weight." **Next and Submit are disabled until a figure is corrected** (23 Dec 2026; before that the agent was only warned). The server still never refuses: a collection that arrives over the limit from an older build is accepted and flagged (`weight_gap = 1` comes back on the next sync).
 
-The server refuses only what is still required of this agent: `422 INVALID_COLLECTION` with `details[].code` `REQUIRED` on `givenByName`, or `PHOTO_REQUIRED` on `lines.N.photoUrls` or `handoverPhotoUrls`, as today. Since the phone reads the same settings, it should never see them; if it does (the office changed a setting while the phone was offline), show them on the field as today.
+The server refuses only what is still required of this agent: `422 INVALID_COLLECTION` with `details[].code` `REQUIRED` on `givenByName`, or `PHOTO_REQUIRED` on `lines.N.photoUrls` or `handoverPhotoUrls`, as today. Since the phone reads the same settings, it should never see them; if it does (the office changed a setting while the phone was offline), show them on the field as today. **Since 30 Dec 2026 the server no longer refuses these:** a collection made offline under the old setting is accepted as it was made and the office sees a "Setting changed" flag on it. Nothing changes on the phone.
 
 ### 4. Supervisor, SUP-M02: Select, Select all, Approve
 
@@ -4105,7 +4116,7 @@ VALUES (:center_id, :channel, :show_price, :takes_payment,
 ```
 
 - A phone that signs in as another person already downloads from scratch, so it never keeps the last person's values.
-- The server checks the same per-person setting at submit (`422 INVALID_COLLECTION`, `details[].code` `REQUIRED` on `givenByName`, `PHOTO_REQUIRED` on `lines.N.photoUrls` or `handoverPhotoUrls`). The phone sees one only when the office changed the setting while the phone was offline; show it on the field as today.
+- The server checks the same per-person setting at submit (`422 INVALID_COLLECTION`, `details[].code` `REQUIRED` on `givenByName`, `PHOTO_REQUIRED` on `lines.N.photoUrls` or `handoverPhotoUrls`). The phone sees one only when the office changed the setting while the phone was offline; show it on the field as today. **Since 30 Dec 2026 the server no longer refuses these:** a collection made offline under the old setting is accepted as it was made and the office sees a "Setting changed" flag on it. Nothing changes on the phone.
 
 ### 2. Door to door: a name the phone fills in when none is typed
 
@@ -5252,7 +5263,7 @@ The codes are the ones the API itself answers with, so the app already knows wha
 
 **The short way:** `handleSessionCode()` may simply stop the socket and run one `/bootstrap`. The API answers that call with the same code, and the handling the app already has takes over. Then there is nothing new to map.
 
-After a refusal or a `session_ended` the socket stays closed. Connect again only after the next successful sign-in, with the new token.
+After a refusal or a `session_ended` the socket stays closed. Connect again only after the next successful sign-in, with the new token. This holds for `ACCOUNT_SUSPENDED` too (made clearer 30 Dec 2026): the app shows the server's `message` and goes to the sign-in screen, so the person no longer counts as signed in for the table in section 5, and coming back to the foreground must not connect again. When the office switches the access back on, the person signs in again and the connection starts with that sign-in; no restart of the app is needed.
 
 ### 7. Who is told about what
 
@@ -5295,3 +5306,326 @@ What it means for the app:
 - **So offer "Resubmit" only once something is different from the rejected version**: a quantity, an amount, a photo, the giver, a note, the payment choice. Any field counts.
 - Everything else about a resubmit is as before: the same `id`, the same slip number (`SLIP_NUMBER_CHANGED` otherwise), the same centre (`CENTER_CHANGED` otherwise), the stored `collected_at` and location sent again.
 - An outbox retry needs no change: sending the same body again is what the server now handles correctly in every state.
+
+## 30 Dec 2026 — After the test round: the Wallet's "today", Collected Today, the Verification search, "Loaded at", the stock label
+
+Everything from the 29–30 Dec test round that touches the app's tables, queries or screens, in one entry. It goes live with one server release. Each part below stands on its own, with every statement in full.
+
+| Part | What changes | For you |
+| --- | --- | --- |
+| 1 | The Wallet's "today" figures follow the day the office counts each entry on. `/bootstrap` `wallet_entries` rows gain `counts_on` | **Change the app:** one new column, the insert, `schema=20261230` on the `/bootstrap` call, one query |
+| 2 | "Collected Today" on Home and the supervisor's Agent status leave rejected collections out | **Change the app:** two queries |
+| 3 | The search on the supervisor's Verification screen covers the slip number, the document number, the agent, who handed it over and the vehicle | **Change the app:** two queries |
+| 4 | Dispatching a transfer: there is no "Loaded at" time to fill in | **Change the app:** remove one field from the dispatch form |
+| 5 | Stock: no "Just now" beside each material | **Change the app:** remove one label |
+| 6 | A collection or expense made under a setting the office changed since is accepted, not refused | Nothing to change |
+| 7 | A phone date that cannot be right (ahead of the server, or more than 7 days old) no longer decides the day a collection or expense counts on | Nothing to change |
+| 8 | A person whose centre is closed for now is told so, by its name (same `409 NO_CENTER_ASSIGNED`) | **Check the app:** show the server's sentence (build 1.0.0 (35) does not) |
+| 9 | The same new record sent twice at the same moment: the second send gets the saved record, not `409 CONFLICT` | Nothing to change |
+| 10 | The NUL character in a text is dropped; a slip adding up past 9,999,999.999 is refused with a clear message | Nothing to change |
+
+Parts 2 to 5 correct the SQLite doc or the screens; the server does not change for them. Parts 6 to 10 are server changes that add nothing to the phone's tables. Only part 1 adds something to `/bootstrap`, and only for an app that asks for it (`schema`, in part 1), so the build in use today keeps working after the server release.
+
+### Part 1 — The Wallet's "today" figures count each entry on the office's day
+
+**What was wrong.** *Today's movement* took every wallet entry **made** today. The office, the Day Book and the server count an entry on the day it **counts on**, which is a different day in two cases:
+
+- After End My Day, cash sent or money spent counts for the next day. The phone still showed it under today.
+- A collection or expense made yesterday and synced today counts for yesterday while yesterday is still open. The phone showed it under today.
+
+The balance was right all along; only the three "today" figures differed. The mistake was in the SQLite doc's query, not in the app.
+
+**What the server sends.** Every `wallet_entries` row in `/bootstrap` gains one key, sent only to an app that asks for it (see "Asking for it" below):
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `counts_on` | text, `YYYY-MM-DD` | The IST day the office counts this entry on. Never null. Usually the day it was made; the next open day when it was made after that day was closed; the collection's or expense's own day when it synced late and that day was still open. |
+
+```json
+{"id": "ff3ea2ba…", "center_id": "15c937a9…", "kind": "TOP_UP", "amount": 377, "note": null, "collection_id": null, "expense_id": null, "confirmed_at": null, "created_at": "2026-12-29T13:42:10.118Z", "counts_on": "2026-12-30"}
+```
+
+(Sent at 7:12 pm on 29 Dec, after that day was closed: it counts on 30 Dec.)
+
+**Asking for it: `schema` on the `/bootstrap` call.** The build in use today, 1.0.0 (35), inserts each row as it arrives. When we tried the new key on it, a wallet row carrying a key the phone has no column for made the app drop the whole `/bootstrap` answer: nothing was stored, the cursor did not move, and Home still said "Data Already Synced". So the server holds the key back until the app says its tables are ready for it:
+
+```http
+GET /api/v1/mobile/bootstrap?since=…&appBuild=…&schema=20261230
+```
+
+| Query key | Required | Format | Meaning |
+| --- | --- | --- | --- |
+| `schema` | No | 8 digits, `YYYYMMDD` | The date of the newest entry in these docs whose tables and columns this build includes. Sent on every `/bootstrap` call, like `appBuild`. |
+
+- **Without `schema`, or with a date before `20261230`,** wallet rows arrive exactly as they do today, without `counts_on`. Today's build keeps working after the server release, and the release does not wait for the app.
+- **With `schema=20261230` or later,** every wallet row carries `counts_on`.
+- **From now on every key we add to a `/bootstrap` row works this way.** Its entry in these docs gives the date, and the server sends the key only to an app whose `schema` has reached that date. Raise the number in the same build that adds the columns, never before.
+- Anything that is not 8 digits is refused with `400 VALIDATION_ERROR`.
+- Worth doing in the app as well, whatever the server sends: build each insert from the columns the table has and skip a key it does not know, so one unexpected key can never stop the sync; and when applying a `/bootstrap` answer fails, do not show "Data Already Synced".
+
+Do part 1 in one build, in this order: the column, the insert, `schema=20261230` on the call, the query.
+
+**The table.** One new column. For phones that already have the app:
+
+```sql
+ALTER TABLE wallet_entries ADD COLUMN counts_on TEXT; -- the IST day the office counts it on (30 Dec 2026)
+```
+
+The table in full, for a fresh install:
+
+```sql
+CREATE TABLE wallet_entries (
+  id TEXT PRIMARY KEY,
+  center_id TEXT NOT NULL REFERENCES centers (id),
+  kind TEXT NOT NULL,                   -- TOP_UP | COLLECTION_PAYMENT | COLLECTION_REVERSAL
+                                        -- | EXPENSE | EXPENSE_REVERSAL | ADJUSTMENT
+  amount REAL NOT NULL,                 -- signed: + in, - out
+  note TEXT,
+  collection_id TEXT REFERENCES collections (id), -- what it paid for, when a collection
+  expense_id TEXT REFERENCES expenses (id),       -- what it paid for, when an expense
+  confirmed_at TEXT,                    -- top-ups: when the agent confirmed receipt
+  created_at TEXT NOT NULL,
+  counts_on TEXT,                       -- the IST day the office counts it on, YYYY-MM-DD (30 Dec 2026);
+                                        -- null only on rows synced before this column existed
+  sync_state TEXT NOT NULL DEFAULT 'synced'
+);
+```
+
+No Scope reset is needed. Rows the phone stored before it sent `schema` have no `counts_on` until the server sends them again; the query below reads the IST day of `created_at` for those, which is what the app does today, and they leave the phone with the history window. (If you would rather have every row filled at once, a Scope reset after adding the column does it.)
+
+**Applying `/bootstrap`.** Store the key with the others:
+
+```sql
+INSERT INTO wallet_entries (id, center_id, kind, amount, note, collection_id, expense_id,
+  confirmed_at, created_at, counts_on, sync_state)
+VALUES (:id, :center_id, :kind, :amount, :note, :collection_id, :expense_id,
+  :confirmed_at, :created_at, :counts_on, 'synced')
+ON CONFLICT (id) DO UPDATE SET
+  center_id = excluded.center_id, kind = excluded.kind, amount = excluded.amount,
+  note = excluded.note, collection_id = excluded.collection_id, expense_id = excluded.expense_id,
+  confirmed_at = excluded.confirmed_at, created_at = excluded.created_at,
+  counts_on = excluded.counts_on, sync_state = 'synced'
+WHERE wallet_entries.sync_state = 'synced';
+```
+
+The phone never creates a wallet row itself (Confirm only updates one), so nothing else writes this column.
+
+**The query, in full.** It replaces *Today's movement* under Agent screens → Wallet. `:center` as before; `:today` is today's IST date as `YYYY-MM-DD` (it takes the place of `:today_start_utc` in this query).
+
+```sql
+-- Today's movement: the entries the office counts on today. A refund counts today only
+-- when the payment it undoes also counts on today (the latest payment for the same
+-- collection or expense before the refund). Rows synced before counts_on existed fall
+-- back to the IST day they were made.
+SELECT
+  COALESCE(SUM(CASE WHEN w.kind = 'TOP_UP' THEN w.amount END), 0)                                       AS cash_in,
+  -COALESCE(SUM(CASE WHEN w.kind IN ('COLLECTION_PAYMENT','COLLECTION_REVERSAL') THEN w.amount END), 0) AS paid_out,
+  -COALESCE(SUM(CASE WHEN w.kind IN ('EXPENSE','EXPENSE_REVERSAL') THEN w.amount END), 0)               AS spent
+FROM wallet_entries w
+WHERE w.center_id = :center
+  AND COALESCE(w.counts_on, date(w.created_at, '+330 minutes')) = :today
+  AND (w.kind NOT IN ('COLLECTION_REVERSAL', 'EXPENSE_REVERSAL')
+       OR (SELECT COALESCE(p.counts_on, date(p.created_at, '+330 minutes'))
+           FROM wallet_entries p
+           WHERE p.created_at <= w.created_at
+             AND ((w.kind = 'COLLECTION_REVERSAL' AND p.kind = 'COLLECTION_PAYMENT' AND p.collection_id = w.collection_id)
+               OR (w.kind = 'EXPENSE_REVERSAL'    AND p.kind = 'EXPENSE'            AND p.expense_id    = w.expense_id))
+           ORDER BY p.created_at DESC
+           LIMIT 1) = :today);
+```
+
+`date(x, '+330 minutes')` is the IST day of a UTC time. The rule for refunds is the one of 30 Oct 2026, on the counting day instead of the clock: a refund of something that counted on an earlier day takes nothing off today, so no figure goes below zero. The query returns 0, never null, on a day with no entries.
+
+**What the agent sees.**
+
+| What happened | Before | Now |
+| --- | --- | --- |
+| The day was closed at 6 pm; ₹377 cash was sent at 7 pm | "Cash in" today rises by 377 | Today's figures stay as the day was closed. The balance rises at once; the 377 shows under "today" tomorrow |
+| A ₹500 expense was written yesterday offline and synced today; yesterday was not closed | "Spent" today 500 | Not in today's "spent" (it counts on yesterday). The balance is lower by 500 |
+| The same, but yesterday had been closed | "Spent" today 500 | "Spent" today 500 (it counts on today, the next open day) |
+| A ₹500 expense of an earlier day is rejected today | 0 (since 30 Oct) | 0 |
+
+**What stays.** The balance, the history list (still ordered and shown by `created_at`), cash to confirm and Confirm. Do not show `counts_on` anywhere. The server runs this same query against its own "today" figures in its tests, so the phone and the office give the same numbers.
+
+### Part 2 — "Collected Today" and Agent status leave rejected collections out
+
+**What was wrong.** The SQLite doc's Home query and the supervisor's Agent status query counted every collection that is not a draft, rejected ones too. A rejected collection has given its stock and its payment back, so the server and the office do not count it until it is resubmitted (it is then Pending again and counts). No server change.
+
+**Home (agent), in full.** Replaces "Today's collections and weight" under Agent screens → Home:
+
+```sql
+-- Today's collections and weight at this center (mine); rejected ones are left out
+SELECT COUNT(DISTINCT c.id) AS collections,
+       COALESCE(SUM(CASE WHEN i.unit_code = 'KG' THEN ci.verified_qty END), 0) AS kg
+FROM collections c
+LEFT JOIN collection_items ci ON ci.collection_id = c.id
+LEFT JOIN items i ON i.id = ci.item_id
+WHERE c.agent_id = :me AND c.center_id = :center
+  AND c.status NOT IN ('DRAFT', 'REJECTED') AND c.collected_at >= :today_start_utc;
+```
+
+The second Home query (open tasks, drafts, rejected collections to fix) does not change: the rejected ones are still counted there, under `to_fix`.
+
+**Agent status (supervisor), in full.** Replaces the query under Supervisor screens → Agent status:
+
+```sql
+SELECT p.user_id, p.name, p.phone, ce.name AS center_name,
+       COUNT(c.id)                         AS collections_today,
+       MAX(c.collected_at)                 AS last_collection_at,
+       SUM(c.status = 'SUBMITTED')         AS waiting_review
+FROM center_people p
+JOIN centers ce ON ce.id = p.center_id
+LEFT JOIN collections c ON c.agent_id = p.user_id AND c.center_id = p.center_id
+                        AND c.status NOT IN ('DRAFT', 'REJECTED')
+                        AND c.collected_at >= :today_start_utc
+WHERE p.is_agent = 1 AND (:center IS NULL OR p.center_id = :center)
+GROUP BY p.user_id, p.center_id
+ORDER BY ce.name, p.name;
+```
+
+The only change in both is `c.status <> 'DRAFT'` becoming `c.status NOT IN ('DRAFT', 'REJECTED')`.
+
+### Part 3 — The search on the supervisor's Verification screen
+
+**What was missing.** The SQLite doc gave the two Verification lists no search, so the app has one of its own (slip number and agent's name). The rule, for both lists: the text typed is looked for in the **slip number**, the **document number**, the **agent's name**, the name of **who handed it over** (the ragpicker, the MRF labourer or the driver) and the **vehicle's number**. Any part of the word matches, in capitals or small letters. No server change, no new column.
+
+`:q` is the text typed, trimmed; pass null when the box is empty.
+
+**Pending verification, in full:**
+
+```sql
+-- Pending verification, oldest first
+SELECT c.*, ce.name AS center_name FROM collections c JOIN centers ce ON ce.id = c.center_id
+WHERE c.center_id IN (SELECT center_id FROM my_centers) AND c.status = 'SUBMITTED'
+  AND (:center IS NULL OR c.center_id = :center) AND (:channel IS NULL OR c.channel = :channel)
+  AND (:q IS NULL
+       OR c.slip_number      LIKE '%' || :q || '%'
+       OR c.reference_number LIKE '%' || :q || '%'
+       OR c.agent_name       LIKE '%' || :q || '%'
+       OR c.handed_over_by   LIKE '%' || :q || '%'
+       OR c.given_by_name    LIKE '%' || :q || '%'
+       OR EXISTS (SELECT 1 FROM vehicles v
+                  WHERE v.id = c.vehicle_id AND v.plate_number LIKE '%' || :q || '%'))
+ORDER BY c.collected_at;
+```
+
+**Verified entries, in full:**
+
+```sql
+-- Verified entries: approved and rejected, last 30 days
+SELECT c.* FROM collections c
+WHERE c.center_id IN (SELECT center_id FROM my_centers) AND c.status IN ('APPROVED','REJECTED')
+  AND c.collected_at >= :month_start
+  AND (:q IS NULL
+       OR c.slip_number      LIKE '%' || :q || '%'
+       OR c.reference_number LIKE '%' || :q || '%'
+       OR c.agent_name       LIKE '%' || :q || '%'
+       OR c.handed_over_by   LIKE '%' || :q || '%'
+       OR c.given_by_name    LIKE '%' || :q || '%'
+       OR EXISTS (SELECT 1 FROM vehicles v
+                  WHERE v.id = c.vehicle_id AND v.plate_number LIKE '%' || :q || '%'))
+ORDER BY c.verified_at DESC;
+```
+
+`handed_over_by` is the giver's name as the server stored it: the ragpicker's, the MRF labourer's, or the driver's name on a D2D collection. `reference_number` is the server's document number (the column added on 20 Nov 2026). The "one collection" query and Approve / Reject do not change.
+
+### Part 4 — Dispatching a transfer: no "Loaded at" time to fill in
+
+The dispatch form (Vehicle Details, then Weighbridge) has no time for the agent to enter. The current build shows a "Loaded at" date and time on it; **remove that field.**
+
+- `handedOverAt` in the body of `POST /transfers/{id}/handover` is the moment **Submit Transfer** is pressed, from the phone's clock in UTC, online or offline. The same value goes into `transfers.handed_over_at` in the same transaction. The app already sends this; keep it.
+- "Loaded at" is only a label on Transfer Request Details once the transfer is dispatched or received, showing `handed_over_at`.
+- Do not send a time the agent picked: this time dates the stock leaving the centre, so a wrong pick would move stock on another day.
+
+No server change, no SQL.
+
+### Part 5 — Stock: no "Just now" beside each material
+
+The stock list shows "Just now" under every material. The phone's `stock` table holds no time (`id`, `center_id`, `item_id`, `stage`, `qty`), so the label cannot be right: it says "Just now" for stock that last moved days ago. **Remove the label.** Nothing replaces it; no column is added. No server change, no SQL.
+
+### Part 6 — A collection or expense made under an older setting is accepted (nothing to change)
+
+A server change for you to know about. A collection made offline is no longer refused only because the office changed a setting before it synced. From this release the server keeps it exactly as it was made and tells the office with a "Setting changed" flag. That covers a collection:
+
+- with prices and `paidBy` although the centre now hides prices, or without them although it now shows them;
+- without a photo, or without the driver's name, that the agent is now asked for;
+- MRF, made before the centre's MRF supervisor was removed (the server answered `409 NO_MRF_SUPERVISOR` before);
+- with a D2D vehicle removed since;
+- by an agent taken off the centre since, for a collection dated while they were there (their agent number is kept and comes back if they are placed there again).
+
+And an expense whose category or subcategory was switched off since.
+
+**The one rule for the app: send a waiting record exactly as it was made and printed. Do not rewrite it to fit today's settings.** The phone sees none of this: no new column, no new key in any answer; the answer to such a submit is the ordinary one.
+
+What is wrong in itself is still refused, as before: rates without `paidBy`, `paidBy` where no payment is taken (`NO_PAYMENT_HERE`), `AMOUNT_MISMATCH`, a wrong slip number, another centre's vehicle or person, a photo that was not uploaded, a subcategory of another category (`SUBCATEGORY_NOT_IN_CATEGORY`).
+
+### Part 7 — A date on the phone that cannot be right (nothing to change)
+
+A server change for you to know about. A collection's `collectedAt` and an expense's `spentAt` come from the phone's clock, and the server used that day to decide which day the money and the stock count on. A phone with a wrong date could so put them on any day.
+
+From this release the server does not use the phone's time for that when it cannot be right:
+
+| The phone's time is | The server |
+| --- | --- |
+| more than 10 minutes ahead of the server | accepts the record, keeps the time as sent, counts it on the day it arrived, and flags it for the office |
+| more than 7 days before the day it arrives (India time) | the same |
+| anything else, such as a slip made offline three days ago | as before: it counts on its own day, or on the next open day if that day was closed |
+
+- The answer to the phone is the ordinary one in every case. Nothing is refused, and no column or key is added.
+- `collections.collected_at`, the slip number and an expense's `spent_at` stay exactly what the phone sent.
+- The wallet entry's `counts_on` (part 1) carries the day it counts on, so the *Today's movement* query of part 1 already shows it on the right day.
+- A collection sent again after a rejection follows its first sending: it does not start counting on another day because the correction came later.
+
+**The rule for the app is unchanged: send the time the record was made, from the phone's clock in UTC. Do not replace it with the time of sending.** A record that waits on a phone for more than 7 days is still accepted; it counts on the day it arrives.
+
+### Part 8 — A centre that is closed for now: the server says so (show its sentence)
+
+A person placed at a centre the office has suspended was answered "This account is not assigned to any collection center…", which is not true. From this release the status and the code are the same, and the sentence and `details` say what happened:
+
+```json
+{
+  "error": {
+    "code": "NO_CENTER_ASSIGNED",
+    "message": "Udhna Transfer Station is closed for now (suspended). You can use the app again when your office reopens it.",
+    "details": [
+      { "field": "center", "code": "CENTRE_NOT_ACTIVE", "message": "Udhna Transfer Station" }
+    ]
+  }
+}
+```
+
+| The person's centre | `message` | `details` |
+| --- | --- | --- |
+| Suspended | "<centre> is closed for now (suspended). You can use the app again when your office reopens it." | one entry, code `CENTRE_NOT_ACTIVE`, its `message` is the centre's name |
+| Under maintenance | "<centre> is closed for now (under maintenance). You can use the app again when your office reopens it." | the same |
+| Closed for good | "<centre> has been closed. Ask your office to place you at another centre." | the same |
+| No centre at all | "This account is not assigned to any collection center. An administrator needs to assign one before the app can be used." (as before) | empty |
+
+It is still `409 NO_CENTER_ASSIGNED`, from `/bootstrap`, from every other call, and as the live signal's refusal, so the handling you have keeps working. A person with several centres is answered this way only when none of them is open.
+
+**What to check in the app.** The rule was already "show the message". Build 1.0.0 (35) does not: after such an answer Home stays as it was, or opens empty after a sign-in (zeros, "Collection center"), with "You're Online. Data Already Synced", and Sync Data says "Data Already Synced" without calling the server. Show `error.message` as it comes, and try `/bootstrap` again when the person presses Sync Data or opens the app, so the app works again once the office reopens the centre (it needs no new sign-in). At sign-in the app can know before it calls `/bootstrap`: the answer of `POST /auth/verify-otp` and of `GET /auth/me` carries `me.setup`, which for such a person is `{ "complete": false, "issue": "<the same sentence>" }`. When `complete` is false, show `issue` instead of opening Home.
+
+### Part 9 — The same new record sent twice at the same moment (nothing to change)
+
+Every create is a `PUT` with an id the phone made, and sending it again later has always returned the saved record. Two sends of the same new record at the very same moment were different: the second was answered `409 CONFLICT` "This already exists. Refresh to see it.", although the record was saved once.
+
+From this release the second send is answered like any later repeat, `200` with the saved record, for: tasks, requests, cash requests, category requests, ragpickers, MRF people, outside workers and D2D vehicles. Collections, expenses and transfers already behaved this way. Nothing changes in the app; if it ever sends in parallel, it no longer sees an error.
+
+### Part 10 — Two inputs that ended in a server error (nothing to change)
+
+- **The NUL character (U+0000) in a text.** The database cannot store it, so a name or a note containing it failed with `500`. The server now drops this character from every text it receives and saves the rest. A text that was nothing but this character is judged as empty (`400 VALIDATION_ERROR` where the field is required). Nobody types it; it can arrive from a paste or a scanner.
+- **A slip that adds up to more than 9,999,999.999.** A collection's lines may hold up to 999,999.999 each, but the slip's total is one figure of at most 9,999,999.999. A slip over it failed with `500`; it is now refused with `422 INVALID_COLLECTION`:
+
+```json
+{
+  "error": {
+    "code": "INVALID_COLLECTION",
+    "message": "This slip adds up to more than 9,999,999.999. Check the quantities.",
+    "details": [
+      { "field": "lines", "code": "TOTAL_TOO_LARGE", "message": "This slip adds up to more than 9,999,999.999. Check the quantities." }
+    ]
+  }
+}
+```
+
+No real slip reaches this (it is ten thousand tonnes). The app's handling of `INVALID_COLLECTION` covers it; you may also stop the save on the form when the verified quantities add up past 9,999,999.999.

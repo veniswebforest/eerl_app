@@ -13,8 +13,12 @@ import 'package:eerl_app/features/bootstrap/service/outgoing_sync_service.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 
+import 'package:eerl_app/shared/widgets/app_confirmation_dialog.dart';
+import 'package:eerl_app/shared/widgets/app_top_notification.dart';
+
 import '../model/sync_data_status.dart';
 import 'profile_assets.dart';
+import 'sync_failed_items.dart';
 
 Future<void> showSyncDataDialog(
   BuildContext context, {
@@ -32,6 +36,8 @@ Future<void> showSyncDataDialog(
           ? SyncDataStatus.synced
           : SyncDataStatus.pending,
       pendingCount: count,
+      // Nothing to send: ask the server before saying all is synced.
+      checkServer: count == 0,
     ),
   );
 }
@@ -45,7 +51,17 @@ class SyncDataDialog extends StatefulWidget {
     this.syncPendingEntries,
     this.loadSyncStatus,
     this.refreshAfterSync,
+    this.loadFailedItems,
+    this.discardFailedItem,
+    this.checkServer = false,
+    this.downloadProblem,
   });
+
+  /// Downloads when it opens, and says so if that fails (30 Dec 2026).
+  final bool checkServer;
+
+  /// Why the last download failed; the sync service's own when not given.
+  final DownloadProblem? Function()? downloadProblem;
 
   final SyncDataStatus initialStatus;
   final int pendingCount;
@@ -53,6 +69,10 @@ class SyncDataDialog extends StatefulWidget {
   final Future<void> Function()? syncPendingEntries;
   final Future<SyncStatusModel> Function()? loadSyncStatus;
   final Future<void> Function()? refreshAfterSync;
+
+  /// The changes the server refused; the phone's own when not given.
+  final Future<List<FailedOutboxItemModel>> Function()? loadFailedItems;
+  final Future<bool> Function(int seq)? discardFailedItem;
 
   @override
   State<SyncDataDialog> createState() => _SyncDataDialogState();
@@ -63,6 +83,97 @@ class _SyncDataDialogState extends State<SyncDataDialog> {
   late int _pendingCount = widget.pendingCount;
   bool _syncing = false;
   bool _internetUnavailable = false;
+  bool _checking = false;
+  DownloadProblem? _problem;
+  List<FailedOutboxItemModel> _failed = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadFailed());
+    if (widget.checkServer) {
+      _checking = true;
+      unawaited(_check());
+    }
+  }
+
+  /// Asks the server for the latest data. Offline there is nothing to ask:
+  /// what was true before stays.
+  Future<void> _check() async {
+    if (!_checking) setState(() => _checking = true);
+    try {
+      final hasInternet =
+          await (widget.hasInternetAccess ??
+              InternetConnectivityService.instance.hasInternetAccess)();
+      if (hasInternet) await _refreshInBackground();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _checking = false;
+          _problem = _currentProblem();
+        });
+      }
+    }
+  }
+
+  DownloadProblem? _currentProblem() =>
+      (widget.downloadProblem ??
+      () => BootstrapSyncService.instance.downloadProblem)();
+
+  Future<void> _loadFailed() async {
+    try {
+      final failed =
+          await (widget.loadFailedItems ??
+              EerlLocalRepository.instance.getFailedOutboxItems)();
+      if (mounted) setState(() => _failed = failed);
+    } catch (_) {
+      // The count above still says something waits.
+    }
+  }
+
+  /// Discard my change: asks first, then the refused record leaves the
+  /// phone and the next download brings the server's version.
+  Future<void> _discard(FailedOutboxItemModel item) async {
+    final l10n = context.l10n;
+    final name = SyncFailedItems.nameOf(l10n, item);
+    final confirmed = await AppConfirmationDialog.show(
+      context: context,
+      title: l10n.syncDiscardTitle,
+      message: l10n.syncDiscardMessage,
+      cancelLabel: l10n.cancel,
+      confirmLabel: l10n.syncFailedDiscard,
+      confirmColor: AppColors.red600,
+      dialogKey: const Key('sync-discard-dialog'),
+      confirmButtonKey: const Key('sync-discard-confirm'),
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _syncing = true);
+    try {
+      await (widget.discardFailedItem ??
+          OutgoingSyncService.instance.discardFailedItem)(item.seq);
+      final status =
+          await (widget.loadSyncStatus ??
+              EerlLocalRepository.instance.getSyncStatus)();
+      await _loadFailed();
+      if (!mounted) return;
+      setState(() {
+        _pendingCount = status.outboxCount;
+        _status = status.hasOutboxEntries
+            ? SyncDataStatus.pending
+            : SyncDataStatus.success;
+      });
+      AppTopNotification.show(
+        context,
+        key: const Key('sync-discarded-banner'),
+        title: l10n.syncDiscardedTitle,
+        subtitle: l10n.syncDiscardedSubtitle(name),
+        tone: AppTopNotificationTone.error,
+      );
+      unawaited(_refreshInBackground());
+    } finally {
+      if (mounted) setState(() => _syncing = false);
+    }
+  }
 
   Future<void> _syncAll() async {
     if (_syncing) return;
@@ -84,6 +195,7 @@ class _SyncDataDialogState extends State<SyncDataDialog> {
       final status =
           await (widget.loadSyncStatus ??
               EerlLocalRepository.instance.getSyncStatus)();
+      await _loadFailed();
       if (!mounted) return;
       setState(() {
         _pendingCount = status.outboxCount;
@@ -91,9 +203,8 @@ class _SyncDataDialogState extends State<SyncDataDialog> {
             ? SyncDataStatus.pending
             : SyncDataStatus.success;
       });
-      if (!status.hasOutboxEntries) {
-        unawaited(_refreshInBackground());
-      }
+      // Also with a refused change left: the download no longer waits for it.
+      unawaited(_refreshInBackground());
     } finally {
       if (mounted) setState(() => _syncing = false);
     }
@@ -106,19 +217,25 @@ class _SyncDataDialogState extends State<SyncDataDialog> {
             trigger: BootstrapTrigger.pullToRefresh,
           ))();
     } catch (_) {
-      // The outgoing queue is already drained. A background refresh failure
-      // must not hide the successful sync confirmation from the user.
+      // Read from the sync service below.
     }
+    // What was sent stays sent, but a failed download is not "synced".
+    if (mounted) setState(() => _problem = _currentProblem());
   }
 
   @override
   Widget build(BuildContext context) {
     final isPending = _status == SyncDataStatus.pending;
-    final title = switch (_status) {
-      SyncDataStatus.pending => context.l10n.syncOfflineDataTitle,
-      SyncDataStatus.synced => context.l10n.syncAlreadySyncedTitle,
-      SyncDataStatus.success => context.l10n.syncSuccessfulTitle,
-    };
+    final failed = !isPending && !_checking && _problem != null;
+    final title = _checking
+        ? context.l10n.syncCheckingTitle
+        : failed
+        ? context.l10n.syncDownloadFailedTitle
+        : switch (_status) {
+            SyncDataStatus.pending => context.l10n.syncOfflineDataTitle,
+            SyncDataStatus.synced => context.l10n.syncAlreadySyncedTitle,
+            SyncDataStatus.success => context.l10n.syncSuccessfulTitle,
+          };
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 20),
       backgroundColor: AppColors.neutral50,
@@ -140,7 +257,7 @@ class _SyncDataDialogState extends State<SyncDataDialog> {
                   const SizedBox(height: 24),
                   Text(
                     title,
-                    key: _status == SyncDataStatus.success
+                    key: _status == SyncDataStatus.success && !failed
                         ? const Key('sync-dialog-success')
                         : null,
                     textAlign: TextAlign.center,
@@ -196,6 +313,18 @@ class _SyncDataDialogState extends State<SyncDataDialog> {
                               ),
                             ),
                           ],
+                          if (_problem != null && !_syncing) ...[
+                            const SizedBox(height: 12),
+                            Text(
+                              _problem?.message ??
+                                  context.l10n.syncDownloadFailedMessage,
+                              key: const Key('sync-dialog-problem'),
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.mediumSH9_12.copyWith(
+                                color: AppColors.red600,
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 16),
                           _SyncButton(
                             label: context.l10n.syncNow,
@@ -203,14 +332,52 @@ class _SyncDataDialogState extends State<SyncDataDialog> {
                             isLoading: _syncing,
                             onTap: _syncAll,
                           ),
+                          if (_failed.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxHeight:
+                                    MediaQuery.sizeOf(context).height * .36,
+                              ),
+                              child: SingleChildScrollView(
+                                child: SyncFailedItems(
+                                  items: _failed,
+                                  busy: _syncing,
+                                  onRetry: (_) => _syncAll(),
+                                  onDiscard: _discard,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     )
-                  else
-                    _SyncButton(
-                      label: context.l10n.syncBack,
-                      onTap: () => Navigator.pop(context),
-                    ),
+                  else ...[
+                    if (failed) ...[
+                      Text(
+                        _problem?.message ??
+                            context.l10n.syncDownloadFailedMessage,
+                        key: const Key('sync-dialog-problem'),
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.mediumSH8_14.copyWith(
+                          color: AppColors.neutral600,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    if (_checking || failed)
+                      _SyncButton(
+                        label: context.l10n.uiTryAgain,
+                        icon: ProfileAssets.syncRefresh,
+                        isLoading: _checking,
+                        onTap: _check,
+                      )
+                    else
+                      _SyncButton(
+                        label: context.l10n.syncBack,
+                        onTap: () => Navigator.pop(context),
+                      ),
+                  ],
                 ],
               ),
               Positioned(
@@ -275,7 +442,14 @@ class _SyncButton extends StatelessWidget {
           : Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(label, style: AppTextStyles.boldH7_16),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.boldH7_16,
+                  ),
+                ),
                 if (icon != null) ...[
                   const SizedBox(width: 8),
                   SvgPicture.asset(icon!, width: 20, height: 20),

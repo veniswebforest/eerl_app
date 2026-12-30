@@ -980,6 +980,34 @@ class _CashRequestDetailScreen extends StatefulWidget {
 class _CashRequestDetailScreenState extends State<_CashRequestDetailScreen> {
   bool _submitting = false;
 
+  /// The centre's name and what is in its wallet now, read from the phone:
+  /// the supervisor sees both before sending money (they saw neither).
+  String? _centreName;
+  double? _centreBalance;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCentre();
+  }
+
+  Future<void> _loadCentre() async {
+    try {
+      final repository = EerlLocalRepository.instance;
+      final centre = await repository.getCenter(widget.request.centerId);
+      final wallet = await repository.getWalletSummary(
+        centerId: widget.request.centerId,
+      );
+      if (!mounted) return;
+      setState(() {
+        _centreName = centre?.name;
+        _centreBalance = wallet.balanceNow;
+      });
+    } catch (_) {
+      // The two rows are left out when they cannot be read.
+    }
+  }
+
   Future<void> _approve() async {
     setState(() => _submitting = true);
     try {
@@ -1066,6 +1094,13 @@ class _CashRequestDetailScreenState extends State<_CashRequestDetailScreen> {
                           request.requestedBy,
                         ),
                       ),
+                      if (_centreName?.trim().isNotEmpty == true)
+                        (l.profileAssignedFacility, _centreName!.trim()),
+                      if (_centreBalance != null)
+                        (
+                          l.cashDetailCentreBalance,
+                          _formatExpenseAmount(_centreBalance!),
+                        ),
                     ],
                   ),
                   if (description?.isNotEmpty == true) ...[

@@ -53,7 +53,7 @@ class _TodaysSummaryState extends State<TodaysSummary> {
         summary: values[0] as AgentHomeSummaryModel,
         wallet: values[1] as WalletSummaryModel,
       );
-    })..load();
+    }, reloadOn: EerlLocalRepository.instance.collectionChanges)..load();
     _bootstrapRevision = BootstrapSyncService.instance.revision;
     BootstrapSyncService.instance.addListener(_reloadAfterBootstrap);
     EerlLocalRepository.instance.activeCenterNotifier.addListener(
@@ -259,8 +259,8 @@ class SummaryCard extends StatelessWidget {
             child: Column(
               children: [
                 Container(
-                  width: 32,
-                  height: 32,
+                  width: 28,
+                  height: 28,
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
                     // A light tint of the icon's own colour.
@@ -279,12 +279,12 @@ class SummaryCard extends StatelessWidget {
                 // line keeps its full height, so the labels stay level.
                 SizedBox(
                   width: double.infinity,
-                  height: 20,
+                  height: 28,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
                       value,
-                      maxLines: 1,
+                      maxLines: 3,
                       style: AppTextStyles.boldH7_16.copyWith(
                         color: valueColor,
                       ),
@@ -303,7 +303,7 @@ class SummaryCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.mediumSH9_12.copyWith(
                         color: AppColors.neutral900,
-                        height: 1.2,
+                        height: 1.1,
                       ),
                     ),
                   ),

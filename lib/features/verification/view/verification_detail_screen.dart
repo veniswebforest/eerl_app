@@ -222,6 +222,12 @@ class _Content extends StatelessWidget {
               label: data.channel,
             ),
             AppDetailChip(icon: Icons.event_outlined, label: data.date),
+            if (data.weightGap)
+              AppDetailChip(
+                key: const Key('verification-detail-weight-gap'),
+                icon: Icons.warning_amber_rounded,
+                label: l.verificationWeightGap,
+              ),
             AppDetailChip(
               icon: Icons.inventory_2_outlined,
               label: l.collectionDetailItemCount(data.items.length),
@@ -247,7 +253,14 @@ class _Content extends StatelessWidget {
                   ),
                   (l.collectionDetailAgent, data.agent),
                   if (data.givenBy case final givenBy?)
-                    (l.verificationDetailGivenBy, givenBy),
+                    (
+                      switch (data.channel.trim().toUpperCase()) {
+                        'RAMP' => l.collectionDetailRagpicker,
+                        'MRF' => l.collectionDetailMrfLabour,
+                        _ => l.verificationDetailGivenBy,
+                      },
+                      givenBy,
+                    ),
                   if (data.vehicle case final vehicle?)
                     (l.verificationDetailVehicleNumber, vehicle),
                   if (data.payment case final payment?)
@@ -257,7 +270,11 @@ class _Content extends StatelessWidget {
               if (data.vehiclePhoto case final photo?) ...[
                 const Divider(height: 24, color: AppColors.cool200),
                 Text(
-                  l.verificationDetailVehiclePhoto,
+                  switch (data.channel.trim().toUpperCase()) {
+                    'RAMP' => l.collectionDetailRampPersonPhoto,
+                    'MRF' => l.collectionRampHandoverPhoto,
+                    _ => l.uiVehiclePhoto,
+                  },
                   style: AppTextStyles.mediumSH9_12.copyWith(
                     color: AppColors.neutral500,
                   ),
@@ -465,6 +482,7 @@ class _Data {
     required this.verified,
     required this.price,
     required this.status,
+    this.weightGap = false,
     required this.rejectionReason,
     required this.rejectionRemarks,
   });
@@ -483,6 +501,7 @@ class _Data {
   final double verified;
   final double? price;
   final VerificationDetailStatus status;
+  final bool weightGap;
   final String rejectionReason;
   final String rejectionRemarks;
 
@@ -524,7 +543,7 @@ class _Data {
       // shows what it has and hides an empty row.
       givenBy: collection == null
           ? context.l10n.verificationDetailGivenByValue
-          : _text(collection.givenByName),
+          : collection.personName,
       vehicle: collection == null
           ? context.l10n.verificationDetailVehicleValue
           : _text(collection.vehiclePlateNumber),
@@ -534,15 +553,16 @@ class _Data {
           : _text(collection.paidBy),
       vehiclePhoto: collection?.handoverPhotoUrls.firstOrNull,
       items: items,
-      collected: collection == null || collection.totalQty == 0
-          ? collected
-          : collection.totalQty,
+      // What the agent declared, line by line. The collection's own total
+      // is the verified one, so the summary always showed no difference.
+      collected: collected,
       verified: verified,
       price: collection?.showPrice == true
           ? collection?.totalAmount ??
                 items.fold<double>(0, (sum, item) => sum + (item.amount ?? 0))
           : null,
       status: status,
+      weightGap: collection?.weightGap ?? false,
       rejectionReason: collection?.rejectionReason ?? '',
       rejectionRemarks: collection?.rejectionRemarks ?? '',
     );

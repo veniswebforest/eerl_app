@@ -88,11 +88,16 @@ class CollectionHistoryCard extends StatelessWidget {
                     _Info(
                       icon: RecordsAssets.receipt,
                       text: item.slipNumber ?? item.id,
+                      // The number tells one slip from the next: it gets
+                      // more of the row and shrinks to fit, never cut.
+                      flex: 3,
+                      shrinkToFit: true,
                     ),
                     const SizedBox(width: 16),
                     _Info(
                       icon: RecordsAssets.weight,
                       text: item.formattedQuantity,
+                      flex: 2,
                     ),
                   ],
                 ),
@@ -120,11 +125,19 @@ class CollectionHistoryCard extends StatelessWidget {
 }
 
 class _Info extends StatelessWidget {
-  const _Info({required this.icon, required this.text});
+  const _Info({
+    required this.icon,
+    required this.text,
+    this.flex = 1,
+    this.shrinkToFit = false,
+  });
   final String icon;
   final String text;
+  final int flex;
+  final bool shrinkToFit;
   @override
   Widget build(BuildContext context) => Expanded(
+    flex: flex,
     child: Row(
       children: [
         Container(
@@ -139,13 +152,25 @@ class _Info extends StatelessWidget {
         ),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(
-            text,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.mediumSH9_12.copyWith(
-              color: AppColors.neutral600,
-            ),
-          ),
+          child: shrinkToFit
+              ? FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    style: AppTextStyles.mediumSH9_12.copyWith(
+                      color: AppColors.neutral600,
+                    ),
+                  ),
+                )
+              : Text(
+                  text,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.mediumSH9_12.copyWith(
+                    color: AppColors.neutral600,
+                  ),
+                ),
         ),
       ],
     ),

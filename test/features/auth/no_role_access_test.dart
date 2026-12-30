@@ -3,6 +3,7 @@ import 'package:eerl_app/features/auth/model/verify_otp_response.dart';
 import 'package:eerl_app/features/auth/presentation/auth_provider.dart';
 import 'package:eerl_app/features/auth/view/no_role_access_screen.dart';
 import 'package:eerl_app/features/auth/view/otp_screen.dart';
+import 'package:eerl_app/features/bootstrap/model/bootstrap_response.dart';
 import 'package:eerl_app/features/dashboard/model/bottom_nav_item_model.dart';
 import 'package:eerl_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -12,9 +13,12 @@ import 'package:provider/provider.dart';
 /// An account whose roles are none of the mobile app's gets its own screen
 /// instead of somebody else's home.
 class _Repository extends AuthRepository {
-  _Repository(this.roles);
+  _Repository(this.roles, {this.issue});
 
   final List<String> roles;
+
+  /// `me.setup.issue`: why the person cannot use the app now.
+  final String? issue;
 
   @override
   Future<VerifyOtpResponse> verifyOtp({
@@ -24,6 +28,13 @@ class _Repository extends AuthRepository {
     accessToken: 'token',
     sessionExpiresAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
     roles: roles,
+    me: issue == null
+        ? null
+        : BootstrapMe.fromJson({
+            'roles': <Object?>[],
+            'centers': <Object?>[],
+            'setup': {'complete': false, 'issue': issue},
+          }),
   );
 }
 
@@ -56,14 +67,15 @@ void main() {
 
   Future<(List<DashboardUserRole>, List<String>)> signIn(
     WidgetTester tester,
-    List<String> roles,
-  ) async {
+    List<String> roles, {
+    String? issue,
+  }) async {
     tester.view.physicalSize = const Size(375, 812);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final homes = <DashboardUserRole>[];
     final events = <String>[];
-    final auth = AuthProvider(repository: _Repository(roles))
+    final auth = AuthProvider(repository: _Repository(roles, issue: issue))
       ..setPhoneNumber('9876543210')
       ..setOtp('123456');
     addTearDown(auth.dispose);
@@ -78,6 +90,7 @@ void main() {
             loadInitialRole: () async => DashboardUserRole.collectionAgent,
             onAuthenticated: homes.add,
             onNoRoleAccess: () => events.add('no-access'),
+            onSetupIssue: events.add,
             startInitialSync: () async {},
           ),
         ),
@@ -107,6 +120,17 @@ void main() {
     ]);
     expect(events, isEmpty);
     expect(homes, [DashboardUserRole.driver]);
+  });
+
+  testWidgets('a centre that is closed: the server\'s sentence, not a home', (
+    tester,
+  ) async {
+    const issue = 'Udhna Transfer Station is closed for now (suspended).';
+    for (final role in const ['AGENT', 'SUPERVISOR', 'DRIVER']) {
+      final (homes, events) = await signIn(tester, [role], issue: issue);
+      expect(events, [issue], reason: role);
+      expect(homes, isEmpty, reason: role);
+    }
   });
 
   testWidgets('the screen names the number and only logs out', (tester) async {

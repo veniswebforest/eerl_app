@@ -12,6 +12,7 @@ import 'package:eerl_app/features/local_data/presentation/local_query_controller
 import 'package:eerl_app/features/tasks/model/task_list_item.dart';
 import 'home_assets.dart';
 import 'home_module_grid.dart';
+import '../model/role_modules.dart';
 import 'home_styles.dart';
 
 class SupervisorQuickActions extends StatefulWidget {
@@ -29,6 +30,8 @@ class SupervisorQuickActions extends StatefulWidget {
     this.onRagpickersTap,
     this.taskLoader,
     this.expenseLoader,
+    this.summaryLoader,
+    this.modules = const RoleModules.all(),
   });
 
   final Future<void> Function() onAssignTaskTap;
@@ -49,6 +52,13 @@ class SupervisorQuickActions extends StatefulWidget {
   final Future<List<TaskModel>> Function()? taskLoader;
   final Future<List<ExpenseModel>> Function()? expenseLoader;
 
+  /// What waits at the chosen centre, for the badges on the tiles.
+  final Future<SupervisorHomeSummaryModel> Function()? summaryLoader;
+
+  /// The modules the office allows this role: a tile it does not hold is
+  /// not shown.
+  final RoleModules modules;
+
   @override
   State<SupervisorQuickActions> createState() => _SupervisorQuickActionsState();
 }
@@ -56,19 +66,37 @@ class SupervisorQuickActions extends StatefulWidget {
 class _SupervisorQuickActionsState extends State<SupervisorQuickActions> {
   late final LocalQueryController<List<TaskModel>> _tasksController;
   late final LocalQueryController<List<ExpenseModel>> _expensesController;
+  late final LocalQueryController<SupervisorHomeSummaryModel>
+  _summaryController;
   int _bootstrapRevision = -1;
 
   @override
   void initState() {
     super.initState();
+    // All three are the chosen centre's, so they read again when it changes
+    // (the counts kept the other centre's numbers).
+    final centre = EerlLocalRepository.instance.activeCenterNotifier;
     _tasksController = LocalQueryController(
       widget.taskLoader ??
           () => EerlLocalRepository.instance.getTasks(supervisor: true),
+      reloadOn: centre,
     )..load();
     _expensesController = LocalQueryController(
       widget.expenseLoader ??
           () => EerlLocalRepository.instance.getExpenses(supervisor: true),
+      reloadOn: centre,
     )..load();
+    _summaryController = LocalQueryController(
+      widget.summaryLoader ??
+          EerlLocalRepository.instance.getSupervisorHomeSummary,
+      reloadOn: centre,
+    );
+    // In a test that gives its own tasks and expenses there is no database
+    // to count from.
+    if (widget.summaryLoader != null ||
+        (widget.taskLoader == null && widget.expenseLoader == null)) {
+      _summaryController.load();
+    }
     _bootstrapRevision = BootstrapSyncService.instance.revision;
     BootstrapSyncService.instance.addListener(_reloadAfterBootstrap);
   }
@@ -79,10 +107,12 @@ class _SupervisorQuickActionsState extends State<SupervisorQuickActions> {
     _bootstrapRevision = revision;
     _tasksController.load();
     _expensesController.load();
+    if (_summaryController.hasData) _summaryController.load();
   }
 
   @override
   void dispose() {
+    _summaryController.dispose();
     BootstrapSyncService.instance.removeListener(_reloadAfterBootstrap);
     _tasksController.dispose();
     _expensesController.dispose();
@@ -102,6 +132,7 @@ class _SupervisorQuickActionsState extends State<SupervisorQuickActions> {
   Future<void> _openApprovals() async {
     await widget.onApprovalsTap();
     await _expensesController.load();
+    if (_summaryController.hasData) await _summaryController.load();
   }
 
   @override
@@ -136,8 +167,15 @@ class _SupervisorQuickActionsState extends State<SupervisorQuickActions> {
         // The supervisor's main modules, four to a row, so the daily work
         // is one tap away instead of inside the drawer.
         ListenableBuilder(
-          listenable: _expensesController,
+          listenable: Listenable.merge([
+            _expensesController,
+            _summaryController,
+          ]),
           builder: (context, _) {
+            final modules = widget.modules;
+            // Badges: what waits for a decision at this centre (the docs,
+            // 29 Oct 2026). A tile with nothing waiting shows no badge.
+            final summary = _summaryController.data;
             final expenses = _expensesController.data;
             final pendingExpenses = expenses
                 ?.where(
@@ -148,46 +186,56 @@ class _SupervisorQuickActionsState extends State<SupervisorQuickActions> {
                   }.contains(expense.status.trim().toUpperCase()),
                 )
                 .length;
-            final modules = <HomeModuleData>[
-              if (widget.onVerificationTap != null)
+            final tiles = <HomeModuleData>[
+              if (widget.onVerificationTap != null &&
+                  modules.allows('VERIFICATION'))
                 HomeModuleData(
                   key: const Key('supervisor-verification-card'),
                   label: context.l10n.drawerSupervisorVerification,
                   icon: '$drawerIcons/verification.svg',
                   color: AppColors.primary500,
+                  badge: summary?.waitingVerification,
+                  badgeKey: const Key('supervisor-verification-count'),
                   onTap: widget.onVerificationTap!,
                 ),
-              HomeModuleData(
-                key: const Key('supervisor-check-stock-card'),
-                label: context.l10n.supervisorCheckStock,
-                icon: HomeAssets.supervisorCheckStock,
-                color: AppColors.purple,
-                onTap: widget.onCheckStockTap,
-              ),
-              HomeModuleData(
-                key: const Key('supervisor-approvals-card'),
-                label: context.l10n.supervisorApprovalsClaims,
-                icon: HomeAssets.supervisorApprovalsClaims,
-                color: AppColors.orange,
-                badge: pendingExpenses,
-                onTap: _openApprovals,
-              ),
-              if (widget.onTransfersTap != null)
+              if (modules.allows('STOCK'))
+                HomeModuleData(
+                  key: const Key('supervisor-check-stock-card'),
+                  label: context.l10n.supervisorCheckStock,
+                  icon: HomeAssets.supervisorCheckStock,
+                  color: AppColors.purple,
+                  onTap: widget.onCheckStockTap,
+                ),
+              if (modules.allows('EXPENSE_APPROVALS'))
+                HomeModuleData(
+                  key: const Key('supervisor-approvals-card'),
+                  label: context.l10n.supervisorApprovalsClaims,
+                  icon: HomeAssets.supervisorApprovalsClaims,
+                  color: AppColors.orange,
+                  // Expenses, cash requests and category requests together;
+                  // it counted expenses only.
+                  badge: summary?.waitingApprovals ?? pendingExpenses,
+                  onTap: _openApprovals,
+                ),
+              if (widget.onTransfersTap != null && modules.allows('TRANSFERS'))
                 HomeModuleData(
                   key: const Key('supervisor-transfers-card'),
                   label: context.l10n.transferRequests,
                   icon: '$drawerIcons/transfer_requests.svg',
                   color: AppColors.secondary500,
+                  badge: summary?.waitingTransfers,
+                  badgeKey: const Key('supervisor-transfers-count'),
                   onTap: widget.onTransfersTap!,
                 ),
-              HomeModuleData(
-                key: const Key('supervisor-agents-status-card'),
-                label: context.l10n.supervisorAgentsStatus,
-                icon: HomeAssets.supervisorAgentsStatus,
-                color: AppColors.secondary500,
-                onTap: widget.onAgentsStatusTap,
-              ),
-              if (widget.onRequestsTap != null)
+              if (modules.allows('AGENT_STATUS'))
+                HomeModuleData(
+                  key: const Key('supervisor-agents-status-card'),
+                  label: context.l10n.supervisorAgentsStatus,
+                  icon: HomeAssets.supervisorAgentsStatus,
+                  color: AppColors.secondary500,
+                  onTap: widget.onAgentsStatusTap,
+                ),
+              if (widget.onRequestsTap != null && modules.allows('REQUESTS'))
                 HomeModuleData(
                   key: const Key('supervisor-requests-card'),
                   label: context.l10n.drawerRequests,
@@ -195,7 +243,7 @@ class _SupervisorQuickActionsState extends State<SupervisorQuickActions> {
                   color: AppColors.yellow600,
                   onTap: widget.onRequestsTap!,
                 ),
-              if (widget.onMrfPeopleTap != null)
+              if (widget.onMrfPeopleTap != null && modules.allows('MRF_PEOPLE'))
                 HomeModuleData(
                   key: const Key('supervisor-mrf-people-card'),
                   label: context.l10n.drawerSupervisorMrfPersonList,
@@ -203,7 +251,8 @@ class _SupervisorQuickActionsState extends State<SupervisorQuickActions> {
                   color: AppColors.orchid,
                   onTap: widget.onMrfPeopleTap!,
                 ),
-              if (widget.onRagpickersTap != null)
+              if (widget.onRagpickersTap != null &&
+                  modules.allows('RAGPICKERS'))
                 HomeModuleData(
                   key: const Key('supervisor-ragpickers-card'),
                   label: context.l10n.drawerRagpickerDirectory,
@@ -212,7 +261,7 @@ class _SupervisorQuickActionsState extends State<SupervisorQuickActions> {
                   onTap: widget.onRagpickersTap!,
                 ),
             ];
-            return HomeModuleGrid(modules: modules);
+            return HomeModuleGrid(modules: tiles);
           },
         ),
       ],

@@ -89,7 +89,9 @@ class SupervisorExpenseCard extends StatelessWidget {
                               ),
                             ],
                           ),
-                          maxLines: 1,
+                          // The name and the role, whole: the role was cut
+                          // ("(Collection A…").
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),

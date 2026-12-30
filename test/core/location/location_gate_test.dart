@@ -56,6 +56,28 @@ void main() {
     expect(ready, 1);
   });
 
+  // QA report, App 16 (29 Dec 2026): refused twice, "Allow location" did
+  // nothing and there was no way on.
+  testWidgets('refused at the prompt: the app\'s settings are offered too', (
+    tester,
+  ) async {
+    await pump(tester, HomeLocationState.permissionDenied);
+    expect(gate(), findsOneWidget);
+    final settings = find.byKey(const Key('location-gate-app-settings'));
+    // Asked once at app open and refused: the second way is there.
+    expect(settings, findsOneWidget);
+
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    expect(openedApp, 1);
+
+    // Allowed in Settings: back in the app the page goes.
+    current = HomeLocationState.ready;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(gate(), findsNothing);
+  });
+
   testWidgets('GPS off: blocks, opens location settings, clears on resume', (
     tester,
   ) async {

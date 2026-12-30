@@ -142,8 +142,7 @@ class _ZoneSelectorState extends State<ZoneSelector> {
                   Expanded(
                     child: Text(
                       selectedLabel,
-                      maxLines: 1,
-                      softWrap: false,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.semiboldH9_14.copyWith(
                         color: AppColors.neutral950,
@@ -248,7 +247,7 @@ class _ZoneSelectorState extends State<ZoneSelector> {
                     Expanded(
                       child: Text(
                         centerLabels[index],
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.regularB7_14.copyWith(
                           color: AppColors.neutral950,

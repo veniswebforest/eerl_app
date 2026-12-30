@@ -47,6 +47,10 @@ class _LogoutConfirmationDialogState extends State<LogoutConfirmationDialog> {
   bool _syncing = false;
   bool _syncFailed = false;
 
+  /// Changes the server refused: they are settled in Sync Data, not by
+  /// trying again here.
+  int _refusedCount = 0;
+
   @override
   void initState() {
     super.initState();
@@ -155,7 +159,9 @@ class _LogoutConfirmationDialogState extends State<LogoutConfirmationDialog> {
               if (_syncFailed) ...[
                 const SizedBox(height: 12),
                 Text(
-                  context.l10n.logoutSyncRequired,
+                  _refusedCount > 0
+                      ? context.l10n.syncRefusedBlocks(_refusedCount)
+                      : context.l10n.logoutSyncRequired,
                   key: const Key('logout-sync-error'),
                   textAlign: TextAlign.center,
                   style: AppTextStyles.mediumSH9_12.copyWith(
@@ -219,6 +225,7 @@ class _LogoutConfirmationDialogState extends State<LogoutConfirmationDialog> {
             ? LogoutDataStatus.pending
             : LogoutDataStatus.synced;
         _syncFailed = afterSync.hasOutboxEntries;
+        _refusedCount = afterSync.failedCount;
       });
       if (afterSync.hasOutboxEntries) return;
 

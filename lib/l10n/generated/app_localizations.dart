@@ -619,7 +619,7 @@ abstract class AppLocalizations {
   /// Error message for invalid OTP
   ///
   /// In en, this message translates to:
-  /// **'This Code has expired, Please Request New One.'**
+  /// **'This code is wrong or has expired. Check it, or request a new one.'**
   String get invalidOtp;
 
   /// Success message for OTP verification
@@ -916,17 +916,17 @@ abstract class AppLocalizations {
   /// **'Continue'**
   String get transferContinuePlain;
 
-  /// No description provided for @transferTotalKgLabel.
+  /// No description provided for @transferTotalUnitLabel.
   ///
   /// In en, this message translates to:
-  /// **'Total KG *'**
-  String get transferTotalKgLabel;
+  /// **'Total {unit} *'**
+  String transferTotalUnitLabel(String unit);
 
-  /// No description provided for @transferTotalKgHint.
+  /// No description provided for @transferTotalUnitHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter total KG'**
-  String get transferTotalKgHint;
+  /// **'Enter total {unit}'**
+  String transferTotalUnitHint(String unit);
 
   /// No description provided for @transferKgPrefix.
   ///
@@ -1453,7 +1453,7 @@ abstract class AppLocalizations {
   /// No description provided for @cashAmountHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter Expense Amount'**
+  /// **'Enter Amount'**
   String get cashAmountHint;
 
   /// No description provided for @cashReasonPurpose.
@@ -1765,13 +1765,13 @@ abstract class AppLocalizations {
   /// No description provided for @d2dActivatedVehicleTitle.
   ///
   /// In en, this message translates to:
-  /// **'Activated Vehicle!'**
+  /// **'Vehicle Details'**
   String get d2dActivatedVehicleTitle;
 
   /// No description provided for @d2dDeactivatedVehicleTitle.
   ///
   /// In en, this message translates to:
-  /// **'Vehicle Deactivated!'**
+  /// **'Vehicle Details'**
   String get d2dDeactivatedVehicleTitle;
 
   /// No description provided for @d2dCollectionCenter.
@@ -1996,24 +1996,6 @@ abstract class AppLocalizations {
   /// **'{count} Photo attached'**
   String taskPhotoAttached(int count);
 
-  /// No description provided for @taskDueToday.
-  ///
-  /// In en, this message translates to:
-  /// **'Due Today, 5:00 PM'**
-  String get taskDueToday;
-
-  /// No description provided for @taskDueTomorrow.
-  ///
-  /// In en, this message translates to:
-  /// **'Due Tomorrow, 2:00 PM'**
-  String get taskDueTomorrow;
-
-  /// No description provided for @taskDueDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Due 25 Aug 2026'**
-  String get taskDueDate;
-
   /// No description provided for @taskCompletedTime.
   ///
   /// In en, this message translates to:
@@ -2139,6 +2121,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save Order'**
   String get configureSaveOrder;
+
+  /// No description provided for @configureNoMaterials.
+  ///
+  /// In en, this message translates to:
+  /// **'No materials found'**
+  String get configureNoMaterials;
 
   /// No description provided for @configureSequenceSaved.
   ///
@@ -3760,6 +3748,30 @@ abstract class AppLocalizations {
   /// **'Data Already Synced'**
   String get syncAlreadySyncedTitle;
 
+  /// No description provided for @syncCheckingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for New Data'**
+  String get syncCheckingTitle;
+
+  /// No description provided for @syncDownloadFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could Not Get the Latest Data'**
+  String get syncDownloadFailedTitle;
+
+  /// No description provided for @syncDownloadFailedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong while getting the latest data. Try again in a little while.'**
+  String get syncDownloadFailedMessage;
+
+  /// No description provided for @accountSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot use the app right now'**
+  String get accountSetupTitle;
+
   /// No description provided for @syncSuccessfulTitle.
   ///
   /// In en, this message translates to:
@@ -4251,12 +4263,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Successfully!'**
   String get collectionSuccessfully;
-
-  /// No description provided for @collectionSubmissionId.
-  ///
-  /// In en, this message translates to:
-  /// **'Collection ID TRP-542586-04'**
-  String get collectionSubmissionId;
 
   /// No description provided for @collectionPreviewSlip.
   ///
@@ -4867,7 +4873,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationToday.
   ///
   /// In en, this message translates to:
-  /// **'Today,'**
+  /// **'Today'**
   String get notificationToday;
 
   /// No description provided for @notificationEarlier.
@@ -5089,7 +5095,7 @@ abstract class AppLocalizations {
   /// No description provided for @supervisorAssignedTasks.
   ///
   /// In en, this message translates to:
-  /// **'Assigned Tasks Summary'**
+  /// **'Assigned Tasks'**
   String get supervisorAssignedTasks;
 
   /// No description provided for @supervisorPending.
@@ -5233,7 +5239,7 @@ abstract class AppLocalizations {
   /// No description provided for @endDayBalanceHint.
   ///
   /// In en, this message translates to:
-  /// **'Calculated from recorded transactions.\nNon-verified collection not included.'**
+  /// **'Calculated from recorded transactions.\nCollections waiting for verification are included.'**
   String get endDayBalanceHint;
 
   /// No description provided for @endDayActivitySummary.
@@ -5251,7 +5257,7 @@ abstract class AppLocalizations {
   /// No description provided for @endDayPendingCollections.
   ///
   /// In en, this message translates to:
-  /// **'Pending Collections'**
+  /// **'Open Drafts at This Centre'**
   String get endDayPendingCollections;
 
   /// No description provided for @endDayWasteCollected.
@@ -5377,7 +5383,7 @@ abstract class AppLocalizations {
   /// No description provided for @endDayWarning.
   ///
   /// In en, this message translates to:
-  /// **'Once you close the day, you won’t be able to\nadd or edit any entries.'**
+  /// **'After you close the day, new entries count\nfor the next day.'**
   String get endDayWarning;
 
   /// Title of end-day confirmation dialog
@@ -5389,7 +5395,7 @@ abstract class AppLocalizations {
   /// Body message of end-day confirmation dialog
   ///
   /// In en, this message translates to:
-  /// **'Once you close the day, all entries will be locked. Make sure all collections and expenses are logged before closing.'**
+  /// **'After closing, new entries count for the next day. Make sure all collections and expenses are logged before closing.'**
   String get endDayConfirmMessage;
 
   /// Confirm button in end-day dialog
@@ -5523,12 +5529,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Review and verify the latest collection entry submitted by the agent.'**
   String get requestClosedDescriptionTwo;
-
-  /// No description provided for @requestPhotoAttached.
-  ///
-  /// In en, this message translates to:
-  /// **'1 Photo attached'**
-  String get requestPhotoAttached;
 
   /// No description provided for @requestAwaitingResponse.
   ///
@@ -5905,7 +5905,7 @@ abstract class AppLocalizations {
   /// No description provided for @transferDetailAvailableStock.
   ///
   /// In en, this message translates to:
-  /// **'Available Stock'**
+  /// **'Requested Quantity'**
   String get transferDetailAvailableStock;
 
   /// No description provided for @transferDetailAvailableStockValue.
@@ -6127,12 +6127,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Count, e.g. 12'**
   String get transferBalesCountHint;
-
-  /// No description provided for @transferLoadedAtRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Loaded at *'**
-  String get transferLoadedAtRequired;
 
   /// No description provided for @transferSelectDateTime.
   ///
@@ -6401,7 +6395,7 @@ abstract class AppLocalizations {
   /// No description provided for @capturePersonPhoto.
   ///
   /// In en, this message translates to:
-  /// **'Capture Person Photo *'**
+  /// **'Capture Person Photo'**
   String get capturePersonPhoto;
 
   /// No description provided for @saveAndSelect.
@@ -6617,7 +6611,7 @@ abstract class AppLocalizations {
   /// No description provided for @ragpickerReactiveButton.
   ///
   /// In en, this message translates to:
-  /// **'Reactive'**
+  /// **'Reactivate'**
   String get ragpickerReactiveButton;
 
   /// No description provided for @ragpickerDeactivatedSuccess.
@@ -7349,7 +7343,7 @@ abstract class AppLocalizations {
   /// No description provided for @verificationRejectReason.
   ///
   /// In en, this message translates to:
-  /// **'Reason for Flagging '**
+  /// **'Reason for Rejection '**
   String get verificationRejectReason;
 
   /// No description provided for @verificationRequiredIndicator.
@@ -7397,7 +7391,7 @@ abstract class AppLocalizations {
   /// No description provided for @verificationRejectMinimum.
   ///
   /// In en, this message translates to:
-  /// **'Min 150 Characters'**
+  /// **'Max 150 Characters'**
   String get verificationRejectMinimum;
 
   /// No description provided for @verificationRejectConfirm.
@@ -7859,7 +7853,7 @@ abstract class AppLocalizations {
   /// No description provided for @supervisorTaskTitle.
   ///
   /// In en, this message translates to:
-  /// **'Assign Task'**
+  /// **'Assigned Tasks'**
   String get supervisorTaskTitle;
 
   /// No description provided for @supervisorTaskAgentRahul.
@@ -8093,7 +8087,7 @@ abstract class AppLocalizations {
   /// No description provided for @supervisorTaskPhotoSupportDetailed.
   ///
   /// In en, this message translates to:
-  /// **'Supported: JPG, PNG (Max 5MB). Receipt must be clearly visible for supervisor review.'**
+  /// **'Supported: JPG, PNG (Max 5MB). The photo should show the task clearly.'**
   String get supervisorTaskPhotoSupportDetailed;
 
   /// No description provided for @supervisorTaskSend.
@@ -8387,7 +8381,7 @@ abstract class AppLocalizations {
   /// No description provided for @supervisorAgentRequestResolveButton.
   ///
   /// In en, this message translates to:
-  /// **'Resolved Request'**
+  /// **'Resolve Request'**
   String get supervisorAgentRequestResolveButton;
 
   /// No description provided for @supervisorAgentRequestSuccessTitle.
@@ -8435,7 +8429,7 @@ abstract class AppLocalizations {
   /// No description provided for @supervisorMrfTitle.
   ///
   /// In en, this message translates to:
-  /// **'Register SMC MRF Team'**
+  /// **'MRF Person List'**
   String get supervisorMrfTitle;
 
   /// No description provided for @supervisorMrfSearch.
@@ -8699,7 +8693,7 @@ abstract class AppLocalizations {
   /// No description provided for @collectionLocationRequired.
   ///
   /// In en, this message translates to:
-  /// **'Location is required to save or submit a collection. Turn on location and allow access, then try again.'**
+  /// **'Location is required to submit a collection. Turn on location and allow access, then try again.'**
   String get collectionLocationRequired;
 
   /// No description provided for @collectionDetailsNotReady.
@@ -8899,6 +8893,16 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{id} approved!'**
   String supervisorTransferApprovedTitle(String id);
+
+  /// No description provided for @supervisorTransferApprovedMessageNoTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{requester} will send it to {destination}. Truck {vehicle}.'**
+  String supervisorTransferApprovedMessageNoTime(
+    String requester,
+    String destination,
+    String vehicle,
+  );
 
   /// No description provided for @supervisorTransferApprovedMessage.
   ///
@@ -9222,12 +9226,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ask for a price change'**
   String get priceAskTitle;
-
-  /// No description provided for @priceAskDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'PET Bottles · today ₹45.00/KG, from SMC (Channel). The Collection Head decides; you get a notification.'**
-  String get priceAskDescription;
 
   /// No description provided for @priceAskNewPrice.
   ///
@@ -9954,6 +9952,365 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add each material you collected, then type its weight and take its photos.'**
   String get collectionItemsEmpty;
+
+  /// No description provided for @endDayCashReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Received'**
+  String get endDayCashReceived;
+
+  /// No description provided for @syncFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1 {1 change was refused by the server} other {{count} changes were refused by the server}}'**
+  String syncFailedTitle(int count);
+
+  /// No description provided for @syncFailedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the reason. Retry after the cause is put right, or discard the change.'**
+  String get syncFailedHint;
+
+  /// No description provided for @syncFailedNoReason.
+  ///
+  /// In en, this message translates to:
+  /// **'The server gave no reason ({code}).'**
+  String syncFailedNoReason(String code);
+
+  /// No description provided for @syncFailedRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get syncFailedRetry;
+
+  /// No description provided for @syncFailedDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get syncFailedDiscard;
+
+  /// No description provided for @syncDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this change?'**
+  String get syncDiscardTitle;
+
+  /// No description provided for @syncDiscardMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'What you entered for this record on this phone is removed and cannot be sent again. The office\'s version comes back at the next sync.'**
+  String get syncDiscardMessage;
+
+  /// No description provided for @syncDiscardedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Discarded'**
+  String get syncDiscardedTitle;
+
+  /// No description provided for @syncDiscardedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: your change was removed from this phone.'**
+  String syncDiscardedSubtitle(String name);
+
+  /// No description provided for @syncRefusedBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1 {1 change was refused by the server} other {{count} changes were refused by the server}}. Open Profile › Sync Data to retry or discard, then try again.'**
+  String syncRefusedBlocks(int count);
+
+  /// No description provided for @syncEntityCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection'**
+  String get syncEntityCollection;
+
+  /// No description provided for @syncEntityExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get syncEntityExpense;
+
+  /// No description provided for @syncEntityCashRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash request'**
+  String get syncEntityCashRequest;
+
+  /// No description provided for @syncEntityTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get syncEntityTransfer;
+
+  /// No description provided for @syncEntityTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get syncEntityTask;
+
+  /// No description provided for @syncEntityRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Request'**
+  String get syncEntityRequest;
+
+  /// No description provided for @syncEntityVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get syncEntityVehicle;
+
+  /// No description provided for @syncEntityRagpicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Ragpicker'**
+  String get syncEntityRagpicker;
+
+  /// No description provided for @syncEntityMrfPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'MRF person'**
+  String get syncEntityMrfPerson;
+
+  /// No description provided for @syncEntityCategoryRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Category request'**
+  String get syncEntityCategoryRequest;
+
+  /// No description provided for @syncEntityPriceRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Price request'**
+  String get syncEntityPriceRequest;
+
+  /// No description provided for @syncEntityMaterialList.
+  ///
+  /// In en, this message translates to:
+  /// **'Material list'**
+  String get syncEntityMaterialList;
+
+  /// No description provided for @syncEntityOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get syncEntityOther;
+
+  /// No description provided for @toastSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed Out'**
+  String get toastSignedOut;
+
+  /// No description provided for @sessionEndedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has ended. Please sign in again.'**
+  String get sessionEndedMessage;
+
+  /// No description provided for @supervisorTransferOverFree.
+  ///
+  /// In en, this message translates to:
+  /// **'More is asked than is free to send: other open transfers already claim this stock, or the stock went down. Approving will be refused; reject this request or one of the others first.'**
+  String get supervisorTransferOverFree;
+
+  /// No description provided for @cashDetailCentreBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Centre balance now'**
+  String get cashDetailCentreBalance;
+
+  /// No description provided for @collectionWeightGapError.
+  ///
+  /// In en, this message translates to:
+  /// **'{declared} {unit} declared, {weighed} {unit} weighed: {gap} % apart. Up to {limit} % is allowed here. Correct the declared or the weighed weight.'**
+  String collectionWeightGapError(
+    String declared,
+    String weighed,
+    String unit,
+    String gap,
+    String limit,
+  );
+
+  /// No description provided for @collectionDetailCorrectResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct & Send Again'**
+  String get collectionDetailCorrectResend;
+
+  /// No description provided for @collectionResubmitUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Change something before sending it again: sent unchanged, it stays rejected.'**
+  String get collectionResubmitUnchanged;
+
+  /// No description provided for @notificationMarkAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get notificationMarkAllRead;
+
+  /// No description provided for @endDayAlreadyClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Today is already closed for this centre. New entries count for the next day.'**
+  String get endDayAlreadyClosed;
+
+  /// No description provided for @collectionDayClosedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today Is Closed'**
+  String get collectionDayClosedTitle;
+
+  /// No description provided for @collectionDayClosedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This collection will count for the next open day.'**
+  String get collectionDayClosedSubtitle;
+
+  /// No description provided for @collectionDetailRagpicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Ragpicker'**
+  String get collectionDetailRagpicker;
+
+  /// No description provided for @collectionDetailMrfLabour.
+  ///
+  /// In en, this message translates to:
+  /// **'MRF Labour'**
+  String get collectionDetailMrfLabour;
+
+  /// No description provided for @collectionSubmissionSlip.
+  ///
+  /// In en, this message translates to:
+  /// **'Slip No. {number}'**
+  String collectionSubmissionSlip(String number);
+
+  /// No description provided for @priceAskDescriptionFor.
+  ///
+  /// In en, this message translates to:
+  /// **'{item} · today ₹{rate}/{unit}, {source}. The Collection Head decides; you get a notification.'**
+  String priceAskDescriptionFor(
+    String item,
+    String rate,
+    String unit,
+    String source,
+  );
+
+  /// No description provided for @priceAskDescriptionNoPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'{item} has no price today. The Collection Head decides; you get a notification.'**
+  String priceAskDescriptionNoPrice(String item);
+
+  /// No description provided for @otpDescriptionManager.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a security code to {manager} for approval.'**
+  String otpDescriptionManager(String manager);
+
+  /// No description provided for @otpDescriptionNoNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a security code to your Reporting Manager for approval.'**
+  String get otpDescriptionNoNumber;
+
+  /// No description provided for @locationGateRefusedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You did not allow location. If the phone no longer asks, open the app\'s settings and allow Location, then come back.'**
+  String get locationGateRefusedMessage;
+
+  /// No description provided for @cameraPermissionRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is off for EERL. Allow Camera in the app\'s settings, then try again.'**
+  String get cameraPermissionRefused;
+
+  /// No description provided for @verificationWeightGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight gap'**
+  String get verificationWeightGap;
+
+  /// No description provided for @verificationSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get verificationSelect;
+
+  /// No description provided for @verificationSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get verificationSelectAll;
+
+  /// No description provided for @verificationSelectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick the collections below, then approve or reject them together.'**
+  String get verificationSelectHint;
+
+  /// No description provided for @verificationSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String verificationSelectedCount(int count);
+
+  /// No description provided for @verificationSelectAllLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 with a weight gap or photo mark is left out: open and check it.} other{{count} with a weight gap or photo mark are left out: open and check them.}}'**
+  String verificationSelectAllLeftOut(int count);
+
+  /// No description provided for @verificationApproveCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve ({count})'**
+  String verificationApproveCount(int count);
+
+  /// No description provided for @verificationRejectCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject ({count})'**
+  String verificationRejectCount(int count);
+
+  /// No description provided for @verificationApproveManyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Approve 1 collection?} other{Approve {count} collections?}}'**
+  String verificationApproveManyTitle(int count);
+
+  /// No description provided for @verificationApproveManyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Each one is approved as the agent sent it. This cannot be undone.'**
+  String get verificationApproveManyMessage;
+
+  /// No description provided for @toastCollectionsApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections Approved!'**
+  String get toastCollectionsApproved;
+
+  /// No description provided for @toastCollectionsApprovedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 collection approved.} other{{count} collections approved.}}'**
+  String toastCollectionsApprovedMessage(int count);
+
+  /// No description provided for @toastCollectionsRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections Rejected!'**
+  String get toastCollectionsRejected;
+
+  /// No description provided for @toastCollectionsRejectedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 collection rejected.} other{{count} collections rejected.}}'**
+  String toastCollectionsRejectedMessage(int count);
 
   /// No description provided for @collectionRemoveItemTitle.
   ///

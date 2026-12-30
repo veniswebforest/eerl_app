@@ -9,7 +9,12 @@ class CollectionSuccessDialog extends StatelessWidget {
     super.key,
     required this.onPreview,
     required this.onAddNew,
+    this.slipNumber,
   });
+
+  /// The slip number the collection got. Null (not known) shows no line: a
+  /// sample number stood here on every slip.
+  final String? slipNumber;
   final VoidCallback onPreview;
   final VoidCallback onAddNew;
 
@@ -42,13 +47,17 @@ class CollectionSuccessDialog extends StatelessWidget {
             textAlign: TextAlign.center,
             style: AppTextStyles.boldH5_24,
           ),
-          const SizedBox(height: 16),
-          Text(
-            context.l10n.collectionSubmissionId,
-            style: AppTextStyles.mediumSH8_14.copyWith(
-              color: AppColors.neutral600,
+          if (slipNumber?.trim().isNotEmpty ?? false) ...[
+            const SizedBox(height: 16),
+            Text(
+              context.l10n.collectionSubmissionSlip(slipNumber!.trim()),
+              key: const Key('collection-success-slip'),
+              textAlign: TextAlign.center,
+              style: AppTextStyles.mediumSH8_14.copyWith(
+                color: AppColors.neutral600,
+              ),
             ),
-          ),
+          ],
           const SizedBox(height: 24),
           _DialogButton(
             label: context.l10n.collectionPreviewSlip,

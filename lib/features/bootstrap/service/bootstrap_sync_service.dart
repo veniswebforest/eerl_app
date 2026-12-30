@@ -27,6 +27,15 @@ enum BootstrapTrigger {
   liveSignal,
 }
 
+/// Why the phone does not have the server's latest data: the last download
+/// failed. [message] is the server's own sentence when it refused the person
+/// ("Udhna Transfer Station is closed for now…"), else null.
+class DownloadProblem {
+  const DownloadProblem({this.message});
+
+  final String? message;
+}
+
 class BootstrapSyncService extends ChangeNotifier {
   BootstrapSyncService._({
     required this._gateway,
@@ -37,6 +46,7 @@ class BootstrapSyncService extends ChangeNotifier {
     required this._onSessionExpired,
     required this._internetAccessChecker,
     required this._beforeBootstrap,
+    this._outboxSessionRefusal,
   });
 
   factory BootstrapSyncService.forTesting({
@@ -48,6 +58,7 @@ class BootstrapSyncService extends ChangeNotifier {
     Future<void> Function()? onSessionExpired,
     Future<bool> Function()? internetAccessChecker,
     Future<void> Function()? beforeBootstrap,
+    BootstrapApiException? Function()? outboxSessionRefusal,
   }) {
     final resolvedDatabase = database ?? AppDatabase.instance;
     return BootstrapSyncService._(
@@ -60,6 +71,7 @@ class BootstrapSyncService extends ChangeNotifier {
       onSessionExpired: onSessionExpired ?? () async {},
       internetAccessChecker: internetAccessChecker ?? () async => true,
       beforeBootstrap: beforeBootstrap ?? () async {},
+      outboxSessionRefusal: outboxSessionRefusal,
     );
   }
 
@@ -73,6 +85,7 @@ class BootstrapSyncService extends ChangeNotifier {
     internetAccessChecker:
         InternetConnectivityService.instance.hasInternetAccess,
     beforeBootstrap: OutgoingSyncService.instance.drainBeforeBootstrap,
+    outboxSessionRefusal: () => OutgoingSyncService.instance.sessionRefusal,
   );
 
   static const _maximumPagesPerRun = 100;
@@ -87,6 +100,15 @@ class BootstrapSyncService extends ChangeNotifier {
   // fall back when this field did not exist on the original instance.
   final Future<bool> Function()? _internetAccessChecker;
   final Future<void> Function() _beforeBootstrap;
+
+  /// The `401` or "access switched off" the server gave to a queued change
+  /// in the drain just done, if any. Nullable: see the note above.
+  final BootstrapApiException? Function()? _outboxSessionRefusal;
+
+  /// Why the session ended, for the sign-in screen to show once: the
+  /// server's own words, or empty when it only said the session is over.
+  /// Null: nothing to say.
+  String? _sessionEndMessage;
   Future<void>? _activeRun;
   bool _running = false;
   bool _runAgain = false;
@@ -95,14 +117,29 @@ class BootstrapSyncService extends ChangeNotifier {
   int _pageNumber = 0;
   int _revision = 0;
   Object? _lastError;
+  DownloadProblem? _downloadProblem;
 
   bool get isSyncing => _isSyncing;
   int get pageNumber => _pageNumber;
   int get revision => _revision;
   Object? get lastError => _lastError;
+
+  /// Set when a download fails and kept until one succeeds, also while the
+  /// next try runs: "Data Already Synced" would not be true meanwhile. Null
+  /// when the session ended (sign-in says why then).
+  DownloadProblem? get downloadProblem => _downloadProblem;
   bool get sessionExpired =>
       _lastError is BootstrapApiException &&
-      (_lastError as BootstrapApiException).statusCode == 401;
+      (_lastError as BootstrapApiException).endsSession;
+
+  /// Why the app went to sign-in, given once: the server's sentence ("Your
+  /// phone app access is switched off…"), empty when the session simply
+  /// ended, null when there is nothing to say.
+  String? takeSessionEndMessage() {
+    final message = _sessionEndMessage;
+    _sessionEndMessage = null;
+    return message;
+  }
 
   Future<void> triggerBootstrap({required BootstrapTrigger trigger}) {
     _log('Trigger received: ${trigger.name}');
@@ -134,6 +171,7 @@ class BootstrapSyncService extends ChangeNotifier {
   /// true and the app goes to login; SQLite and the outbox stay.
   Future<void> endSession(String code, String message) async {
     await _onSessionExpired();
+    _sessionEndMessage = message.trim();
     _lastError = BootstrapApiException(
       message: message,
       code: code,
@@ -153,11 +191,18 @@ class BootstrapSyncService extends ChangeNotifier {
           final bootstrapCompleted = await _performBootstrap(trigger);
           if (bootstrapCompleted) {
             _revision++;
+            _downloadProblem = null;
             _log('Bootstrap finished');
           }
         } catch (error) {
           _lastError = error;
-          if (error is BootstrapApiException && error.statusCode == 401) {
+          _downloadProblem = _problemOf(error);
+          // A `401`, or the office switched the account or its phone
+          // access off (the docs, 1 Dec 2026): show the server's message,
+          // keep the outbox, go to sign-in.
+          if (error is BootstrapApiException && error.endsSession) {
+            final message = error.message.trim();
+            _sessionEndMessage = error.isAccessOff ? message : '';
             await _onSessionExpired();
           }
           BootstrapLog.error('Bootstrap stopped safely: $error');
@@ -170,6 +215,18 @@ class BootstrapSyncService extends ChangeNotifier {
       _running = false;
       _activeRun = null;
     }
+  }
+
+  static DownloadProblem? _problemOf(Object error) {
+    if (error is! BootstrapApiException) return const DownloadProblem();
+    if (error.endsSession) return null;
+    final message = error.message.trim();
+    // A person who may not use the app now: no centre or warehouse, a closed
+    // centre, no permission. Anything else is said in the app's own words.
+    final refused = const {403, 409}.contains(error.statusCode);
+    return DownloadProblem(
+      message: refused && message.isNotEmpty ? message : null,
+    );
   }
 
   Future<bool> _performBootstrap(BootstrapTrigger trigger) async {
@@ -186,10 +243,18 @@ class BootstrapSyncService extends ChangeNotifier {
     _log('Authentication ready; authorization will be attached to the request');
     _log('Outgoing phase start: trigger=${trigger.name}');
     await _beforeBootstrap();
-    // Bootstrap is the final phase of a sync run. Do not download server
-    // state while any local mutation is still retained, including failed or
-    // delayed rows; those entries must be retried/resolved first.
-    final remainingOutboxCount = await _outboxCount();
+    // The server refused a queued change because the session is over. The
+    // change stays queued, so the count below would never let `/bootstrap`
+    // answer the same thing: end the session here.
+    final refusal = _outboxSessionRefusal?.call();
+    if (refusal != null) throw refusal;
+    // Bootstrap is the final phase of a sync run. It waits while a local
+    // change can still be sent. A change the server refused does not hold it
+    // up, nor does one queued behind it for the same record (the docs: mark
+    // it failed, show the message in Sync Status, carry on with the rest):
+    // one refused record used to stop every download for good. The refused
+    // row keeps the person's version until they retry or discard it.
+    final remainingOutboxCount = await _sendableOutboxCount();
     if (remainingOutboxCount > 0) {
       _log(
         'Bootstrap postponed: $remainingOutboxCount outgoing item(s) '
@@ -369,6 +434,23 @@ class BootstrapSyncService extends ChangeNotifier {
   Future<void> clearForLogout() async {
     await _requireDrainedOutboxForReset();
     await _fullUserReset();
+    _downloadProblem = null;
+  }
+
+  /// Items that still wait to be sent: not refused, and not behind a
+  /// refused change of the same record.
+  Future<int> _sendableOutboxCount() async {
+    final rows = await _database.rawQuery('''
+      SELECT COUNT(*) AS total FROM ${DatabaseTables.outbox} o
+      WHERE o.status <> 'failed'
+        AND NOT EXISTS (
+          SELECT 1 FROM ${DatabaseTables.outbox} refused
+          WHERE refused.status = 'failed'
+            AND refused.entity = o.entity
+            AND refused.entity_id = o.entity_id
+        )
+    ''');
+    return (rows.single['total'] as num?)?.toInt() ?? 0;
   }
 
   Future<int> _outboxCount({String? where}) async {

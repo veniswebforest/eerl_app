@@ -1,3 +1,5 @@
+import 'package:eerl_app/features/home/model/role_modules.dart';
+import 'package:eerl_app/features/home/widgets/role_modules_builder.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -10,6 +12,7 @@ import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/core/router/app_route_data.dart';
 import 'package:eerl_app/core/router/app_routes.dart';
 import 'package:eerl_app/core/router/role_home_navigation.dart';
+import 'package:eerl_app/features/collection/model/collection_channel.dart';
 import 'package:eerl_app/features/collection/model/collection_entry_state.dart';
 import 'package:eerl_app/features/collection/widgets/collection_draft_saved_notification.dart';
 import 'package:eerl_app/features/bootstrap/service/bootstrap_sync_service.dart';
@@ -173,12 +176,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 pendingCount: status?.outboxCount ?? 0,
                 // The dialog does the sending and shows its own progress,
                 // so the button isn't held busy while it is open.
-                onSyncNow: hasOutbox
+                onSyncNow:
+                    hasOutbox ||
+                        BootstrapSyncService.instance.downloadProblem != null
                     ? () {
                         unawaited(
                           showSyncDataDialog(
                             context,
-                            pendingCount: status!.outboxCount,
+                            pendingCount: status?.outboxCount ?? 0,
                           ),
                         );
                       }
@@ -207,61 +212,87 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               );
         final drafts = CollectionDrafts(
           onViewAllTap: navigation.showSavedCollections,
-          onContinueCollectionTap: () => _openCollection(
+          onContinueCollectionTap: (draft) => _openCollection(
             context,
             navigation,
-            step: CollectionEntryStep.photos,
-            type: CollectionType.mrfStation,
-            selectedItems: const <int>{0, 1, 3},
+            type: CollectionChannel.of(draft.channel),
+            draftId: draft.id,
           ),
         );
         final collectionTypes = CollectionTypes(
           onTypeTap: (type) => _openCollection(context, navigation, type: type),
         );
-        final Widget quickActions = isSupervisor
-            ? SupervisorQuickActions(
-                onAssignTaskTap: () async {
-                  await context.push(AppRoutes.assignSupervisorTask);
-                },
-                onTasksTap: (status) async {
-                  await context.push(AppRoutes.supervisorTasks, extra: status);
-                },
-                onAgentsStatusTap: () => context.push(AppRoutes.agentStatus),
-                onCheckStockTap: () =>
-                    navigation.selectPage('supervisor-stock'),
-                onApprovalsTap: () async {
-                  await context.push(AppRoutes.supervisorExpense);
-                },
-                onVerificationTap: () =>
-                    navigation.showVerification(VerificationListStatus.pending),
-                onTransfersTap: () => context.push(AppRoutes.transferRequests),
-                onRequestsTap: () => context.push(AppRoutes.supervisorRequests),
-                onMrfPeopleTap: () =>
-                    context.push(AppRoutes.supervisorMrfPeople),
-                onRagpickersTap: () =>
-                    context.push(AppRoutes.ragpickerDirectory, extra: true),
-              )
-            : QuickActions(
-                onTasksTap: () async {
-                  await context.push(AppRoutes.tasks);
-                },
-                onLogExpenseTap: () => context.push(AppRoutes.wallet),
-                onTransfersTap: () => context.push(AppRoutes.transferRequests),
-                onRequestsTap: () => context.push(AppRoutes.requests),
-                onReceiptsTap: () => navigation.selectPage('records'),
-                onRagpickersTap: () =>
-                    context.push(AppRoutes.ragpickerDirectory),
-                onMaterialsTap: () =>
-                    context.push(AppRoutes.configureMaterials),
-                // End My Day sits in the grid now, in place of the Day
-                // Closure card.
-                onEndMyDayTap: () =>
-                    context.push(AppRoutes.endMyDay, extra: false),
-              );
+        // A module the office switched off for this role has no tile (the
+        // docs: show an entry only if its key is in the role's modules).
+        final Widget quickActions = RoleModulesBuilder(
+          roleKeys: isSupervisor
+              ? RoleModules.supervisorRoleKeys
+              : RoleModules.agentRoleKeys,
+          builder: (context, modules) => isSupervisor
+              ? SupervisorQuickActions(
+                  modules: modules,
+                  onAssignTaskTap: () async {
+                    await context.push(AppRoutes.assignSupervisorTask);
+                  },
+                  onTasksTap: (status) async {
+                    await context.push(
+                      AppRoutes.supervisorTasks,
+                      extra: status,
+                    );
+                  },
+                  onAgentsStatusTap: () => context.push(AppRoutes.agentStatus),
+                  onCheckStockTap: () =>
+                      navigation.selectPage('supervisor-stock'),
+                  onApprovalsTap: () async {
+                    await context.push(AppRoutes.supervisorExpense);
+                  },
+                  onVerificationTap: () => navigation.showVerification(
+                    VerificationListStatus.pending,
+                  ),
+                  onTransfersTap: () =>
+                      context.push(AppRoutes.transferRequests),
+                  onRequestsTap: () =>
+                      context.push(AppRoutes.supervisorRequests),
+                  onMrfPeopleTap: () =>
+                      context.push(AppRoutes.supervisorMrfPeople),
+                  onRagpickersTap: () =>
+                      context.push(AppRoutes.ragpickerDirectory, extra: true),
+                )
+              : QuickActions(
+                  onTasksTap: () async {
+                    await context.push(AppRoutes.tasks);
+                  },
+                  onLogExpenseTap: () => context.push(AppRoutes.wallet),
+                  onTransfersTap: modules.allows('TRANSFERS')
+                      ? () => context.push(AppRoutes.transferRequests)
+                      : null,
+                  onRequestsTap: modules.allows('REQUESTS')
+                      ? () => context.push(AppRoutes.requests)
+                      : null,
+                  // Receipts are the slips of what was collected: History,
+                  // not the tab used last.
+                  onReceiptsTap: modules.allows('RECORDS')
+                      ? () => navigation.showRecordsHistory(
+                          RecordsHistoryFocus.recent,
+                        )
+                      : null,
+                  onRagpickersTap: modules.allows('RAGPICKERS')
+                      ? () => context.push(AppRoutes.ragpickerDirectory)
+                      : null,
+                  onMaterialsTap: modules.allows('MATERIAL_CONFIG')
+                      ? () => context.push(AppRoutes.configureMaterials)
+                      : null,
+                  // End My Day sits in the grid now, in place of the Day
+                  // Closure card.
+                  onEndMyDayTap: () =>
+                      context.push(AppRoutes.endMyDay, extra: false),
+                ),
+        );
 
         return Stack(
           children: [
             Scaffold(
+              key: navigation.homeScaffoldKey,
               backgroundColor: AppColors.backgroundColor,
               extendBody: true,
               drawer: const HomeDrawer(),
@@ -439,17 +470,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _openCollection(
     BuildContext context,
     DashboardNavigationProvider navigation, {
-    CollectionEntryStep step = CollectionEntryStep.items,
     CollectionType? type,
-    Set<int> selectedItems = const <int>{},
+    String? draftId,
   }) async {
     final result = await context.push<CollectionRouteResult>(
       AppRoutes.addCollection,
-      extra: AddCollectionRouteData(
-        initialStep: step,
-        initialType: type,
-        initialSelectedItems: selectedItems,
-      ),
+      extra: AddCollectionRouteData(initialType: type, collectionId: draftId),
     );
     if (!context.mounted) return;
     switch (result) {

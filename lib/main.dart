@@ -25,6 +25,7 @@ import 'core/utils/image_compressor.dart';
 import 'core/utils/orientation_policy.dart';
 import 'features/auth/data/auth_session_storage.dart';
 import 'features/auth/presentation/auth_provider.dart';
+import 'features/bootstrap/service/outgoing_sync_service.dart';
 import 'features/bootstrap/service/bootstrap_sync_service.dart';
 import 'features/live_signal/service/live_signal_service.dart';
 import 'shared/widgets/network_status_overlay.dart';
@@ -43,18 +44,8 @@ void main() async {
   await AppDatabase.instance.database;
 
   final storedAccessToken = await AuthSessionStorage().getAccessToken();
-  // ignore: avoid_print
-  print('════════════════════════════════════════════════════════════════');
-  // ignore: avoid_print
-  print('🔑 [APP_OPEN] ACCESS_TOKEN: ${storedAccessToken ?? 'not_found'}');
-  // ignore: avoid_print
-  print('════════════════════════════════════════════════════════════════');
-  if (kDebugMode) {
-    debugPrint(
-      '[APP_OPEN][ACCESS_TOKEN] ${storedAccessToken ?? 'not_found'}',
-      wrapWidth: 4096,
-    );
-  }
+  // The sign-in token is never written to the log (it was, at every start
+  // and resume: anyone holding the log could act as that person).
   AppLogger.diagnostic(
     'APP_OPEN',
     'authenticated=${storedAccessToken?.isNotEmpty == true}',
@@ -68,6 +59,19 @@ void main() async {
   final appLockProvider = AppLockProvider();
   final bluetoothWeightProvider = BluetoothWeightProvider.instance;
   final bootstrapSyncService = BootstrapSyncService.instance;
+  // Auto sync stays on while anything is in the outbox: a change that could
+  // not be sent is tried again by itself when its wait is over (30 s, 2 min,
+  // 10 min, then every 30 min), and one with no wait of its own (never
+  // tried, photos not up yet, refused by the server) is tried again too.
+  OutgoingSyncService.instance.onRetryDue = () =>
+      unawaited(bootstrapSyncService.triggerAfterLocalMutation());
+  // Every sync run that ends, also one skipped for no network, arms the
+  // next one while the outbox still has an entry.
+  bootstrapSyncService.addListener(() {
+    if (!bootstrapSyncService.isSyncing) {
+      unawaited(OutgoingSyncService.instance.keepAutoSyncOn());
+    }
+  });
 
   var wasOffline = networkProvider.isOffline;
   networkProvider.addListener(() {
@@ -139,19 +143,6 @@ class _EerlAppState extends State<EerlApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(() async {
-        final token = await AuthSessionStorage().getAccessToken();
-        // ignore: avoid_print
-        print(
-          '════════════════════════════════════════════════════════════════',
-        );
-        // ignore: avoid_print
-        print('🔑 [APP_RESUMED] ACCESS_TOKEN: ${token ?? 'not_found'}');
-        // ignore: avoid_print
-        print(
-          '════════════════════════════════════════════════════════════════',
-        );
-      }());
       unawaited(
         BootstrapSyncService.instance.triggerBootstrap(
           trigger: BootstrapTrigger.appResume,

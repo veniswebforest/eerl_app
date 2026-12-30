@@ -141,6 +141,9 @@ class LiveSignalService {
     final code = data['code'];
     if (code is! String) return;
     AppLogger.diagnostic('LIVE_SIGNAL', 'closed by the server: $code');
+    // The docs: after a refusal the socket stays closed until the next
+    // sign-in. Access switched off now sends the person to sign-in (the sync
+    // below gets the same `403`), so a new token connects again.
     _refusedToken = _socketToken;
     disconnect();
     if (sessionOverCodes.contains(code)) {

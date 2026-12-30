@@ -121,6 +121,33 @@ void main() {
       expect(outbox['entity_id'], 'agent-old');
     },
   );
+
+  // QA report, App 23 (29 Dec 2026): there was no "mark all read".
+  test('mark all read marks the active role only, each with its own '
+      'read call', () async {
+    await _insertNotification(
+      database,
+      id: 'agent-new',
+      role: 'AGENT',
+      createdAt: '2026-10-21T08:00:00.000Z',
+    );
+
+    expect(await local.markActiveRoleNotificationsRead(), 2);
+    expect(await local.markActiveRoleNotificationsRead(), 0);
+
+    expect(await local.getActiveRoleUnreadNotificationCount(), 0);
+    // The other role's bell keeps its count.
+    expect(await local.getOtherRoleUnreadNotificationCounts(), {
+      'SUPERVISOR': 1,
+    });
+    final paths = (await database.query(
+      DatabaseTables.outbox,
+    )).map((row) => row['path']).toSet();
+    expect(paths, {
+      '/notifications/agent-old/read',
+      '/notifications/agent-new/read',
+    });
+  });
 }
 
 Future<void> _insertNotification(

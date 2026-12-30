@@ -276,7 +276,8 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get invalidOtp => 'यह कोड समाप्त हो गया है, कृपया नए का अनुरोध करें।';
+  String get invalidOtp =>
+      'यह कोड गलत है या समाप्त हो गया है। जाँचें, या नया कोड माँगें।';
 
   @override
   String get otpVerified => 'OTP सफलतापूर्वक सत्यापित हो गया!';
@@ -440,10 +441,14 @@ class AppLocalizationsHi extends AppLocalizations {
   String get transferContinuePlain => 'जारी रखें';
 
   @override
-  String get transferTotalKgLabel => 'कुल KG *';
+  String transferTotalUnitLabel(String unit) {
+    return 'कुल $unit *';
+  }
 
   @override
-  String get transferTotalKgHint => 'कुल KG दर्ज करें';
+  String transferTotalUnitHint(String unit) {
+    return 'कुल $unit दर्ज करें';
+  }
 
   @override
   String get transferKgPrefix => 'KG  ';
@@ -723,7 +728,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get cashRequestedAmount => 'अनुरोधित राशि (₹)';
 
   @override
-  String get cashAmountHint => 'खर्च राशि दर्ज करें';
+  String get cashAmountHint => 'राशि दर्ज करें';
 
   @override
   String get cashReasonPurpose => 'कारण / उद्देश्य';
@@ -886,10 +891,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get d2dNoVehicleAdded => 'अभी तक कोई वाहन नहीं जोड़ा गया';
 
   @override
-  String get d2dActivatedVehicleTitle => 'वाहन सक्रिय है!';
+  String get d2dActivatedVehicleTitle => 'वाहन विवरण';
 
   @override
-  String get d2dDeactivatedVehicleTitle => 'वाहन निष्क्रिय है!';
+  String get d2dDeactivatedVehicleTitle => 'वाहन विवरण';
 
   @override
   String get d2dCollectionCenter => 'संग्रह केंद्र';
@@ -1015,15 +1020,6 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get taskDueToday => 'आज, शाम 5:00 बजे';
-
-  @override
-  String get taskDueTomorrow => 'कल, दोपहर 2:00 बजे';
-
-  @override
-  String get taskDueDate => '25 अगस्त 2026 तक';
-
-  @override
   String get taskCompletedTime => 'पूर्ण: आज, सुबह 11:30 बजे';
 
   @override
@@ -1100,6 +1096,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get configureSaveOrder => 'क्रम सहेजें';
+
+  @override
+  String get configureNoMaterials => 'कोई सामग्री नहीं मिली';
 
   @override
   String get configureSequenceSaved => 'क्रम सफलतापूर्वक सहेजा गया';
@@ -1961,6 +1960,19 @@ class AppLocalizationsHi extends AppLocalizations {
   String get syncAlreadySyncedTitle => 'डेटा पहले से सिंक है';
 
   @override
+  String get syncCheckingTitle => 'नया डेटा देखा जा रहा है';
+
+  @override
+  String get syncDownloadFailedTitle => 'नया डेटा नहीं मिला';
+
+  @override
+  String get syncDownloadFailedMessage =>
+      'नया डेटा लाने में समस्या आई। थोड़ी देर बाद फिर से कोशिश करें।';
+
+  @override
+  String get accountSetupTitle => 'आप अभी ऐप का उपयोग नहीं कर सकते';
+
+  @override
   String get syncSuccessfulTitle => 'डेटा सफलतापूर्वक सिंक हो गया';
 
   @override
@@ -2225,9 +2237,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get collectionSuccessfully => 'सफलतापूर्वक!';
-
-  @override
-  String get collectionSubmissionId => 'संग्रह ID TRP-542586-04';
 
   @override
   String get collectionPreviewSlip => 'स्लिप पूर्वावलोकन';
@@ -2562,7 +2571,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get notificationToday => 'आज,';
+  String get notificationToday => 'आज';
 
   @override
   String get notificationEarlier => 'पहले,';
@@ -2680,7 +2689,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get supervisorPendingExpenses => 'लंबित खर्च';
 
   @override
-  String get supervisorAssignedTasks => 'सौंपे गए कार्यों का सारांश';
+  String get supervisorAssignedTasks => 'सौंपे गए कार्य';
 
   @override
   String get supervisorPending => 'लंबित';
@@ -2756,7 +2765,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get endDayBalanceHint =>
-      'दर्ज लेनदेन से गणना की गई।\nअसत्यापित कलेक्शन शामिल नहीं है।';
+      'दर्ज लेन-देन से गणना की गई।\nसत्यापन की प्रतीक्षा वाले कलेक्शन भी शामिल हैं।';
 
   @override
   String get endDayActivitySummary => 'आज की गतिविधि का सारांश';
@@ -2765,7 +2774,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get endDayCompletedCollections => 'पूर्ण कलेक्शन';
 
   @override
-  String get endDayPendingCollections => 'लंबित कलेक्शन';
+  String get endDayPendingCollections => 'इस केंद्र के खुले ड्राफ्ट';
 
   @override
   String get endDayWasteCollected => 'कुल एकत्रित कचरा';
@@ -2831,14 +2840,14 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get endDayWarning =>
-      'दिन बंद करने के बाद आप कोई प्रविष्टि\nजोड़ या संपादित नहीं कर पाएँगे।';
+      'दिन बंद करने के बाद नई प्रविष्टियाँ\nअगले दिन में गिनी जाएँगी।';
 
   @override
   String get endDayConfirmTitle => 'अपना दिन समाप्त करें?';
 
   @override
   String get endDayConfirmMessage =>
-      'दिन बंद होने के बाद, सभी प्रविष्टियाँ लॉक हो जाएंगी। बंद करने से पहले सुनिश्चित करें कि सभी संग्रह और खर्च दर्ज हैं।';
+      'बंद करने के बाद नई प्रविष्टियाँ अगले दिन में गिनी जाएँगी। बंद करने से पहले सुनिश्चित करें कि सभी कलेक्शन और खर्च दर्ज हैं।';
 
   @override
   String get endDayConfirmYes => 'हाँ, दिन समाप्त करें';
@@ -2919,9 +2928,6 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get requestClosedDescriptionTwo =>
       'एजेंट द्वारा जमा की गई नवीनतम कलेक्शन एंट्री की समीक्षा और सत्यापन करें।';
-
-  @override
-  String get requestPhotoAttached => '1 फ़ोटो संलग्न';
 
   @override
   String get requestAwaitingResponse => 'उत्तर की प्रतीक्षा';
@@ -3125,7 +3131,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get transferDetailToLocationValue => 'सिटी प्रोसेसिंग हब - सेक्टर 6';
 
   @override
-  String get transferDetailAvailableStock => 'उपलब्ध स्टॉक';
+  String get transferDetailAvailableStock => 'माँगी गई मात्रा';
 
   @override
   String get transferDetailAvailableStockValue => '1200.60 किग्रा';
@@ -3241,9 +3247,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get transferBalesCountHint => 'संख्या, जैसे 12';
-
-  @override
-  String get transferLoadedAtRequired => 'लोड करने का समय *';
 
   @override
   String get transferSelectDateTime => 'दिनांक और समय चुनें';
@@ -3385,7 +3388,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get captureVehiclePhoto => 'वाहन का फोटो लें *';
 
   @override
-  String get capturePersonPhoto => 'व्यक्ति का फोटो लें *';
+  String get capturePersonPhoto => 'व्यक्ति का फोटो लें';
 
   @override
   String get saveAndSelect => 'सहेजें और चुनें';
@@ -3878,7 +3881,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get verificationRejectTitle => 'संग्रह अस्वीकार करें';
 
   @override
-  String get verificationRejectReason => 'फ़्लैग करने का कारण ';
+  String get verificationRejectReason => 'अस्वीकार करने का कारण ';
 
   @override
   String get verificationRequiredIndicator => '*';
@@ -3903,7 +3906,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'स्केल डिस्प्ले 200kg दिखाता है लेकिन दर्ज वजन 410.00kg है और अपलोड की गई ट्रक फोटो स्पष्ट नहीं है';
 
   @override
-  String get verificationRejectMinimum => 'न्यूनतम 150 अक्षर';
+  String get verificationRejectMinimum => 'अधिकतम 150 अक्षर';
 
   @override
   String get verificationRejectConfirm => 'अस्वीकृति की पुष्टि करें';
@@ -4151,7 +4154,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get supervisorCategoryYes => 'हाँ';
 
   @override
-  String get supervisorTaskTitle => 'कार्य सौंपें';
+  String get supervisorTaskTitle => 'सौंपे गए कार्य';
 
   @override
   String get supervisorTaskAgentRahul => 'राहुल पटेल (EERL दक्षिण)';
@@ -4275,7 +4278,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get supervisorTaskPhotoSupportDetailed =>
-      'समर्थित: JPG, PNG (अधिकतम 5MB)। सुपरवाइज़र समीक्षा के लिए रसीद स्पष्ट दिखाई देनी चाहिए।';
+      'समर्थित: JPG, PNG (अधिकतम 5MB)। फोटो में कार्य साफ़ दिखना चाहिए।';
 
   @override
   String get supervisorTaskSend => 'कार्य भेजें';
@@ -4430,7 +4433,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get supervisorAgentRequestProof => 'अनुरोध समाधान प्रमाण';
 
   @override
-  String get supervisorAgentRequestResolveButton => 'अनुरोध हल हुआ';
+  String get supervisorAgentRequestResolveButton => 'अनुरोध हल करें';
 
   @override
   String get supervisorAgentRequestSuccessTitle => 'सफलतापूर्वक हल हुआ!';
@@ -4459,7 +4462,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'फील्ड एजेंट द्वारा जमा की गई नवीनतम कलेक्शन प्रविष्टि की समीक्षा और सत्यापन करें। रिपोर्ट किए गए कलेक्शन वज़न की सत्यापित वज़न से तुलना करें, अपलोड किए गए सभी फोटो देखें और अंतिम स्वीकृति से पहले ग्राहक विवरण तथा सामग्री श्रेणियों का सिस्टम रिकॉर्ड से मिलान सुनिश्चित करें';
 
   @override
-  String get supervisorMrfTitle => 'SMC MRF टीम पंजीकरण';
+  String get supervisorMrfTitle => 'MRF व्यक्ति सूची';
 
   @override
   String get supervisorMrfSearch => 'यहाँ खोजें...';
@@ -4603,7 +4606,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get collectionLocationRequired =>
-      'Collection save या submit करने के लिए location आवश्यक है। Location चालू करके अनुमति दें और फिर प्रयास करें।';
+      'कलेक्शन सबमिट करने के लिए लोकेशन ज़रूरी है। लोकेशन चालू करें और अनुमति दें, फिर दोबारा कोशिश करें।';
 
   @override
   String get collectionDetailsNotReady =>
@@ -4716,6 +4719,15 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String supervisorTransferApprovedTitle(String id) {
     return '$id स्वीकृत!';
+  }
+
+  @override
+  String supervisorTransferApprovedMessageNoTime(
+    String requester,
+    String destination,
+    String vehicle,
+  ) {
+    return '$requester इसे $destination भेजेंगे। ट्रक $vehicle।';
   }
 
   @override
@@ -4903,10 +4915,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get priceAskTitle => 'मूल्य बदलने का अनुरोध';
-
-  @override
-  String get priceAskDescription =>
-      'PET बोतलें · आज ₹45.00/KG, SMC से (चैनल)। कलेक्शन हेड निर्णय लेते हैं; आपको सूचना मिलेगी।';
 
   @override
   String get priceAskNewPrice => 'प्रति KG नया मूल्य *';
@@ -5332,6 +5340,272 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get collectionItemsEmpty =>
       'जो भी मटेरियल लिया है उसे जोड़ें, फिर उसका वज़न लिखें और फ़ोटो लें।';
+
+  @override
+  String get endDayCashReceived => 'प्राप्त नकद';
+
+  @override
+  String syncFailedTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बदलाव सर्वर ने अस्वीकार किए',
+      one: '1 बदलाव सर्वर ने अस्वीकार किया',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncFailedHint =>
+      'कारण पढ़ें। कारण ठीक होने के बाद फिर से कोशिश करें, या बदलाव हटा दें।';
+
+  @override
+  String syncFailedNoReason(String code) {
+    return 'सर्वर ने कारण नहीं बताया ($code)।';
+  }
+
+  @override
+  String get syncFailedRetry => 'फिर कोशिश करें';
+
+  @override
+  String get syncFailedDiscard => 'हटाएँ';
+
+  @override
+  String get syncDiscardTitle => 'यह बदलाव हटाना है?';
+
+  @override
+  String get syncDiscardMessage =>
+      'इस रिकॉर्ड के लिए आपने इस फ़ोन में जो भरा है वह हट जाएगा और फिर भेजा नहीं जा सकेगा। अगले सिंक में ऑफ़िस की प्रति वापस आएगी।';
+
+  @override
+  String get syncDiscardedTitle => 'बदलाव हटाया गया';
+
+  @override
+  String syncDiscardedSubtitle(String name) {
+    return '$name: आपका बदलाव इस फ़ोन से हटा दिया गया।';
+  }
+
+  @override
+  String syncRefusedBlocks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बदलाव सर्वर ने अस्वीकार किए',
+      one: '1 बदलाव सर्वर ने अस्वीकार किया',
+    );
+    return '$_temp0। प्रोफ़ाइल › डेटा सिंक खोलकर फिर कोशिश करें या हटाएँ, फिर दोबारा करें।';
+  }
+
+  @override
+  String get syncEntityCollection => 'कलेक्शन';
+
+  @override
+  String get syncEntityExpense => 'खर्च';
+
+  @override
+  String get syncEntityCashRequest => 'नकद अनुरोध';
+
+  @override
+  String get syncEntityTransfer => 'स्थानांतरण';
+
+  @override
+  String get syncEntityTask => 'कार्य';
+
+  @override
+  String get syncEntityRequest => 'अनुरोध';
+
+  @override
+  String get syncEntityVehicle => 'वाहन';
+
+  @override
+  String get syncEntityRagpicker => 'रैगपिकर';
+
+  @override
+  String get syncEntityMrfPerson => 'MRF व्यक्ति';
+
+  @override
+  String get syncEntityCategoryRequest => 'श्रेणी अनुरोध';
+
+  @override
+  String get syncEntityPriceRequest => 'मूल्य अनुरोध';
+
+  @override
+  String get syncEntityMaterialList => 'सामग्री सूची';
+
+  @override
+  String get syncEntityOther => 'बदलाव';
+
+  @override
+  String get toastSignedOut => 'साइन आउट हुआ';
+
+  @override
+  String get sessionEndedMessage =>
+      'आपका सेशन समाप्त हो गया है। कृपया फिर से साइन इन करें।';
+
+  @override
+  String get supervisorTransferOverFree =>
+      'भेजने के लिए उपलब्ध से अधिक माँगा गया है: दूसरे खुले ट्रांसफ़र पहले से यह स्टॉक ले चुके हैं, या स्टॉक घट गया है। स्वीकृति अस्वीकार होगी; पहले इस अनुरोध या किसी दूसरे को अस्वीकार करें।';
+
+  @override
+  String get cashDetailCentreBalance => 'केंद्र का अभी का बैलेंस';
+
+  @override
+  String collectionWeightGapError(
+    String declared,
+    String weighed,
+    String unit,
+    String gap,
+    String limit,
+  ) {
+    return '$declared $unit घोषित, $weighed $unit तौला गया: $gap % का अंतर। यहाँ $limit % तक मान्य है। घोषित या तौला गया वज़न सुधारें।';
+  }
+
+  @override
+  String get collectionDetailCorrectResend => 'सुधारकर फिर भेजें';
+
+  @override
+  String get collectionResubmitUnchanged =>
+      'फिर भेजने से पहले कुछ बदलें: बिना बदले भेजने पर यह अस्वीकृत ही रहेगा।';
+
+  @override
+  String get notificationMarkAllRead => 'सभी पढ़ा हुआ करें';
+
+  @override
+  String get endDayAlreadyClosed =>
+      'इस केंद्र के लिए आज का दिन पहले ही बंद है। नई प्रविष्टियाँ अगले दिन में गिनी जाएँगी।';
+
+  @override
+  String get collectionDayClosedTitle => 'आज का दिन बंद है';
+
+  @override
+  String get collectionDayClosedSubtitle =>
+      'यह कलेक्शन अगले खुले दिन में गिना जाएगा।';
+
+  @override
+  String get collectionDetailRagpicker => 'रैगपिकर';
+
+  @override
+  String get collectionDetailMrfLabour => 'MRF मज़दूर';
+
+  @override
+  String collectionSubmissionSlip(String number) {
+    return 'स्लिप नं. $number';
+  }
+
+  @override
+  String priceAskDescriptionFor(
+    String item,
+    String rate,
+    String unit,
+    String source,
+  ) {
+    return '$item · आज ₹$rate/$unit, $source। कलेक्शन हेड निर्णय लेंगे; आपको सूचना मिलेगी।';
+  }
+
+  @override
+  String priceAskDescriptionNoPrice(String item) {
+    return '$item का आज कोई भाव नहीं है। कलेक्शन हेड निर्णय लेंगे; आपको सूचना मिलेगी।';
+  }
+
+  @override
+  String otpDescriptionManager(String manager) {
+    return 'हमने स्वीकृति के लिए $manager को सुरक्षा कोड भेजा है।';
+  }
+
+  @override
+  String get otpDescriptionNoNumber =>
+      'हमने स्वीकृति के लिए आपके रिपोर्टिंग मैनेजर को सुरक्षा कोड भेजा है।';
+
+  @override
+  String get locationGateRefusedMessage =>
+      'आपने लोकेशन की अनुमति नहीं दी। अगर फ़ोन दोबारा न पूछे तो ऐप की सेटिंग्स खोलकर Location की अनुमति दें, फिर वापस आएँ।';
+
+  @override
+  String get cameraPermissionRefused =>
+      'EERL के लिए कैमरे की अनुमति बंद है। ऐप की सेटिंग्स में Camera की अनुमति दें, फिर दोबारा कोशिश करें।';
+
+  @override
+  String get verificationWeightGap => 'वज़न में अंतर';
+
+  @override
+  String get verificationSelect => 'चुनें';
+
+  @override
+  String get verificationSelectAll => 'सभी चुनें';
+
+  @override
+  String get verificationSelectHint =>
+      'नीचे के कलेक्शन चुनें, फिर एक साथ स्वीकृत या अस्वीकृत करें।';
+
+  @override
+  String verificationSelectedCount(int count) {
+    return '$count चुने गए';
+  }
+
+  @override
+  String verificationSelectAllLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'वज़न में अंतर या फ़ोटो के निशान वाले $count छोड़े गए: खोलकर जाँचें।',
+      one: 'वज़न में अंतर या फ़ोटो के निशान वाला 1 छोड़ा गया: खोलकर जाँचें।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String verificationApproveCount(int count) {
+    return 'स्वीकृत करें ($count)';
+  }
+
+  @override
+  String verificationRejectCount(int count) {
+    return 'अस्वीकार करें ($count)';
+  }
+
+  @override
+  String verificationApproveManyTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count कलेक्शन स्वीकृत करें?',
+      one: '1 कलेक्शन स्वीकृत करें?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get verificationApproveManyMessage =>
+      'हर कलेक्शन वैसे ही स्वीकृत होगा जैसा एजेंट ने भेजा। इसे वापस नहीं किया जा सकता।';
+
+  @override
+  String get toastCollectionsApproved => 'कलेक्शन स्वीकृत हुए!';
+
+  @override
+  String toastCollectionsApprovedMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count कलेक्शन स्वीकृत हुए।',
+      one: '1 कलेक्शन स्वीकृत हुआ।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get toastCollectionsRejected => 'कलेक्शन अस्वीकृत हुए!';
+
+  @override
+  String toastCollectionsRejectedMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count कलेक्शन अस्वीकृत हुए।',
+      one: '1 कलेक्शन अस्वीकृत हुआ।',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get collectionRemoveItemTitle => 'यह आइटम हटाएँ?';

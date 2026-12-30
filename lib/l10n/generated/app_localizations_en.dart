@@ -277,7 +277,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get invalidOtp => 'This Code has expired, Please Request New One.';
+  String get invalidOtp =>
+      'This code is wrong or has expired. Check it, or request a new one.';
 
   @override
   String get otpVerified => 'OTP Verified Successfully!';
@@ -441,10 +442,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transferContinuePlain => 'Continue';
 
   @override
-  String get transferTotalKgLabel => 'Total KG *';
+  String transferTotalUnitLabel(String unit) {
+    return 'Total $unit *';
+  }
 
   @override
-  String get transferTotalKgHint => 'Enter total KG';
+  String transferTotalUnitHint(String unit) {
+    return 'Enter total $unit';
+  }
 
   @override
   String get transferKgPrefix => 'KG  ';
@@ -725,7 +730,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cashRequestedAmount => 'Requested Amount (₹)';
 
   @override
-  String get cashAmountHint => 'Enter Expense Amount';
+  String get cashAmountHint => 'Enter Amount';
 
   @override
   String get cashReasonPurpose => 'Reason / Purpose';
@@ -887,10 +892,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get d2dNoVehicleAdded => 'No Vehicle Added Yet';
 
   @override
-  String get d2dActivatedVehicleTitle => 'Activated Vehicle!';
+  String get d2dActivatedVehicleTitle => 'Vehicle Details';
 
   @override
-  String get d2dDeactivatedVehicleTitle => 'Vehicle Deactivated!';
+  String get d2dDeactivatedVehicleTitle => 'Vehicle Details';
 
   @override
   String get d2dCollectionCenter => 'Collection center';
@@ -1016,15 +1021,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get taskDueToday => 'Due Today, 5:00 PM';
-
-  @override
-  String get taskDueTomorrow => 'Due Tomorrow, 2:00 PM';
-
-  @override
-  String get taskDueDate => 'Due 25 Aug 2026';
-
-  @override
   String get taskCompletedTime => 'Completed: Today, 11:30 AM';
 
   @override
@@ -1100,6 +1096,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get configureSaveOrder => 'Save Order';
+
+  @override
+  String get configureNoMaterials => 'No materials found';
 
   @override
   String get configureSequenceSaved => 'Sequence saved successfully';
@@ -1961,6 +1960,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncAlreadySyncedTitle => 'Data Already Synced';
 
   @override
+  String get syncCheckingTitle => 'Checking for New Data';
+
+  @override
+  String get syncDownloadFailedTitle => 'Could Not Get the Latest Data';
+
+  @override
+  String get syncDownloadFailedMessage =>
+      'Something went wrong while getting the latest data. Try again in a little while.';
+
+  @override
+  String get accountSetupTitle => 'You cannot use the app right now';
+
+  @override
   String get syncSuccessfulTitle => 'Data Synced Successfully';
 
   @override
@@ -2225,9 +2237,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get collectionSuccessfully => 'Successfully!';
-
-  @override
-  String get collectionSubmissionId => 'Collection ID TRP-542586-04';
 
   @override
   String get collectionPreviewSlip => 'Preview Slip';
@@ -2562,7 +2571,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notificationToday => 'Today,';
+  String get notificationToday => 'Today';
 
   @override
   String get notificationEarlier => 'Earlier,';
@@ -2680,7 +2689,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get supervisorPendingExpenses => 'Pending Expenses';
 
   @override
-  String get supervisorAssignedTasks => 'Assigned Tasks Summary';
+  String get supervisorAssignedTasks => 'Assigned Tasks';
 
   @override
   String get supervisorPending => 'Pending';
@@ -2757,7 +2766,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get endDayBalanceHint =>
-      'Calculated from recorded transactions.\nNon-verified collection not included.';
+      'Calculated from recorded transactions.\nCollections waiting for verification are included.';
 
   @override
   String get endDayActivitySummary => 'Today’s Activity Summary';
@@ -2766,7 +2775,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get endDayCompletedCollections => 'Completed Collections';
 
   @override
-  String get endDayPendingCollections => 'Pending Collections';
+  String get endDayPendingCollections => 'Open Drafts at This Centre';
 
   @override
   String get endDayWasteCollected => 'Total Waste Collected';
@@ -2831,14 +2840,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get endDayWarning =>
-      'Once you close the day, you won’t be able to\nadd or edit any entries.';
+      'After you close the day, new entries count\nfor the next day.';
 
   @override
   String get endDayConfirmTitle => 'End Your Day?';
 
   @override
   String get endDayConfirmMessage =>
-      'Once you close the day, all entries will be locked. Make sure all collections and expenses are logged before closing.';
+      'After closing, new entries count for the next day. Make sure all collections and expenses are logged before closing.';
 
   @override
   String get endDayConfirmYes => 'Yes, End My Day';
@@ -2918,9 +2927,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get requestClosedDescriptionTwo =>
       'Review and verify the latest collection entry submitted by the agent.';
-
-  @override
-  String get requestPhotoAttached => '1 Photo attached';
 
   @override
   String get requestAwaitingResponse => 'Awaiting Response';
@@ -3124,7 +3130,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transferDetailToLocationValue => 'City Processing Hub - Sector 6';
 
   @override
-  String get transferDetailAvailableStock => 'Available Stock';
+  String get transferDetailAvailableStock => 'Requested Quantity';
 
   @override
   String get transferDetailAvailableStockValue => '1200.60 KG';
@@ -3240,9 +3246,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transferBalesCountHint => 'Count, e.g. 12';
-
-  @override
-  String get transferLoadedAtRequired => 'Loaded at *';
 
   @override
   String get transferSelectDateTime => 'Select Date & Time';
@@ -3384,7 +3387,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get captureVehiclePhoto => 'Capture Vehicle Photo *';
 
   @override
-  String get capturePersonPhoto => 'Capture Person Photo *';
+  String get capturePersonPhoto => 'Capture Person Photo';
 
   @override
   String get saveAndSelect => 'Save & Select';
@@ -3500,7 +3503,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ragpickerAadhaarHint => 'Aadhaar / Voter ID';
 
   @override
-  String get ragpickerReactiveButton => 'Reactive';
+  String get ragpickerReactiveButton => 'Reactivate';
 
   @override
   String get ragpickerDeactivatedSuccess => 'Ragpicker Deactivated!';
@@ -3874,7 +3877,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verificationRejectTitle => 'Reject Collection';
 
   @override
-  String get verificationRejectReason => 'Reason for Flagging ';
+  String get verificationRejectReason => 'Reason for Rejection ';
 
   @override
   String get verificationRequiredIndicator => '*';
@@ -3900,7 +3903,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Scale display shows 200kg but entered weight is 410.00kg & Truck Photo is not clear uploaded';
 
   @override
-  String get verificationRejectMinimum => 'Min 150 Characters';
+  String get verificationRejectMinimum => 'Max 150 Characters';
 
   @override
   String get verificationRejectConfirm => 'Confirm Rejection';
@@ -4150,7 +4153,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get supervisorCategoryYes => 'Yes';
 
   @override
-  String get supervisorTaskTitle => 'Assign Task';
+  String get supervisorTaskTitle => 'Assigned Tasks';
 
   @override
   String get supervisorTaskAgentRahul => 'Rahul Patel (EERL South)';
@@ -4275,7 +4278,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get supervisorTaskPhotoSupportDetailed =>
-      'Supported: JPG, PNG (Max 5MB). Receipt must be clearly visible for supervisor review.';
+      'Supported: JPG, PNG (Max 5MB). The photo should show the task clearly.';
 
   @override
   String get supervisorTaskSend => 'Send Task';
@@ -4432,7 +4435,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get supervisorAgentRequestProof => 'Resolve Request Proof';
 
   @override
-  String get supervisorAgentRequestResolveButton => 'Resolved Request';
+  String get supervisorAgentRequestResolveButton => 'Resolve Request';
 
   @override
   String get supervisorAgentRequestSuccessTitle => 'Resolved Successfully!';
@@ -4461,7 +4464,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Review and verify the latest collection entry submitted by the field agent. Cross-check the reported collection weight against the verified weight, inspect all uploaded item photos (before and after verification), and ensure customer details and material categories match the system records before final approval';
 
   @override
-  String get supervisorMrfTitle => 'Register SMC MRF Team';
+  String get supervisorMrfTitle => 'MRF Person List';
 
   @override
   String get supervisorMrfSearch => 'Search Here...';
@@ -4611,7 +4614,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get collectionLocationRequired =>
-      'Location is required to save or submit a collection. Turn on location and allow access, then try again.';
+      'Location is required to submit a collection. Turn on location and allow access, then try again.';
 
   @override
   String get collectionDetailsNotReady =>
@@ -4723,6 +4726,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String supervisorTransferApprovedTitle(String id) {
     return '$id approved!';
+  }
+
+  @override
+  String supervisorTransferApprovedMessageNoTime(
+    String requester,
+    String destination,
+    String vehicle,
+  ) {
+    return '$requester will send it to $destination. Truck $vehicle.';
   }
 
   @override
@@ -4909,10 +4921,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get priceAskTitle => 'Ask for a price change';
-
-  @override
-  String get priceAskDescription =>
-      'PET Bottles · today ₹45.00/KG, from SMC (Channel). The Collection Head decides; you get a notification.';
 
   @override
   String get priceAskNewPrice => 'New price per KG *';
@@ -5339,6 +5347,272 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get collectionItemsEmpty =>
       'Add each material you collected, then type its weight and take its photos.';
+
+  @override
+  String get endDayCashReceived => 'Cash Received';
+
+  @override
+  String syncFailedTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes were refused by the server',
+      one: '1 change was refused by the server',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncFailedHint =>
+      'Read the reason. Retry after the cause is put right, or discard the change.';
+
+  @override
+  String syncFailedNoReason(String code) {
+    return 'The server gave no reason ($code).';
+  }
+
+  @override
+  String get syncFailedRetry => 'Retry';
+
+  @override
+  String get syncFailedDiscard => 'Discard';
+
+  @override
+  String get syncDiscardTitle => 'Discard this change?';
+
+  @override
+  String get syncDiscardMessage =>
+      'What you entered for this record on this phone is removed and cannot be sent again. The office\'s version comes back at the next sync.';
+
+  @override
+  String get syncDiscardedTitle => 'Change Discarded';
+
+  @override
+  String syncDiscardedSubtitle(String name) {
+    return '$name: your change was removed from this phone.';
+  }
+
+  @override
+  String syncRefusedBlocks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes were refused by the server',
+      one: '1 change was refused by the server',
+    );
+    return '$_temp0. Open Profile › Sync Data to retry or discard, then try again.';
+  }
+
+  @override
+  String get syncEntityCollection => 'Collection';
+
+  @override
+  String get syncEntityExpense => 'Expense';
+
+  @override
+  String get syncEntityCashRequest => 'Cash request';
+
+  @override
+  String get syncEntityTransfer => 'Transfer';
+
+  @override
+  String get syncEntityTask => 'Task';
+
+  @override
+  String get syncEntityRequest => 'Request';
+
+  @override
+  String get syncEntityVehicle => 'Vehicle';
+
+  @override
+  String get syncEntityRagpicker => 'Ragpicker';
+
+  @override
+  String get syncEntityMrfPerson => 'MRF person';
+
+  @override
+  String get syncEntityCategoryRequest => 'Category request';
+
+  @override
+  String get syncEntityPriceRequest => 'Price request';
+
+  @override
+  String get syncEntityMaterialList => 'Material list';
+
+  @override
+  String get syncEntityOther => 'Change';
+
+  @override
+  String get toastSignedOut => 'Signed Out';
+
+  @override
+  String get sessionEndedMessage =>
+      'Your session has ended. Please sign in again.';
+
+  @override
+  String get supervisorTransferOverFree =>
+      'More is asked than is free to send: other open transfers already claim this stock, or the stock went down. Approving will be refused; reject this request or one of the others first.';
+
+  @override
+  String get cashDetailCentreBalance => 'Centre balance now';
+
+  @override
+  String collectionWeightGapError(
+    String declared,
+    String weighed,
+    String unit,
+    String gap,
+    String limit,
+  ) {
+    return '$declared $unit declared, $weighed $unit weighed: $gap % apart. Up to $limit % is allowed here. Correct the declared or the weighed weight.';
+  }
+
+  @override
+  String get collectionDetailCorrectResend => 'Correct & Send Again';
+
+  @override
+  String get collectionResubmitUnchanged =>
+      'Change something before sending it again: sent unchanged, it stays rejected.';
+
+  @override
+  String get notificationMarkAllRead => 'Mark all as read';
+
+  @override
+  String get endDayAlreadyClosed =>
+      'Today is already closed for this centre. New entries count for the next day.';
+
+  @override
+  String get collectionDayClosedTitle => 'Today Is Closed';
+
+  @override
+  String get collectionDayClosedSubtitle =>
+      'This collection will count for the next open day.';
+
+  @override
+  String get collectionDetailRagpicker => 'Ragpicker';
+
+  @override
+  String get collectionDetailMrfLabour => 'MRF Labour';
+
+  @override
+  String collectionSubmissionSlip(String number) {
+    return 'Slip No. $number';
+  }
+
+  @override
+  String priceAskDescriptionFor(
+    String item,
+    String rate,
+    String unit,
+    String source,
+  ) {
+    return '$item · today ₹$rate/$unit, $source. The Collection Head decides; you get a notification.';
+  }
+
+  @override
+  String priceAskDescriptionNoPrice(String item) {
+    return '$item has no price today. The Collection Head decides; you get a notification.';
+  }
+
+  @override
+  String otpDescriptionManager(String manager) {
+    return 'We sent a security code to $manager for approval.';
+  }
+
+  @override
+  String get otpDescriptionNoNumber =>
+      'We sent a security code to your Reporting Manager for approval.';
+
+  @override
+  String get locationGateRefusedMessage =>
+      'You did not allow location. If the phone no longer asks, open the app\'s settings and allow Location, then come back.';
+
+  @override
+  String get cameraPermissionRefused =>
+      'Camera access is off for EERL. Allow Camera in the app\'s settings, then try again.';
+
+  @override
+  String get verificationWeightGap => 'Weight gap';
+
+  @override
+  String get verificationSelect => 'Select';
+
+  @override
+  String get verificationSelectAll => 'Select all';
+
+  @override
+  String get verificationSelectHint =>
+      'Tick the collections below, then approve or reject them together.';
+
+  @override
+  String verificationSelectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String verificationSelectAllLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count with a weight gap or photo mark are left out: open and check them.',
+      one: '1 with a weight gap or photo mark is left out: open and check it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String verificationApproveCount(int count) {
+    return 'Approve ($count)';
+  }
+
+  @override
+  String verificationRejectCount(int count) {
+    return 'Reject ($count)';
+  }
+
+  @override
+  String verificationApproveManyTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Approve $count collections?',
+      one: 'Approve 1 collection?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get verificationApproveManyMessage =>
+      'Each one is approved as the agent sent it. This cannot be undone.';
+
+  @override
+  String get toastCollectionsApproved => 'Collections Approved!';
+
+  @override
+  String toastCollectionsApprovedMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count collections approved.',
+      one: '1 collection approved.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get toastCollectionsRejected => 'Collections Rejected!';
+
+  @override
+  String toastCollectionsRejectedMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count collections rejected.',
+      one: '1 collection rejected.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get collectionRemoveItemTitle => 'Remove this item?';

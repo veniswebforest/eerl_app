@@ -447,7 +447,12 @@ void main() {
 
     final outbox = (await database.query(DatabaseTables.outbox)).single;
     expect(outbox['status'], 'failed');
-    expect(outbox['last_error'], 'HTTP 409 ALREADY_DISPATCHED');
+    // The status and code on the first line; the server's sentence follows
+    // on the second (30 Dec 2026).
+    expect(
+      (outbox['last_error']! as String).split('\n').first,
+      'HTTP 409 ALREADY_DISPATCHED',
+    );
     final transfer = (await database.query(DatabaseTables.transfers)).single;
     expect(transfer['status'], 'DISPATCHED');
     expect(transfer['sync_state'], 'failed');

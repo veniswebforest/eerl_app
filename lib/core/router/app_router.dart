@@ -1,9 +1,12 @@
+import 'package:eerl_app/core/local_database/app_database.dart';
+import 'package:eerl_app/core/router/role_home_navigation.dart';
 import 'package:eerl_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:eerl_app/features/tasks/model/task_list_item.dart';
 import 'package:eerl_app/features/agent_status/view/agent_status_screen.dart';
+import 'package:eerl_app/features/auth/view/account_setup_screen.dart';
 import 'package:eerl_app/features/auth/view/no_role_access_screen.dart';
 import 'package:eerl_app/features/auth/presentation/auth_provider.dart';
 import 'package:eerl_app/features/auth/view/app_lock_screen.dart';
@@ -127,6 +130,21 @@ class AppRouter {
       parentNavigatorKey: rootNavigatorKey,
       builder: (context, state) => NoRoleAccessScreen(
         identifier: state.extra as String?,
+        onLogout: () async {
+          await context.read<AuthProvider>().logout();
+          router.go(AppRoutes.login);
+        },
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.accountSetup,
+      parentNavigatorKey: rootNavigatorKey,
+      builder: (context, state) => AccountSetupScreen(
+        issue: state.extra as String? ?? '',
+        onOpenHome: () async {
+          final role = await AppDatabase.instance.getSyncMeta('active_role');
+          if (context.mounted) goToStoredRoleHome(context, role);
+        },
         onLogout: () async {
           await context.read<AuthProvider>().logout();
           router.go(AppRoutes.login);

@@ -21,8 +21,6 @@ void main() {
         home: StockDetailScreen(
           stage: StockStage.rawMaterial,
           centerNameLoader: () async => 'EERL – Surat South',
-          lastSyncedLoader: () async => '2026-11-24T05:50:00.000Z',
-          clock: () => DateTime.parse('2026-11-24T06:00:00.000Z'),
           stockLoader: (_) async => const [
             StockModel(
               id: 'stock-1',
@@ -58,7 +56,9 @@ void main() {
     expect(find.text('Bin: RM-01'), findsOneWidget);
     expect(find.text('Bin: RM-02'), findsNothing);
     expect(find.byKey(const Key('stock-bin-divider')), findsOneWidget);
-    expect(find.text('10m ago'), findsNWidgets(2));
+    // The stock table holds no time, so nothing says how fresh it is.
+    expect(find.textContaining('ago'), findsNothing);
+    expect(find.text('Just now'), findsNothing);
     expect(find.textContaining('2,100.00'), findsOneWidget);
     expect(find.byKey(const Key('stock-detail-back')), findsOneWidget);
     expect(tester.takeException(), isNull);

@@ -49,6 +49,20 @@ abstract final class MobileWriteValidator {
       _person(payload, creating: method == 'PUT', mrf: false);
       return;
     }
+    if (path == '/collections/approve') {
+      // Several at once (18 Dec 2026): 1 to 200 ids.
+      final ids = payload['ids'];
+      if (ids is! List ||
+          ids.isEmpty ||
+          ids.length > 200 ||
+          ids.any((id) => id is! String || id.trim().isEmpty)) {
+        throw LocalWriteValidationException(
+          'Choose 1 to 200 collections to approve.',
+          field: 'ids',
+        );
+      }
+      return;
+    }
     if (RegExp(r'^/collections/[^/]+/submit$').hasMatch(path)) {
       _collection(
         payload,

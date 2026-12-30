@@ -1,6 +1,5 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/app_image_source_provider.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -124,7 +123,7 @@ class _RampDetailsFormState extends State<RampDetailsForm> {
                 if (widget.handoverPhoto != null)
                   AppCapturedPhoto(
                     key: const Key('ramp-preview-handover-photo'),
-                    image: FileImage(File(widget.handoverPhoto!.path)),
+                    image: appImageSourceProvider(widget.handoverPhoto!.path),
                     onTap: widget.onPreviewHandoverPhoto,
                     onRemove: widget.onRemoveHandoverPhoto,
                     removeKey: const Key('ramp-remove-handover-photo'),
@@ -281,7 +280,7 @@ class _RampDetailsFormState extends State<RampDetailsForm> {
                   Expanded(
                     child: Text(
                       _personLabel(person),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.regularB7_14.copyWith(
                         color: AppColors.neutral900,

@@ -137,6 +137,117 @@ void main() {
     return jsonDecode(outbox['body']! as String) as Map<String, dynamic>;
   }
 
+  // QA report, App 2 (29 Dec 2026), and seen on the phone on 30 Dec: a
+  // rejected collection opened to be corrected carries its photos as server
+  // addresses. They were written as files to upload, which are not on the
+  // phone, so the collection sent again waited for its photos for ever.
+  test('a rejected collection sent again keeps its number and time, and its '
+      'photos on the server are not uploaded again', () async {
+    const id = 'collection-rejected';
+    const handover = 'https://files.example.test/handover-1.jpg';
+    const linePhoto = 'https://files.example.test/line-1.jpg';
+    await database.insert(DatabaseTables.collections, {
+      'id': id,
+      'center_id': 'center-1',
+      'agent_id': 'agent-1',
+      'agent_name': 'Agent One',
+      'channel': 'D2D',
+      'status': 'REJECTED',
+      'slip_number': 'CTR-261229-07-004',
+      'collected_at': '2026-12-29T05:00:00.000Z',
+      'vehicle_id': 'vehicle-1',
+      'given_by_name': 'Kiran Rathod',
+      'paid_by': 'CASH',
+      'gps_lat': 21.1702,
+      'gps_lng': 72.8311,
+      'rejection_reason': 'Weight Mismatch',
+      'handover_photo_urls': jsonEncode([handover]),
+      'updated_at': '2026-12-29T06:00:00.000Z',
+      'sync_state': 'synced',
+    });
+    await database.insert(DatabaseTables.collectionItems, {
+      'id': 'line-$id',
+      'collection_id': id,
+      'item_id': 'item-1',
+      'qty': 10,
+      'verified_qty': 9.5,
+      'rate': 4,
+      'amount': 38,
+      'photo_urls': jsonEncode([linePhoto]),
+      'sort_order': 0,
+    });
+
+    await repository.saveCollection(
+      collection: const CollectionModel(
+        id: id,
+        centerId: 'center-1',
+        agentId: 'agent-1',
+        agentName: 'Agent One',
+        channel: 'D2D',
+        status: 'SUBMITTED',
+        vehicleId: 'vehicle-1',
+        givenByName: 'Kiran Rathod',
+        paidBy: 'CASH',
+        handoverPhotoUrls: [handover],
+        updatedAt: '2026-12-30T05:00:00.000Z',
+        syncState: 'pending',
+      ),
+      items: const [
+        CollectionItemModel(
+          id: 'line-$id',
+          collectionId: id,
+          itemId: 'item-1',
+          qty: 10,
+          verifiedQty: 10, // corrected
+          rate: 4,
+          amount: 40,
+          photoUrls: [linePhoto],
+          sortOrder: 0,
+        ),
+      ],
+      submit: true,
+    );
+
+    final row = (await database.query(
+      DatabaseTables.collections,
+      where: 'id = ?',
+      whereArgs: [id],
+    )).single;
+    expect(row['status'], 'SUBMITTED');
+    expect(row['slip_number'], 'CTR-261229-07-004');
+    expect(row['collected_at'], '2026-12-29T05:00:00.000Z');
+
+    // Nothing waits to be uploaded.
+    final photos = await database.query(DatabaseTables.photos);
+    expect(photos, hasLength(2));
+    expect(photos.every((photo) => photo['status'] == 'uploaded'), isTrue);
+    expect(photos.map((photo) => photo['remote_url']).toSet(), {
+      handover,
+      linePhoto,
+    });
+
+    final calls = <String>[];
+    Map<String, dynamic>? sent;
+    await OutgoingSyncService(
+      database: database,
+      internetAccessChecker: () async => true,
+      client: MockClient((request) async {
+        final path = request.url.path.split('/mobile').last;
+        calls.add('${request.method} $path');
+        if (path.endsWith('/submit')) {
+          sent = jsonDecode(request.body) as Map<String, dynamic>;
+        }
+        return http.Response(jsonEncode({'data': <String, Object?>{}}), 200);
+      }),
+    ).drain();
+
+    expect(calls, ['POST /collections/$id/submit']);
+    expect(sent?['slipNumber'], 'CTR-261229-07-004');
+    expect(sent?['collectedAt'], '2026-12-29T05:00:00.000Z');
+    expect(sent?['handoverPhotoUrls'], [handover]);
+    expect(((sent?['lines'] as List).single as Map)['photoUrls'], [linePhoto]);
+  });
+
   test('D2D saves locally then queues the complete submit contract', () async {
     const id = 'collection-d2d';
     await repository.saveCollection(

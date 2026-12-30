@@ -12,6 +12,7 @@ import 'package:eerl_app/features/local_data/model/eerl_models.dart';
 import 'package:eerl_app/features/local_data/presentation/local_query_controller.dart';
 import 'package:eerl_app/shared/widgets/custom_app_bar.dart';
 import '../model/transfer_request_item.dart';
+import '../model/transfer_quantity.dart';
 import '../widgets/transfer_request_card.dart';
 import '../widgets/transfer_request_filter_bar.dart';
 import 'package:go_router/go_router.dart';
@@ -117,12 +118,11 @@ class _TransferRequestsScreenState extends State<TransferRequestsScreen> {
 
   TransferRequestItem _toRequestItem(TransferModel transfer) {
     final requestedAt = DateTime.tryParse(transfer.requestedAt)?.toLocal();
-    final quantity = transfer.fixedQty ?? transfer.totalQty;
     return TransferRequestItem(
       transferId: transfer.id,
       id: transfer.number ?? transfer.id,
       destination: transfer.destinationName ?? transfer.destinationId ?? '-',
-      totalWeight: '${quantity.toStringAsFixed(2)} KG',
+      totalWeight: TransferQuantity.ofTransfer(transfer),
       date: requestedAt == null
           ? transfer.requestedAt
           : DateFormat('dd MMM yyyy').format(requestedAt),

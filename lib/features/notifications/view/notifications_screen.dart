@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:eerl_app/features/home/model/role_modules.dart';
+import 'package:eerl_app/features/notifications/model/notification_destination.dart';
 import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/extensions/context_extensions.dart';
@@ -75,6 +77,29 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     appBar: CustomAppBar(
       title: context.l10n.notificationTitle,
       backIconAsset: 'assets/icons/records/back.svg',
+      actions: [
+        ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) {
+            final unread =
+                widget.hasNotifications &&
+                (_controller.data ?? const <NotificationModel>[]).any(
+                  (item) => item.readAt == null,
+                );
+            if (!unread) return const SizedBox.shrink();
+            return TextButton(
+              key: const Key('notifications-mark-all-read'),
+              onPressed: _markAllRead,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primary600,
+                textStyle: AppTextStyles.semiboldH9_14,
+              ),
+              child: Text(context.l10n.notificationMarkAllRead),
+            );
+          },
+        ),
+        const SizedBox(width: 8),
+      ],
     ),
     body: SafeArea(
       top: false,
@@ -127,22 +152,42 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       await _controller.load();
     }
     if (!mounted) return;
-    final destination = item.deepLink?.trim();
     final switchedRole = _switchedRole;
     _switchedRole = null;
+    final roleKey =
+        switchedRole?.syncMetaKey ??
+        await EerlLocalRepository.instance.getActiveRoleKey();
+    final destination = await NotificationDestination.of(
+      item,
+      supervisor: RoleModules.supervisorRoleKeys.contains(
+        roleKey?.trim().toUpperCase(),
+      ),
+    );
+    if (!mounted) return;
     if (switchedRole != null) {
       final router = GoRouter.of(context);
       goToRoleHome(context, switchedRole);
-      if (destination != null && destination.startsWith('/')) {
+      if (destination != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          router.push(destination);
+          router.push(destination.route, extra: destination.extra);
         });
       }
       return;
     }
-    if (destination != null && destination.startsWith('/')) {
-      context.push(destination);
+    if (destination != null) {
+      await context.push<Object?>(destination.route, extra: destination.extra);
+      if (mounted) await _controller.load();
     }
+  }
+
+  /// Every unread notification of this role, in one tap.
+  Future<void> _markAllRead() async {
+    final marked = await EerlLocalRepository.instance
+        .markActiveRoleNotificationsRead();
+    if (marked == 0) return;
+    unawaited(UnreadNotificationCount.instance.refresh());
+    unawaited(BootstrapSyncService.instance.triggerAfterLocalMutation());
+    await _controller.load();
   }
 
   Future<bool> _confirmRoleSwitch(NotificationModel item) async {

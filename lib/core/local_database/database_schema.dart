@@ -422,6 +422,7 @@ abstract final class DatabaseSchema {
         expense_id TEXT REFERENCES ${DatabaseTables.expenses} (id),
         confirmed_at TEXT,
         created_at TEXT NOT NULL,
+        counts_on TEXT,
         sync_state TEXT NOT NULL DEFAULT 'synced'
       )
     ''',

@@ -202,11 +202,15 @@ class TaskListCard extends StatelessWidget {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final dueDay = DateTime(due.year, due.month, due.day);
-    if (dueDay == today) return context.l10n.taskDueToday;
+    // The task's own time: the list showed a fixed "5:00 PM" and "2:00 PM".
+    final time = DateFormat('h:mm a').format(due);
+    if (dueDay == today) return context.l10n.taskDueTodayAt(time);
     if (dueDay == today.add(const Duration(days: 1))) {
-      return context.l10n.taskDueTomorrow;
+      return context.l10n.taskDueTomorrowAt(time);
     }
-    return DateFormat('dd MMM yyyy').format(due);
+    return context.l10n.taskDueAt(
+      DateFormat('dd MMM yyyy, h:mm a').format(due),
+    );
   }
 
   String _timeLabel() =>

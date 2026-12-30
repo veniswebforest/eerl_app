@@ -136,6 +136,7 @@ class ItemModel {
     this.centreUnitName,
     this.unitFactor,
     this.ratePerCentreUnit,
+    this.priceMissing = false,
   });
 
   final String id;
@@ -155,6 +156,11 @@ class ItemModel {
   final String? centreUnitName;
   final double? unitFactor;
   final double? ratePerCentreUnit;
+
+  /// This material has no price (no rate, or 0), whether the centre shows
+  /// prices or not. It is not offered on New collection nor shown in
+  /// Configure Materials (30 Dec 2026, the user's rule).
+  final bool priceMissing;
 
   String get displayName =>
       localName?.trim().isNotEmpty == true ? localName!.trim() : name;
@@ -179,6 +185,7 @@ class ItemModel {
     centreUnitName: (map['centre_unit'] ?? map['centre_unit_name']) as String?,
     unitFactor: (map['unit_factor'] as num?)?.toDouble(),
     ratePerCentreUnit: (map['rate_per_centre_unit'] as num?)?.toDouble(),
+    priceMissing: _bool(map['price_missing'] ?? 0),
   );
 
   DbMap toMap() => {
@@ -203,12 +210,17 @@ class CenterChannelModel {
     required this.takesPayment,
     this.giverNameRequired = true,
     this.photosRequired = true,
+    this.weightGapPercent,
   });
 
   final String centerId;
   final String channel;
   final bool showPrice;
   final bool takesPayment;
+
+  /// How far the weighed figure of a line may be from the declared one, in
+  /// percent, for this type at this centre. Null: no check (18 Dec 2026).
+  final double? weightGapPercent;
 
   /// Door to door: the driver's name must be typed (the signed-in agent's
   /// own setting, 23 Dec 2026). When false the phone fills one in at Submit.
@@ -230,6 +242,7 @@ class CenterChannelModel {
     photosRequired: map['photos_required'] == null
         ? true
         : _bool(map['photos_required']),
+    weightGapPercent: (map['weight_gap_percent'] as num?)?.toDouble(),
   );
 
   DbMap toMap() => {
@@ -655,6 +668,8 @@ class CollectionModel {
     this.paidBy,
     this.takesPayment,
     this.showPrice = true,
+    this.weightGap = false,
+    this.photoAway = false,
     this.totalAmount,
     required this.handoverPhotoUrls,
     this.rejectionReason,
@@ -670,6 +685,8 @@ class CollectionModel {
     this.totalPcs = 0,
     this.itemCount = 0,
     this.centerName,
+    this.mrfPersonName,
+    this.ragpickerName,
   });
   final String id;
   final String centerId;
@@ -696,6 +713,17 @@ class CollectionModel {
   final String? handedOverBy;
   final String? paidBy;
   final bool? takesPayment;
+
+  /// The server's mark: a line's weighed figure is further from the
+  /// declared one than the centre allows (`collections.weight_gap`).
+  final bool weightGap;
+
+  /// The server's mark: a photo was taken away from where the collection
+  /// happened (`collections.photo_away`, 23 Dec 2026).
+  final bool photoAway;
+
+  /// Select all leaves a marked collection out: it is opened and looked at.
+  bool get needsALook => weightGap || photoAway;
   final bool showPrice;
   final double? totalAmount;
   final List<String> handoverPhotoUrls;
@@ -712,6 +740,35 @@ class CollectionModel {
   final double totalPcs;
   final int itemCount;
   final String? centerName;
+  final String? mrfPersonName;
+  final String? ragpickerName;
+
+  /// The person the waste came from, by type: the ragpicker at a Ramp, the
+  /// labourer at an MRF, the driver Door to door. Null when none is named.
+  String? get personName {
+    String? text(String? value) =>
+        value?.trim().isNotEmpty == true ? value!.trim() : null;
+    return switch (channel.trim().toUpperCase()) {
+      'RAMP' => text(ragpickerName) ?? text(givenByName),
+      'MRF' => text(mrfPersonName) ?? text(givenByName),
+      _ => text(givenByName),
+    };
+  }
+
+  /// Whose collection it is, e.g. "GJ 05 AB 1234 · Ramesh Patel": the vehicle
+  /// and the giver, the MRF labourer or the ragpicker. Null when a draft does
+  /// not say yet.
+  String? get giverSummary {
+    String? text(String? value) =>
+        value?.trim().isNotEmpty == true ? value!.trim() : null;
+    final name =
+        text(givenByName) ??
+        text(mrfPersonName) ??
+        text(ragpickerName) ??
+        text(handedOverBy);
+    final parts = [?text(vehiclePlateNumber), ?name];
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
 
   String get formattedQuantity => formatCollectionQuantity(
     kilograms: totalKg,
@@ -740,6 +797,8 @@ class CollectionModel {
         ? null
         : _bool(map['takes_payment']),
     showPrice: map['show_price'] == null ? true : _bool(map['show_price']),
+    weightGap: map['weight_gap'] != null && _bool(map['weight_gap']),
+    photoAway: map['photo_away'] != null && _bool(map['photo_away']),
     totalAmount: (map['total_amount'] as num?)?.toDouble(),
     handoverPhotoUrls: _strings(map['handover_photo_urls']),
     rejectionReason: map['rejection_reason'] as String?,
@@ -757,6 +816,8 @@ class CollectionModel {
     totalPcs: _double(map['total_pcs']),
     itemCount: _int(map['item_count']),
     centerName: map['center_name'] as String?,
+    mrfPersonName: map['mrf_person_name'] as String?,
+    ragpickerName: map['ragpicker_name'] as String?,
   );
   DbMap toMap() => {
     'id': id,
@@ -1162,6 +1223,8 @@ class TransferModel {
     this.lines = 0,
     this.centerName,
     this.totalQty = 0,
+    this.totalKg = 0,
+    this.totalPcs = 0,
   });
   final String id;
   final String centerId;
@@ -1202,6 +1265,10 @@ class TransferModel {
   final int lines;
   final String? centerName;
   final double totalQty;
+
+  /// [totalQty] by unit: the materials in kilograms and those in pieces.
+  final double totalKg;
+  final double totalPcs;
   factory TransferModel.fromMap(DbMap map) => TransferModel(
     id: map['id'] as String,
     centerId: map['center_id'] as String,
@@ -1242,6 +1309,8 @@ class TransferModel {
     lines: _int(map['lines']),
     centerName: map['center_name'] as String?,
     totalQty: _double(map['total_qty']),
+    totalKg: _double(map['total_kg']),
+    totalPcs: _double(map['total_pcs']),
   );
   DbMap toMap() => {
     'id': id,
@@ -1804,6 +1873,10 @@ class SupervisorHomeSummaryModel {
     required this.stockKg,
     this.stockByUnit = const {},
     required this.pendingExpenses,
+    this.waitingVerification = 0,
+    this.waitingTransfers = 0,
+    this.waitingCashRequests = 0,
+    this.waitingCategoryRequests = 0,
   });
   final int activeAgents;
   final int transfersDone;
@@ -1814,6 +1887,17 @@ class SupervisorHomeSummaryModel {
   /// the Stock screen lists it. Units are never added into one number.
   final Map<String, double> stockByUnit;
   final int pendingExpenses;
+
+  /// What waits for a decision at this centre: the badges on Home's tiles.
+  final int waitingVerification;
+  final int waitingTransfers;
+  final int waitingCashRequests;
+  final int waitingCategoryRequests;
+
+  /// Approvals & Claims: expenses, cash requests and category requests.
+  int get waitingApprovals =>
+      pendingExpenses + waitingCashRequests + waitingCategoryRequests;
+
   factory SupervisorHomeSummaryModel.fromMap(
     DbMap map, {
     Map<String, double> stockByUnit = const {},
@@ -1824,6 +1908,10 @@ class SupervisorHomeSummaryModel {
     totalTransfers: _int(map['total_transfers']),
     stockKg: _double(map['stock_kg']),
     pendingExpenses: _int(map['pending_expenses']),
+    waitingVerification: _int(map['waiting_verification']),
+    waitingTransfers: _int(map['waiting_transfers']),
+    waitingCashRequests: _int(map['waiting_cash_requests']),
+    waitingCategoryRequests: _int(map['waiting_category_requests']),
   );
 }
 
@@ -1925,6 +2013,7 @@ class FailedOutboxItemModel {
     required this.entity,
     required this.entityId,
     required this.attempts,
+    this.kind,
     this.lastError,
   });
   final int seq;
@@ -1932,14 +2021,31 @@ class FailedOutboxItemModel {
   final String path;
   final String entity;
   final String entityId;
+  final String? kind;
   final int attempts;
+
+  /// `HTTP 422 CODE` on the first line, the server's sentence on the second
+  /// when it sent one.
   final String? lastError;
+
+  /// The server's own sentence for the person, when it sent one.
+  String? get serverMessage {
+    final lines = (lastError ?? '').split('\n');
+    if (lines.length < 2) return null;
+    final message = lines.sublist(1).join('\n').trim();
+    return message.isEmpty ? null : message;
+  }
+
+  /// `HTTP 422 CODE`: shown when the server gave no sentence.
+  String get errorCode => (lastError ?? '').split('\n').first.trim();
+
   factory FailedOutboxItemModel.fromMap(DbMap map) => FailedOutboxItemModel(
     seq: _int(map['seq']),
     method: map['method'] as String,
     path: map['path'] as String,
     entity: map['entity'] as String,
     entityId: map['entity_id'] as String,
+    kind: map['kind'] as String?,
     attempts: _int(map['attempts']),
     lastError: map['last_error'] as String?,
   );

@@ -76,18 +76,22 @@ class _CollectionReceiptScreenState extends State<CollectionReceiptScreen> {
         );
       }
       final items = await repository.getCollectionItems(collection.id);
-      String? supervisorName = collection.verifiedByName;
-      if (collection.mrfPersonId != null) {
+      // The MRF supervisor printed on the slip is the centre's own (the
+      // docs: `mrf_people` with role SUPERVISOR), not the labourer the
+      // waste came from: the slip named the labourer as the supervisor.
+      String? supervisorName;
+      if (collection.channel.trim().toUpperCase() == 'MRF') {
         final people = await repository.getMrfPeople(
           centerId: collection.centerId,
           activeOnly: false,
         );
-        for (final person in people) {
-          if (person.id == collection.mrfPersonId) {
-            supervisorName = person.name;
-            break;
-          }
-        }
+        final supervisors = people
+            .where((person) => person.role.trim().toUpperCase() == 'SUPERVISOR')
+            .toList();
+        supervisorName =
+            (supervisors.where((person) => person.isActive).firstOrNull ??
+                    supervisors.firstOrNull)
+                ?.name;
       }
       return (
         collection: collection,
@@ -279,7 +283,11 @@ class _CollectionReceiptScreenState extends State<CollectionReceiptScreen> {
       supervisor: isMrf && _hasText(supervisorName) ? supervisorName : null,
       givenBy:
           collection.givenByName ?? (!isMrf ? collection.handedOverBy : null),
-      labour: isMrf ? collection.handedOverBy : null,
+      labour: isMrf
+          ? (_hasText(collection.mrfPersonName)
+                ? collection.mrfPersonName
+                : collection.handedOverBy)
+          : null,
       items: [
         for (final item in items)
           ThermalSlipItem(
@@ -292,10 +300,12 @@ class _CollectionReceiptScreenState extends State<CollectionReceiptScreen> {
             amount: _itemAmount(item),
           ),
       ],
+      // No payment recorded (MRF takes none): no "Payment by" line.
       paidBy: switch (collection.paidBy?.trim().toUpperCase()) {
         'UPI' => 'UPI',
         'PENDING' => 'PENDING',
-        _ => 'CASH',
+        'CASH' => 'CASH',
+        _ => '',
       },
       totalAmount: collection.showPrice
           ? collection.totalAmount ?? calculated

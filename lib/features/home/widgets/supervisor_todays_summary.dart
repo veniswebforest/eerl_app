@@ -37,6 +37,11 @@ class SupervisorTodaysSummary extends StatefulWidget {
 }
 
 class _SupervisorTodaysSummaryState extends State<SupervisorTodaysSummary> {
+  /// Shown until the figures are read: a dash, not a 0 that is not true.
+  static const _loading = '—';
+
+  static String _count(int? value) => value == null ? _loading : '$value';
+
   bool _isVisible = true;
   int _bootstrapRevision = -1;
   late final LocalQueryController<SupervisorHomeSummaryModel> _controller;
@@ -86,7 +91,7 @@ class _SupervisorTodaysSummaryState extends State<SupervisorTodaysSummary> {
             icon: HomeAssets.supervisorActiveAgents,
             iconBackground: AppColors.secondary100,
             label: context.l10n.supervisorActiveAgents,
-            value: TextSpan(text: '${summary?.activeAgents ?? 0}'),
+            value: TextSpan(text: _count(summary?.activeAgents)),
             valueColor: AppColors.secondary500,
             tileKey: 'supervisor-summary-agents',
             onTap:
@@ -96,18 +101,23 @@ class _SupervisorTodaysSummaryState extends State<SupervisorTodaysSummary> {
             icon: HomeAssets.supervisorTransportsDone,
             iconBackground: AppColors.orchidLight,
             label: context.l10n.supervisorTransportsDone,
-            value: TextSpan(
-              children: [
-                TextSpan(
-                  text: '${summary?.transfersDone ?? 0}',
-                  style: TextStyle(color: AppColors.orchid),
-                ),
-                TextSpan(
-                  text: '/${summary?.totalTransfers ?? 0}',
-                  style: TextStyle(color: AppColors.neutral700),
-                ),
-              ],
-            ),
+            value: summary == null
+                ? TextSpan(
+                    text: _loading,
+                    style: TextStyle(color: AppColors.orchid),
+                  )
+                : TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '${summary.transfersDone}',
+                        style: TextStyle(color: AppColors.orchid),
+                      ),
+                      TextSpan(
+                        text: '/${summary.totalTransfers}',
+                        style: TextStyle(color: AppColors.neutral700),
+                      ),
+                    ],
+                  ),
             valueColor: AppColors.orchid,
             tileKey: 'supervisor-summary-transfers',
             onTap: widget.onTransfersTap,
@@ -117,7 +127,9 @@ class _SupervisorTodaysSummaryState extends State<SupervisorTodaysSummary> {
             iconBackground: AppColors.purpleLight,
             label: context.l10n.supervisorTotalStocks,
             value: TextSpan(
-              text: StockTotals.labelOf(summary?.stockByUnit ?? const {}),
+              text: summary == null
+                  ? _loading
+                  : StockTotals.labelOf(summary.stockByUnit),
             ),
             valueColor: AppColors.purple,
             tileKey: 'supervisor-summary-stock',
@@ -127,7 +139,7 @@ class _SupervisorTodaysSummaryState extends State<SupervisorTodaysSummary> {
             icon: HomeAssets.supervisorPendingExpenses,
             iconBackground: AppStatusColors.pendingSoft,
             label: context.l10n.supervisorPendingExpenses,
-            value: TextSpan(text: '${summary?.pendingExpenses ?? 0}'),
+            value: TextSpan(text: _count(summary?.pendingExpenses)),
             valueColor: AppStatusColors.pendingText,
             tileKey: 'supervisor-summary-pending-expenses',
             onTap: widget.onPendingExpensesTap,

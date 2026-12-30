@@ -13,6 +13,11 @@ class EerlLocalRepository {
     null,
   );
 
+  /// Ticks when a collection or a draft was saved, submitted or discarded on
+  /// this phone, or an expense was logged, so a list or a figure on another
+  /// tab reads again without a sync.
+  final ValueNotifier<int> collectionChanges = ValueNotifier<int>(0);
+
   Future<String?> get currentUserId => _local.currentUserId;
   Future<String?> get activeCenterId async {
     final id = await _local.activeCenterId;
@@ -61,10 +66,12 @@ class EerlLocalRepository {
     bool allActive = false,
     String? centerId,
     required String channel,
+    String? keepCollectionId,
   }) => _local.getCollectionMaterials(
     centerId: centerId,
     channel: channel,
     allActive: allActive,
+    keepCollectionId: keepCollectionId,
   );
   Future<void> saveItemConfiguration({
     String? centerId,
@@ -176,6 +183,26 @@ class EerlLocalRepository {
   Future<CollectionModel?> getCollection(String id) => _local.getCollection(id);
   Future<List<CollectionItemModel>> getCollectionItems(String collectionId) =>
       _local.getCollectionItems(collectionId);
+  Future<int> approveCollections(Iterable<String> collectionIds) async {
+    final approved = await _local.approveCollections(collectionIds);
+    collectionChanges.value++;
+    return approved;
+  }
+
+  Future<int> rejectCollections(
+    Iterable<String> collectionIds,
+    String reason, {
+    String? remarks,
+  }) async {
+    final rejected = await _local.rejectCollections(
+      collectionIds,
+      reason,
+      remarks: remarks,
+    );
+    collectionChanges.value++;
+    return rejected;
+  }
+
   Future<void> approveCollection(String collectionId) =>
       _local.approveCollection(collectionId);
   Future<void> rejectCollection(
@@ -187,12 +214,20 @@ class EerlLocalRepository {
     required CollectionModel collection,
     required List<CollectionItemModel> items,
     required bool submit,
-  }) => _local.saveCollection(
-    collection: collection,
-    items: items,
-    submit: submit,
-  );
-  Future<void> discardDraft(String id) => _local.discardDraft(id);
+  }) async {
+    await _local.saveCollection(
+      collection: collection,
+      items: items,
+      submit: submit,
+    );
+    collectionChanges.value++;
+  }
+
+  Future<void> discardDraft(String id) async {
+    await _local.discardDraft(id);
+    collectionChanges.value++;
+  }
+
   Future<List<ExpenseModel>> getExpenses({
     bool supervisor = false,
     String? status,
@@ -223,14 +258,21 @@ class EerlLocalRepository {
     required List<String> receiptPaths,
     String? note,
     String? collectionId,
-  }) => _local.saveExpense(
-    categoryId: categoryId,
-    subcategoryId: subcategoryId,
-    amount: amount,
-    receiptPaths: receiptPaths,
-    note: note,
-    collectionId: collectionId,
-  );
+  }) async {
+    final id = await _local.saveExpense(
+      categoryId: categoryId,
+      subcategoryId: subcategoryId,
+      amount: amount,
+      receiptPaths: receiptPaths,
+      note: note,
+      collectionId: collectionId,
+    );
+    // Home's cash figure reads again: offline it kept the old balance
+    // while the Wallet page was right.
+    collectionChanges.value++;
+    return id;
+  }
+
   Future<List<CashRequestModel>> getCashRequests({bool supervisor = false}) =>
       _local.getCashRequests(supervisor: supervisor);
   Future<void> decideCashRequest({
@@ -435,8 +477,15 @@ class EerlLocalRepository {
       _local.getOtherRoleUnreadNotificationCounts();
   Future<void> markNotificationRead(String id) =>
       _local.markNotificationRead(id);
+  Future<int> markActiveRoleNotificationsRead() =>
+      _local.markActiveRoleNotificationsRead();
+  Future<String?> getActiveRoleKey() => _local.activeRole;
   Future<List<StockModel>> getStock({String? centerId, String? stage}) =>
       _local.getStock(centerId: centerId, stage: stage);
+  Future<Map<String, ({double inHand, double free})>> getTransferLineStock(
+    String transferId,
+  ) => _local.getTransferLineStock(transferId);
+
   Future<List<StockModel>> getTransferStockInHand({String? centerId}) =>
       _local.getTransferStockInHand(centerId: centerId);
   Future<List<AgentStatusModel>> getAgentStatus({String? centerId}) =>

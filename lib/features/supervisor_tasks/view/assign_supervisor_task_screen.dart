@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
+import 'package:eerl_app/shared/widgets/app_top_notification.dart';
 import 'package:eerl_app/core/utils/input_formatters.dart';
 import 'package:eerl_app/core/utils/input_validators.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
@@ -419,21 +420,18 @@ class _AssignSupervisorTaskScreenState
     }
   }
 
-  Future<void> _showError(String message) => showDialog<void>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
+  /// What is missing, in the app's one toast bar (it was a bare "Error"
+  /// popup).
+  Future<void> _showError(String message) async {
+    if (!mounted) return;
+    AppTopNotification.show(
+      context,
       key: const Key('supervisor-task-error-dialog'),
-      title: Text(context.l10n.error),
-      content: Text(message),
-      actions: [
-        FilledButton(
-          key: const Key('supervisor-task-error-ok'),
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          child: Text(context.l10n.supervisorTaskConfirm),
-        ),
-      ],
-    ),
-  );
+      title: context.l10n.toastTaskNotSaved,
+      subtitle: message,
+      tone: AppTopNotificationTone.error,
+    );
+  }
 
   Future<void> _showTaskSentDialog() => showGeneralDialog<void>(
     context: context,

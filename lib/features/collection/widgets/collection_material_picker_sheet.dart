@@ -29,6 +29,8 @@ class CollectionMaterialPickerSheet extends StatefulWidget {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    // The sheet draws its own handle; the theme's would be a second one.
+    showDragHandle: false,
     backgroundColor: AppColors.neutral50,
     constraints: const BoxConstraints(maxWidth: AppLayout.sheetMaxWidth),
     shape: const RoundedRectangleBorder(

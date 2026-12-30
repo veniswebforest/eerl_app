@@ -211,12 +211,12 @@ class _SupervisorTransferApprovalScreenState
           ),
         ),
       ),
-      if (_selectedVehicle != null || _otherHired) ...[
+      // Only a truck from the list has a capacity on record: "5000 KG" stood
+      // here for any other hired truck.
+      if (_selectedVehicle?.capacityKg case final capacity?) ...[
         const SizedBox(height: 8),
         Text(
-          context.l10n.supervisorTransferCapacity(
-            (_selectedVehicle?.capacityKg ?? 5000).toStringAsFixed(0),
-          ),
+          context.l10n.supervisorTransferCapacity(capacity.toStringAsFixed(0)),
           style: AppTextStyles.regularB7_14.copyWith(
             color: AppColors.primary500,
           ),
@@ -1021,14 +1021,20 @@ class _ApprovalSuccessDialog extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    context.l10n.supervisorTransferApprovedMessage(
-                      transfer.requestedByName,
-                      destination.label,
-                      vehicleNumber,
-                      expectedAt == null
-                          ? '-'
-                          : DateFormat('dd MMM, hh:mm a').format(expectedAt!),
-                    ),
+                    // No truck time given: the sentence ends at the truck
+                    // (it read "expected -.").
+                    expectedAt == null
+                        ? context.l10n.supervisorTransferApprovedMessageNoTime(
+                            transfer.requestedByName,
+                            destination.label,
+                            vehicleNumber,
+                          )
+                        : context.l10n.supervisorTransferApprovedMessage(
+                            transfer.requestedByName,
+                            destination.label,
+                            vehicleNumber,
+                            DateFormat('dd MMM, hh:mm a').format(expectedAt!),
+                          ),
                     textAlign: TextAlign.center,
                     style: AppTextStyles.regularB7_14.copyWith(
                       color: AppColors.neutral500,

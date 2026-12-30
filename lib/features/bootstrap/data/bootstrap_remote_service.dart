@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:eerl_app/core/constants/app_constants.dart';
+import 'package:eerl_app/core/local_database/app_database.dart';
 import 'package:eerl_app/core/network/app_http_client.dart';
 import 'package:eerl_app/features/bootstrap/model/bootstrap_response.dart';
 import 'package:eerl_app/features/bootstrap/service/bootstrap_log.dart';
@@ -20,6 +21,16 @@ class BootstrapApiException implements Exception {
   final int? statusCode;
 
   bool get isInvalidCursor => statusCode == 400 && code == 'INVALID_CURSOR';
+
+  /// The account is suspended, or its phone app access is switched off
+  /// (1 Dec 2026): every request answers this `403`.
+  bool get isAccessOff =>
+      statusCode == 403 &&
+      (code == 'ACCOUNT_SUSPENDED' || code == 'PHONE_ACCESS_OFF');
+
+  /// The person must sign in again: a `401`, or access switched off. The
+  /// outbox and SQLite stay.
+  bool get endsSession => statusCode == 401 || isAccessOff;
 
   @override
   String toString() =>
@@ -53,15 +64,14 @@ class BootstrapRemoteService {
     final query = <String, String>{};
     final appBuild = await _appBuildProvider();
     if (appBuild.trim().isNotEmpty) query['appBuild'] = appBuild.trim();
+    query['schema'] = AppDatabase.bootstrapSchema;
     if (since != null && since.isNotEmpty) {
       query['since'] = since;
     }
     final baseUri = Uri.parse(
       '${AppConstants.apiBaseUrl}${AppConstants.bootstrapPath}',
     );
-    final uri = query.isEmpty
-        ? baseUri
-        : baseUri.replace(queryParameters: query);
+    final uri = baseUri.replace(queryParameters: query);
 
     BootstrapLog.httpRequest(
       requestId: requestId,
@@ -139,12 +149,20 @@ class BootstrapRemoteService {
         rawDetails.first is Map) {
       detail = Map<String, dynamic>.from(rawDetails.first as Map);
     }
+    final errorCode = error['code'];
+    final detailCode = detail?['code'];
     return BootstrapApiException(
+      // The sentence for the person is `error.message`. A detail only adds to
+      // it: for a closed centre it holds nothing but the centre's name.
       message:
-          detail?['message'] as String? ??
           error['message'] as String? ??
+          detail?['message'] as String? ??
           'Unable to synchronize offline data.',
-      code: (detail?['code'] ?? error['code']) as String?,
+      code:
+          (statusCode == 409
+                  ? errorCode ?? detailCode
+                  : detailCode ?? errorCode)
+              as String?,
       statusCode: statusCode,
     );
   }

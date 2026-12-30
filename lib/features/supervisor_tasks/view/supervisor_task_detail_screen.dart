@@ -242,7 +242,8 @@ class _SupervisorTaskDetailScreenState
     SupervisorTaskDetailStatus status,
   ) {
     if (status == SupervisorTaskDetailStatus.inProgress) {
-      return context.l10n.supervisorTaskInProgress;
+      // The same words as the list's chip for an open task.
+      return context.l10n.supervisorTaskPending;
     }
     if (status == SupervisorTaskDetailStatus.cancelled) {
       return context.l10n.supervisorTaskCancelled;

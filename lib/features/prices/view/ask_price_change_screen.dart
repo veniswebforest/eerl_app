@@ -38,6 +38,28 @@ class _AskPriceChangeScreenState extends State<AskPriceChangeScreen> {
     super.dispose();
   }
 
+  /// The material and the price it has today; "PET Bottles · ₹45.00" stood
+  /// here whatever the material.
+  String _description(BuildContext context) {
+    final l10n = context.l10n;
+    final item = widget.requestContext;
+    final rate = item.currentRate;
+    if (rate == null) return l10n.priceAskDescriptionNoPrice(item.itemName);
+    final from = item.fromName?.trim();
+    final source = from == null || from.isEmpty
+        ? l10n.pricesOwnPrice
+        : l10n.pricesFromSource(
+            from,
+            item.fromLevel?.trim().replaceAll('_', ' ') ?? '',
+          );
+    return l10n.priceAskDescriptionFor(
+      item.itemName,
+      rate.toStringAsFixed(2),
+      item.unitCode,
+      source,
+    );
+  }
+
   @override
   Widget build(BuildContext context) => PricesPageFrame(
     title: context.l10n.priceAskTitle,
@@ -51,7 +73,8 @@ class _AskPriceChangeScreenState extends State<AskPriceChangeScreen> {
         padding: EdgeInsets.zero,
         children: [
           Text(
-            context.l10n.priceAskDescription,
+            _description(context),
+            key: const Key('price-ask-description'),
             style: AppTextStyles.mediumSH8_14.copyWith(
               color: AppColors.neutral950,
             ),

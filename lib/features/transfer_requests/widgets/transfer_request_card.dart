@@ -73,6 +73,7 @@ class TransferRequestCard extends StatelessWidget {
             _DetailRow(
               icon: 'assets/icons/home/collection_weight.svg',
               label: context.l10n.transferTotalWeight(item.totalWeight),
+              shrink: true,
             ),
             const SizedBox(height: 12),
             // Wraps the status under the date on a narrow phone or in a
@@ -105,6 +106,7 @@ class _DetailRow extends StatelessWidget {
     required this.icon,
     required this.label,
     this.compact = false,
+    this.shrink = false,
     this.style,
   });
 
@@ -112,6 +114,10 @@ class _DetailRow extends StatelessWidget {
   final TextStyle? style;
   final String label;
   final bool compact;
+
+  /// Shrinks a long label to fit instead of cutting it: a quantity in two
+  /// units must be seen whole.
+  final bool shrink;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -129,16 +135,24 @@ class _DetailRow extends StatelessWidget {
       ),
       const SizedBox(width: 8),
       Flexible(
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style:
-              style ??
-              AppTextStyles.semiboldH9_14.copyWith(color: AppColors.neutral950),
-        ),
+        child: shrink
+            ? FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: _text(null),
+              )
+            : _text(TextOverflow.ellipsis),
       ),
     ],
+  );
+
+  Widget _text(TextOverflow? overflow) => Text(
+    label,
+    maxLines: 1,
+    overflow: overflow,
+    style:
+        style ??
+        AppTextStyles.semiboldH9_14.copyWith(color: AppColors.neutral950),
   );
 }
 

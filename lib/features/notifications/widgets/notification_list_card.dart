@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:eerl_app/features/notifications/model/notification_destination.dart';
 
 import 'package:eerl_app/features/home/widgets/home_styles.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -22,6 +23,8 @@ class NotificationListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
+    // An unread tile's tint keeps to the card's rounded corners.
+    clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(12),
@@ -58,10 +61,17 @@ class _NotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = item.type.toUpperCase();
-    final colors = _iconColors(type);
+    final bad = NotificationDestination.isBadNews(item);
+    final colors = bad
+        ? (AppColors.red500, AppColors.red50)
+        : _iconColors(type);
+    final unread = item.readAt == null;
     return InkWell(
       onTap: onTap,
-      child: Padding(
+      child: Container(
+        key: ValueKey('notification-tile-${item.id}'),
+        // Unread stands out: a tint, a bold title and a dot.
+        color: unread ? AppColors.primary50 : null,
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -70,14 +80,17 @@ class _NotificationTile extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: colors.$2,
+                // On the unread tint the light green square would vanish.
+                color: unread && !bad ? AppColors.neutral50 : colors.$2,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Stack(
                 alignment: Alignment.center,
                 children: [
                   SvgPicture.asset(
-                    _iconAsset(type),
+                    bad
+                        ? 'assets/icons/wallet/status_flagged.svg'
+                        : _iconAsset(type),
                     width: 24,
                     height: 24,
                     colorFilter: ColorFilter.mode(colors.$1, BlendMode.srcIn),
@@ -113,11 +126,35 @@ class _NotificationTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                   ],
-                  Text(
-                    item.title,
-                    style: AppTextStyles.semiboldH8_16.copyWith(
-                      color: AppColors.neutral950,
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item.title,
+                          style:
+                              (unread
+                                      ? AppTextStyles.semiboldH8_16
+                                      : AppTextStyles.mediumSH7_16)
+                                  .copyWith(
+                                    color: unread
+                                        ? AppColors.neutral950
+                                        : AppColors.neutral700,
+                                  ),
+                        ),
+                      ),
+                      if (unread)
+                        Container(
+                          key: ValueKey('notification-unread-${item.id}'),
+                          width: 8,
+                          height: 8,
+                          margin: const EdgeInsets.only(left: 8, top: 6),
+                          decoration: const BoxDecoration(
+                            color: AppColors.primary500,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 5),
                   Text(

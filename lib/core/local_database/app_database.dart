@@ -18,7 +18,13 @@ class AppDatabase {
 
   static const _logTag = '[AppDatabase]';
   static const databaseName = 'eerl_local.db';
-  static const databaseVersion = 22;
+  static const databaseVersion = 23;
+
+  /// `schema` on every `/bootstrap` call (30 Dec 2026): the date, YYYYMMDD, of
+  /// the newest entry in the docs whose tables and columns this build has. The
+  /// server sends a newer key only to a build that has reached its date. Raise
+  /// it in the same change that adds the columns, never before.
+  static const bootstrapSchema = '20261230';
 
   static Database? _database;
   static Future<Database>? _openingDatabase;
@@ -415,6 +421,14 @@ class AppDatabase {
         'contact_role': 'TEXT',
       });
       _log('Added the lead contact role column in version 22');
+    }
+    if (oldVersion < 23) {
+      // 30 Dec 2026, no scope reset: a row without the day falls back to the
+      // day it was made, and leaves with the history window.
+      await _addMissingColumns(db, DatabaseTables.walletEntries, const {
+        'counts_on': 'TEXT',
+      });
+      _log('Added the wallet counting day column in version 23');
     }
   }
 

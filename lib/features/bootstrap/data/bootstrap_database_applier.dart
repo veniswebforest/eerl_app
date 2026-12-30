@@ -254,6 +254,7 @@ class BootstrapDatabaseApplier {
       'expense_id',
       'confirmed_at',
       'created_at',
+      'counts_on',
       'sync_state',
     },
     DatabaseTables.notifications: {
@@ -299,16 +300,17 @@ class BootstrapDatabaseApplier {
       await _database.runInTransaction((txn) async {
         // Validate the row shape before changing any local table. Foreign-key
         // enforcement is intentionally disabled at the connection level.
-        await _validateIncomingRows(txn, data.tables);
+        final tables = await _withKnownColumns(txn, data.tables);
+        await _validateIncomingRows(txn, tables);
         final routesBefore = await RouteSyncTrail.count(txn);
         await _applyMe(txn, data.me);
         final me = data.me;
         if (me != null) await OutboundSyncApplier.applyMe(txn, me);
-        await _applyReferenceTables(txn, data.tables);
-        await _applyRecordUpserts(txn, data.tables);
-        await _applyChildSets(txn, data.tables);
-        await _applyNormalDeletes(txn, data.tables);
-        await _applyParentDeletes(txn, data.tables);
+        await _applyReferenceTables(txn, tables);
+        await _applyRecordUpserts(txn, tables);
+        await _applyChildSets(txn, tables);
+        await _applyNormalDeletes(txn, tables);
+        await _applyParentDeletes(txn, tables);
         // Outbound lines go into the same steps, in the same transaction.
         await OutboundSyncApplier.applyTables(txn, data.tables);
         await _recordRouteTrail(txn, data, routesBefore);
@@ -326,6 +328,51 @@ class BootstrapDatabaseApplier {
     if (kDebugMode) {
       await _logCommittedPage(data);
     }
+  }
+
+  /// The page without the keys this build has no column for (30 Dec 2026).
+  /// One new key used to stop the whole download: nothing was stored and the
+  /// cursor did not move. It is skipped and logged instead.
+  Future<Map<String, BootstrapTableChange>> _withKnownColumns(
+    Transaction txn,
+    Map<String, BootstrapTableChange> tables,
+  ) async {
+    final result = <String, BootstrapTableChange>{...tables};
+    for (final table in _bootstrapTableNames) {
+      final change = tables[table];
+      if (change == null) continue;
+      if (change.replace.isEmpty && change.upserts.isEmpty) continue;
+      final schema = await txn.rawQuery('PRAGMA table_info("$table")');
+      final known = {for (final column in schema) column['name'].toString()};
+      final record = _recordColumns[table];
+      final skipped = <String>{};
+      List<Map<String, Object?>> clean(List<Map<String, Object?>> rows) => [
+        for (final row in rows)
+          Map.of(row)..removeWhere((column, _) {
+            // `known`: the table's columns; `record`: those an upsert writes.
+            final keep =
+                known.contains(column) &&
+                (record == null || record.contains(column));
+            if (!keep) skipped.add(column);
+            return !keep;
+          }),
+      ];
+      final replace = clean(change.replace);
+      final upserts = clean(change.upserts);
+      if (skipped.isEmpty) continue;
+      BootstrapLog.warning(
+        'UNKNOWN_COLUMN skipped: table=$table | columns=${skipped.join(',')}',
+      );
+      result[table] = BootstrapTableChange(
+        hasReplace: change.hasReplace,
+        hasUpserts: change.hasUpserts,
+        hasDeletes: change.hasDeletes,
+        replace: replace,
+        upserts: upserts,
+        deletes: change.deletes,
+      );
+    }
+    return result;
   }
 
   Future<void> _validateIncomingRows(

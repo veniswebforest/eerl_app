@@ -269,14 +269,18 @@ class EerlLocalDataSource {
           FROM ${DatabaseTables.collectionItems} ci
           JOIN ${DatabaseTables.collections} c ON c.id = ci.collection_id
           JOIN ${DatabaseTables.items} i ON i.id = ci.item_id
-          WHERE c.agent_id = ? AND c.center_id = ? AND c.status != 'DRAFT'
+          WHERE c.agent_id = ? AND c.center_id = ?
+            -- A rejected one gave its stock back (30 Dec 2026).
+            AND c.status NOT IN ('DRAFT', 'REJECTED')
             AND c.collected_at >= ?) AS collected_kg,
         (SELECT COALESCE(SUM(CASE WHEN UPPER(COALESCE(i.unit_code, 'KG')) = 'PCS'
           THEN COALESCE(ci.verified_qty, ci.qty) ELSE 0 END), 0)
           FROM ${DatabaseTables.collectionItems} ci
           JOIN ${DatabaseTables.collections} c ON c.id = ci.collection_id
           JOIN ${DatabaseTables.items} i ON i.id = ci.item_id
-          WHERE c.agent_id = ? AND c.center_id = ? AND c.status != 'DRAFT'
+          WHERE c.agent_id = ? AND c.center_id = ?
+            -- A rejected one gave its stock back (30 Dec 2026).
+            AND c.status NOT IN ('DRAFT', 'REJECTED')
             AND c.collected_at >= ?) AS collected_pcs,
         (SELECT COUNT(*) FROM ${DatabaseTables.transfers}
           WHERE requested_by = ? AND center_id = ?
@@ -341,6 +345,19 @@ class EerlLocalDataSource {
         (SELECT COUNT(*) FROM ${DatabaseTables.transfers} t
           WHERE t.center_id = ? AND t.requested_at >= ?
             AND UPPER(t.status) != 'CANCELLED') AS total_transfers,
+        -- What waits for this supervisor, for the badges on the tiles.
+        (SELECT COUNT(*) FROM ${DatabaseTables.collections} c
+          WHERE c.center_id = ? AND c.status = 'SUBMITTED')
+          AS waiting_verification,
+        (SELECT COUNT(*) FROM ${DatabaseTables.transfers} t
+          WHERE t.center_id = ? AND UPPER(t.status) = 'REQUESTED')
+          AS waiting_transfers,
+        (SELECT COUNT(*) FROM ${DatabaseTables.cashRequests} cr
+          WHERE cr.center_id = ? AND UPPER(cr.status) = 'PENDING')
+          AS waiting_cash_requests,
+        (SELECT COUNT(*) FROM ${DatabaseTables.categoryRequests} cg
+          WHERE cg.center_id = ? AND UPPER(cg.status) = 'PENDING')
+          AS waiting_category_requests,
         (SELECT COALESCE(SUM(CASE WHEN UPPER(i.unit_code) = 'KG'
           THEN s.qty ELSE 0 END), 0)
           FROM ${DatabaseTables.stock} s
@@ -358,6 +375,10 @@ class EerlLocalDataSource {
         todayStart,
         resolvedCenter,
         todayStart,
+        resolvedCenter,
+        resolvedCenter,
+        resolvedCenter,
+        resolvedCenter,
         resolvedCenter,
         resolvedCenter,
       ],
@@ -433,6 +454,14 @@ class EerlLocalDataSource {
         .toList(growable: false);
   }
 
+  /// 1 for a material (`ci`) that is not offered because it has no price
+  /// (the user's rule, 30 Dec 2026): no rate, or a rate of 0, whether the
+  /// centre shows prices for the collection type or not. The docs say the
+  /// server sends no rate where prices are hidden; the user was told that
+  /// such a type then lists nothing, and decided it this way.
+  static const _priceMissingSql =
+      '(CASE WHEN COALESCE(ci.rate, 0) <= 0 THEN 1 ELSE 0 END)';
+
   Future<List<ItemModel>> getItems({
     String? centerId,
     required String channel,
@@ -450,6 +479,7 @@ class EerlLocalDataSource {
         CASE WHEN ch.show_price = 1 AND ci.unit_factor IS NOT NULL
              THEN ROUND(ci.rate * ci.unit_factor, 2) END AS rate_per_centre_unit,
         COALESCE(ci.is_selected, 0) AS is_selected,
+        $_priceMissingSql AS price_missing,
         ci.sort_order,
         ci.item_id AS configured_item_id
       FROM ${DatabaseTables.centerItems} ci
@@ -485,10 +515,14 @@ class EerlLocalDataSource {
   /// Configure Materials, in their saved order. With [allActive] (23 Dec
   /// 2026, "Add another material") every active material of the channel,
   /// the ticked ones first in their order, then the rest by name.
+  /// The materials New collection offers. One without a price is left out
+  /// ([_priceMissingSql]); a draft or a rejected collection
+  /// ([keepCollectionId]) still gets the lines it has.
   Future<List<ItemModel>> getCollectionMaterials({
     String? centerId,
     required String channel,
     bool allActive = false,
+    String? keepCollectionId,
   }) async {
     final resolvedCenter = centerId ?? await activeCenterId;
     if (resolvedCenter == null) return const [];
@@ -511,9 +545,13 @@ class EerlLocalDataSource {
         AND ci.channel = ?
         ${allActive ? '' : 'AND ci.is_selected = 1'}
         AND i.is_active = 1
+        AND ($_priceMissingSql = 0
+          OR ci.item_id IN (
+            SELECT kept.item_id FROM ${DatabaseTables.collectionItems} kept
+            WHERE kept.collection_id = ?))
       ORDER BY ${allActive ? 'ci.is_selected DESC, CASE WHEN ci.is_selected = 1 THEN ci.sort_order END,' : 'ci.sort_order,'} i.name COLLATE NOCASE
       ''',
-      [resolvedCenter, channel],
+      [resolvedCenter, channel, keepCollectionId],
     );
     if (kDebugMode) {
       AppLogger.sqlite(
@@ -1782,6 +1820,12 @@ class EerlLocalDataSource {
     final rows = await _database.rawQuery('''
       SELECT c.*,
         ce.name AS center_name,
+        (SELECT v.plate_number FROM ${DatabaseTables.vehicles} v
+          WHERE v.id = c.vehicle_id) AS vehicle_plate_number,
+        (SELECT m.name FROM ${DatabaseTables.mrfPeople} m
+          WHERE m.id = c.mrf_person_id) AS mrf_person_name,
+        (SELECT r.name FROM ${DatabaseTables.ragpickers} r
+          WHERE r.id = c.ragpicker_id) AS ragpicker_name,
         COALESCE(ch.show_price, 0) AS show_price,
         COALESCE(SUM(COALESCE(ci.verified_qty, ci.qty)), 0) AS total_qty,
         COALESCE(SUM(CASE WHEN UPPER(COALESCE(itm.unit_code, 'KG')) = 'PCS' THEN 0 ELSE COALESCE(ci.verified_qty, ci.qty) END), 0) AS total_kg,
@@ -1827,11 +1871,15 @@ class EerlLocalDataSource {
       args.add(channel);
     }
     if (search.trim().isNotEmpty) {
-      conditions.add(
-        '(c.slip_number LIKE ? OR c.agent_name LIKE ? OR ct.name LIKE ?)',
-      );
-      final like = '%${search.trim()}%';
-      args.addAll([like, like, like]);
+      // 30 Dec 2026: the slip, the document number, the agent, who handed it
+      // over and the vehicle.
+      conditions.add('''
+        (c.slip_number LIKE ? OR c.reference_number LIKE ?
+          OR c.agent_name LIKE ? OR c.handed_over_by LIKE ?
+          OR c.given_by_name LIKE ?
+          OR EXISTS (SELECT 1 FROM ${DatabaseTables.vehicles} v
+            WHERE v.id = c.vehicle_id AND v.plate_number LIKE ?))''');
+      args.addAll(List.filled(6, '%${search.trim()}%'));
     }
     final rows = await _database.rawQuery('''
       SELECT c.*, ct.name AS center_name,
@@ -1848,8 +1896,10 @@ class EerlLocalDataSource {
       LEFT JOIN ${DatabaseTables.items} itm ON itm.id = ci.item_id
       WHERE ${conditions.join(' AND ')}
       GROUP BY c.id
-      ORDER BY c.collected_at DESC
+      ORDER BY c.collected_at ${pending ? 'ASC' : 'DESC'}
     ''', args);
+    // Waiting slips oldest first (the docs' query), so the longest wait is
+    // on top; decided ones newest first.
     return rows.map(CollectionModel.fromMap).toList(growable: false);
   }
 
@@ -1860,6 +1910,10 @@ class EerlLocalDataSource {
       '''
       SELECT c.*, ct.name AS center_name,
         v.plate_number AS vehicle_plate_number,
+        (SELECT m.name FROM ${DatabaseTables.mrfPeople} m
+          WHERE m.id = c.mrf_person_id) AS mrf_person_name,
+        (SELECT r.name FROM ${DatabaseTables.ragpickers} r
+          WHERE r.id = c.ragpicker_id) AS ragpicker_name,
         COALESCE(ch.show_price, 0) AS show_price,
         COALESCE(SUM(COALESCE(ci.verified_qty, ci.qty)), 0) AS total_qty,
         COALESCE(SUM(CASE WHEN UPPER(COALESCE(itm.unit_code, 'KG')) = 'PCS' THEN 0 ELSE COALESCE(ci.verified_qty, ci.qty) END), 0) AS total_kg,
@@ -2011,6 +2065,95 @@ class EerlLocalDataSource {
       reason: normalizedReason,
       remarks: normalizedRemarks,
     );
+  }
+
+  /// Approves the ticked collections in one go (SUP-M02, the docs of
+  /// 18 Dec 2026): `POST /collections/approve` with up to 200 ids a call.
+  /// One that is no longer waiting is left out. Returns how many it took.
+  Future<int> approveCollections(Iterable<String> collectionIds) async {
+    final ids = collectionIds.toSet().toList(growable: false);
+    if (ids.isEmpty) return 0;
+    final now = DateTime.now().toUtc().toIso8601String();
+    final profile = await getProfile();
+    final approved = <String>[];
+    await _database.runInTransaction((txn) async {
+      for (final id in ids) {
+        final updated = await txn.update(
+          DatabaseTables.collections,
+          {
+            'status': 'APPROVED',
+            'rejection_reason': null,
+            'rejection_remarks': null,
+            'verified_by_name': profile.userName,
+            'verified_at': now,
+            'updated_at': now,
+            'sync_state': 'pending',
+          },
+          where: "id = ? AND status = 'SUBMITTED'",
+          whereArgs: [id],
+        );
+        if (updated == 1) approved.add(id);
+      }
+      if (approved.length == 1) {
+        // One alone goes as it always has.
+        await OutboxQueue.enqueue(
+          txn,
+          method: 'POST',
+          path: '/collections/${approved.single}/approve',
+          entity: DatabaseTables.collections,
+          entityId: approved.single,
+          kind: 'approve',
+          refs: approved,
+          createdAt: now,
+        );
+        return;
+      }
+      for (var start = 0; start < approved.length; start += 200) {
+        final chunk = approved.sublist(
+          start,
+          start + 200 > approved.length ? approved.length : start + 200,
+        );
+        await OutboxQueue.enqueue(
+          txn,
+          method: 'POST',
+          path: '/collections/approve',
+          entity: DatabaseTables.collections,
+          entityId: chunk.first,
+          kind: 'approve_many',
+          body: {'ids': chunk},
+          refs: chunk,
+          createdAt: now,
+        );
+      }
+    });
+    if (kDebugMode) {
+      AppLogger.sqlite(
+        'COMMIT',
+        'Collections approved together | asked=${ids.length} '
+            'approved=${approved.length}',
+      );
+    }
+    return approved.length;
+  }
+
+  /// Rejects the ticked collections with the same reasons, each with its own
+  /// `POST /collections/{id}/reject` (the server has no call for several).
+  /// One that is no longer waiting is left out. Returns how many it took.
+  Future<int> rejectCollections(
+    Iterable<String> collectionIds,
+    String reason, {
+    String? remarks,
+  }) async {
+    var rejected = 0;
+    for (final id in collectionIds.toSet()) {
+      try {
+        await rejectCollection(id, reason, remarks: remarks);
+        rejected++;
+      } on StateError {
+        // Decided meanwhile, by someone else or from the slip's own page.
+      }
+    }
+    return rejected;
   }
 
   Future<void> _saveCollectionReview({
@@ -2496,21 +2639,18 @@ class EerlLocalDataSource {
         index < collection.handoverPhotoUrls.length;
         index++
       ) {
-        final photoId = UuidGenerator.v4();
+        final photoId = await _registerCollectionPhoto(
+          txn,
+          path: collection.handoverPhotoUrls[index],
+          ownerTable: DatabaseTables.collections,
+          ownerId: collection.id,
+          field: 'handover',
+          purpose: 'COLLECTION_HANDOVER',
+          sizeBytes: photoSizes[collection.handoverPhotoUrls[index]],
+          now: now,
+        );
         handoverPhotoIds.add(photoId);
         photoIds.add(photoId);
-        await _upsertById(txn, DatabaseTables.photos, {
-          'id': photoId,
-          'owner_table': DatabaseTables.collections,
-          'owner_id': collection.id,
-          'field': 'handover',
-          'purpose': 'COLLECTION_HANDOVER',
-          'content_type': 'image/jpeg',
-          'local_path': collection.handoverPhotoUrls[index],
-          'status': 'local',
-          'size_bytes': photoSizes[collection.handoverPhotoUrls[index]],
-          'created_at': now,
-        });
       }
       final bodyItems = <Map<String, Object?>>[];
       for (final item in items) {
@@ -2530,21 +2670,18 @@ class EerlLocalDataSource {
         savedItemIds.add(item.id);
         for (var index = 0; index < item.photoUrls.length; index++) {
           final path = item.photoUrls[index];
-          final photoId = UuidGenerator.v4();
+          final photoId = await _registerCollectionPhoto(
+            txn,
+            path: path,
+            ownerTable: DatabaseTables.collectionItems,
+            ownerId: item.id,
+            field: 'item',
+            purpose: 'COLLECTION_LINE',
+            sizeBytes: photoSizes[path],
+            now: now,
+          );
           itemPhotoIds.add(photoId);
           photoIds.add(photoId);
-          await _upsertById(txn, DatabaseTables.photos, {
-            'id': photoId,
-            'owner_table': DatabaseTables.collectionItems,
-            'owner_id': item.id,
-            'field': 'item',
-            'purpose': 'COLLECTION_LINE',
-            'content_type': 'image/jpeg',
-            'local_path': path,
-            'status': 'local',
-            'size_bytes': photoSizes[path],
-            'created_at': now,
-          });
         }
         bodyItems.add({...normalizedItem, 'photo_urls': itemPhotoIds});
       }
@@ -2861,6 +2998,67 @@ class EerlLocalDataSource {
       ],
       if (_isValidGps(gpsLat, gpsLng)) 'gps': {'lat': gpsLat, 'lng': gpsLng},
     };
+  }
+
+  /// Writes one photo of a collection being saved and returns its id.
+  ///
+  /// A photo taken now is a file on the phone, queued to upload. One that is
+  /// on the server already (a rejected collection opened to be corrected
+  /// carries its photos as URLs) is kept as uploaded: it was written as a
+  /// file to upload, which is not on the phone, so the collection sent
+  /// again waited for its photos for ever (seen 30 Dec 2026).
+  Future<String> _registerCollectionPhoto(
+    Transaction txn, {
+    required String path,
+    required String ownerTable,
+    required String ownerId,
+    required String field,
+    required String purpose,
+    required int? sizeBytes,
+    required String now,
+  }) async {
+    final uri = Uri.tryParse(path.trim());
+    final onServer =
+        uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
+    if (!onServer) {
+      final photoId = UuidGenerator.v4();
+      await _upsertById(txn, DatabaseTables.photos, {
+        'id': photoId,
+        'owner_table': ownerTable,
+        'owner_id': ownerId,
+        'field': field,
+        'purpose': purpose,
+        'content_type': 'image/jpeg',
+        'local_path': path,
+        'status': 'local',
+        'size_bytes': sizeBytes,
+        'created_at': now,
+      });
+      return photoId;
+    }
+    final url = path.trim();
+    final known = await txn.query(
+      DatabaseTables.photos,
+      columns: const ['id'],
+      where: 'remote_url = ?',
+      whereArgs: [url],
+      limit: 1,
+    );
+    final photoId = known.isEmpty
+        ? UuidGenerator.v4()
+        : known.single['id']! as String;
+    await _upsertById(txn, DatabaseTables.photos, {
+      'id': photoId,
+      'owner_table': ownerTable,
+      'owner_id': ownerId,
+      'field': field,
+      'purpose': purpose,
+      'content_type': 'image/jpeg',
+      'remote_url': url,
+      'status': 'uploaded',
+      if (known.isEmpty) 'created_at': now,
+    });
+    return photoId;
   }
 
   Future<void> _deleteUnreferencedPhotoRows(
@@ -3707,10 +3905,17 @@ class EerlLocalDataSource {
     }
     final rows = await _database.rawQuery('''
       SELECT t.*, c.name AS center_name, COUNT(ti.id) AS lines,
-             COALESCE(SUM(COALESCE(ti.dispatched_qty, ti.qty)), 0) AS total_qty
+             COALESCE(SUM(COALESCE(ti.dispatched_qty, ti.qty)), 0) AS total_qty,
+             COALESCE(SUM(CASE WHEN UPPER(COALESCE(i.unit_code, 'KG')) = 'PCS'
+               THEN 0 ELSE COALESCE(ti.dispatched_qty, ti.qty) END), 0)
+               AS total_kg,
+             COALESCE(SUM(CASE WHEN UPPER(COALESCE(i.unit_code, 'KG')) = 'PCS'
+               THEN COALESCE(ti.dispatched_qty, ti.qty) ELSE 0 END), 0)
+               AS total_pcs
       FROM ${DatabaseTables.transfers} t
       LEFT JOIN ${DatabaseTables.centers} c ON c.id = t.center_id
       LEFT JOIN ${DatabaseTables.transferItems} ti ON ti.transfer_id = t.id
+      LEFT JOIN ${DatabaseTables.items} i ON i.id = ti.item_id
       ${conditions.isEmpty ? '' : 'WHERE ${conditions.join(' AND ')}'}
       GROUP BY t.id
       ORDER BY t.requested_at DESC
@@ -4567,12 +4772,17 @@ class EerlLocalDataSource {
     final centerId = await activeCenterId;
     if (!supervisor && centerId == null) return const [];
     final conditions = <String>[
+      // The supervisor's list and its Home counts are the chosen centre's
+      // (the docs, 29 Oct 2026); every centre only when none is chosen.
       supervisor
-          ? 'center_id IN (SELECT center_id FROM ${DatabaseTables.myCenters})'
+          ? (centerId == null
+                ? 'center_id IN '
+                      '(SELECT center_id FROM ${DatabaseTables.myCenters})'
+                : 'center_id = ?')
           : 'assigned_to = ? AND center_id = ?',
     ];
     final args = <Object?>[
-      if (!supervisor) ...[userId, centerId],
+      if (!supervisor) ...[userId, centerId] else ?centerId,
     ];
     if (search.trim().isNotEmpty) {
       conditions.add('(title LIKE ? OR description LIKE ? OR note LIKE ?)');
@@ -5336,7 +5546,9 @@ class EerlLocalDataSource {
         spent: 0,
       );
     }
-    final todayStartUtc = _startOfIstDayUtc();
+    final today = _dateKey(
+      DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30)),
+    );
     final rows = await _database.rawQuery(
       '''
       SELECT
@@ -5359,11 +5571,14 @@ class EerlLocalDataSource {
         ) THEN w.amount END), 0) AS spent
       FROM ${DatabaseTables.walletEntries} w
       WHERE w.center_id = ?
-        AND w.created_at >= ?
+        -- Today's movement: what the office counts on today (30 Dec 2026). A
+        -- refund counts today only when the payment it undoes also does. A row
+        -- without `counts_on` counts on the IST day it was made.
+        AND COALESCE(w.counts_on, date(w.created_at, '+330 minutes')) = ?
         AND (
           w.kind NOT IN ('COLLECTION_REVERSAL', 'EXPENSE_REVERSAL')
           OR (
-            SELECT MAX(p.created_at)
+            SELECT COALESCE(p.counts_on, date(p.created_at, '+330 minutes'))
             FROM ${DatabaseTables.walletEntries} p
             WHERE p.created_at <= w.created_at
               AND (
@@ -5374,7 +5589,9 @@ class EerlLocalDataSource {
                   AND p.kind = 'EXPENSE'
                   AND p.expense_id = w.expense_id)
               )
-          ) >= ?
+            ORDER BY p.created_at DESC
+            LIMIT 1
+          ) = ?
         )
     ''',
       [
@@ -5382,8 +5599,8 @@ class EerlLocalDataSource {
         resolvedCenter,
         resolvedCenter,
         resolvedCenter,
-        todayStartUtc,
-        todayStartUtc,
+        today,
+        today,
       ],
     );
     return WalletSummaryModel.fromMap(rows.single);
@@ -5505,6 +5722,41 @@ class EerlLocalDataSource {
         );
       });
 
+  /// Marks every unread notification of the role in use as read, each with
+  /// its own `POST /notifications/{id}/read`: another role's bell keeps its
+  /// count. Returns how many were marked.
+  Future<int> markActiveRoleNotificationsRead() async {
+    final role = await activeRole;
+    return _database.runInTransaction((txn) async {
+      final rows = await txn.query(
+        DatabaseTables.notifications,
+        columns: const ['id'],
+        where: 'read_at IS NULL AND role = ?',
+        whereArgs: [role],
+      );
+      final now = DateTime.now().toUtc().toIso8601String();
+      for (final row in rows) {
+        final id = row['id']! as String;
+        await txn.update(
+          DatabaseTables.notifications,
+          {'read_at': now, 'sync_state': 'pending'},
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        await OutboxQueue.enqueue(
+          txn,
+          method: 'POST',
+          path: '/notifications/$id/read',
+          entity: DatabaseTables.notifications,
+          entityId: id,
+          kind: 'read',
+          createdAt: now,
+        );
+      }
+      return rows.length;
+    });
+  }
+
   Future<List<StockModel>> getStock({String? centerId, String? stage}) async {
     final resolvedCenter = centerId ?? await activeCenterId;
     if (resolvedCenter == null) return const [];
@@ -5573,6 +5825,54 @@ class EerlLocalDataSource {
         .toList(growable: false);
   }
 
+  /// For each line of a transfer: the stock in hand at its centre and what
+  /// is free to send, leaving this transfer itself out of what other open
+  /// transfers already claim (the docs' detail query). Keyed by item id.
+  Future<Map<String, ({double inHand, double free})>> getTransferLineStock(
+    String transferId,
+  ) async {
+    final rows = await _database.rawQuery(
+      '''
+      SELECT ti.item_id,
+        COALESCE((
+          SELECT SUM(s.qty) FROM ${DatabaseTables.stock} s
+          WHERE s.center_id = t.center_id AND s.item_id = ti.item_id
+            AND s.stage = 'RM'
+        ), 0) + COALESCE((
+          SELECT SUM(ci.verified_qty)
+          FROM ${DatabaseTables.collectionItems} ci
+          JOIN ${DatabaseTables.collections} col ON col.id = ci.collection_id
+          WHERE col.center_id = t.center_id AND ci.item_id = ti.item_id
+            AND col.sync_state = 'pending' AND col.status = 'SUBMITTED'
+        ), 0) AS qty_now,
+        COALESCE((
+          SELECT SUM(o.qty)
+          FROM ${DatabaseTables.transferItems} o
+          JOIN ${DatabaseTables.transfers} ot ON ot.id = o.transfer_id
+          WHERE ot.center_id = t.center_id AND o.item_id = ti.item_id
+            AND UPPER(ot.status) IN ('PENDING', 'REQUESTED', 'APPROVED')
+            AND ot.id <> t.id
+        ), 0) AS promised
+      FROM ${DatabaseTables.transferItems} ti
+      JOIN ${DatabaseTables.transfers} t ON t.id = ti.transfer_id
+      WHERE ti.transfer_id = ?
+      ''',
+      [transferId],
+    );
+    return {
+      for (final row in rows)
+        row['item_id']! as String: () {
+          final inHand = (row['qty_now'] as num?)?.toDouble() ?? 0;
+          final promised = (row['promised'] as num?)?.toDouble() ?? 0;
+          final free = inHand - promised;
+          return (
+            inHand: inHand < 0 ? 0.0 : inHand,
+            free: free < 0 ? 0.0 : free,
+          );
+        }(),
+    };
+  }
+
   Future<double> _transferFreeQuantity(
     DatabaseExecutor executor, {
     required String centerId,
@@ -5621,7 +5921,8 @@ class EerlLocalDataSource {
       JOIN ${DatabaseTables.centers} c ON c.id = cp.center_id
       LEFT JOIN ${DatabaseTables.collections} col
         ON col.agent_id = cp.user_id AND col.center_id = cp.center_id
-        AND col.status != 'DRAFT' AND col.collected_at >= ?
+        -- Rejected ones are left out (30 Dec 2026).
+        AND col.status NOT IN ('DRAFT', 'REJECTED') AND col.collected_at >= ?
       WHERE cp.is_agent = 1
         AND (? IS NULL OR cp.center_id = ?)
       GROUP BY cp.user_id, cp.center_id
@@ -5658,6 +5959,7 @@ class EerlLocalDataSource {
           'path',
           'entity',
           'entity_id',
+          'kind',
           'attempts',
           'last_error',
         ],

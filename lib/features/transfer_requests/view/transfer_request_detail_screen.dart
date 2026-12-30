@@ -15,6 +15,7 @@ import 'package:eerl_app/shared/widgets/app_top_notification.dart';
 import 'package:eerl_app/shared/widgets/custom_app_bar.dart';
 import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
 import '../model/transfer_request_detail_state.dart';
+import '../model/transfer_quantity.dart';
 import 'supervisor_transfer_approval_screen.dart';
 import 'supervisor_transfer_reject_screen.dart';
 import 'transfer_dispatch_flow_screen.dart';
@@ -37,7 +38,15 @@ class TransferRequestDetailScreen extends StatefulWidget {
     this.detailLoader,
     this.roleLoader,
     this.rejectHandler,
+    this.lineStockLoader,
   });
+
+  /// Stock in hand and free to send per item of the transfer; the phone's
+  /// own figures when not given.
+  final Future<Map<String, ({double inHand, double free})>> Function(
+    String transferId,
+  )?
+  lineStockLoader;
 
   final String transferId;
   final TransferRequestDetailLoader? detailLoader;
@@ -60,6 +69,9 @@ class _TransferRequestDetailScreenState
   bool _roleLoaded = false;
   late final LocalQueryController<TransferRequestDetailData> _controller;
 
+  /// Stock in hand and free to send for each line; null until read.
+  Map<String, ({double inHand, double free})>? _lineStock;
+
   @override
   void initState() {
     super.initState();
@@ -68,7 +80,24 @@ class _TransferRequestDetailScreenState
       if (loader != null) return loader(widget.transferId);
       return _loadLocalDetail(widget.transferId);
     })..load();
+    _controller.addListener(_loadLineStock);
     _loadRole();
+  }
+
+  /// Read again with the transfer, so the figures follow a sync.
+  Future<void> _loadLineStock() async {
+    final loader = widget.lineStockLoader;
+    if (loader == null && widget.detailLoader != null) return;
+    try {
+      final stock =
+          await (loader?.call(widget.transferId) ??
+              EerlLocalRepository.instance.getTransferLineStock(
+                widget.transferId,
+              ));
+      if (mounted) setState(() => _lineStock = stock);
+    } catch (_) {
+      // The rows are left out while the stock cannot be read.
+    }
   }
 
   Future<void> _loadRole() async {
@@ -95,6 +124,7 @@ class _TransferRequestDetailScreenState
 
   @override
   void dispose() {
+    _controller.removeListener(_loadLineStock);
     _controller.dispose();
     super.dispose();
   }
@@ -161,6 +191,7 @@ class _TransferRequestDetailScreenState
                 onReject: () => setState(() => _rejectionFlowOpen = true),
                 onVehicleArrived: () =>
                     setState(() => _dispatchFlowOpen = true),
+                lineStock: _lineStock,
                 rejectionReasonOverride: _rejectionReasonOverride,
                 rejectionRemarksOverride: _rejectionRemarksOverride,
               );
@@ -246,7 +277,11 @@ class _TransferRequestDetailContent extends StatelessWidget {
     required this.onVehicleArrived,
     this.rejectionReasonOverride,
     this.rejectionRemarksOverride,
+    this.lineStock,
   });
+
+  /// Stock in hand and free to send per item; null while not read.
+  final Map<String, ({double inHand, double free})>? lineStock;
 
   final TransferRequestDetailState state;
   final TransferModel? transfer;
@@ -367,6 +402,17 @@ class _TransferRequestDetailContent extends StatelessWidget {
                             : '—'),
             ),
             _informationSection(context),
+            if (_overFree)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  context.l10n.supervisorTransferOverFree,
+                  key: const Key('transfer-over-free-warning'),
+                  style: AppTextStyles.mediumSH9_12.copyWith(
+                    color: AppColors.red600,
+                  ),
+                ),
+              ),
             if (supervisorCompleted) ...[
               _ItemsSection(items: items, title: l10n.uiStockInHand),
               if (transfer != null && hasVehicle)
@@ -456,7 +502,7 @@ class _TransferRequestDetailContent extends StatelessWidget {
       label: context.l10n.transferDetailAvailableStock,
       value: transfer == null
           ? context.l10n.transferDetailAvailableStockValue
-          : '${availableStock.toStringAsFixed(2)} KG',
+          : TransferQuantity.ofItems(items, single: availableStock),
       chips: [
         if (items.isNotEmpty)
           AppDetailChip(
@@ -466,6 +512,14 @@ class _TransferRequestDetailContent extends StatelessWidget {
       ],
     );
   }
+
+  /// A waiting request asks for more than other open transfers leave: the
+  /// server would refuse the approval, so the supervisor is told before.
+  bool get _overFree =>
+      isSupervisor &&
+      state == TransferRequestDetailState.pendingVerification &&
+      lineStock != null &&
+      items.any((item) => item.qty > (lineStock![item.itemId]?.free ?? 0));
 
   double get _freeToSend => items.fold<double>(
     0,
@@ -493,11 +547,25 @@ class _TransferRequestDetailContent extends StatelessWidget {
           ),
           if (requestedBy != null)
             (l10n.transferDetailRequestedBy, requestedBy),
-          if (isSupervisor && !_isCompleted)
+          // The centre's stock, and what other open transfers leave of it
+          // (the docs). Both repeated the quantity asked for, so a request
+          // larger than the stock could not be seen.
+          if (isSupervisor && !_isCompleted && lineStock != null) ...[
+            (
+              l10n.uiStockInHand,
+              TransferQuantity.ofLines(
+                items,
+                (item) => lineStock![item.itemId]?.inHand ?? 0,
+              ),
+            ),
             (
               l10n.supervisorTransferFreeToSend,
-              '${_freeToSend.toStringAsFixed(2)} KG',
+              TransferQuantity.ofLines(
+                items,
+                (item) => lineStock![item.itemId]?.free ?? 0,
+              ),
             ),
+          ],
           if (showEstimatedExpense && (transfer == null || expense != null))
             (
               isSupervisor
@@ -595,20 +663,20 @@ class _SupervisorVehicleInformationCard extends StatelessWidget {
           context.l10n.transferDetailVehicle,
           transfer.plannedVehicleNumber ?? transfer.vehiclePlate ?? '—',
         ),
-        (
-          context.l10n.transferEstimateTimeToReach,
-          _estimateTimeToReach(context, transfer),
-        ),
+        // Only when the office gave the truck's time: "4 Hours" stood here
+        // on every approved transfer.
+        if (_estimateTimeToReach(context, transfer) case final reach?)
+          (context.l10n.transferEstimateTimeToReach, reach),
       ],
     ),
   );
 }
 
-String _estimateTimeToReach(BuildContext context, TransferModel transfer) {
+String? _estimateTimeToReach(BuildContext context, TransferModel transfer) {
   final requested = DateTime.tryParse(transfer.requestedAt);
   final expected = DateTime.tryParse(transfer.truckExpectedAt ?? '');
   if (requested == null || expected == null || !expected.isAfter(requested)) {
-    return context.l10n.transferEstimateTimeValue;
+    return null;
   }
   final minutes = expected.difference(requested).inMinutes;
   final hours = (minutes / 60).ceil();

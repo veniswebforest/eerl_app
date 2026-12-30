@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/app_image_source_provider.dart';
 import 'package:intl/intl.dart';
 
 import 'package:eerl_app/core/utils/input_formatters.dart';
@@ -57,7 +58,12 @@ class D2dCollectionPhotosStep extends StatelessWidget {
     this.collectionType,
     this.onEditDetails,
     this.photosRequired = true,
+    this.weightGapErrors = const {},
   });
+
+  /// The reason under a line whose weighed figure is further from the
+  /// declared one than the centre allows, by item.
+  final Map<int, String> weightGapErrors;
 
   final BluetoothWeightProvider weightProvider;
   final List<int> selectedItems;
@@ -121,6 +127,7 @@ class D2dCollectionPhotosStep extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: _D2dMaterialCard(
+            weightGapError: weightGapErrors[item],
             item: item,
             name: material.displayName,
             standardName: material.localName?.trim().isNotEmpty == true
@@ -238,6 +245,7 @@ class D2dCollectionPhotosStep extends StatelessWidget {
 
 class _D2dMaterialCard extends StatelessWidget {
   const _D2dMaterialCard({
+    this.weightGapError,
     required this.item,
     required this.name,
     required this.standardName,
@@ -263,6 +271,7 @@ class _D2dMaterialCard extends StatelessWidget {
     this.photosRequired = true,
   });
 
+  final String? weightGapError;
   final int item;
   final String name;
   final String? standardName;
@@ -486,11 +495,11 @@ class _D2dMaterialCard extends StatelessWidget {
                         required: true,
                         value: verifiedWeight,
                         unit: unitLabel,
-                        hint: context.l10n.uiExampleHint(
-                          collectionWeight.trim().isEmpty
-                              ? '123.00'
-                              : collectionWeight.trim(),
-                        ),
+                        // The figure alone, like the field beside it: with
+                        // "ex" in front it was cut beside the scale icon.
+                        hint: collectionWeight.trim().isEmpty
+                            ? '123.00'
+                            : collectionWeight.trim(),
                         bluetoothTarget: bluetoothTarget,
                         onBluetoothTap: onBluetoothTap,
                         textInputAction: TextInputAction.done,
@@ -508,6 +517,16 @@ class _D2dMaterialCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (weightGapError != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    weightGapError!,
+                    key: Key('d2d-weight-gap-error-$item'),
+                    style: AppTextStyles.mediumSH9_12.copyWith(
+                      color: AppColors.red500,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -520,7 +539,7 @@ class _D2dMaterialCard extends StatelessWidget {
                     photos: [
                       for (final (index, photo) in photos.indexed)
                         AppCapturedPhoto(
-                          image: FileImage(File(photo.path)),
+                          image: appImageSourceProvider(photo.path),
                           onTap: () => onPreview(photo),
                           onRemove: () => onRemove(index),
                         ),
@@ -741,10 +760,21 @@ class _MeasureFieldState extends State<_MeasureField> {
               minWidth: 42,
               maxWidth: 42,
             ),
-            contentPadding: const EdgeInsets.only(right: 8),
+            // Beside the scale icon the figure had room for five letters and
+            // its hint was cut ("123.…"): the icon keeps its 44 high tap
+            // area in a narrower box, and the gap before it goes.
+            contentPadding: EdgeInsets.only(
+              right: widget.onBluetoothTap == null ? 8 : 0,
+            ),
+            suffixIconConstraints: const BoxConstraints(
+              minWidth: 36,
+              maxWidth: 36,
+              minHeight: 44,
+            ),
             suffixIcon: widget.onBluetoothTap == null
                 ? null
                 : IconButton(
+                    padding: EdgeInsets.zero,
                     key: ValueKey(
                       'verified-weight-bluetooth-${widget.fieldKey}',
                     ),
@@ -941,19 +971,30 @@ class _StepOneSummary extends StatelessWidget {
         final typeDetail = type == null ? null : _type(context, type!, wide);
         final others = [
           for (final (index, detail) in details.indexed)
-            _detail(
-              label: detail.label,
-              value: detail.value,
-              valueKey: Key('collection-step-one-detail-$index'),
-              icon: Icon(detail.icon, size: 18, color: AppColors.neutral500),
-              showLabel: wide,
+            _sized(
+              wide ? '${detail.label} ${detail.value}' : detail.value,
+              _detail(
+                label: detail.label,
+                value: detail.value,
+                valueKey: Key('collection-step-one-detail-$index'),
+                icon: Icon(detail.icon, size: 18, color: AppColors.neutral500),
+                showLabel: wide,
+              ),
             ),
         ];
+        final typeItem = typeDetail == null
+            ? null
+            : _sized(
+                wide
+                    ? '${context.l10n.collectionDetailType} ${type!.name}'
+                    : type!.name,
+                typeDetail,
+              );
         return Row(
           children: [
             Expanded(
               child: wide || typeDetail == null || others.isEmpty
-                  ? _line([?typeDetail, ...others])
+                  ? _line([?typeItem, ...others])
                   : Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       child: Column(
@@ -1007,8 +1048,14 @@ class _StepOneSummary extends StatelessWidget {
     showLabel: showLabel,
   );
 
+  /// A detail with the share of the line its text needs: a long vehicle
+  /// number is not cut to half the line beside an empty name. The 4 is the
+  /// room of the icon and its gap, which every detail needs.
+  ({Widget child, int flex}) _sized(String text, Widget child) =>
+      (child: child, flex: text.trim().length.clamp(1, 40) + 4);
+
   /// The details side by side with a thin divider between them.
-  Widget _line(List<Widget> items) => Row(
+  Widget _line(List<({Widget child, int flex})> items) => Row(
     children: [
       for (final (index, item) in items.indexed) ...[
         if (index > 0)
@@ -1018,7 +1065,7 @@ class _StepOneSummary extends StatelessWidget {
             margin: const EdgeInsets.symmetric(horizontal: 10),
             color: AppColors.cool300,
           ),
-        Flexible(child: item),
+        Flexible(flex: item.flex, child: item.child),
       ],
     ],
   );

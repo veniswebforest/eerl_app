@@ -1,6 +1,7 @@
 import 'package:eerl_app/core/router/app_route_data.dart';
 import 'package:eerl_app/features/collection/model/collection_entry_state.dart';
 import 'package:eerl_app/features/local_data/model/eerl_models.dart';
+import 'package:eerl_app/features/tasks/model/task_list_item.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -75,5 +76,14 @@ void main() {
 
     expect(restored.amount, 1234.50);
     expect(restored.remainingBalance, 8765.25);
+  });
+
+  // Seen on the phone, 30 Dec 2026: Home's Pending and Completed task counts
+  // open the task list with its tab as the route's extra, and every Back from
+  // that list threw "Cannot restore route extra TaskListStatus".
+  test('restores the task list tab opened from the supervisor Home', () {
+    for (final status in TaskListStatus.values) {
+      expect(codec.decode(codec.encode(status)), status);
+    }
   });
 }

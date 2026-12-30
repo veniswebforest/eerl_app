@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
+import 'package:eerl_app/shared/widgets/app_empty_illustration.dart';
 import 'package:eerl_app/shared/widgets/app_top_notification.dart';
 import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
@@ -34,6 +35,10 @@ class _ConfigureMaterialScreenState extends State<ConfigureMaterialScreen> {
   List<_MaterialCollectionType> _availableTypes = const [];
   List<ItemModel> _plasticItems = const [];
   List<ItemModel> _nonPlasticItems = const [];
+
+  /// Not listed (no price), but saved with the tab.
+  List<ItemModel> _hiddenPlasticItems = const [];
+  List<ItemModel> _hiddenNonPlasticItems = const [];
 
   List<ItemModel> get _visibleItems =>
       _showPlastic ? _plasticItems : _nonPlasticItems;
@@ -70,12 +75,22 @@ class _ConfigureMaterialScreenState extends State<ConfigureMaterialScreen> {
       );
       if (!mounted) return;
       setState(() {
+        bool plastic(ItemModel item) =>
+            item.materialType.toUpperCase() == 'PLASTIC';
+        // A material without a price is not listed, but it stays part of
+        // the tab that is saved.
         _plasticItems = items
-            .where((item) => item.materialType.toUpperCase() == 'PLASTIC')
+            .where((item) => plastic(item) && !item.priceMissing)
             .toList();
         _nonPlasticItems = items
-            .where((item) => item.materialType.toUpperCase() != 'PLASTIC')
+            .where((item) => !plastic(item) && !item.priceMissing)
             .toList();
+        _hiddenPlasticItems = items
+            .where((item) => plastic(item) && item.priceMissing)
+            .toList(growable: false);
+        _hiddenNonPlasticItems = items
+            .where((item) => !plastic(item) && item.priceMissing)
+            .toList(growable: false);
         _availableTypes = availableTypes.isEmpty
             ? _MaterialCollectionType.values
             : availableTypes;
@@ -179,6 +194,29 @@ class _ConfigureMaterialScreenState extends State<ConfigureMaterialScreen> {
                     SliverFillRemaining(
                       hasScrollBody: false,
                       child: AppLoadErrorView(onRetry: _loadItems),
+                    )
+                  else if (_visibleItems.isEmpty)
+                    // Nothing on this tab for the chosen type.
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Padding(
+                        key: const Key('configure-material-empty'),
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const AppEmptyIllustration(opacity: .3),
+                            const SizedBox(height: 16),
+                            Text(
+                              context.l10n.configureNoMaterials,
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.semiboldH8_16.copyWith(
+                                color: AppColors.neutral400,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     )
                   else
                     SliverPadding(
@@ -308,7 +346,12 @@ class _ConfigureMaterialScreenState extends State<ConfigureMaterialScreen> {
       await EerlLocalRepository.instance.saveItemConfiguration(
         channel: _channel,
         tab: _showPlastic ? 'PLASTIC' : 'NON_PLASTIC',
-        items: List<ItemModel>.from(_visibleItems),
+        // The server takes the whole tab: the materials not listed here
+        // go after the listed ones, as they were.
+        items: [
+          ..._visibleItems,
+          ...(_showPlastic ? _hiddenPlasticItems : _hiddenNonPlasticItems),
+        ],
       );
       if (!mounted) return;
       setState(() {

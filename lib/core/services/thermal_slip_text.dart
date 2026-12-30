@@ -55,6 +55,9 @@ class ThermalSlipData {
   final String? givenBy;
   final String? labour;
   final List<ThermalSlipItem> items;
+
+  /// CASH, UPI or PENDING. Empty when no payment is taken (an MRF slip):
+  /// the slip then has no "Payment by" line.
   final String paidBy;
 
   /// Null when the slip shows no price.
@@ -502,7 +505,9 @@ class ThermalSlipText {
     }
     add(rule);
 
-    pair('Payment by', data.paidBy.toUpperCase());
+    if (data.paidBy.trim().isNotEmpty) {
+      pair('Payment by', data.paidBy.toUpperCase());
+    }
     add(strong);
     pair(
       'TOTAL',
@@ -561,9 +566,13 @@ class ThermalSlipText {
   /// 1,145.70: money as it is printed.
   static String money(double value) => _money(value);
 
-  static String _number(double value) => value == value.roundToDouble()
-      ? value.toInt().toString()
-      : value.toStringAsFixed(2);
+  /// A weight keeps its third decimal when it has one: 10.255 kg at 95.00
+  /// printed as "10.26 KG ... 974.23", which nobody could check.
+  static String _number(double value) {
+    if (value == value.roundToDouble()) return value.toInt().toString();
+    final three = value.toStringAsFixed(3);
+    return three.endsWith('0') ? three.substring(0, three.length - 1) : three;
+  }
 
   /// 1,145.70 with Indian grouping, always in English digits.
   static String _money(double value) =>

@@ -1,3 +1,4 @@
+import 'package:eerl_app/shared/widgets/supervisor_avatar.dart';
 import 'package:eerl_app/core/extensions/context_extensions.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_status_colors.dart';
@@ -59,13 +60,11 @@ class SupervisorTaskCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    ClipOval(
-                      child: Image.asset(
-                        SupervisorTaskAssets.agentPhoto,
-                        width: 40,
-                        height: 40,
-                        fit: BoxFit.cover,
-                      ),
+                    // The agent's own initials: every card showed the same
+                    // sample photo.
+                    SupervisorAvatar(
+                      key: ValueKey('supervisor-task-avatar-${item.id}'),
+                      name: item.assignedToName ?? item.assignedTo,
                     ),
                     const SizedBox(width: 12),
                     Expanded(

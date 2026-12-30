@@ -110,23 +110,26 @@ class RequestListCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
             ],
-            Row(
-              children: [
-                const Icon(
-                  Icons.attach_file_rounded,
-                  size: 17,
-                  color: AppColors.neutral600,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  context.l10n.requestPhotoAttached,
-                  style: AppTextStyles.regularB8_12.copyWith(
+            // Only when there is one: every card said "1 Photo attached".
+            if (item.photoUrls.isNotEmpty) ...[
+              Row(
+                children: [
+                  const Icon(
+                    Icons.attach_file_rounded,
+                    size: 17,
                     color: AppColors.neutral600,
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
+                  const SizedBox(width: 4),
+                  Text(
+                    context.l10n.taskPhotoAttached(item.photoUrls.length),
+                    style: AppTextStyles.regularB8_12.copyWith(
+                      color: AppColors.neutral600,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
             Row(
               children: [
                 Expanded(child: _RequestStatusChip(status: item.status)),

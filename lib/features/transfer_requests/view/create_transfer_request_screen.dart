@@ -232,17 +232,21 @@ class _CreateTransferRequestScreenState
       final enteredQuantity = double.tryParse(
         _quantityControllers[stock.itemId]?.text ?? '',
       );
+      // The material's own unit: KG or PCS.
+      final code = stock.unitCode?.trim().toUpperCase() ?? '';
+      final unit = code.isEmpty ? 'KG' : code;
       return TransferMaterialCard(
         key: Key('transfer-material-${stock.itemId}'),
         name: stock.displayName ?? stock.itemId,
         standardName: stock.standardNameBeneathAlias,
         capacity: context.l10n.transferAvailableStock(
-          '${stock.qty.toStringAsFixed(2)} ${stock.unitCode ?? 'KG'}',
+          '${stock.qty.toStringAsFixed(2)} $unit',
         ),
         selected: selected,
         onTap: () => _toggleItem(stock.itemId),
         child: _QuantityField(
           itemId: stock.itemId,
+          unit: unit,
           controller: _quantityController(stock.itemId),
           errorText: enteredQuantity != null && enteredQuantity > stock.qty
               ? context.l10n.transferStockValidation
@@ -417,10 +421,17 @@ class _SearchField extends StatelessWidget {
 class _QuantityField extends StatelessWidget {
   const _QuantityField({
     required this.itemId,
+    required this.unit,
     required this.controller,
     this.errorText,
   });
   final String itemId;
+
+  /// `KG` or `PCS`, as the material is counted.
+  final String unit;
+
+  /// Pieces are whole; a weight takes decimals.
+  bool get _whole => unit == 'PCS';
   final TextEditingController controller;
   final String? errorText;
 
@@ -430,22 +441,33 @@ class _QuantityField extends StatelessWidget {
     children: [
       const Divider(height: 1, color: AppColors.primary100),
       const SizedBox(height: 12),
-      AppRequiredText(context.l10n.transferTotalKgLabel, style: _labelStyle),
+      AppRequiredText(
+        context.l10n.transferTotalUnitLabel(unit),
+        style: _labelStyle,
+      ),
       const SizedBox(height: 6),
       TextField(
         key: Key('transfer-item-kg-$itemId'),
         controller: controller,
         autofocus: controller.text.isEmpty,
-        keyboardType: AppKeyboards.decimal,
+        keyboardType: _whole ? AppKeyboards.number : AppKeyboards.decimal,
         textInputAction: TextInputAction.next,
-        inputFormatters: AppInputFormatters.quantity(),
+        inputFormatters: _whole
+            ? AppInputFormatters.digits(maxLength: 6)
+            : AppInputFormatters.quantity(),
         style: AppTextStyles.semiboldH8_16.copyWith(
           color: AppColors.neutral950,
         ),
-        decoration: _fieldDecoration(
-          context.l10n.transferTotalKgHint,
-          errorText: errorText,
-        ),
+        decoration:
+            _fieldDecoration(
+              context.l10n.transferTotalUnitHint(unit),
+              errorText: errorText,
+            ).copyWith(
+              suffixText: unit,
+              suffixStyle: AppTextStyles.semiboldH9_14.copyWith(
+                color: AppColors.neutral600,
+              ),
+            ),
       ),
     ],
   );

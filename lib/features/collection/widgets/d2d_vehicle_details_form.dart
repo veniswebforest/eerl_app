@@ -1,6 +1,5 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
+import 'package:eerl_app/shared/widgets/app_image_source_provider.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
@@ -268,7 +267,7 @@ class _D2dVehicleDetailsFormState extends State<D2dVehicleDetailsForm> {
                 if (widget.vehiclePhoto != null)
                   AppCapturedPhoto(
                     key: const Key('d2d-vehicle-photo-thumb'),
-                    image: FileImage(File(widget.vehiclePhoto!.path)),
+                    image: appImageSourceProvider(widget.vehiclePhoto!.path),
                     onTap: widget.onPreviewPhoto,
                     onRemove: widget.onRemovePhoto,
                     removeKey: const Key('d2d-remove-vehicle-photo'),

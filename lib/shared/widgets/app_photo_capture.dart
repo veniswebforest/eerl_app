@@ -207,7 +207,8 @@ class _EmptyRow extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               hint,
-                              maxLines: 2,
+                              // The hint says what to photograph: shown whole.
+                              maxLines: 4,
                               overflow: TextOverflow.ellipsis,
                               style: AppTextStyles.regularB8_12.copyWith(
                                 color: error

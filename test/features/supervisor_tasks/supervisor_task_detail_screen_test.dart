@@ -13,7 +13,7 @@ void main() {
     final task = _task(status: 'PENDING');
     await _pumpScreen(tester, task);
 
-    expect(find.text('Task in Progress'), findsOneWidget);
+    expect(find.text('Task Pending'), findsOneWidget);
     expect(find.text('Assign To'), findsOneWidget);
     expect(find.text('Your sent task details'), findsNothing);
     expect(find.text('Task Title'), findsNothing);
