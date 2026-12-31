@@ -121,77 +121,80 @@ class _PickupSuccessView extends StatelessWidget {
                   color: DriverColors.surface,
                   borderRadius: BorderRadius.circular(24),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const _AnimatedSuccessIllustration(),
-                    const SizedBox(height: 24),
-                    Text(
-                      l10n.pickupRecorded,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DriverTextStyles.bold24.copyWith(
-                        color: DriverColors.neutral950,
+                // A small phone in Gujarati or Hindi: the popup scrolls.
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const _AnimatedSuccessIllustration(),
+                      const SizedBox(height: 24),
+                      Text(
+                        l10n.pickupRecorded,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DriverTextStyles.bold24.copyWith(
+                          color: DriverColors.neutral950,
+                        ),
                       ),
-                    ),
-                    Text(
-                      l10n.successfully,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DriverTextStyles.bold24.copyWith(
-                        color: DriverColors.primary500,
+                      Text(
+                        l10n.successfully,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DriverTextStyles.bold24.copyWith(
+                          color: DriverColors.primary500,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      live != null
-                          ? _savedMessage(l10n, live!.saved)
-                          : isLastStop
-                          ? l10n.lastPickupSavedMessage
-                          : l10n.nextPickupSavedMessage,
-                      key: const Key('driver-success-saved'),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DriverTextStyles.semibold14.copyWith(
-                        color: DriverColors.neutral600,
+                      const SizedBox(height: 16),
+                      Text(
+                        live != null
+                            ? _savedMessage(l10n, live!.saved)
+                            : isLastStop
+                            ? l10n.lastPickupSavedMessage
+                            : l10n.nextPickupSavedMessage,
+                        key: const Key('driver-success-saved'),
+                        textAlign: TextAlign.center,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: DriverTextStyles.semibold14.copyWith(
+                          color: DriverColors.neutral600,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    isLastStop
-                        ? _TripDoneCard(trip: live?.trip)
-                        : _NextStopCard(stop: live?.next),
-                    const SizedBox(height: 16),
-                    _SuccessActionButton(
-                      key: Key(
-                        isLastStop
-                            ? 'driver-view-trip-summary'
-                            : 'driver-go-next-stop',
-                      ),
-                      label: isLastStop
-                          ? l10n.viewTripSummary
-                          : l10n.goToNextStop,
-                      icon: '$_successIcons/arrow.svg',
-                      primary: true,
-                      onPressed: isLastStop
-                          ? () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => DriverTripSummaryScreen(
-                                  tripId: live?.trip?.id,
+                      const SizedBox(height: 16),
+                      isLastStop
+                          ? _TripDoneCard(trip: live?.trip)
+                          : _NextStopCard(stop: live?.next),
+                      const SizedBox(height: 16),
+                      _SuccessActionButton(
+                        key: Key(
+                          isLastStop
+                              ? 'driver-view-trip-summary'
+                              : 'driver-go-next-stop',
+                        ),
+                        label: isLastStop
+                            ? l10n.viewTripSummary
+                            : l10n.goToNextStop,
+                        icon: '$_successIcons/arrow.svg',
+                        primary: true,
+                        onPressed: isLastStop
+                            ? () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => DriverTripSummaryScreen(
+                                    tripId: live?.trip?.id,
+                                  ),
                                 ),
-                              ),
-                            )
-                          : () => _goToNextStop(context),
-                    ),
-                    const SizedBox(height: 16),
-                    _SuccessActionButton(
-                      key: const Key('driver-back-to-list'),
-                      label: l10n.backToList,
-                      onPressed: () => _backToStops(context),
-                    ),
-                  ],
+                              )
+                            : () => _goToNextStop(context),
+                      ),
+                      const SizedBox(height: 16),
+                      _SuccessActionButton(
+                        key: const Key('driver-back-to-list'),
+                        label: l10n.backToList,
+                        onPressed: () => _backToStops(context),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -405,7 +408,7 @@ class _SuccessInfoRow extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: DriverTextStyles.medium14.copyWith(
               color: DriverColors.neutral900,

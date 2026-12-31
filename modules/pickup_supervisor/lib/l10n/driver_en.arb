@@ -13,7 +13,7 @@
     }
   },
   "syncNow": "Sync Now",
-  "todaysSummary": "Todays Summary",
+  "todaysSummary": "Today's Summary",
   "pendingStops": "Pending Stops",
   "pendingStopsCount": "05",
   "collected": "Collected",
@@ -108,7 +108,7 @@
   "successfully": "Successfully!",
   "pickupSuccessMessage": "The pickup has been successfully saved. The status will be updated in your trip.",
   "backToList": "Back to List",
-  "selectProblemsStruggling": "Select Problems You Struggling With",
+  "selectProblemsStruggling": "What is the problem?",
   "vehicleBreakdown": "Vehicle breakdown",
   "accident": "Accident",
   "sourceProblem": "Source problem",
@@ -155,18 +155,7 @@
   "collectedOnTrip": "Collected on this trip",
   "weight420Kg": "420 kg",
   "weight180Kg": "180 kg",
-  "stopsDone": "{completed} of {total} stops done",
-  "@stopsDone": {
-    "placeholders": {
-      "completed": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "seeAllStops": "See all {count} stops",
+  "seeAllStops": "{count, plural, =1{See the stop} other{See all {count} stops}}",
   "@seeAllStops": {
     "placeholders": {
       "count": {
@@ -333,6 +322,7 @@
   "sortedStopSixOfSeven": "Stop 6 of 7 · Sorted",
   "mixedStopSevenOfSeven": "Stop 7 of 7 · Mixed",
   "recordedLaterWarning": "Recorded later: you are not at this stop now. The supervisor and the gate see this note.",
+  "atLeastOnePhoto": "At least one photo is needed. A photo of each item is optional.",
   "saveAsZeroKg": "Save as 0 kg",
   "orderedPickupStops": "Ordered Pickup Stops",
   "startYourCollections": "Start your collections",
@@ -497,7 +487,7 @@
   "supervisorUnassignedSources": "Unassigned sources",
   "supervisorManageUnassigned": "Pickup points with no route yet",
   "supervisorViewSource": "View sources",
-  "supervisorExtraPickupRequests": "Extra pickups requests",
+  "supervisorExtraPickupRequests": "Extra pickup requests",
   "supervisorManageExtraPickup": "Manage Extra Pickup Sources",
   "supervisorViewPickups": "View Pickups",
   "supervisorAskCollectionHead": "Ask the Collection Head",
@@ -508,7 +498,7 @@
   "supervisorSeeSuggestions": "See suggestions",
   "supervisorHome": "Home",
   "attentionApprovalRequests": "Approval requests",
-  "attentionApprovalSubtitle": "From your drivers and IEC Executives",
+  "attentionApprovalSubtitle": "From drivers, IEC Executives and customers",
   "attentionToApproveCount": "To approve 3",
   "attentionDoneCount": "Done 12",
   "attentionCorrectionFromDriver": "Correction · from driver",
@@ -671,7 +661,7 @@
   "addRouteVehicleCompany1001": "GJ-05-EE-1001",
   "addRouteVehicleCompany1234": "GJ-05-BX-1234",
   "addRouteCompanyTruck": "Company truck",
-  "addRouteCapacity": "Capacity 3000 KG",
+  "addRouteCapacity": "Capacity 3000 kg",
   "addRouteDriverVikram": "Vikram Singh (••• 4321)",
   "addRouteDriverSuresh": "Suresh Kumar (••• 5847)",
   "addRouteDriverMahesh": "Mahesh Parmar (••• 2282)",
@@ -694,11 +684,7 @@
   "addRouteMobileNumber": "Mobile Number",
   "addRouteMobileNumberHint": "Enter Mobile number",
   "addRouteCountryCode": "+91",
-  "addRouteAadhaarNumber": "Aadhar card Number",
-  "addRouteAadhaarHint": "Aadhaar / Voter ID",
-  "addRouteProfileProof": "Profile Photo / ID Proof",
   "addRouteCapturePhoto": "Capture Photo",
-  "addRoutePhotoHint": "Upload a photo to record and verify details.",
   "addRouteSaveSelect": "Save & Select",
   "addRouteFullNameRequired": "Please enter the full name.",
   "addRouteFullNameMinLength": "Full name must be at least 2 characters.",
@@ -709,9 +695,9 @@
   "addRouteReviewCompany": "(Company Truck)",
   "addRouteReviewDriver": "Vikram Singh (12345 43210)",
   "addRouteReviewLabour": "Ravi Bisht (23456 58492)",
-  "addRouteAddToRoute": "Add to route",
+  "addRouteAddToRoute": "Save route",
   "addRouteSavedTitle": "Route Saved!",
-  "addRouteSavedSubtitle": "{route} is in Your Routes.",
+  "addRouteSavedSubtitle": "{route} is in Routes.",
   "sourcesUnassignedTitle": "Unassigned sources",
   "sourcesManageSubtitle": "Manage collection sources",
   "sourcesSearchHint": "Search sources",
@@ -876,7 +862,7 @@
   "tpDateToday": "Thu 22 Oct 2026",
   "tpDateTomorrow": "Fri 23 Oct 2026",
   "tpDateNoTrips": "Sun 8 Nov 2026",
-  "tpTripsStops": "{trips} trips · {stops} stops",
+  "tpTripsStops": "{trips, plural, =1{1 trip} other{{trips} trips}} · {stops, plural, =1{1 stop} other{{stops} stops}}",
   "@tpTripsStops": {
     "placeholders": {
       "trips": {
@@ -887,7 +873,7 @@
       }
     }
   },
-  "tpExtraPickups": "{count} extra pickups",
+  "tpExtraPickups": "{count, plural, =1{1 extra pickup} other{{count} extra pickups}}",
   "@tpExtraPickups": {
     "placeholders": {
       "count": {
@@ -895,7 +881,7 @@
       }
     }
   },
-  "tpSourcePaused": "{count} source paused",
+  "tpSourcePaused": "{count, plural, =1{1 source paused} other{{count} sources paused}}",
   "@tpSourcePaused": {
     "placeholders": {
       "count": {
@@ -944,7 +930,7 @@
       }
     }
   },
-  "tpStops": "{count} stops",
+  "tpStops": "{count, plural, =1{1 stop} other{{count} stops}}",
   "@tpStops": {
     "placeholders": {
       "count": {
@@ -1353,9 +1339,12 @@
       }
     }
   },
-  "rpStopsDue": "{count} stops due",
+  "rpStopsDue": "{n, plural, =1{{count} stop due} other{{count} stops due}}",
   "@rpStopsDue": {
     "placeholders": {
+      "n": {
+        "type": "int"
+      },
       "count": {
         "type": "String"
       }
@@ -1364,9 +1353,12 @@
   "rpByRoute": "By route",
   "rpByCategory": "By pickup category",
   "rpStopsToLook": "Stops to look at",
-  "rpOfStops": "{done} of {total} stops",
+  "rpOfStops": "{n, plural, =1{{done} of {total} stop} other{{done} of {total} stops}}",
   "@rpOfStops": {
     "placeholders": {
+      "n": {
+        "type": "int"
+      },
       "done": {
         "type": "String"
       },
@@ -1375,9 +1367,12 @@
       }
     }
   },
-  "rpStops": "{count} stops",
+  "rpStops": "{n, plural, =1{{count} stop} other{{count} stops}}",
   "@rpStops": {
     "placeholders": {
+      "n": {
+        "type": "int"
+      },
       "count": {
         "type": "String"
       }
@@ -1414,9 +1409,12 @@
       }
     }
   },
-  "rpCollectedStops": "{label} · {done} of {total} stops",
+  "rpCollectedStops": "{n, plural, =1{{label} · {done} of {total} stop} other{{label} · {done} of {total} stops}}",
   "@rpCollectedStops": {
     "placeholders": {
+      "n": {
+        "type": "int"
+      },
       "label": {
         "type": "String"
       },
@@ -2043,7 +2041,7 @@
   "sxCallDriver": "Call the driver",
   "sxMissedTitle": "Missed · not recorded",
   "sxWhatHappened": "What happened",
-  "sxMissedBody": "The trip reached {warehouse} at {time} and the gate entered every other stop, but not this one.",
+  "sxMissedBody": "The trip reached {warehouse} at {time}, but neither the driver nor the gate recorded this stop.",
   "@sxMissedBody": {
     "placeholders": {
       "warehouse": {
@@ -2120,38 +2118,10 @@
     }
   },
   "sxAskRestart": "Ask to restart pickups",
-  "exIntro": "{name} · {address}. It joins the trip that covers that day, or waits in Unassigned.",
-  "@exIntro": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "address": {
-        "type": "String"
-      }
-    }
-  },
-  "exDateLabel": "Pickup date and time",
+  "exDateLabel": "Pickup date",
   "exAmountLabel": "About how much? (kg)",
   "exSubmit": "Add extra pickup",
   "exAddedTitle": "Extra pickup added",
-  "exAddedBody": "{name} on {date}, {time}. It joins tomorrow’s {route} trip, and the driver sees it there.",
-  "@exAddedBody": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "date": {
-        "type": "String"
-      },
-      "time": {
-        "type": "String"
-      },
-      "route": {
-        "type": "String"
-      }
-    }
-  },
   "exBackToStop": "Back to the stop",
   "taSheetTitle": "{route} · {date}",
   "@taSheetTitle": {
@@ -2287,7 +2257,7 @@
       }
     }
   },
-  "livePickupPointsNoArea": "{count} pickup points · by category",
+  "livePickupPointsNoArea": "{count, plural, =1{1 pickup point · by category} other{{count} pickup points · by category}}",
   "@livePickupPointsNoArea": {
     "placeholders": {
       "count": {
@@ -2306,7 +2276,7 @@
     }
   },
   "ctNoChange": "No change",
-  "ctFreeToday": "Free today",
+  "ctFreeToday": "Free",
   "ctReason": "Reason",
   "ctOther": "Other",
   "ctSave": "Save for this trip",
@@ -2562,7 +2532,7 @@
     }
   },
   "cxTitle": "Cancel this trip?",
-  "cxBody": "{route} won’t run on {date}. Its {count} stops go to Unassigned for that day.",
+  "cxBody": "{count, plural, =1{{route} won’t run on {date}. Its 1 stop goes to Unassigned for that day.} other{{route} won’t run on {date}. Its {count} stops go to Unassigned for that day.}}",
   "@cxBody": {
     "placeholders": {
       "route": {
@@ -2593,7 +2563,7 @@
       }
     }
   },
-  "cxNote": "This trip is cancelled ({reason}). Its {count} stops are in Unassigned for {date}.",
+  "cxNote": "{count, plural, =1{This trip is cancelled ({reason}). Its 1 stop is in Unassigned for {date}.} other{This trip is cancelled ({reason}). Its {count} stops are in Unassigned for {date}.}}",
   "@cxNote": {
     "placeholders": {
       "reason": {
@@ -2608,7 +2578,7 @@
     }
   },
   "soTitle": "Switch off the route?",
-  "soBody": "{route} makes no trips until you switch it on. Its {count} pickup points go to Unassigned.",
+  "soBody": "{count, plural, =0{{route} makes no trips until you switch it on.} =1{{route} makes no trips until you switch it on. Its 1 pickup point goes to Unassigned.} other{{route} makes no trips until you switch it on. Its {count} pickup points go to Unassigned.}}",
   "@soBody": {
     "placeholders": {
       "route": {
@@ -2629,7 +2599,7 @@
       }
     }
   },
-  "soEmpty": "Switched off. No trips are made; its {count} pickup points show in Unassigned until you switch it on.",
+  "soEmpty": "{count, plural, =1{Switched off. No trips are made; its 1 pickup point shows in Unassigned until you switch it on.} other{Switched off. No trips are made; its {count} pickup points show in Unassigned until you switch it on.}}",
   "@soEmpty": {
     "placeholders": {
       "count": {
@@ -3227,7 +3197,7 @@
   "arCapacityKg": "Capacity (KG)",
   "arCapacityHint": "e.g. 3000",
   "arHiredNote": "A hired truck’s driver has no app: they keep a slip and the gate team enters the stops at the warehouse.",
-  "arCapacityValue": "Capacity {kg} KG",
+  "arCapacityValue": "Capacity {kg} kg",
   "@arCapacityValue": {
     "placeholders": {
       "kg": {
@@ -3285,7 +3255,7 @@
       }
     }
   },
-  "liveTripTime": "{start} – {end} · {count} stops",
+  "liveTripTime": "{start} – {end} · {count, plural, =1{1 stop} other{{count} stops}}",
   "@liveTripTime": {
     "placeholders": {
       "start": {
@@ -3372,7 +3342,7 @@
   },
   "liveAllSent": "Everything is sent",
   "liveNoTripsToday": "No trips today",
-  "liveTripsTodayCount": "{count} trips today",
+  "liveTripsTodayCount": "{count, plural, =1{1 trip today} other{{count} trips today}}",
   "@liveTripsTodayCount": {
     "placeholders": {
       "count": {
@@ -3517,7 +3487,7 @@
       }
     }
   },
-  "liveAssignedCount": "{count} pickup points",
+  "liveAssignedCount": "{count, plural, =1{1 pickup point} other{{count} pickup points}}",
   "@liveAssignedCount": {
     "placeholders": {
       "count": {
@@ -3646,7 +3616,7 @@
       }
     }
   },
-  "liveAllStopsDone": "ALL {count} STOPS OF THIS TRIP DONE",
+  "liveAllStopsDone": "{count, plural, =1{THE STOP OF THIS TRIP IS DONE} other{ALL {count} STOPS OF THIS TRIP DONE}}",
   "@liveAllStopsDone": {
     "placeholders": {
       "count": {
@@ -3766,20 +3736,6 @@
     }
   },
   "liveTheOffice": "the office",
-  "liveExAddedBody": "{name} on {date}, {time}. It joins that day's trip of its route, and the driver sees it there.",
-  "@liveExAddedBody": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "date": {
-        "type": "String"
-      },
-      "time": {
-        "type": "String"
-      }
-    }
-  },
   "liveAddPickupsEmpty": "No other pickups are due that day.",
   "liveAddPickupsOnTrip": "On {route}",
   "@liveAddPickupsOnTrip": {
@@ -4018,5 +3974,295 @@
         "type": "String"
       }
     }
-  }
+  },
+  "psPickupPoint": "Pickup point",
+  "psOnARoute": "On a route",
+  "psNotOnRoute": "Not on a route",
+  "psLastPickup": "Last pickup {date}",
+  "@psLastPickup": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "psMissedCount": "{count} missed",
+  "@psMissedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "psPayment": "Payment",
+  "psOwedNow": "Owed now",
+  "psNextPaymentDay": "Next payment day",
+  "psLastPaid": "Last paid",
+  "psPaymentTerms": "Payment terms",
+  "psPay": "Pay",
+  "psNextPickups": "Next pickups",
+  "psRecentStops": "Recent stops",
+  "psWaitingRequests": "Waiting requests",
+  "psCallPerson": "Call the person",
+  "psCallIec": "Call the IEC Executive",
+  "psOpenRoute": "Open the route",
+  "psFromDate": "From {date}",
+  "@psFromDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "psFromToDate": "From {from} to {to}",
+  "@psFromToDate": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "psReply": "Reply: {text}",
+  "@psReply": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "psSentBy": "From {name}",
+  "@psSentBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "psWhatChanges": "Recorded → should be",
+  "psTotalWeight": "Total weight",
+  "psSeePhoto": "See the photo",
+  "psFollowUp": "Follow up",
+  "psFollowUpsCount": "{count, plural, =1{Followed up once} other{Followed up {count} times}}",
+  "@psFollowUpsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "psFollowUpTomorrow": "You can follow up again tomorrow",
+  "psWaitingWith": "With {name}",
+  "@psWaitingWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "toastFollowUpSent": "Follow-up Sent!",
+  "psFollowUpSentBody": "{name} will be reminded about this request.",
+  "@psFollowUpSentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "toastFollowUpNotSent": "Follow-up Not Sent",
+  "psReasonMissed": "Missed pickup",
+  "psReasonStaff": "Staff behaviour",
+  "psReasonWrongWeight": "Wrong weight",
+  "psReasonFeedback": "Feedback or suggestion",
+  "psReasonWeight": "Weight",
+  "psReasonItem": "Item",
+  "psReasonDate": "Date or time",
+  "psReasonVehicle": "Vehicle",
+  "psTimeClash": "Time clash: {route} reaches here at about {time}, after its {window} pickup time.",
+  "@psTimeClash": {
+    "placeholders": {
+      "route": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "window": {
+        "type": "String"
+      }
+    }
+  },
+  "psOffRoute": "{km} km off the route: about {minutes} min more on each trip.",
+  "@psOffRoute": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "psAboutTime": "About {time}",
+  "@psAboutTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "psAddTodayTrip": "Add to today’s trip",
+  "psAddTomorrowTrip": "Add to tomorrow’s trip",
+  "psNoPlannedTrip": "No planned trip on this day",
+  "psNoPlannedTripBody": "A pickup can join only a trip that has not started. Add the pickup point to a route instead.",
+  "toastPickupAddedTrip": "Pickup Added!",
+  "psPickupAddedBody": "{name} is the last stop of {route}.",
+  "@psPickupAddedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "route": {
+        "type": "String"
+      }
+    }
+  },
+  "psPlanFailed": "The plan did not load",
+  "psPlanFailedBody": "Check your connection and try again.",
+  "psPlanTooFar": "The plan goes up to 14 days ahead. Pick closer dates.",
+  "psTryAgain": "Try again",
+  "psNoPickupsWeek": "No pickups on this route in the next 7 days.",
+  "psAtWarehouseTitle": "{route} · at the warehouse",
+  "@psAtWarehouseTitle": {
+    "placeholders": {
+      "route": {
+        "type": "String"
+      }
+    }
+  },
+  "psAtWarehouseBody": "The driver has handed over. The warehouse is checking the trip.",
+  "psRouteDetails": "Route details",
+  "psOneTime": "One time",
+  "psChooseTrip": "Choose a trip",
+  "psAddTripNote": "The pickup becomes the last stop of the trip, for that day only.",
+  "psOnRouteName": "On {route}",
+  "@psOnRouteName": {
+    "placeholders": {
+      "route": {
+        "type": "String"
+      }
+    }
+  },
+  "psRouteSwitchedOff": "{route} is switched off",
+  "@psRouteSwitchedOff": {
+    "placeholders": {
+      "route": {
+        "type": "String"
+      }
+    }
+  },
+  "psNothingPlanned": "No pickups in the next days",
+  "psStopMissed": "Missed",
+  "psCollectedKg": "{kg} kg collected",
+  "@psCollectedKg": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "fgWhatHappened": "What happened",
+  "psNoTripsBody": "No route has a pickup on this day.",
+  "psTrips": "Trips",
+  "psNoMatch": "No pickup points here",
+  "psNoMatchBody": "Try another category or search.",
+  "psNoArea": "No area",
+  "psTileExtra": "Extra pickups",
+  "isEscalateBodyOffice": "The office is told, and it shows as Escalated. Use it when you cannot sort it out yourself.",
+  "isEscalatedToastBodyOffice": "The office is told.",
+  "apRequestApproved": "Request approved",
+  "apRequestApprovedBody": "{name} is told.",
+  "@apRequestApprovedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apDeclineRequestTitle": "Decline the request",
+  "apDeclineRequestBody": "{name} sees your reply.",
+  "@apDeclineRequestBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "toastRequestDeclined": "Request Declined!",
+  "exIntro": "It joins the trip that covers that day, or waits in Unassigned.",
+  "exAddedBody": "{name} on {when}. It joins the trip that covers that day, or waits in Unassigned.",
+  "@exAddedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "exTimeLabel": "Time (optional)",
+  "exTimeFrom": "From",
+  "exTimeTo": "To",
+  "exTimeBoth": "Choose both times, or clear them for any time.",
+  "exTimeOrder": "The end time must be after the start time.",
+  "rdExtra": "Extra",
+  "sxMissedNotStarted": "The trip was never started that day, so nobody recorded this stop.",
+  "sxMissedNotHandedOver": "The day ended before the trip was handed over at {warehouse}, and nobody recorded this stop.",
+  "@sxMissedNotHandedOver": {
+    "placeholders": {
+      "warehouse": {
+        "type": "String"
+      }
+    }
+  },
+  "msNoOtherTrip": "No other planned trip of this day goes to the same warehouse, so there is nowhere to move these stops.",
+  "dlAltNumber": "Alternative number",
+  "dlAltNumberHint": "Another number to reach them on",
+  "dlWhoseNumber": "Whose number",
+  "dlWhoseNumberHint": "Select whose number it is",
+  "dlAltInvalid": "Enter a number of 10 to 15 digits.",
+  "dlAltRelationNeeded": "Say whose the alternative number is (son, wife…).",
+  "dlAltSameAsMobile": "The alternative number is the same as their mobile. Enter a different one.",
+  "dlRelWife": "Wife",
+  "dlRelHusband": "Husband",
+  "dlRelSon": "Son",
+  "dlRelDaughter": "Daughter",
+  "dlRelFather": "Father",
+  "dlRelMother": "Mother",
+  "dlRelBrother": "Brother",
+  "dlRelSister": "Sister",
+  "dlRelRelative": "Other relative",
+  "dlRelFriend": "Friend or neighbour",
+  "dlRelOther": "Other",
+  "ctBusyElsewhere": "Busy: on another trip at this time",
+  "ctClashElsewhere": "Clash: {name} is also on another trip at this time.",
+  "@ctClashElsewhere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "psPickupOf": "Pickup of {day}",
+  "@psPickupOf": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "rpPdfNotDrawn": "This phone could not show the PDF. You can still share it."
 }

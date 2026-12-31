@@ -1,6 +1,7 @@
 import 'package:eerl_app/core/local_database/app_database.dart';
 import 'package:eerl_app/features/bootstrap/data/bootstrap_database_applier.dart';
 import 'package:eerl_app/features/bootstrap/model/bootstrap_response.dart';
+import 'package:eerl_app/features/outbound/data/free_staff_service.dart';
 import 'package:eerl_app/features/outbound/data/outbound_clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,16 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 const _me = 'u-sup';
 const _today = '2026-11-27';
+
+/// Answers without the network: null is "offline".
+class _FreeStaff extends FreeStaffService {
+  _FreeStaff(this.answer) : super(accessToken: () async => null);
+
+  final FreeStaff? answer;
+
+  @override
+  Future<FreeStaff?> fetch(String tripId) async => answer;
+}
 
 /// Change for this trip, from SQLite: the trip's own team and van are shown;
 /// the driver and labour lists hold everyone of the warehouse, those on
@@ -29,6 +40,8 @@ void main() {
     AppDatabase.setDatabasePathForTesting(path);
     await deleteDatabase(path);
   });
+
+  tearDown(() => FreeStaffService.testInstance = null);
 
   tearDownAll(() async {
     await db.closeForTesting();
@@ -100,6 +113,7 @@ void main() {
   testWidgets('live team: busy warns, free until, and the trip status', (
     tester,
   ) async {
+    FreeStaffService.testInstance = _FreeStaff(null);
     tester.view.physicalSize = const Size(400, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -341,5 +355,46 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 5));
     await settle(tester);
+  });
+
+  testWidgets('online: someone on another supervisor\'s trip is busy too', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<void> open(FreeStaff free) async {
+      FreeStaffService.testInstance = _FreeStaff(free);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) =>
+              OutboundLiveScope(session: session, child: child!),
+          home: const ChangeTeamScreen(routeName: 'Route A', tripId: 't-1'),
+        ),
+      );
+      await settle(tester);
+    }
+
+    // The server leaves Rohan out: this phone holds no such trip.
+    await open(
+      const FreeStaff(driverIds: {'u-d1', 'u-d3'}, labourIds: {'l-1'}),
+    );
+    await tester.tap(find.byKey(const Key('change-team-labour')));
+    await settle(tester);
+    expect(find.text('Busy: on another trip at this time'), findsOneWidget);
+    expect(find.text('Busy: Route B, 6 am – 2 pm'), findsOneWidget);
+    await tester.tap(find.text('Rohan (••• 2222)'));
+    await settle(tester);
+    expect(
+      find.text('Clash: Rohan is also on another trip at this time.'),
+      findsOneWidget,
+    );
+
+    // A list naming nobody we know greys no one.
+    await open(const FreeStaff(labourIds: {'someone-else'}));
+    await tester.tap(find.byKey(const Key('change-team-labour')));
+    await settle(tester);
+    expect(find.text('Busy: on another trip at this time'), findsNothing);
   });
 }

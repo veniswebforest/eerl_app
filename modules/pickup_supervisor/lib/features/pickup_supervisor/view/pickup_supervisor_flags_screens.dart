@@ -1,10 +1,13 @@
-import 'package:eerl_app/shared/widgets/app_unread_bell.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/data/route_estimate.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/data/sources_live_data.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/data/supervisor_route_opener.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/widgets/pickup_point_detail_blocks.dart';
+import 'package:pickup_supervisor/features/profile/widgets/supervisor_notification_bell.dart';
 import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:intl/intl.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_sources_screens.dart';
-import 'package:pickup_supervisor/features/profile/view/pickup_supervisor_profile_screens.dart';
 import 'package:pickup_supervisor/features/route_detail/data/route_detail_live_data.dart'
     show nextVisitLabel;
 import 'package:flutter_svg/flutter_svg.dart';
@@ -66,7 +69,22 @@ class _LiveFlag {
     this.routeName,
     this.nextPickup,
     this.extraDay,
+    this.source,
+    this.duePickupId,
+    this.duePickupDay,
+    this.estimate,
   });
+
+  /// The pickup point itself: its route opens from the flag.
+  final LiveSource? source;
+
+  /// The extra pickup and its day (`YYYY-MM-DD`): it can join that day's
+  /// trip.
+  final String? duePickupId;
+  final String? duePickupDay;
+
+  /// When the route gets there (Time clash, Off the route).
+  final RouteStopEstimate? estimate;
 
   /// The pickup point, its route, next visit and the extra pickup's day:
   /// what the "what to do" words name.
@@ -92,15 +110,6 @@ class _LiveFlag {
   };
 
   /// "Sat 28 Nov": the extra pickup's due day.
-  static Future<String?> _extraDay(
-    OutboundLiveSession session,
-    String? duePickupId,
-  ) async {
-    if (duePickupId == null) return null;
-    final pickup = await session.queries.duePickupDay(duePickupId);
-    return _day(pickup?['due_date'] as String?);
-  }
-
   static String? _day(String? iso) {
     final d = DateTime.tryParse(iso ?? '');
     return d == null ? null : DateFormat('EEE d MMM').format(d);
@@ -115,20 +124,36 @@ class _LiveFlag {
       final sourceId = row['source_id'] as String?;
       final source = sourceId == null
           ? null
-          : await session.queries.pickupPointDetail(sourceId);
+          : await LiveSource.load(session, sourceId);
+      final duePickupId = row['due_pickup_id'] as String?;
+      final duePickup = duePickupId == null
+          ? null
+          : await session.queries.duePickupDay(duePickupId);
+      final onTheWay =
+          type == PickupSupervisorFlagDetailType.timeClash ||
+          type == PickupSupervisorFlagDetailType.offRoute;
       flags.add(
         _LiveFlag(
           id: row['id']! as String,
           type: type,
           message: row['message'] as String? ?? '',
-          sourceName: source?['name'] as String? ?? '',
-          sourceAddress: source?['address'] as String? ?? '',
+          sourceName: source?.name ?? '',
+          sourceAddress: source?.address ?? '',
           sourceId: sourceId,
-          routeName: source?['route_name'] as String?,
+          routeName: source?.routeName,
+          source: source,
+          duePickupId: duePickupId,
+          duePickupDay: duePickup?['due_date'] as String?,
+          estimate: !onTheWay || source?.routeId == null
+              ? null
+              : (await RouteEstimate.load(
+                  session,
+                  source!.routeId!,
+                )).where((s) => s.sourceId == sourceId).firstOrNull,
           nextPickup: type == PickupSupervisorFlagDetailType.sourcePaused
               ? await nextVisitLabel(session, sourceId, session.clock.today)
               : null,
-          extraDay: await _extraDay(session, row['due_pickup_id'] as String?),
+          extraDay: _day(duePickup?['due_date'] as String?),
         ),
       );
     }
@@ -144,7 +169,15 @@ class _LiveFlag {
       address: sourceAddress,
       summary: message,
       title: base.title,
-      rows: [(base.title, message)],
+      // What happened, then the route, the pickup window and the arrival.
+      rows: [
+        (l10n.fgWhatHappened, message),
+        if (estimate != null) ...[
+          (l10n.fgRoute, routeName ?? ''),
+          (l10n.fgPickupWindow, source?.schedule ?? ''),
+          (l10n.fgTripGetsThere, estimate!.arrivalLabel(l10n) ?? ''),
+        ],
+      ],
       // Live: this flag's route, next visit and day.
       whatToDo: switch (type) {
         PickupSupervisorFlagDetailType.scheduleChanged =>
@@ -194,9 +227,8 @@ class _FlagsViewState extends State<_FlagsView> {
         builder: (_) => PickupSupervisorFlagDetailScreen(
           type: flag.type,
           flag: flag,
-          sourceId: liveId == null
-              ? null
-              : widget.live?.where((f) => f.id == liveId).firstOrNull?.sourceId,
+          onAction: liveId == null ? null : (page) => _follow(page, liveId),
+          actionLabel: liveId == null ? null : _followLabel(liveId),
         ),
       ),
     );
@@ -216,6 +248,51 @@ class _FlagsViewState extends State<_FlagsView> {
       title: l10n.fgDoneTitle,
       message: l10n.fgDoneBody(flag.name),
     );
+  }
+
+  _LiveFlag? _flag(String id) =>
+      widget.live?.where((f) => f.id == id).firstOrNull;
+
+  /// An extra pickup joins a trip of its day; a pickup point on no route is
+  /// added to one; everything else opens the route it is on.
+  String? _followLabel(String id) {
+    final l10n = DriverLocalizations.of(context);
+    final flag = _flag(id);
+    final source = flag?.source;
+    if (flag == null || source == null) return null;
+    final today = widget.session?.clock.today;
+    if (flag.duePickupId != null && flag.duePickupDay != null) {
+      return flag.duePickupDay == today
+          ? l10n.psAddTodayTrip
+          : l10n.psAddTomorrowTrip;
+    }
+    return source.routeId == null ? l10n.fgAddToRoute : l10n.psOpenRoute;
+  }
+
+  Future<void> _follow(BuildContext page, String id) async {
+    final flag = _flag(id);
+    final source = flag?.source;
+    final session = widget.session;
+    if (flag == null || source == null || session == null) return;
+    final pickupId = flag.duePickupId;
+    final day = flag.duePickupDay;
+    if (pickupId != null && day != null) {
+      await showAddToTripSheet(
+        page,
+        sourceName: source.name,
+        duePickupId: pickupId,
+        day: day,
+      );
+    } else if (source.routeId != null) {
+      await openSupervisorRoute(page, session, source.routeId!);
+    } else {
+      await Navigator.of(page).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              PickupSupervisorAssignSourceRouteScreen(source: source),
+        ),
+      );
+    }
   }
 
   @override
@@ -262,7 +339,7 @@ class _FlagsViewState extends State<_FlagsView> {
                         MediaQuery.paddingOf(context).bottom + 24,
                       ),
                       itemCount: flags.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 16),
+                      separatorBuilder: (_, _) => const SizedBox(height: 12),
                       itemBuilder: (_, i) => _FlagTile(
                         flag: flags[i],
                         onTap: () => _open(flags[i], liveId: live?[i].id),
@@ -285,13 +362,15 @@ class PickupSupervisorFlagDetailScreen extends StatelessWidget {
     super.key,
     required this.type,
     this.flag,
-    this.sourceId,
+    this.onAction,
+    this.actionLabel,
   });
 
   final PickupSupervisorFlagDetailType type;
 
-  /// Live: the flag's pickup point; the follow-up opens it (Add to route).
-  final String? sourceId;
+  /// Live: what the main button does and says; null opens Routes.
+  final Future<void> Function(BuildContext page)? onAction;
+  final String? actionLabel;
 
   /// A live flag; null shows the design sample of [type].
   final PickupFlag? flag;
@@ -302,11 +381,13 @@ class PickupSupervisorFlagDetailScreen extends StatelessWidget {
       builder: (context) {
         final l10n = DriverLocalizations.of(context);
         final flag = this.flag ?? PickupFlagsMockData.of(l10n, type);
-        final actionLabel = switch (flag.action) {
-          FlagAction.openRoutes => l10n.fgOpenRoutes,
-          FlagAction.checkRoute => l10n.fgCheckRoute,
-          FlagAction.addToRoute => l10n.fgAddToRoute,
-        };
+        final actionLabel =
+            this.actionLabel ??
+            switch (flag.action) {
+              FlagAction.openRoutes => l10n.fgOpenRoutes,
+              FlagAction.checkRoute => l10n.fgCheckRoute,
+              FlagAction.addToRoute => l10n.fgAddToRoute,
+            };
         return ModuleDetailPage(
           key: Key('supervisor-flag-detail-${type.name}'),
           backKey: const Key('supervisor-flags-back'),
@@ -317,22 +398,16 @@ class PickupSupervisorFlagDetailScreen extends StatelessWidget {
               label: actionLabel,
               variant: ModuleButtonVariant.outline,
               height: 52,
-              // Live: the flag's pickup point (Add to route there);
-              // otherwise Routes.
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => sourceId != null
-                      ? PickupSupervisorSourceDetailScreen(
-                          mixed: true,
-                          sourceName: flag.name,
-                          sourceId: sourceId,
-                        )
-                      : const PickupSupervisorRoutesScreen(
+              onPressed: onAction != null
+                  ? () => onAction!(context)
+                  : () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const PickupSupervisorRoutesScreen(
                           showBottomNavigation: false,
                         ),
-                ),
-              ),
+                      ),
+                    ),
             ),
             ModuleButton(
               key: const Key('supervisor-flag-mark-done'),
@@ -405,18 +480,7 @@ class _FlagsHeader extends StatelessWidget {
               ),
             ),
           ),
-          GestureDetector(
-            key: const Key('supervisor-flags-bell'),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => const DriverLocalizationScope(
-                  child: PickupSupervisorNotificationsScreen(),
-                ),
-              ),
-            ),
-            child: const AppUnreadBell(),
-          ),
+          const SupervisorNotificationBell(key: Key('supervisor-flags-bell')),
         ],
       ),
     );
@@ -504,13 +568,25 @@ class _FlagTile extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                flag.name,
+                                flag.title,
                                 style: DriverTextStyles.semibold16.copyWith(
                                   color: DriverColors.neutral900,
                                   height: 20 / 16,
                                 ),
                               ),
                               const SizedBox(height: 4),
+                              // The live message already names the point.
+                              if (!flag.summary.contains(flag.name)) ...[
+                                Text(
+                                  flag.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: DriverTextStyles.medium14.copyWith(
+                                    color: DriverColors.neutral900,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                              ],
                               Text(
                                 flag.summary,
                                 style: DriverTextStyles.medium14.copyWith(
@@ -693,41 +769,58 @@ class _FlagPointCard extends StatelessWidget {
 
   final PickupFlag flag;
 
+  static bool _long((String, String) fact) => fact.$2.length > 26;
+
   @override
-  Widget build(BuildContext context) => DetailSection(
-    title: flag.name,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (flag.address.trim().isNotEmpty)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SvgPicture.asset(
-                'assets/icons/route_detail/seven_pin.svg',
-                package: _assetPackage,
-                width: 20,
-                height: 20,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  flag.address,
-                  style: DriverTextStyles.medium14.copyWith(
-                    color: DriverColors.neutral700,
+  Widget build(BuildContext context) {
+    final facts = moduleDetailFacts(flag.rows);
+    return DetailSection(
+      title: flag.name,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (flag.address.trim().isNotEmpty)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SvgPicture.asset(
+                  'assets/icons/route_detail/seven_pin.svg',
+                  package: _assetPackage,
+                  width: 20,
+                  height: 20,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    flag.address,
+                    style: DriverTextStyles.medium14.copyWith(
+                      color: DriverColors.neutral700,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-        if (flag.rows.isNotEmpty) ...[
-          const Divider(height: 24, color: DriverColors.cool300),
-          DetailInfoGrid(
-            key: const Key('supervisor-flag-facts'),
-            entries: moduleDetailFacts(flag.rows),
-          ),
+              ],
+            ),
+          if (facts.isNotEmpty) ...[
+            const Divider(height: 24, color: DriverColors.cool300),
+            // A sentence takes the card's full width, short facts share it.
+            Column(
+              key: const Key('supervisor-flag-facts'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (label, value) in facts.where(_long)) ...[
+                  ModuleDetailFact(label: label, value: value),
+                  const SizedBox(height: 12),
+                ],
+                DetailInfoGrid(
+                  entries: facts
+                      .where((f) => !_long(f))
+                      .toList(growable: false),
+                ),
+              ],
+            ),
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

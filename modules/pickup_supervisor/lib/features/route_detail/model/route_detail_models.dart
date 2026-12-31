@@ -113,7 +113,21 @@ class RouteStop {
     this.sourceId,
     this.lat,
     this.lng,
+    this.extra = false,
+    this.dueWindow,
   });
+
+  /// This day's own time, "12:00 pm – 4:00 pm" (live data); `schedule` is
+  /// the whole schedule in words.
+  final String? dueWindow;
+
+  /// An extra pickup (`due_pickups.origin` = EXTRA), not one of the
+  /// schedule's: tagged "Extra", with its own day's time.
+  final bool extra;
+
+  /// Which stop this is: two stops of one trip can be the same pickup point
+  /// (its scheduled pickup and an extra one), so never tell them by name.
+  String get stopKey => id ?? name;
 
   /// The pickup point (live data): for an extra pickup or a restart.
   final String? sourceId;
@@ -182,6 +196,7 @@ class RouteStop {
     hasDriverNote: hasDriverNote,
     gateEntryAt: gateEntryAt,
     nextVisits: nextVisits,
+    extra: extra,
     visitsThisWeek: visitsThisWeek,
     contact: contact,
     distanceKm: distanceKm,
@@ -215,6 +230,7 @@ class RouteSummary {
     required this.daily,
     required this.weekly,
     this.onCall = 0,
+    this.extra = 0,
     this.monthly = 0,
     this.contractVehicle = false,
     this.startedAt,
@@ -234,6 +250,7 @@ class RouteSummary {
   final String labourName;
   final int daily;
   final int weekly;
+  final int extra;
   final int onCall;
   final int monthly;
   final bool contractVehicle;
@@ -352,7 +369,19 @@ class CollectedItem {
 /// How the visit was entered.
 enum EntrySource { app, gate }
 
-/// Details recorded for a visited, missed, cancelled or paused stop (mock).
+/// Why a stop is Missed: how far its trip came.
+enum MissedWhy {
+  /// The trip reached the warehouse; nobody recorded this stop.
+  notRecorded,
+
+  /// The day passed and the trip never started.
+  notStarted,
+
+  /// The day passed and the trip was never handed over.
+  notHandedOver,
+}
+
+/// Details recorded for a visited, missed, cancelled or paused stop.
 class StopRecord {
   const StopRecord({
     this.time = '',
@@ -377,6 +406,7 @@ class StopRecord {
     this.totalPcs,
     this.warehouse = '',
     this.reachedAt = '',
+    this.missedWhy = MissedWhy.notRecorded,
     this.driverPhone = '',
     this.calledOffBy = '',
     this.calledOffAt = '',
@@ -423,6 +453,9 @@ class StopRecord {
   // Missed.
   final String warehouse;
   final String reachedAt;
+
+  /// Missed: how far its trip came.
+  final MissedWhy missedWhy;
   final String driverPhone;
 
   // Cancelled by source.

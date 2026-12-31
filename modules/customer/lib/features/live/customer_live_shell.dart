@@ -13,6 +13,8 @@ import 'package:customer/features/recommend/model/customer_recommendation.dart';
 import 'package:customer/features/schedule/model/customer_schedule.dart';
 import 'package:customer/l10n/customer_localization_scope.dart';
 import 'package:customer/l10n/generated/customer_localizations.dart';
+import 'package:eerl_app/features/outbound/data/outbound_answer_warning.dart';
+import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
 import 'package:eerl_app/features/outbound/data/source_remote_service.dart';
@@ -81,7 +83,27 @@ class _CustomerLiveState extends State<_CustomerLive> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    OutboundAnswerWarning.latest.addListener(_showWarning);
+  }
+
+  /// What the server adds to a saved extra pickup ("Already has a pickup on
+  /// Tue 5 Jan, 12:00–16:00."): shown as it comes; it is not an error.
+  void _showWarning() {
+    final warning = OutboundAnswerWarning.latest.value;
+    if (warning == null || !mounted) return;
+    OutboundAnswerWarning.latest.value = null;
+    AppSnackbar.show(
+      context,
+      title: CustomerLocalizations.of(context).requestSent,
+      message: warning,
+    );
+  }
+
+  @override
   void dispose() {
+    OutboundAnswerWarning.latest.removeListener(_showWarning);
     _session?.changes.removeListener(_reload);
     super.dispose();
   }
@@ -382,12 +404,12 @@ class _CustomerLiveState extends State<_CustomerLive> {
   }
 
   /// Online only, not kept on the phone.
-  Future<void> _recommend(CustomerRecommendation recommendation) async {
+  Future<String?> _recommend(CustomerRecommendation recommendation) async {
     final l10n = CustomerLocalizations.of(context);
     final session = _session;
     if (session == null) throw CustomerSendRefused(l10n.tryAgain);
     try {
-      await SourceRemoteService.instance.recommend(
+      final answer = await SourceRemoteService.instance.recommend(
         id: session.newId(),
         name: recommendation.businessName.trim(),
         contactPhone: recommendation.phone.trim(),
@@ -397,6 +419,8 @@ class _CustomerLiveState extends State<_CustomerLive> {
         address: recommendation.address,
         notes: recommendation.note,
       );
+      final iec = answer['iec'];
+      return iec is Map ? _filled(iec['name']?.toString()) : null;
     } on SourceRemoteException catch (error) {
       throw CustomerSendRefused(switch (error) {
         SourceRemoteException(reason: SourceRemoteFailure.offline) =>

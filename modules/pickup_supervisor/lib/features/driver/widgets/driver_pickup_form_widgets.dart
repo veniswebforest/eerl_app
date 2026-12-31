@@ -42,41 +42,28 @@ class DriverPickupStopSummary extends StatelessWidget {
           color: DriverColors.surface,
           borderRadius: BorderRadius.circular(12),
         ),
-        // A long location label (a mismatch, or Gujarati / Hindi) used to push
-        // the row past the card: the pill takes at most half the screen and
-        // cuts off. (Screen width, not a LayoutBuilder: the mixed form lays
-        // this card out inside an IntrinsicHeight.)
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: DriverTextStyles.semibold16.copyWith(
-                      color: DriverColors.neutral950,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: DriverTextStyles.medium12.copyWith(
-                      color: DriverColors.neutral500,
-                    ),
-                  ),
-                ],
+            Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: DriverTextStyles.semibold16.copyWith(
+                color: DriverColors.neutral950,
               ),
             ),
-            const SizedBox(width: 8),
-            Container(
-              constraints: BoxConstraints(
-                maxWidth: MediaQuery.sizeOf(context).width * .5,
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: DriverTextStyles.medium12.copyWith(
+                color: DriverColors.neutral500,
               ),
+            ),
+            const SizedBox(height: 8),
+            Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                 color: locationMatched
@@ -98,7 +85,7 @@ class DriverPickupStopSummary extends StatelessWidget {
                   Flexible(
                     child: Text(
                       locationLabel,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: DriverTextStyles.semibold12.copyWith(
                         color: accent,

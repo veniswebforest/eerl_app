@@ -18,8 +18,13 @@ Widget _svg(String asset, double size) =>
 extension IssueText on DriverLocalizations {
   String issueType(IssueType t) => switch (t) {
     IssueType.vehicleBreakdown => attentionVehicleBreakdown,
+    IssueType.accident => accident,
     IssueType.sourceProblem => isTypeSourceProblem,
+    IssueType.other => otherIssue,
   };
+
+  /// "Vehicle breakdown, Accident".
+  String issueTypes(List<IssueType> types) => types.map(issueType).join(', ');
 
   String issueStatus(IssueStatus s) => switch (s) {
     IssueStatus.open => isOpen,
@@ -137,7 +142,7 @@ class IssueListCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            l10n.issueType(issue.type),
+                            l10n.issueTypes(issue.types),
                             style: DriverTextStyles.semibold16.copyWith(
                               color: DriverColors.neutral900,
                             ),
@@ -319,7 +324,11 @@ class _ResolveIssueSheetState extends State<ResolveIssueSheet> {
 
 /// Body of the "Escalate this issue?" popup. Pops with true on Escalate.
 class EscalateIssuePopup extends StatelessWidget {
-  const EscalateIssuePopup({super.key});
+  const EscalateIssuePopup({super.key, this.iecTold = true});
+
+  /// False for an issue about the vehicle or the trip: no pickup point, so no
+  /// IEC to tell.
+  final bool iecTold;
 
   @override
   Widget build(BuildContext context) {
@@ -339,7 +348,7 @@ class EscalateIssuePopup extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28),
           child: Text(
-            l10n.isEscalateBody,
+            iecTold ? l10n.isEscalateBody : l10n.isEscalateBodyOffice,
             textAlign: TextAlign.center,
             style: DriverTextStyles.medium14.copyWith(
               color: DriverColors.neutral600,

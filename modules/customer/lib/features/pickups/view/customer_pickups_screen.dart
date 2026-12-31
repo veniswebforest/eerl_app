@@ -250,7 +250,6 @@ class _PickupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = CustomerLocalizations.of(context);
-    final locale = Localizations.localeOf(context).toString();
     final date = CustomerFormat.day(context, pickup.date);
     final days = pickup.date.difference(today).inDays;
     final day = switch (days) {
@@ -274,8 +273,7 @@ class _PickupCard extends StatelessWidget {
           sub: pickup.items
               .map(
                 (item) =>
-                    '${item.name} '
-                    '${NumberFormat('0.0', locale).format(item.kg)}',
+                    '${item.name} ${CustomerFormat.kgShort(context, item.kg)}',
               )
               .join(' · '),
         ),

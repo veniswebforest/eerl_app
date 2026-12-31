@@ -13,7 +13,9 @@ import 'package:pickup_supervisor/core/widgets/module_page.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_dashboard_widgets.dart';
+import 'package:pickup_supervisor/features/driver_labour/model/alt_phone.dart';
 import 'package:pickup_supervisor/features/driver_labour/model/driver_labour_person.dart';
+import 'package:pickup_supervisor/features/driver_labour/widgets/alt_phone_fields.dart';
 import 'package:pickup_supervisor/features/driver_labour/widgets/driver_labour_assets.dart';
 import 'package:pickup_supervisor/features/driver_labour/widgets/driver_labour_common_widgets.dart';
 import 'package:pickup_supervisor/features/driver_labour/widgets/driver_labour_form_widgets.dart';
@@ -52,8 +54,18 @@ class _FormViewState extends State<_FormView> {
     text: widget.person?.phone?.replaceFirst(RegExp(r'^\+91\s*'), '') ?? '',
   );
   late final _aadhaar = TextEditingController(
-    text: widget.person?.idNumber ?? '',
+    // "—" stands for no ID number on the screens: an empty box here.
+    text: widget.person?.idNumber.replaceFirst('—', '').trim() ?? '',
   );
+
+  /// A labourer's second number and whose it is.
+  late final _alt = AltPhoneDraft(
+    phone: widget.person?.altPhone,
+    relation: widget.person?.altPhoneRelation,
+  );
+
+  /// The server's refusals under the field they name, until it is changed.
+  final _refused = <String, String>{};
   final _removedPhotos = <String>{};
 
   /// Live: each photo as a URL (on file) or a local path (just taken);
@@ -138,7 +150,11 @@ class _FormViewState extends State<_FormView> {
       );
       return;
     }
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _refused.clear();
+    });
+    DriverLabourPerson? saved;
     final api = WarehousePersonApi.create();
     try {
       Future<String?> url(String key) async {
@@ -149,18 +165,55 @@ class _FormViewState extends State<_FormView> {
 
       final mobile = _mobile.text.replaceAll(RegExp(r'\s'), '');
       final idNumber = _aadhaar.text.trim();
+      final person = widget.person;
+      // A labourer's cleared number goes as "": left out, the old one stays.
+      String? number(String now, String? before) =>
+          now.isNotEmpty ? now : (_isDriver || before == null ? null : '');
+      final photoUrl = await url('profile');
+      final idProofUrl = await url('id-proof');
+      final id = person?.id ?? session.newId();
       await api.save(
         kind: widget.kind,
-        id: widget.person?.id ?? session.newId(),
+        id: id,
         warehouseId: warehouseId,
         name: _name.text.trim(),
-        phone: mobile.isEmpty ? null : mobile,
+        phone: number(mobile, person?.phone),
+        altPhone: _isDriver ? null : number(_alt.phone, person?.altPhone),
+        altPhoneRelation: _isDriver ? null : _alt.relation,
         idNumber: idNumber.isEmpty ? null : idNumber,
-        photoUrl: await url('profile'),
-        idProofUrl: await url('id-proof'),
+        photoUrl: photoUrl,
+        idProofUrl: idProofUrl,
       );
+      if (person != null) {
+        saved = DriverLabourPerson(
+          id: id,
+          kind: person.kind,
+          name: _name.text.trim(),
+          code: person.code,
+          phone: mobile.isEmpty ? (_isDriver ? person.phone : null) : mobile,
+          altPhone: _alt.isEmpty ? null : _alt.phone,
+          altPhoneRelation: _alt.relation,
+          idNumber: idNumber.isEmpty ? person.idNumber : idNumber,
+          dateTime: person.dateTime,
+          warehouse: person.warehouse,
+          warehouseId: person.warehouseId,
+          active: person.active,
+          inUseRoute: person.inUseRoute,
+          photoUrl: photoUrl ?? person.photoUrl,
+          idProofUrl: idProofUrl ?? person.idProofUrl,
+        );
+      }
     } on WarehousePersonException catch (error) {
-      if (mounted) setState(() => _saving = false);
+      // Refused for the warehouse: the phone's list of them is old.
+      if (error.field == 'warehouseId') {
+        unawaited(session.syncNow().catchError((_) {}));
+      }
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          if (error.field case final field?) _refused[field] = error.message;
+        });
+      }
       ModuleToast.showOn(
         overlay,
         kind: ModuleToastKind.error,
@@ -188,7 +241,8 @@ class _FormViewState extends State<_FormView> {
       title: _isDriver ? l10n.toastDriverSaved : l10n.toastLabourSaved,
       message: l10n.toastPersonSavedBody(_name.text.trim()),
     );
-    Navigator.of(context).maybePop();
+    // Edit: the information screen shows it as saved.
+    Navigator.of(context).maybePop(saved);
   }
 
   /// Errors show after the first Save, then update as the user types.
@@ -200,14 +254,27 @@ class _FormViewState extends State<_FormView> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_name, _mobile, _aadhaar]) {
-      c.addListener(_revalidate);
+    for (final (field, c) in [
+      ('name', _name),
+      ('phone', _mobile),
+      ('idNumber', _aadhaar),
+    ]) {
+      c.addListener(() => _changed([field]));
     }
+    _alt.addListener(() => _changed(['altPhone', 'altPhoneRelation']));
   }
 
-  void _revalidate() {
-    if (_submitted) setState(() {});
+  void _changed(List<String> fields) {
+    if (!_submitted) return;
+    setState(() => fields.forEach(_refused.remove));
   }
+
+  /// Under the alternative number; a labourer's only.
+  String? _altError(DriverLocalizations l10n) =>
+      _isDriver ? null : _alt.numberError(l10n, own: _mobile.text);
+
+  String? _relationError(DriverLocalizations l10n) =>
+      _isDriver ? null : _alt.relationError(l10n);
 
   /// Live Add: a warehouse must be chosen.
   String? _warehouseError(DriverLocalizations l10n) =>
@@ -233,7 +300,9 @@ class _FormViewState extends State<_FormView> {
             l10n.addRouteWarehouseUdhna,
           ];
     final fixed = _isEdit || (_live && names.length == 1);
-    final error = _submitted ? _warehouseError(l10n) : null;
+    final error = _submitted
+        ? _warehouseError(l10n) ?? _refused['warehouseId']
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -267,6 +336,7 @@ class _FormViewState extends State<_FormView> {
             value: _warehouse,
             hint: l10n.addRouteSelectWarehouse,
             expanded: _warehouseOpen,
+            error: error != null,
             onTap: () {
               FocusScope.of(context).unfocus();
               setState(() => _warehouseOpen = !_warehouseOpen);
@@ -284,6 +354,7 @@ class _FormViewState extends State<_FormView> {
                     .firstOrNull
                     ?.$1;
                 _warehouseOpen = false;
+                _refused.remove('warehouseId');
               }),
             ),
           if (error != null) ...[
@@ -318,6 +389,8 @@ class _FormViewState extends State<_FormView> {
         _warehouseError(l10n) == null &&
         _nameError(l10n) == null &&
         _mobileError(l10n) == null &&
+        _altError(l10n) == null &&
+        _relationError(l10n) == null &&
         _idError(l10n) == null;
     if (!valid) return;
     if (_live) {
@@ -331,6 +404,7 @@ class _FormViewState extends State<_FormView> {
   void dispose() {
     _name.dispose();
     _mobile.dispose();
+    _alt.dispose();
     _aadhaar.dispose();
     super.dispose();
   }
@@ -423,7 +497,7 @@ class _FormViewState extends State<_FormView> {
             required: true,
             kind: ModuleInputKind.name,
             fieldKey: const Key('driver-labour-name'),
-            errorText: _submitted ? _nameError(l10n) : null,
+            errorText: _submitted ? _nameError(l10n) ?? _refused['name'] : null,
           ),
           const SizedBox(height: 16),
           DriverLabourMobileField(
@@ -433,8 +507,22 @@ class _FormViewState extends State<_FormView> {
             controller: _mobile,
             required: _isDriver,
             fieldKey: const Key('driver-labour-mobile'),
-            errorText: _submitted ? _mobileError(l10n) : null,
+            errorText: _submitted
+                ? _mobileError(l10n) ?? _refused['phone']
+                : null,
           ),
+          if (!_isDriver) ...[
+            const SizedBox(height: 16),
+            AltPhoneFields(
+              draft: _alt,
+              numberError: _submitted
+                  ? _altError(l10n) ?? _refused['altPhone']
+                  : null,
+              relationError: _submitted
+                  ? _relationError(l10n) ?? _refused['altPhoneRelation']
+                  : null,
+            ),
+          ],
           const SizedBox(height: 16),
           DriverLabourTextField(
             label: l10n.dlIdNumberLabel,
@@ -444,7 +532,9 @@ class _FormViewState extends State<_FormView> {
             // Last typed field: Done closes the keyboard.
             textInputAction: TextInputAction.done,
             fieldKey: const Key('driver-labour-id'),
-            errorText: _submitted ? _idError(l10n) : null,
+            errorText: _submitted
+                ? _idError(l10n) ?? _refused['idNumber']
+                : null,
           ),
           const SizedBox(height: 16),
           photoSection(

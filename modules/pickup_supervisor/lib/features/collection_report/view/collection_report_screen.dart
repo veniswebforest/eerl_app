@@ -183,6 +183,7 @@ class _CollectionReportViewState extends State<_CollectionReportView> {
                       ReportRow(
                         title: r.name,
                         subtitle: l10n.rpOfStops(
+                          r.total,
                           l10n.number(r.done),
                           l10n.number(r.total),
                         ),
@@ -198,7 +199,7 @@ class _CollectionReportViewState extends State<_CollectionReportView> {
                     for (final c in data.categories)
                       ReportRow(
                         title: l10n.categoryLabel(c.category),
-                        subtitle: l10n.rpStops(l10n.number(c.stops)),
+                        subtitle: l10n.rpStops(c.stops, l10n.number(c.stops)),
                         value: l10n.kgText(c.kg),
                       ),
                   ],

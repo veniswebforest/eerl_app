@@ -9,11 +9,9 @@ abstract final class CustomerFormat {
   static String _locale(BuildContext context) =>
       Localizations.localeOf(context).toString();
 
-  /// "133.0 kg": always one decimal, as on the collection screens.
+  /// "133.5 kg", "501 kg": one way everywhere, with no empty decimal.
   static String kg(BuildContext context, double value) =>
-      CustomerLocalizations.of(
-        context,
-      ).weightKg(NumberFormat('0.0', _locale(context)).format(value));
+      kgShort(context, value);
 
   /// "18.5 kg", "8 kg": no empty decimal, as in a line of text.
   static String kgShort(BuildContext context, double value) =>
@@ -61,6 +59,17 @@ abstract final class CustomerFormat {
     return half(from) == half(to)
         ? '${clock(from)}–${clock(to)} ${half(to)}'
         : '${clock(from)} ${half(from)}–${clock(to)} ${half(to)}';
+  }
+
+  /// A schedule as the server words it ("Every day except Sun,
+  /// 12:00–16:00") with its times as the rest of the app writes them
+  /// ("12–4 pm").
+  static String? scheduleIn(CustomerLocalizations l10n, String? text) {
+    if (text == null) return null;
+    return text.replaceAllMapped(
+      RegExp(r'(\d{1,2}:\d{2})\s*[–-]\s*(\d{1,2}:\d{2})'),
+      (m) => windowIn(l10n, m.group(1), m.group(2)) ?? m.group(0)!,
+    );
   }
 
   /// "8:35 am".

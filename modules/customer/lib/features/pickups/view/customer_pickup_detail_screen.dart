@@ -3,6 +3,9 @@ import 'package:customer/core/customer_format.dart';
 import 'package:customer/features/pickups/model/customer_pickup_record.dart';
 import 'package:customer/features/pickups/widgets/customer_pickup_widgets.dart';
 import 'package:customer/l10n/generated/customer_localizations.dart';
+import 'package:eerl_app/shared/widgets/app_image_source_provider.dart';
+import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
+import 'package:eerl_app/shared/widgets/cached_app_image.dart';
 import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
@@ -99,7 +102,14 @@ class CustomerPickupDetailScreen extends StatelessWidget {
           vehicle.isEmpty ? l10n.vehicleShownDayBefore : vehicle,
         ),
     ];
-    final Widget? button = collected && onReportMistake != null
+    // The docs: hidden while a mistake report on this pickup is waiting.
+    final reportWaiting = pickup.asks.any(
+      (ask) =>
+          ask.kind == CustomerPickupAskKind.correction &&
+          ask.status == CustomerPickupAskStatus.waiting,
+    );
+    final Widget? button =
+        collected && onReportMistake != null && !reportWaiting
         ? _FlagButton(
             key: const Key('customer-report-mistake'),
             label: l10n.reportMistake,
@@ -161,9 +171,11 @@ class CustomerPickupDetailScreen extends StatelessWidget {
                 ],
               ),
             DetailSection(child: DetailInfoGrid(entries: facts)),
-            if (collected && pickup.photoCount > 0)
+            if (collected && pickup.photos > 0)
               // The strip carries its own "Photos" label.
-              DetailSection(child: _Photos(count: pickup.photoCount)),
+              DetailSection(
+                child: _Photos(count: pickup.photos, urls: pickup.photoUrls),
+              ),
             if (collected && pickup.asks.isNotEmpty)
               DetailSection(
                 title: l10n.correctionsAndComplaints,
@@ -193,12 +205,13 @@ class CustomerPickupDetailScreen extends StatelessWidget {
   }
 }
 
-/// The pickup's photos. Until the pictures are downloaded each one is a grey
-/// tile with a camera.
+/// The pickup's photos: each one opens full size. One with no link (sample
+/// data), or that cannot be loaded, is a grey tile with a camera.
 class _Photos extends StatelessWidget {
-  const _Photos({required this.count});
+  const _Photos({required this.count, this.urls = const []});
 
   final int count;
+  final List<String> urls;
 
   @override
   Widget build(BuildContext context) {
@@ -217,20 +230,31 @@ class _Photos extends StatelessWidget {
           runSpacing: 8,
           children: [
             for (var i = 0; i < count; i++)
-              Container(
+              ClipRRect(
                 key: Key('customer-pickup-photo-$i'),
-                width: 90,
-                height: 70,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                child: Material(
                   color: AppColors.cool200,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: SvgPicture.asset(
-                  CustomerAssets.camera,
-                  width: 20,
-                  height: 20,
-                  colorFilter: SharedIcons.tint(AppColors.mutedText),
+                  child: InkWell(
+                    onTap: i < urls.length
+                        ? () => AppImagePreviewDialog.show(
+                            context,
+                            imageProvider: appImageSourceProvider(urls[i]),
+                          )
+                        : null,
+                    child: SizedBox(
+                      width: 90,
+                      height: 70,
+                      child: i < urls.length
+                          ? CachedAppImage(
+                              source: urls[i],
+                              width: 90,
+                              height: 70,
+                              placeholder: const _PhotoBlank(),
+                            )
+                          : const _PhotoBlank(),
+                    ),
+                  ),
                 ),
               ),
           ],
@@ -282,4 +306,18 @@ class _FlagButton extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PhotoBlank extends StatelessWidget {
+  const _PhotoBlank();
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SvgPicture.asset(
+      CustomerAssets.camera,
+      width: 20,
+      height: 20,
+      colorFilter: SharedIcons.tint(AppColors.mutedText),
+    ),
+  );
 }

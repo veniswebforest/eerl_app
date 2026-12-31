@@ -10,6 +10,8 @@ import 'package:pickup_supervisor/core/widgets/module_count_chip.dart';
 import 'package:pickup_supervisor/core/widgets/module_header.dart';
 import 'package:pickup_supervisor/core/widgets/module_page.dart';
 import 'package:pickup_supervisor/features/driver_labour/widgets/driver_labour_directory_widgets.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/data/requests_live_data.dart'
+    show requestDay;
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_sources_screens.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
@@ -26,7 +28,15 @@ class LivePickupPoint {
     required this.category,
     required this.paused,
     this.routeName,
+    this.lastPickupOn,
+    this.missed = 0,
   });
+
+  /// The day of the last pickup (`YYYY-MM-DD`); null: none yet.
+  final String? lastPickupOn;
+
+  /// Due pickups whose day passed without one.
+  final int missed;
 
   final String id;
   final String name;
@@ -56,6 +66,8 @@ class LivePickupPoint {
         category: r['pickup_category'] as String?,
         paused: r['status'] == 'PAUSED',
         routeName: r['route_name'] as String?,
+        lastPickupOn: r['last_pickup_on'] as String?,
+        missed: (r['missed'] as num?)?.toInt() ?? 0,
       ),
   ];
 }
@@ -121,6 +133,7 @@ class _PointsViewState extends State<_PointsView> {
         'WEEKLY' => l10n.supervisorWeekly,
         'BI_WEEKLY' => l10n.supervisorBiWeekly,
         'MONTHLY' => l10n.supervisorMonthly,
+        'ONE_TIME' => l10n.psOneTime,
         _ => l10n.supervisorOnCall,
       };
 
@@ -185,14 +198,12 @@ class _PointsViewState extends State<_PointsView> {
                     message: l10n.liveNoPickupPointsYetBody,
                   )
                 : shown.isEmpty
-                ? Center(
-                    child: Text(
-                      l10n.liveNoDataFound,
-                      key: const Key('pickup-points-empty'),
-                      style: DriverTextStyles.medium14.copyWith(
-                        color: DriverColors.neutral600,
-                      ),
-                    ),
+                ? ModuleEmptyState(
+                    key: const Key('pickup-points-empty'),
+                    expand: true,
+                    illustration: const MapEmptyIllustration(),
+                    title: l10n.psNoMatch,
+                    message: l10n.psNoMatchBody,
                   )
                 : ModuleSideBleed(
                     child: ListView.separated(
@@ -201,18 +212,29 @@ class _PointsViewState extends State<_PointsView> {
                       padding: const EdgeInsets.only(top: 4, bottom: 8),
                       itemCount: shown.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 12),
-                      itemBuilder: (_, i) => _PointCard(
-                        key: Key('pickup-point-${shown[i].id}'),
-                        point: shown[i],
-                        category: shown[i].category == null
-                            ? null
-                            : _label(l10n, shown[i].category),
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => PickupSupervisorSourceDetailScreen(
-                              mixed: shown[i].mixed,
-                              sourceName: shown[i].name,
-                              sourceId: shown[i].id,
+                      itemBuilder: (_, i) => _AreaGroup(
+                        // Docs: grouped by area (the list comes in that
+                        // order); the first point of an area carries its name.
+                        area: i == 0 || shown[i].area != shown[i - 1].area
+                            ? (shown[i].area.isEmpty
+                                  ? l10n.psNoArea
+                                  : shown[i].area)
+                            : null,
+                        first: i == 0,
+                        child: _PointCard(
+                          key: Key('pickup-point-${shown[i].id}'),
+                          point: shown[i],
+                          category: shown[i].category == null
+                              ? null
+                              : _label(l10n, shown[i].category),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  PickupSupervisorSourceDetailScreen(
+                                    mixed: shown[i].mixed,
+                                    sourceName: shown[i].name,
+                                    sourceId: shown[i].id,
+                                  ),
                             ),
                           ),
                         ),
@@ -224,6 +246,38 @@ class _PointsViewState extends State<_PointsView> {
       ),
     );
   }
+}
+
+class _AreaGroup extends StatelessWidget {
+  const _AreaGroup({
+    required this.area,
+    required this.first,
+    required this.child,
+  });
+
+  /// The area's name above its first point; null for the others.
+  final String? area;
+  final bool first;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => area == null
+      ? child
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(top: first ? 0 : 4, bottom: 8),
+              child: Text(
+                area!,
+                style: DriverTextStyles.semibold14.copyWith(
+                  color: DriverColors.neutral700,
+                ),
+              ),
+            ),
+            child,
+          ],
+        );
 }
 
 class _PointCard extends StatelessWidget {
@@ -278,7 +332,7 @@ class _PointCard extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(12),
           child: Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               boxShadow: const [
@@ -300,9 +354,11 @@ class _PointCard extends StatelessWidget {
                     color: DriverColors.neutral950,
                   ),
                 ),
-                if (point.area.isNotEmpty || point.address.isNotEmpty)
-                  line(point.address.isNotEmpty ? point.address : point.area),
+                // The area is the heading above.
+                if (point.address.isNotEmpty) line(point.address),
                 if (point.schedule.isNotEmpty) line(point.schedule),
+                if (requestDay(point.lastPickupOn).isNotEmpty)
+                  line(l10n.psLastPickup(requestDay(point.lastPickupOn))),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 6,
@@ -326,6 +382,12 @@ class _PointCard extends StatelessWidget {
                             DriverColors.primary50,
                             DriverColors.primary500,
                           ),
+                    if (point.missed > 0)
+                      tag(
+                        l10n.psMissedCount(point.missed),
+                        DriverColors.red50,
+                        DriverColors.red600,
+                      ),
                     if (point.paused)
                       tag(
                         l10n.rdLegendPaused,

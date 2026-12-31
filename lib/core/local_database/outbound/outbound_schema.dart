@@ -64,6 +64,8 @@ abstract final class OutboundSchema {
       warehouse_id TEXT NOT NULL REFERENCES warehouses (id),
       name         TEXT NOT NULL,
       phone        TEXT,
+      alt_phone    TEXT, -- a second number to reach them on (23 Dec 2026)
+      alt_phone_relation TEXT, -- whose it is: WIFE | HUSBAND | SON | … | OTHER
       id_number    TEXT,
       photo_url    TEXT,
       id_proof_url TEXT,

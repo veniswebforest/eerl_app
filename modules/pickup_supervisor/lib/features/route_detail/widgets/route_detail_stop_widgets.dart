@@ -75,22 +75,26 @@ class RouteDetailFilterChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
-        for (final filter in StopFilter.values)
-          _FilterChip(
-            key: Key('route-detail-filter-${filter.name}'),
-            label: _label(l10n, filter),
-            count: counts[filter] ?? 0,
-            selected: filter == selected,
-            color: routeStopFilterColor(filter),
-            dotColor: _routeStopFilterDotColor(filter),
-            selectedColor: _routeStopFilterStyle(filter)?.background,
-            onTap: () => onChanged(filter),
-          ),
-      ],
+    // One row that scrolls sideways instead of three rows of chips.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      child: Row(
+        spacing: 6,
+        children: [
+          for (final filter in StopFilter.values)
+            _FilterChip(
+              key: Key('route-detail-filter-${filter.name}'),
+              label: _label(l10n, filter),
+              count: counts[filter] ?? 0,
+              selected: filter == selected,
+              color: routeStopFilterColor(filter),
+              dotColor: _routeStopFilterDotColor(filter),
+              selectedColor: _routeStopFilterStyle(filter)?.background,
+              onTap: () => onChanged(filter),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -140,7 +144,7 @@ class _FilterChip extends StatelessWidget {
         customBorder: const StadiumBorder(),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -279,6 +283,14 @@ String routeStopFrequencyLabel(DriverLocalizations l10n, StopFrequency f) =>
       StopFrequency.onCall => l10n.rdFreqOnCall,
     };
 
+/// A stop's tag: "Extra" for an extra pickup, else how often it is visited.
+String? routeStopTagLabel(DriverLocalizations l10n, RouteStop stop) =>
+    stop.extra
+    ? l10n.rdExtra
+    : stop.frequency == null
+    ? null
+    : routeStopFrequencyLabel(l10n, stop.frequency!);
+
 /// A stop in today's list, styled by its status.
 class RouteDetailStopCard extends StatelessWidget {
   const RouteDetailStopCard({
@@ -339,7 +351,7 @@ class RouteDetailStopCard extends StatelessWidget {
             StopStatus.pending => (AppStatusColors.pendingSurface, null, 0.0),
           };
     final style = _statusStyle(status);
-    final frequency = stop.frequency;
+    final tag = routeStopTagLabel(l10n, stop);
 
     return Opacity(
       opacity: status == StopStatus.inactive ? .75 : 1,
@@ -378,7 +390,7 @@ class RouteDetailStopCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (frequency != null) ...[
+                        if (tag != null) ...[
                           const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -390,7 +402,7 @@ class RouteDetailStopCard extends StatelessWidget {
                               borderRadius: BorderRadius.circular(48),
                             ),
                             child: Text(
-                              routeStopFrequencyLabel(l10n, frequency),
+                              tag,
                               style: DriverTextStyles.semibold12.copyWith(
                                 color: DriverColors.neutral700,
                               ),

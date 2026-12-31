@@ -613,7 +613,7 @@ void main() {
 
   test('me.source: the pickup point as the screens show it', () {
     expect(data.pickupPointName, 'Webforest Test · Riverside Cafe');
-    expect(data.scheduleSummary, 'Every day except Sun, 08:00–10:00');
+    expect(data.scheduleSummary, 'Every day except Sun, 8–10 am');
     expect(data.city, 'Surat');
     expect(data.area, 'Webforest Test · Area 2 · do not use');
     expect(data.iecName, 'Webforest Test · IEC 2');
@@ -655,7 +655,7 @@ void main() {
       ('Webforest Test · PET Bottles', 8.5),
     ]);
     expect(today.totalKg, 20.5);
-    expect(today.photoCount, 1);
+    expect(today.photos, 1);
     // 04:09 UTC is 9:39 am in India.
     expect(today.collectedAt, DateTime(2026, 12, 25, 9, 39, 3));
     expect(today.vehicleNumber, 'GJ-00-TS-9001');
@@ -711,7 +711,7 @@ void main() {
     expect(schedule.status, CustomerRequestStatus.waiting);
     expect(
       schedule.summary,
-      'Every day except Sun, 10:00–12:00, from 5 Jan · '
+      'Every day except Sun, 10 am–12 pm, from 5 Jan · '
       'Reason: Business hours changed',
     );
     expect(schedule.withName, 'Webforest Test · IEC 2');

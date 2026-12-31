@@ -140,6 +140,7 @@ class _PayViewState extends State<_PayView> {
       lastDate: today,
       today: today,
       initialMonth: _paidOn,
+      singleDay: true,
     );
     if (range != null && mounted) setState(() => _paidOn = range.start);
   }

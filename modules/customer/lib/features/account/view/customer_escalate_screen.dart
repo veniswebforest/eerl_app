@@ -44,8 +44,9 @@ class _CustomerEscalateScreenState extends State<CustomerEscalateScreen> {
   }
 
   Future<void> _submit() async {
+    // The docs: `details` is optional on an escalation (1 to 500).
     final text = _text.text.trim();
-    if (text.isEmpty || _saving) return;
+    if (_saving) return;
     setState(() => _saving = true);
     try {
       await widget.onSubmit(text);
@@ -89,7 +90,7 @@ class _CustomerEscalateScreenState extends State<CustomerEscalateScreen> {
       button: CustomerSubmitButton(
         buttonKey: const Key('customer-escalate-submit'),
         label: l10n.sendToHead,
-        enabled: _text.text.trim().isNotEmpty,
+        enabled: true,
         saving: _saving,
         onPressed: _submit,
       ),
@@ -114,14 +115,14 @@ class _CustomerEscalateScreenState extends State<CustomerEscalateScreen> {
           ),
           const SizedBox(height: 16),
         ],
-        DashboardFieldLabel(l10n.stillWrong),
+        DashboardFieldLabel(l10n.stillWrong, required: false),
         const SizedBox(height: 8),
         DashboardTextArea(
           key: const Key('customer-escalate-text'),
           controller: _text,
           hint: l10n.stillWrongHint,
           height: 88,
-          maxLength: 300,
+          maxLength: 500,
         ),
         const SizedBox(height: 16),
         CustomerInfoNote(

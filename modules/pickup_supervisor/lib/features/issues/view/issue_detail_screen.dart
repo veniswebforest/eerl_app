@@ -120,11 +120,14 @@ class _IssueDetailViewState extends State<_IssueDetailView> {
     );
   }
 
+  /// The issue is about a pickup point, so its IEC is told too.
+  bool get _iecTold => _issue.iecName.trim().isNotEmpty;
+
   Future<void> _escalate() async {
     final ok = await showModulePopup<bool>(
       context,
       builder: (_) =>
-          const DriverLocalizationScope(child: EscalateIssuePopup()),
+          DriverLocalizationScope(child: EscalateIssuePopup(iecTold: _iecTold)),
     );
     if (ok != true || !mounted) return;
     if (!await _decide(resolve: false) || !mounted) return;
@@ -140,7 +143,9 @@ class _IssueDetailViewState extends State<_IssueDetailView> {
       context,
       kind: ModuleToastKind.success,
       title: l10n.isEscalatedToastTitle,
-      message: l10n.isEscalatedToastBody,
+      message: _iecTold
+          ? l10n.isEscalatedToastBody
+          : l10n.isEscalatedToastBodyOffice,
     );
   }
 
@@ -231,6 +236,8 @@ class _IssueDetailViewState extends State<_IssueDetailView> {
               (l10n.attentionDriver, issue.driverName),
               (l10n.attentionContactNumber, issue.phone),
               (l10n.attentionRoute, issue.route),
+              (l10n.psPickupPoint, issue.sourceName),
+              (l10n.sdIecExecutive, issue.iecName),
             ]),
           ),
         ),
@@ -239,13 +246,9 @@ class _IssueDetailViewState extends State<_IssueDetailView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DetailInfoGrid(
-                entries: [
-                  (
-                    moduleDetailLabel(l10n.isTypeLabel),
-                    l10n.issueType(issue.type),
-                  ),
-                ],
+              ModuleDetailFact(
+                label: moduleDetailLabel(l10n.isTypeLabel),
+                value: l10n.issueTypes(issue.types),
               ),
               if (issue.driverNote.trim().isNotEmpty) ...[
                 const SizedBox(height: 14),

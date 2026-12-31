@@ -2,6 +2,9 @@ import 'package:pickup_supervisor/core/utils/module_date_format.dart';
 import 'package:pickup_supervisor/features/collection_report/model/collection_report_models.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 
+/// A weight or count with at most two decimals (sums of decimals drift).
+num reportAmount(num value) => (value * 100).round() / 100;
+
 /// Localised labels for the collection report model.
 extension CollectionReportText on DriverLocalizations {
   String periodChip(ReportPeriod p) => switch (p) {
@@ -47,10 +50,13 @@ extension CollectionReportText on DriverLocalizations {
     LookAtOutcome.zeroKg => supervisorKg,
   };
 
-  String kgText(int kg) => rpKg(number(kg));
+  String kgText(num kg) => rpKg(number(reportAmount(kg)));
 
-  String totalText(CollectionReportData d) =>
-      rpTotal(number(d.kg), number(d.pcs));
+  String totalText(CollectionReportData d) => amountText(d.kg, d.pcs);
+
+  /// "5.5 kg + 12 pcs": the decimals the trips show, never rounded away.
+  String amountText(num kg, num pcs) =>
+      rpTotal(number(reportAmount(kg)), number(reportAmount(pcs)));
 
   /// "Sunrise School, Hotel Rajdhani and 2 more".
   String namesMore(ReportLookAtRow r) => _names(r, short: false);

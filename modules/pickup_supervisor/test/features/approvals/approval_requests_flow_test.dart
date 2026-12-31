@@ -34,7 +34,10 @@ void main() {
 
   testWidgets('to approve lists two requests with actions', (tester) async {
     await pump(tester);
-    expect(find.text('From your drivers and IEC Executives'), findsOneWidget);
+    expect(
+      find.text('From drivers, IEC Executives and customers'),
+      findsOneWidget,
+    );
     expect(find.text('To approve'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
     expect(find.text('12'), findsOneWidget);

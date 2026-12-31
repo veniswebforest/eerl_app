@@ -278,7 +278,7 @@ class _DriverVoiceNoteRecorderState extends State<DriverVoiceNoteRecorder> {
                       children: [
                         Text(
                           title,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: DriverTextStyles.semibold14.copyWith(
                             color: DriverColors.neutral950,

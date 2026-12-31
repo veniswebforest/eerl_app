@@ -313,7 +313,7 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
       ),
     );
     if (moved == null || moved.isEmpty || !mounted) return;
-    setState(() => _stops.removeWhere((s) => moved.contains(s.name)));
+    setState(() => _stops.removeWhere((s) => moved.contains(s.stopKey)));
   }
 
   void _completeTrip() => Navigator.of(context).push<void>(
@@ -432,11 +432,15 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
         child: RouteActionsSheet(
           title: _routeOnly
               ? name
+              : _live?.handedOver == true
+              ? l10n.psAtWarehouseTitle(name)
               : onRoute
               ? l10n.raOnRouteTitle(name)
               : l10n.taSheetTitle(name, _tripDate),
           message: _routeOnly
               ? l10n.liveNoTripToday
+              : _live?.handedOver == true
+              ? l10n.psAtWarehouseBody
               : onRoute
               ? l10n.raOnRouteBody
               : l10n.taSheetBody,
@@ -534,14 +538,11 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
-    // The map view has no Add sources, live or preview.
-    final showMap =
-        _state == TripState.onRoute &&
-        _isThisTrip &&
-        _view == RouteDetailView.map;
     final showAdd =
-        _state != TripState.approved &&
-        !showMap &&
+        // Docs: on a Planned trip and on Next 7 days, not on a trip that
+        // has already started.
+        (_state == TripState.planned ||
+            (_state == TripState.onRoute && !_isThisTrip)) &&
         !_cancelled &&
         !_switchedOff &&
         !_notUsingApp;
@@ -570,17 +571,19 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
         padding: EdgeInsets.zero,
         children: [
           RouteDetailTopBar(
-            title: l10n.rdTripDetails,
+            title: _routeOnly ? l10n.psRouteDetails : l10n.rdTripDetails,
             onMore: _switchedOff
                 ? null
                 : _state == TripState.approved || _cancelled
                 ? null
                 : _showActions,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           RouteDetailHeaderCard(
             summary: _summary,
             state: _state,
+            // A route with no trip yet has no trip status.
+            showStatus: !_routeOnly || _switchedOff,
             showStarted:
                 _state == TripState.onRoute && _isThisTrip && !_notUsingApp,
             change: _change,
@@ -611,14 +614,14 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
             ..._switchedOffContent(l10n)
           else ...[
             if (_state == TripState.approved) ...[
-              const SizedBox(height: 24),
+              const SizedBox(height: 12),
               RouteDetailWarehouseCard(
                 result:
                     _live?.warehouseResult ??
                     RouteDetailMockData.warehouseResult,
               ),
             ],
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             if (!_routeOnly) ...[
               ModuleSegmentedSwitch(
                 keyPrefix: 'route-detail-period',
@@ -630,7 +633,7 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
                       : RouteDetailPeriod.next7Days,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
             ],
             Text(
               _routeOnly
@@ -647,7 +650,7 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
                 color: DriverColors.neutral950,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
             ..._isThisTrip
                 ? _cancelled
                       ? [_cancelledNote(l10n)]
@@ -682,7 +685,7 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
                 _view = index == 0 ? RouteDetailView.list : RouteDetailView.map,
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
       ],
       if (onRoute && _view == RouteDetailView.map)
         _live != null
@@ -701,9 +704,9 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
           counts: counts,
           onChanged: (value) => setState(() => _filter = value),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
         for (var i = 0; i < visible.length; i++) ...[
-          if (i > 0) const SizedBox(height: 16),
+          if (i > 0) const SizedBox(height: 12),
           RouteDetailStopCard(
             key: Key('route-detail-stop-${visible[i].name}-$i'),
             stop: visible[i],
@@ -816,10 +819,11 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
             ? widget.screen.routeWeek?.upcoming ?? const <RouteStop>[]
             : RouteDetailMockData.nextSevenDaysStops);
     return [
-      if (_routeOnly && stops.isEmpty)
+      if ((_routeOnly || _live != null) && stops.isEmpty)
         Center(
           child: Text(
-            l10n.liveNoDataFound,
+            l10n.psNoPickupsWeek,
+            textAlign: TextAlign.center,
             key: const Key('route-detail-week-empty'),
             style: DriverTextStyles.medium14.copyWith(
               color: DriverColors.neutral600,
@@ -827,7 +831,7 @@ class _RouteDetailViewState extends State<_RouteDetailView> {
           ),
         ),
       for (var i = 0; i < stops.length; i++) ...[
-        if (i > 0) const SizedBox(height: 16),
+        if (i > 0) const SizedBox(height: 12),
         RouteDetailStopCard(
           key: Key('route-detail-upcoming-$i'),
           stop: stops[i],

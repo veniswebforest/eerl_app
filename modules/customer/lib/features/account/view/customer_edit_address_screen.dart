@@ -20,6 +20,16 @@ import 'package:flutter_svg/flutter_svg.dart';
 /// Where the phone is now; null when the location is off or not allowed.
 typedef CustomerLocate = Future<(double lat, double lng)?> Function();
 
+/// The server keeps one address line: its first part fills Building and the
+/// rest Street, so the customer corrects it instead of typing it all again.
+(String, String) customerAddressParts(String? address) {
+  final text = (address ?? '').trim();
+  final cut = text.indexOf(',');
+  return cut < 0
+      ? (text, '')
+      : (text.substring(0, cut).trim(), text.substring(cut + 1).trim());
+}
+
 /// CS-M04 Address and location: the pin on the gate, then the building, the
 /// street, the area and the PIN code. The change is a request; the current
 /// address stays until it is confirmed.
@@ -62,8 +72,15 @@ class CustomerEditAddressScreen extends StatefulWidget {
 
 class _CustomerEditAddressScreenState extends State<CustomerEditAddressScreen> {
   final _map = CustomerPinMapController();
-  late final _building = TextEditingController(text: widget.point.building);
-  late final _street = TextEditingController(text: widget.point.street);
+
+  late final _addressParts = customerAddressParts(widget.point.address);
+
+  late final _building = TextEditingController(
+    text: widget.point.building ?? _addressParts.$1,
+  );
+  late final _street = TextEditingController(
+    text: widget.point.street ?? _addressParts.$2,
+  );
   late final _pinCode = TextEditingController(text: _startPin);
   late final CustomerOption? _startArea = widget.areas
       .where((a) => a.name == widget.areaName)
@@ -114,8 +131,9 @@ class _CustomerEditAddressScreenState extends State<CustomerEditAddressScreen> {
   bool get _changedSomething =>
       _pinMoved ||
       widget.point.lat == null ||
-      _building.text.trim() != (widget.point.building ?? '').trim() ||
-      _street.text.trim() != (widget.point.street ?? '').trim() ||
+      _building.text.trim() !=
+          (widget.point.building ?? _addressParts.$1).trim() ||
+      _street.text.trim() != (widget.point.street ?? _addressParts.$2).trim() ||
       _pinCode.text.trim() != _startPin ||
       _area?.id != _startArea?.id;
 

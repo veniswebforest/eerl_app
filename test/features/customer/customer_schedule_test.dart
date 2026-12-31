@@ -316,7 +316,8 @@ void main() {
     await _tap(tester, 'customer-complaint-about-missedPickup');
     expect(_live(tester, 'customer-complaint-submit'), isFalse);
     await _tap(tester, 'customer-complaint-to-supervisor');
-    expect(_live(tester, 'customer-complaint-submit'), isTrue);
+    // The docs: a complaint's words are required.
+    expect(_live(tester, 'customer-complaint-submit'), isFalse);
 
     await _tap(tester, 'customer-complaint-pickup');
     await _tap(tester, 'customer-complaint-pickup-p-1014');
@@ -373,6 +374,11 @@ void main() {
     expect(find.text('Complaint or feedback'), findsWidgets);
     await _tap(tester, 'customer-complaint-to-iec');
     await _tap(tester, 'customer-complaint-about-feedback');
+    await tester.enterText(
+      find.byKey(const Key('customer-complaint-details')),
+      'A word about it',
+    );
+    await tester.pumpAndSettle();
     await _tap(tester, 'customer-complaint-submit');
 
     expect(find.textContaining('Complaint sent'), findsNothing);
@@ -382,9 +388,8 @@ void main() {
     await _settleToast(tester);
   });
 
-  testWidgets('with nobody named to send to, what it is about is enough', (
-    tester,
-  ) async {
+  testWidgets('with nobody named to send to, what it is about and the words '
+      'are enough', (tester) async {
     CustomerComplaint? sent;
     await tester.pumpWidget(
       MaterialApp(
@@ -402,6 +407,12 @@ void main() {
     expect(find.text('Send to'), findsNothing);
     expect(_live(tester, 'customer-complaint-submit'), isFalse);
     await _tap(tester, 'customer-complaint-about-other');
+    expect(_live(tester, 'customer-complaint-submit'), isFalse);
+    await tester.enterText(
+      find.byKey(const Key('customer-complaint-details')),
+      'A word about it',
+    );
+    await tester.pumpAndSettle();
     await _tap(tester, 'customer-complaint-submit');
 
     expect(sent!.sendTo, isNull);

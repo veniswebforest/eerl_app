@@ -52,6 +52,30 @@ class AuthRemoteService {
     return result;
   }
 
+  /// Sign out on the server (`POST /auth/logout`, this handset only). Tried
+  /// once and never thrown: the app forgets its token either way.
+  Future<void> logout(String accessToken) async {
+    final uri = Uri.parse(
+      '${AppConstants.apiBaseUrl}${AppConstants.logoutPath}',
+    );
+    AppLogger.apiRequest('POST', uri.path);
+    try {
+      await _client
+          .post(
+            uri,
+            headers: {
+              'accept': 'application/json',
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $accessToken',
+            },
+            body: jsonEncode(const <String, Object?>{}),
+          )
+          .timeout(const Duration(seconds: 5));
+    } catch (_) {
+      // Offline, slow or refused: signing out on the phone goes on.
+    }
+  }
+
   /// Sign-in by email (a Source login): answers in the same shape as
   /// [sendOtp]. `supervisorName` null means the code was emailed.
   Future<SendOtpResponse> sendEmailCode(String email) async {

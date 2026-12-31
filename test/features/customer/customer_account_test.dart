@@ -397,7 +397,8 @@ void main() {
                   .widgetList(find.byKey(const Key('customer-escalate-submit')))
                   .single
               is! Container;
-      expect(canSend(), isFalse);
+      // The docs: what is still wrong is optional on an escalation.
+      expect(canSend(), isTrue);
       await tester.enterText(
         find.byKey(const Key('customer-escalate-text')),
         'Bags were left outside the gate on 16 Oct.',

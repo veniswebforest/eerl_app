@@ -5,6 +5,7 @@ import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/core/widgets/module_page.dart';
 import 'package:pickup_supervisor/core/widgets/module_selection_rows.dart';
 import 'package:pickup_supervisor/core/widgets/module_tag.dart';
+import 'package:pickup_supervisor/features/driver_labour/model/alt_phone.dart';
 import 'package:pickup_supervisor/features/route_actions/model/route_actions_models.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 
@@ -113,6 +114,23 @@ class RouteActionsSheetTitle extends StatelessWidget {
   );
 }
 
+/// "Suresh Kumar (••• 3310)", or only the name when there is no number
+/// (a labourer's mobile is optional).
+String teamPersonLabel(DriverLocalizations l10n, TeamPerson p) =>
+    p.phoneTail.isEmpty ? p.name : l10n.ctPerson(p.name, p.phoneTail);
+
+/// "Busy: Route 2, 6 am–2 pm", "Free until …" or "Free today".
+String teamPersonState(DriverLocalizations l10n, TeamPerson p) {
+  if (p.busyWith case (final route, final time)) {
+    return l10n.ctBusy(route, time);
+  }
+  if (p.busyElsewhere) return l10n.ctBusyElsewhere;
+  if (p.freeUntil case (final route, final time)) {
+    return l10n.ctFreeUntil(route, time);
+  }
+  return l10n.ctFreeToday;
+}
+
 Widget _sheetNote(String text) => Text(
   text,
   style: DriverTextStyles.medium12.copyWith(color: DriverColors.neutral600),
@@ -144,19 +162,19 @@ class TeamPersonSheet extends StatelessWidget {
     Widget option(TeamPerson p) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: ModuleRadioCard(
-        key: Key('team-person-${p.phoneTail}'),
+        key: Key('team-person-${p.phoneTail.isEmpty ? p.id : p.phoneTail}'),
         selected: selected == null
             ? false
             : selected!.id != null
             ? selected!.id == p.id
             : selected!.phoneTail == p.phoneTail,
         dimmed: p.busy,
-        title: l10n.ctPerson(p.name, p.phoneTail),
-        subtitle: p.busyWith != null
-            ? l10n.ctBusy(p.busyWith!.$1, p.busyWith!.$2)
-            : p.freeUntil != null
-            ? l10n.ctFreeUntil(p.freeUntil!.$1, p.freeUntil!.$2)
-            : l10n.ctFreeToday,
+        title: teamPersonLabel(l10n, p),
+        // A labourer's second number goes under it: "98765 00011 · Son".
+        subtitle: [
+          teamPersonState(l10n, p),
+          ?altPhoneLine(l10n, p.altPhone, p.altPhoneRelation),
+        ].join('\n'),
         // A busy one is greyed but can be chosen: the screen warns.
         onTap: () => Navigator.of(context).pop(p),
       ),

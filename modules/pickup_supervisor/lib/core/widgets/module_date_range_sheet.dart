@@ -23,6 +23,7 @@ Future<DateTimeRange?> showModuleDateRangeSheet(
   DateTime? today,
   DateTime? initialMonth,
   bool weekdayInSummary = false,
+  bool singleDay = false,
 }) {
   return showModuleSheet<DateTimeRange>(
     context,
@@ -34,6 +35,7 @@ Future<DateTimeRange?> showModuleDateRangeSheet(
         today: today,
         initialMonth: initialMonth,
         weekdayInSummary: weekdayInSummary,
+        singleDay: singleDay,
         onApply: (range) => Navigator.of(context).pop(range),
       ),
     ),
@@ -54,7 +56,11 @@ class ModuleDateRangePicker extends StatefulWidget {
     this.initialMonth,
     this.initialRange,
     this.weekdayInSummary = false,
+    this.singleDay = false,
   });
+
+  /// One day only: each tap picks that day (a pickup date), never a range.
+  final bool singleDay;
 
   final DateTime? lastDate;
   final DateTime? firstDate;
@@ -118,7 +124,9 @@ class _ModuleDateRangePickerState extends State<ModuleDateRangePicker> {
   }
 
   void _tap(DateTime day) => setState(() {
-    if (_start == null || _end != null || day.isBefore(_start!)) {
+    if (widget.singleDay) {
+      _start = _end = day;
+    } else if (_start == null || _end != null || day.isBefore(_start!)) {
       _start = day;
       _end = null;
     } else {
@@ -185,6 +193,8 @@ class _ModuleDateRangePickerState extends State<ModuleDateRangePicker> {
               child: Text(
                 range == null
                     ? l10n.calPickDates
+                    : widget.singleDay
+                    ? _summary(l10n, range)
                     : l10n.calSelection(
                         _summary(l10n, range),
                         l10n.calDays(moduleRangeDays(range)),

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:flutter/material.dart';
@@ -74,7 +73,9 @@ class _SortedWasteFormViewState extends State<_SortedWasteFormView>
   String? _voicePath;
 
   bool get _canSave =>
-      _photos.every((photos) => photos.isNotEmpty) &&
+      // At least one material and scale photo for the stop; a photo of
+      // each item is optional (outbound doc, "Outcomes").
+      _photos.any((photos) => photos.isNotEmpty) &&
       // Each amount is required and must be more than 0.
       _collectedControllers.every((controller) => _positive(controller.text));
 
@@ -120,6 +121,8 @@ class _SortedWasteFormViewState extends State<_SortedWasteFormView>
     required String title,
   }) async {
     if (_photos[index].length >= _maximumPhotos) return;
+    // Else the keyboard opens again on the way back from the camera.
+    FocusManager.instance.primaryFocus?.unfocus();
     final photo = await DriverPhotoCaptureScope.of(
       context,
     ).capture(context, recoveryId: _recoveryId(index), title: title);
@@ -190,7 +193,6 @@ class _SortedWasteFormViewState extends State<_SortedWasteFormView>
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
-    final topInset = MediaQuery.paddingOf(context).top;
     final target = widget.target;
     final materials = target != null
         ? [
@@ -240,131 +242,138 @@ class _SortedWasteFormViewState extends State<_SortedWasteFormView>
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: DriverColors.background,
-        body: LayoutBuilder(
-          builder: (context, constraints) {
-            final pageWidth = DriverLayout.pageWidth(constraints.maxWidth);
-            return Align(
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                width: pageWidth,
-                height: constraints.maxHeight,
-                child: CustomScrollView(
-                  key: const Key('driver-sorted-form'),
-                  slivers: [
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(
-                        20,
-                        topInset + 18,
-                        20,
-                        math.max(MediaQuery.paddingOf(context).bottom, 20),
-                      ),
-                      sliver: SliverList.list(
-                        children: [
-                          DriverStopsPageHeader(
-                            title: l10n.sortedWasteForm,
-                            gap: 16,
-                            backAsset: 'assets/icons/driver_labour/back.svg',
-                            onBack: () => Navigator.of(context).pop(),
-                          ),
-                          const SizedBox(height: 24),
-                          DriverPickupStopSummary(
-                            title: target?.sourceName ?? l10n.abcTextileMills,
-                            subtitle: target != null
-                                ? l10n.stopPosition(
-                                    target.stopOrder,
-                                    target.totalStops,
-                                  )
-                                : l10n.sortedStopSixOfSeven,
-                            locationLabel: fixLabel(
-                              l10n,
-                              target,
-                              preview: widget.locationMatched,
-                            ),
-                            locationMatched: fixMatched(
-                              target,
-                              preview: widget.locationMatched,
-                            ),
-                          ),
-                          if (fixMismatch(
-                            target,
-                            preview: widget.locationMatched,
-                          )) ...[
-                            const SizedBox(height: 16),
-                            DriverLocationMismatchNotice(
-                              message: l10n.recordedLaterWarning,
-                            ),
-                          ],
-                          const SizedBox(height: 32),
-                          Text(
-                            l10n.captureMaterialScalePhoto,
-                            style: DriverTextStyles.semibold14.copyWith(
-                              color: DriverColors.neutral950,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          for (
-                            var index = 0;
-                            index < materials.length;
-                            index++
-                          ) ...[
-                            _SortedMaterialCard(
-                              data: materials[index],
-                              controller: _collectedControllers[index],
-                              photos: _photos[index],
-                              collectedLabel: l10n.collectedLabel,
-                              placeholder: l10n.exampleWeight,
-                              captureLabel: l10n.capturePhoto,
-                              captureKey: Key('driver-capture-photo-$index'),
-                              onCapture: () => _capturePhoto(
-                                index: index,
-                                title:
-                                    '${l10n.capturePhoto} - ${materials[index].name}',
-                              ),
-                              onRemove: (photoIndex) => setState(
-                                () => _photos[index].removeAt(photoIndex),
-                              ),
-                            ),
-                            if (index != materials.length - 1)
-                              const SizedBox(height: 16),
-                          ],
-                          const SizedBox(height: 32),
-                          Text(
-                            l10n.noteForSupervisorOptional,
-                            style: DriverTextStyles.medium14.copyWith(
-                              color: DriverColors.neutral950,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          DriverSupervisorNoteField(
-                            controller: _noteController,
-                            hint: l10n.typeANote,
-                            limitLabel: l10n.max150Characters,
-                          ),
-                          const SizedBox(height: 8),
-                          DriverVoiceNoteRecorder(
-                            onRecordingChanged: (path) => _voicePath = path,
-                          ),
-                          const SizedBox(height: 24),
-                          DriverFormButton(
-                            label: l10n.savePickup,
-                            enabled: _canSave && !_saving,
-                            onPressed: target != null
-                                ? () => _saveLive(target)
-                                : () => Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) =>
-                                          const DriverPickupSuccessScreen(),
-                                    ),
-                                  ),
-                          ),
-                        ],
+        // The save button stays in reach however long the form is.
+        bottomNavigationBar: DriverLayout.centered(
+          SafeArea(
+            minimum: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+            child: DriverFormButton(
+              label: l10n.savePickup,
+              enabled: _canSave && !_saving,
+              onPressed: target != null
+                  ? () => _saveLive(target)
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const DriverPickupSuccessScreen(),
                       ),
                     ),
-                  ],
+            ),
+          ),
+        ),
+        body: Padding(
+          // Scrolled content stays below the status bar.
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final pageWidth = DriverLayout.pageWidth(constraints.maxWidth);
+              return Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: pageWidth,
+                  height: constraints.maxHeight,
+                  child: CustomScrollView(
+                    key: const Key('driver-sorted-form'),
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(20, 18, 20, 16),
+                        sliver: SliverList.list(
+                          children: [
+                            DriverStopsPageHeader(
+                              title: l10n.sortedWasteForm,
+                              gap: 16,
+                              backAsset: 'assets/icons/driver_labour/back.svg',
+                              onBack: () => Navigator.of(context).pop(),
+                            ),
+                            const SizedBox(height: 24),
+                            DriverPickupStopSummary(
+                              title: target?.sourceName ?? l10n.abcTextileMills,
+                              subtitle: target != null
+                                  ? l10n.stopPosition(
+                                      target.stopOrder,
+                                      target.totalStops,
+                                    )
+                                  : l10n.sortedStopSixOfSeven,
+                              locationLabel: fixLabel(
+                                l10n,
+                                target,
+                                preview: widget.locationMatched,
+                              ),
+                              locationMatched: fixMatched(
+                                target,
+                                preview: widget.locationMatched,
+                              ),
+                            ),
+                            if (fixMismatch(
+                              target,
+                              preview: widget.locationMatched,
+                            )) ...[
+                              const SizedBox(height: 16),
+                              DriverLocationMismatchNotice(
+                                message: l10n.recordedLaterWarning,
+                              ),
+                            ],
+                            const SizedBox(height: 32),
+                            DriverRequiredLabel(
+                              label: l10n.captureMaterialScalePhoto,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              l10n.atLeastOnePhoto,
+                              style: DriverTextStyles.medium12.copyWith(
+                                color: DriverColors.neutral500,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            for (
+                              var index = 0;
+                              index < materials.length;
+                              index++
+                            ) ...[
+                              _SortedMaterialCard(
+                                data: materials[index],
+                                controller: _collectedControllers[index],
+                                photos: _photos[index],
+                                collectedLabel: l10n.collectedLabel,
+                                placeholder: l10n.exampleWeight,
+                                captureLabel: l10n.capturePhoto,
+                                captureKey: Key('driver-capture-photo-$index'),
+                                onCapture: () => _capturePhoto(
+                                  index: index,
+                                  title:
+                                      '${l10n.capturePhoto} - ${materials[index].name}',
+                                ),
+                                onRemove: (photoIndex) => setState(
+                                  () => _photos[index].removeAt(photoIndex),
+                                ),
+                              ),
+                              if (index != materials.length - 1)
+                                const SizedBox(height: 16),
+                            ],
+                            const SizedBox(height: 32),
+                            Text(
+                              l10n.noteForSupervisorOptional,
+                              style: DriverTextStyles.medium14.copyWith(
+                                color: DriverColors.neutral950,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            DriverSupervisorNoteField(
+                              controller: _noteController,
+                              hint: l10n.typeANote,
+                              limitLabel: l10n.max150Characters,
+                            ),
+                            const SizedBox(height: 8),
+                            DriverVoiceNoteRecorder(
+                              onRecordingChanged: (path) => _voicePath = path,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -425,8 +434,8 @@ class _SortedMaterialCard extends StatelessWidget {
         children: [
           Container(
             width: double.infinity,
-            height: 56,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             color: DriverColors.cool200,
             child: Row(
               children: [
@@ -444,7 +453,7 @@ class _SortedMaterialCard extends StatelessWidget {
                 Flexible(
                   child: Text(
                     '${data.name}  •  ${data.unit}',
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: DriverTextStyles.semibold14.copyWith(
                       color: DriverColors.cool950,
@@ -481,7 +490,6 @@ class _SortedMaterialCard extends StatelessWidget {
                 AppPhotoCapture(
                   captureKey: captureKey,
                   label: captureLabel,
-                  isRequired: true,
                   onCapture: canCapture ? onCapture : null,
                   photos: [
                     for (var index = 0; index < photos.length; index++)

@@ -6,6 +6,7 @@ import 'package:pickup_supervisor/core/widgets/module_segmented_switch.dart';
 import 'package:pickup_supervisor/core/widgets/module_page.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_dashboard_widgets.dart';
 import 'package:pickup_supervisor/features/driver_labour/model/driver_labour_mock_data.dart';
+import 'package:pickup_supervisor/features/driver_labour/model/alt_phone.dart';
 import 'package:pickup_supervisor/features/driver_labour/model/driver_labour_person.dart';
 import 'package:pickup_supervisor/features/driver_labour/view/driver_labour_detail_screen.dart';
 import 'package:pickup_supervisor/features/driver_labour/view/driver_labour_form_screen.dart';
@@ -161,17 +162,29 @@ class _DirectoryViewState extends State<_DirectoryView> {
                   )
                 : ModuleSideBleed(
                     child: ListView.separated(
+                      // Another tab or filter starts from its top.
+                      key: ValueKey((_kind, _showActive)),
                       clipBehavior: Clip.none,
                       // Room for the first card's top shadow.
                       padding: const EdgeInsets.only(top: 4, bottom: 8),
                       itemCount: people.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 16),
+                      separatorBuilder: (_, _) => const SizedBox(height: 12),
                       itemBuilder: (_, index) {
                         final person = people[index];
+                        final alt = altPhoneLine(
+                          l10n,
+                          person.altPhone,
+                          person.altPhoneRelation,
+                        );
                         return DriverLabourPersonCard(
                           key: Key('driver-labour-person-$index'),
                           name: person.name,
-                          phone: person.phone ?? l10n.dlNoPhone,
+                          // With no phone of their own, the second number
+                          // takes its place.
+                          phone:
+                              person.phone ?? person.altPhone ?? l10n.dlNoPhone,
+                          phoneText: person.phone == null ? alt : null,
+                          altLine: person.phone == null ? null : alt,
                           // Live: one list across every warehouse.
                           code: person.id == null ? null : person.code,
                           warehouse: person.id == null

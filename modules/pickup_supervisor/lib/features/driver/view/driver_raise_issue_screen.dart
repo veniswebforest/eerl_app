@@ -44,9 +44,7 @@ class _DriverRaiseIssueView extends StatefulWidget {
 
 class _DriverRaiseIssueViewState extends State<_DriverRaiseIssueView> {
   final TextEditingController _remarksController = TextEditingController();
-  final Set<_DriverIssueType> _selectedIssues = {
-    _DriverIssueType.vehicleBreakdown,
-  };
+  final Set<_DriverIssueType> _selectedIssues = {};
 
   @override
   void dispose() {
@@ -128,114 +126,119 @@ class _DriverRaiseIssueViewState extends State<_DriverRaiseIssueView> {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: DriverColors.background,
-        body: LayoutBuilder(
-          builder: (context, constraints) {
-            final pageWidth = DriverLayout.pageWidth(constraints.maxWidth);
-            final topPadding = mediaPadding.top + 18;
-            final bottomPadding = math.max(mediaPadding.bottom, 10.0);
-            return Align(
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                width: pageWidth,
-                height: constraints.maxHeight,
-                child: SingleChildScrollView(
-                  key: const Key('driver-raise-issue-scroll'),
-                  padding: EdgeInsets.fromLTRB(
-                    20,
-                    topPadding,
-                    20,
-                    bottomPadding,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight:
-                          constraints.maxHeight - topPadding - bottomPadding,
+        body: Padding(
+          // Scrolled content stays below the status bar.
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final pageWidth = DriverLayout.pageWidth(constraints.maxWidth);
+              const topPadding = 18.0;
+              final bottomPadding = math.max(mediaPadding.bottom, 10.0);
+              return Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: pageWidth,
+                  height: constraints.maxHeight,
+                  child: SingleChildScrollView(
+                    key: const Key('driver-raise-issue-scroll'),
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      topPadding,
+                      20,
+                      bottomPadding,
                     ),
-                    child: IntrinsicHeight(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          DriverStopsPageHeader(
-                            title: l10n.raiseAnIssue,
-                            gap: 16,
-                            backAsset: 'assets/icons/driver_labour/back.svg',
-                            onBack: () => Navigator.of(context).pop(),
-                          ),
-                          const SizedBox(height: 24),
-                          _RequiredIssueLabel(
-                            label: l10n.selectProblemsStruggling,
-                          ),
-                          const SizedBox(height: 8),
-                          for (
-                            var index = 0;
-                            index < _DriverIssueType.values.length;
-                            index++
-                          ) ...[
-                            _IssueOption(
-                              key: ValueKey(
-                                'driver-issue-${_DriverIssueType.values[index].name}',
-                              ),
-                              label: _issueLabel(
-                                l10n,
-                                _DriverIssueType.values[index],
-                              ),
-                              selected: _selectedIssues.contains(
-                                _DriverIssueType.values[index],
-                              ),
-                              onTap: () =>
-                                  _toggleIssue(_DriverIssueType.values[index]),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight:
+                            constraints.maxHeight - topPadding - bottomPadding,
+                      ),
+                      child: IntrinsicHeight(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            DriverStopsPageHeader(
+                              title: l10n.raiseAnIssue,
+                              gap: 16,
+                              backAsset: 'assets/icons/driver_labour/back.svg',
+                              onBack: () => Navigator.of(context).pop(),
                             ),
-                            if (index != _DriverIssueType.values.length - 1)
-                              const SizedBox(height: 8),
-                          ],
-                          const SizedBox(height: 24),
-                          // Needed only with "Other".
-                          ModuleFieldLabel(
-                            l10n.remarks,
-                            required: _selectedIssues.contains(
-                              _DriverIssueType.other,
+                            const SizedBox(height: 24),
+                            _RequiredIssueLabel(
+                              label: l10n.selectProblemsStruggling,
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          _RemarksField(
-                            controller: _remarksController,
-                            hint: l10n.addYourRemarks,
-                            limitLabel: l10n.max150Characters,
-                          ),
-                          const Spacer(),
-                          const SizedBox(height: 24),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 52,
-                            child: FilledButton(
-                              key: const Key('driver-submit-issue'),
-                              onPressed: _selectedIssues.isEmpty || _saving
-                                  ? null
-                                  : (OutboundLiveSession.of(context) == null
-                                        ? () {}
-                                        : _submit),
-                              style: FilledButton.styleFrom(
-                                padding: EdgeInsets.zero,
-                                backgroundColor: DriverColors.red500,
-                                disabledBackgroundColor:
-                                    DriverColors.neutral400,
-                                foregroundColor: DriverColors.surface,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                            const SizedBox(height: 8),
+                            for (
+                              var index = 0;
+                              index < _DriverIssueType.values.length;
+                              index++
+                            ) ...[
+                              _IssueOption(
+                                key: ValueKey(
+                                  'driver-issue-${_DriverIssueType.values[index].name}',
                                 ),
-                                textStyle: DriverTextStyles.bold16,
+                                label: _issueLabel(
+                                  l10n,
+                                  _DriverIssueType.values[index],
+                                ),
+                                selected: _selectedIssues.contains(
+                                  _DriverIssueType.values[index],
+                                ),
+                                onTap: () => _toggleIssue(
+                                  _DriverIssueType.values[index],
+                                ),
                               ),
-                              child: Text(l10n.submitIssue),
+                              if (index != _DriverIssueType.values.length - 1)
+                                const SizedBox(height: 8),
+                            ],
+                            const SizedBox(height: 24),
+                            // Needed only with "Other".
+                            ModuleFieldLabel(
+                              l10n.remarks,
+                              required: _selectedIssues.contains(
+                                _DriverIssueType.other,
+                              ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 8),
+                            _RemarksField(
+                              controller: _remarksController,
+                              hint: l10n.addYourRemarks,
+                              limitLabel: l10n.max150Characters,
+                            ),
+                            const Spacer(),
+                            const SizedBox(height: 24),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 52,
+                              child: FilledButton(
+                                key: const Key('driver-submit-issue'),
+                                onPressed: _selectedIssues.isEmpty || _saving
+                                    ? null
+                                    : (OutboundLiveSession.of(context) == null
+                                          ? () {}
+                                          : _submit),
+                                style: FilledButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  backgroundColor: DriverColors.primary500,
+                                  disabledBackgroundColor:
+                                      DriverColors.neutral400,
+                                  foregroundColor: DriverColors.surface,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  textStyle: DriverTextStyles.bold16,
+                                ),
+                                child: Text(l10n.submitIssue),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

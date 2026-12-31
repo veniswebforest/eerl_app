@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/driver_labour/data/driver_labour_live_data.dart';
 import 'package:pickup_supervisor/core/widgets/module_toast.dart';
+import 'package:pickup_supervisor/core/widgets/module_call_row.dart';
 import 'package:pickup_supervisor/core/widgets/module_detail_page.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_dashboard_widgets.dart';
+import 'package:pickup_supervisor/features/driver_labour/model/alt_phone.dart';
 import 'package:pickup_supervisor/features/driver_labour/model/driver_labour_person.dart';
 import 'package:pickup_supervisor/features/driver_labour/view/driver_labour_form_screen.dart';
 import 'package:pickup_supervisor/features/driver_labour/widgets/driver_labour_assets.dart';
@@ -41,14 +43,17 @@ class _DetailView extends StatefulWidget {
 class _DetailViewState extends State<_DetailView> {
   late bool _active = widget.person.active;
 
-  bool get _isDriver => widget.person.kind == DriverLabourKind.driver;
+  /// The person; after an edit, as saved.
+  late DriverLabourPerson _person = widget.person;
 
-  String get _warehouse => widget.person.warehouse ?? '';
+  bool get _isDriver => _person.kind == DriverLabourKind.driver;
+
+  String get _warehouse => _person.warehouse ?? '';
 
   /// Live: the online deactivate / activate; the list refreshes on the next
   /// sync. False (the server's message shown) when it was refused.
   Future<bool> _online({required bool active}) async {
-    final person = widget.person;
+    final person = _person;
     final session = OutboundLiveSession.of(context);
     final id = person.id;
     final warehouseId = person.warehouseId;
@@ -114,7 +119,7 @@ class _DetailViewState extends State<_DetailView> {
   }
 
   Future<void> _deactivate(DriverLocalizations l10n) async {
-    final person = widget.person;
+    final person = _person;
     final route = person.inUseRoute;
     if (route != null) {
       // On a route or coming trip: the server refuses (IN_USE).
@@ -152,8 +157,18 @@ class _DetailViewState extends State<_DetailView> {
     );
   }
 
+  Future<void> _edit() async {
+    final saved = await Navigator.of(context).push(
+      MaterialPageRoute<DriverLabourPerson>(
+        builder: (_) =>
+            DriverLabourFormScreen(kind: _person.kind, person: _person),
+      ),
+    );
+    if (saved != null && mounted) setState(() => _person = saved);
+  }
+
   Future<void> _reactivate(DriverLocalizations l10n) async {
-    final person = widget.person;
+    final person = _person;
     final confirmed = await showDriverLabourConfirmDialog(
       context,
       title: _isDriver
@@ -180,8 +195,8 @@ class _DetailViewState extends State<_DetailView> {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
-    final person = widget.person;
-    final phone = person.phone ?? l10n.dlNoPhone;
+    final person = _person;
+    final alt = altPhoneLine(l10n, person.altPhone, person.altPhoneRelation);
 
     return ModuleDetailPage(
       title: _isDriver ? l10n.uxDriverDetailsTitle : l10n.uxLabourDetailsTitle,
@@ -203,14 +218,7 @@ class _DetailViewState extends State<_DetailView> {
                   width: 20,
                   height: 20,
                 ),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => DriverLabourFormScreen(
-                      kind: person.kind,
-                      person: person,
-                    ),
-                  ),
-                ),
+                onPressed: _edit,
               ),
             ]
           : [
@@ -248,22 +256,55 @@ class _DetailViewState extends State<_DetailView> {
           ],
         ),
         DetailSection(
-          child: DetailInfoGrid(
-            entries: moduleDetailFacts([
-              (l10n.dlMobileLower, phone),
-              (l10n.dlIdNumber, person.idNumber),
-              (l10n.dlAddedOn, person.dateTime),
-            ]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // A labourer's numbers, each a row to call: their own, and the
+              // one of someone who reaches them.
+              if (!_isDriver) ...[
+                if (person.phone case final own?)
+                  ModuleCallRow(
+                    key: const Key('labour-call-mobile'),
+                    label: l10n.dlMobileLower,
+                    value: own,
+                    phone: own,
+                  )
+                else
+                  ModuleDetailFact(label: l10n.dlMobileLower, value: '—'),
+                const SizedBox(height: 12),
+                if (alt != null) ...[
+                  ModuleCallRow(
+                    key: const Key('labour-call-alternative'),
+                    label: l10n.dlAltNumber,
+                    value: alt,
+                    phone: person.altPhone!,
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ],
+              DetailInfoGrid(
+                entries: moduleDetailFacts([
+                  if (_isDriver)
+                    (l10n.dlMobileLower, person.phone ?? l10n.liveNoPhone),
+                  (l10n.dlIdNumber, person.idNumber),
+                  // The server sends no such date: left out, not a dash.
+                  if (person.id == null) (l10n.dlAddedOn, person.dateTime),
+                ]),
+              ),
+            ],
           ),
         ),
-        DetailSection(
-          title: l10n.dlProfilePhoto,
-          child: DriverLabourProofPhotos(
-            live: person.id != null,
-            photoUrl: person.photoUrl,
-            idProofUrl: person.idProofUrl,
+        if (person.id == null ||
+            (person.photoUrl?.trim().isNotEmpty ?? false) ||
+            (person.idProofUrl?.trim().isNotEmpty ?? false))
+          DetailSection(
+            title: l10n.dlProfilePhoto,
+            child: DriverLabourProofPhotos(
+              live: person.id != null,
+              photoUrl: person.photoUrl,
+              idProofUrl: person.idProofUrl,
+            ),
           ),
-        ),
       ],
     );
   }

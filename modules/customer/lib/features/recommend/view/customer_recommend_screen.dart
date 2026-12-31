@@ -76,7 +76,7 @@ class _CustomerRecommendScreenState extends State<CustomerRecommendScreen> {
 
   bool get _valid =>
       _name.text.trim().isNotEmpty &&
-      _person.text.trim().isNotEmpty &&
+      // The contact person is optional, as the server takes it.
       _digits.length == 10 &&
       _area != null;
 
@@ -143,7 +143,7 @@ class _CustomerRecommendScreenState extends State<CustomerRecommendScreen> {
           hint: l10n.businessNameHint,
         ),
         gap,
-        DashboardFieldLabel(l10n.contactPerson),
+        DashboardFieldLabel(l10n.contactPerson, required: false),
         small,
         DashboardTextField(
           key: const Key('customer-recommend-person'),

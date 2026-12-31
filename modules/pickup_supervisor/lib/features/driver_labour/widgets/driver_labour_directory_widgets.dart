@@ -8,6 +8,7 @@ import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/features/driver_labour/widgets/driver_labour_assets.dart';
 import 'package:pickup_supervisor/features/driver_labour/widgets/driver_labour_common_widgets.dart';
 import 'package:pickup_supervisor/core/utils/contact_launcher.dart';
+import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 
 class DriverLabourSearchField extends StatelessWidget {
   const DriverLabourSearchField({
@@ -71,7 +72,16 @@ class DriverLabourPersonCard extends StatelessWidget {
     this.inactive = false,
     this.code,
     this.warehouse,
+    this.phoneText,
+    this.altLine,
   });
+
+  /// What shows for [phone] when it is not the number alone (someone else's:
+  /// "98765 00011 · Son").
+  final String? phoneText;
+
+  /// Under the phone: a labourer's second number and whose it is.
+  final String? altLine;
 
   /// Live: the person's code and, under it, their warehouse.
   final String? code;
@@ -81,6 +91,8 @@ class DriverLabourPersonCard extends StatelessWidget {
   final String phone;
   final VoidCallback onTap;
   final bool inactive;
+
+  bool get _hasPhone => ContactLauncher.cleanNumber(phone).isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +121,7 @@ class DriverLabourPersonCard extends StatelessWidget {
                     children: [
                       Text(
                         name,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: DriverTextStyles.semibold16.copyWith(
                           color: inactive
@@ -130,7 +142,7 @@ class DriverLabourPersonCard extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           warehouse!,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: DriverTextStyles.medium12.copyWith(
                             color: DriverColors.neutral700,
@@ -144,7 +156,7 @@ class DriverLabourPersonCard extends StatelessWidget {
                             key: Key('driver-labour-call-$name'),
                             behavior: HitTestBehavior.opaque,
                             // Active people: the phone icon opens the dialer.
-                            onTap: inactive
+                            onTap: inactive || !_hasPhone
                                 ? null
                                 : () => ContactLauncher.call(context, phone),
                             child: Container(
@@ -152,7 +164,9 @@ class DriverLabourPersonCard extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: inactive
                                     ? DriverColors.red50
-                                    : DriverColors.primary100,
+                                    : _hasPhone
+                                    ? DriverColors.primary100
+                                    : DriverColors.cool100,
                                 borderRadius: BorderRadius.circular(15),
                               ),
                               child: SvgPicture.asset(
@@ -162,20 +176,42 @@ class DriverLabourPersonCard extends StatelessWidget {
                                 package: DriverLabourAssets.package,
                                 width: 20,
                                 height: 20,
+                                // No number to call: grey, not green.
+                                colorFilter: inactive || _hasPhone
+                                    ? null
+                                    : SharedIcons.tint(DriverColors.cool400),
                               ),
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text(
-                              phone,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: DriverTextStyles.medium14.copyWith(
-                                color: inactive
-                                    ? DriverColors.neutral600
-                                    : DriverColors.neutral700,
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _hasPhone
+                                      ? phoneText ?? phone
+                                      : DriverLocalizations.of(
+                                          context,
+                                        ).liveNoPhone,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: DriverTextStyles.medium14.copyWith(
+                                    color: inactive
+                                        ? DriverColors.neutral600
+                                        : DriverColors.neutral700,
+                                  ),
+                                ),
+                                if (altLine != null)
+                                  Text(
+                                    altLine!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: DriverTextStyles.medium12.copyWith(
+                                      color: DriverColors.neutral600,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                         ],

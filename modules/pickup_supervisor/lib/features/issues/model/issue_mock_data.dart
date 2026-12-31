@@ -9,7 +9,7 @@ abstract final class IssueMockData {
   static const issues = <SupervisorIssue>[
     SupervisorIssue(
       id: 'issue-ramesh',
-      type: IssueType.vehicleBreakdown,
+      types: [IssueType.vehicleBreakdown],
       driverName: 'Ramesh Ahir',
       phone: '9876543210',
       route: 'Adajan Morning',
@@ -23,7 +23,7 @@ abstract final class IssueMockData {
     ),
     SupervisorIssue(
       id: 'issue-mohan',
-      type: IssueType.sourceProblem,
+      types: [IssueType.sourceProblem],
       driverName: 'Mohan Lal',
       phone: '9898012345',
       route: 'Pal Gam Morning',
@@ -37,7 +37,7 @@ abstract final class IssueMockData {
     ),
     SupervisorIssue(
       id: 'issue-prakash',
-      type: IssueType.vehicleBreakdown,
+      types: [IssueType.vehicleBreakdown],
       driverName: 'Prakash Jadav',
       phone: '9825098250',
       route: 'Rander Evening',

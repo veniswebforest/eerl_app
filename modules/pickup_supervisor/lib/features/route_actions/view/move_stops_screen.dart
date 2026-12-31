@@ -1,3 +1,4 @@
+import 'package:pickup_supervisor/core/widgets/module_page.dart';
 import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/core/widgets/module_button.dart';
 import 'package:pickup_supervisor/core/widgets/module_choice_chip.dart';
+import 'package:pickup_supervisor/core/widgets/module_info_note.dart';
 import 'package:pickup_supervisor/core/widgets/module_modal.dart';
 import 'package:pickup_supervisor/core/widgets/module_selection_rows.dart';
 import 'package:pickup_supervisor/core/widgets/module_text_fields.dart';
@@ -19,7 +21,6 @@ import 'package:pickup_supervisor/features/route_detail/view/route_detail_screen
 import 'package:pickup_supervisor/features/route_detail/widgets/route_detail_stop_widgets.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
-import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 
 /// PS-M04 Move stops: send some stops of a planned trip to another Planned
 /// trip of the same day and warehouse. Pops with the names of the moved
@@ -89,10 +90,13 @@ class _MoveStopsViewState extends State<_MoveStopsView> {
   List<MoveTargetTrip> get _targets =>
       widget.liveTargets ?? RouteActionsMockData.moveTargets;
   late MoveTargetTrip? _target = _targets.isEmpty ? null : _targets.first;
+
+  /// By [RouteStop.stopKey]: a scheduled and an extra pickup of one pickup
+  /// point have the same name.
   late final Set<String> _ticked = {
     if (widget.liveTargets == null)
       for (final s in widget.screen.stops)
-        if (RouteActionsMockData.initiallyMoved.contains(s.name)) s.name,
+        if (RouteActionsMockData.initiallyMoved.contains(s.name)) s.stopKey,
   };
   bool _saving = false;
 
@@ -116,7 +120,7 @@ class _MoveStopsViewState extends State<_MoveStopsView> {
     final navigator = Navigator.of(context);
     final moved = [
       for (final s in widget.screen.stops)
-        if (_ticked.contains(s.name)) s.name,
+        if (_ticked.contains(s.stopKey)) s,
     ];
     final target = _target!;
     final session = OutboundLiveSession.of(context);
@@ -129,8 +133,8 @@ class _MoveStopsViewState extends State<_MoveStopsView> {
             tripId: fromTrip,
             toTripId: target.id!,
             duePickupIds: [
-              for (final s in widget.screen.stops)
-                if (_ticked.contains(s.name) && s.id != null) s.id!,
+              for (final s in moved)
+                if (s.id != null) s.id!,
             ],
             reason: _reasonCodes[_reason],
           ),
@@ -157,7 +161,7 @@ class _MoveStopsViewState extends State<_MoveStopsView> {
           key: const Key('move-stops-done'),
           title: l10n.msMovedTitle(moved.length),
           message: l10n.msMovedBody(
-            _names(l10n, moved),
+            _names(l10n, {for (final s in moved) s.name}.toList()),
             target.name,
             widget.screen.tripDate,
           ),
@@ -173,7 +177,7 @@ class _MoveStopsViewState extends State<_MoveStopsView> {
       ),
     );
     if (!mounted) return;
-    navigator.pop(moved.toSet());
+    navigator.pop({for (final s in moved) s.stopKey});
     if (openTarget) {
       navigator.push(
         MaterialPageRoute<void>(
@@ -187,95 +191,87 @@ class _MoveStopsViewState extends State<_MoveStopsView> {
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
     final s = widget.screen;
-    return Scaffold(
+    return ModulePage(
       key: const Key('move-stops-screen'),
-      backgroundColor: DriverColors.background,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: DriverLayout.pageMaxWidth,
+      bottom: Opacity(
+        opacity: _canMove ? 1 : .5,
+        child: ModuleButton(
+          key: const Key('move-stops-submit'),
+          label: l10n.msMove(_ticked.length),
+          height: 52,
+          onPressed: _canMove ? _move : null,
+        ),
+      ),
+      child: ListView(
+        clipBehavior: Clip.none,
+        key: const Key('move-stops-scroll'),
+        padding: EdgeInsets.zero,
+        children: [
+          RouteActionsHeader(
+            title: l10n.msTitle,
+            subtitle: l10n.taSheetTitle(s.routeName, s.tripDate),
+          ),
+          const SizedBox(height: 20),
+          ModuleFieldLabel(l10n.msWhy, required: true),
+          const SizedBox(height: 8),
+          ModuleChoiceWrap<MoveReason>(
+            keyPrefix: 'move-reason',
+            values: MoveReason.values,
+            labelOf: (r) => switch (r) {
+              MoveReason.breakdown => l10n.msBreakdown,
+              MoveReason.vehicleNotAvailable => l10n.msVehicleNa,
+              MoveReason.driverAbsent => l10n.msDriverAbsent,
+              MoveReason.other => l10n.ctOther,
+            },
+            isSelected: (r) => r == _reason,
+            onTap: (r) => setState(() => _reason = r),
+          ),
+          const SizedBox(height: 20),
+          ModuleFieldLabel(l10n.msMoveTo, required: true),
+          const SizedBox(height: 8),
+          if (_targets.isEmpty)
+            ModuleInfoNote(
+              key: const Key('move-stops-no-trip'),
+              message: l10n.msNoOtherTrip,
             ),
-            child: ListView(
-              key: const Key('move-stops-scroll'),
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-              children: [
-                RouteActionsHeader(
-                  title: l10n.msTitle,
-                  subtitle: l10n.taSheetTitle(s.routeName, s.tripDate),
-                ),
-                const SizedBox(height: 20),
-                ModuleFieldLabel(l10n.msWhy, required: true),
-                const SizedBox(height: 8),
-                ModuleChoiceWrap<MoveReason>(
-                  keyPrefix: 'move-reason',
-                  values: MoveReason.values,
-                  labelOf: (r) => switch (r) {
-                    MoveReason.breakdown => l10n.msBreakdown,
-                    MoveReason.vehicleNotAvailable => l10n.msVehicleNa,
-                    MoveReason.driverAbsent => l10n.msDriverAbsent,
-                    MoveReason.other => l10n.ctOther,
-                  },
-                  isSelected: (r) => r == _reason,
-                  onTap: (r) => setState(() => _reason = r),
-                ),
-                const SizedBox(height: 20),
-                ModuleFieldLabel(l10n.msMoveTo, required: true),
-                const SizedBox(height: 8),
-                for (final (i, t) in _targets.indexed) ...[
-                  if (i > 0) const SizedBox(height: 8),
-                  ModuleRadioCard(
-                    key: Key('move-target-$i'),
-                    selected: _target == t,
-                    title: t.name,
-                    subtitle: l10n.msTripLine(t.plate, t.driver, t.time),
-                    trailing: MoveTargetTag(contract: t.contract),
-                    onTap: () => setState(() => _target = t),
-                  ),
-                ],
-                const SizedBox(height: 20),
-                ModuleFieldLabel(
-                  l10n.msStopsToMove(_ticked.length),
-                  required: true,
-                ),
-                const SizedBox(height: 8),
-                for (final (i, stop) in s.stops.indexed) ...[
-                  ModuleCheckRow(
-                    key: Key('move-stop-$i'),
-                    checked: _ticked.contains(stop.name),
-                    label: l10n.msStopLine(
-                      stop.name,
-                      stop.frequency == null
-                          ? ''
-                          : routeStopFrequencyLabel(l10n, stop.frequency!),
-                      stop.schedule.time,
-                    ),
-                    onTap: () => setState(() {
-                      if (!_ticked.remove(stop.name)) _ticked.add(stop.name);
-                    }),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                Text(
-                  l10n.msHint,
-                  style: DriverTextStyles.medium12.copyWith(
-                    color: DriverColors.neutral400,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Opacity(
-                  opacity: _canMove ? 1 : .5,
-                  child: ModuleButton(
-                    key: const Key('move-stops-submit'),
-                    label: l10n.msMove(_ticked.length),
-                    height: 52,
-                    onPressed: _canMove ? _move : null,
-                  ),
-                ),
-              ],
+          for (final (i, t) in _targets.indexed) ...[
+            if (i > 0) const SizedBox(height: 8),
+            ModuleRadioCard(
+              key: Key('move-target-$i'),
+              selected: _target == t,
+              title: t.name,
+              subtitle: l10n.msTripLine(t.plate, t.driver, t.time),
+              trailing: MoveTargetTag(contract: t.contract),
+              onTap: () => setState(() => _target = t),
+            ),
+          ],
+          const SizedBox(height: 20),
+          ModuleFieldLabel(l10n.msStopsToMove(_ticked.length), required: true),
+          const SizedBox(height: 8),
+          for (final (i, stop) in s.stops.indexed) ...[
+            ModuleCheckRow(
+              key: Key('move-stop-$i'),
+              checked: _ticked.contains(stop.stopKey),
+              label: l10n.msStopLine(
+                stop.name,
+                routeStopTagLabel(l10n, stop) ?? '',
+                stop.schedule.time,
+              ),
+              onTap: () => setState(() {
+                if (!_ticked.remove(stop.stopKey)) {
+                  _ticked.add(stop.stopKey);
+                }
+              }),
+            ),
+            const SizedBox(height: 8),
+          ],
+          Text(
+            l10n.msHint,
+            style: DriverTextStyles.medium12.copyWith(
+              color: DriverColors.neutral400,
             ),
           ),
-        ),
+        ],
       ),
     );
   }

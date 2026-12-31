@@ -23,7 +23,12 @@ void main() {
     ).push(MaterialPageRoute<void>(builder: (_) => const RouteDetailScreen()));
     await tester.pumpAndSettle();
 
+    // Docs: Add sources only on Planned and Next 7 days, so not on the This
+    // trip tab of a trip that is on its way.
     final add = find.byKey(const Key('route-detail-add-sources'));
+    expect(add, findsNothing);
+    await tester.tap(find.byKey(const Key('route-detail-period-1')));
+    await tester.pumpAndSettle();
     expect(add, findsOneWidget);
     await tester.tap(add);
     await tester.pumpAndSettle();

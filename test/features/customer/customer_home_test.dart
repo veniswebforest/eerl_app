@@ -67,7 +67,7 @@ void main() {
 
       // The month is picked when Home opens.
       expect(find.text('This month'), findsOneWidget);
-      expect(find.text('133.0 kg'), findsOneWidget);
+      expect(find.text('133 kg'), findsOneWidget);
       expect(find.text('9 pickups · +12% on September'), findsOneWidget);
 
       expect(find.text('Milestone reached'), findsOneWidget);
@@ -219,7 +219,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Milk pouch'), findsOneWidget);
-      expect(find.text('71.0 kg'), findsOneWidget);
+      expect(find.text('71 kg'), findsOneWidget);
       expect(find.text('1 tonne recycled'), findsOneWidget);
       expect(find.text('Since March 2026\nNext: 2 tonnes'), findsOneWidget);
     });
@@ -240,7 +240,7 @@ void main() {
 
       await _tap(tester, 'customer-period-year');
       expect(find.text('By month'), findsOneWidget);
-      expect(find.text('1012.0 kg'), findsOneWidget);
+      expect(find.text('1012 kg'), findsOneWidget);
     });
 
     testWidgets('Share sends the card as a picture with the message', (

@@ -199,9 +199,6 @@ void main() {
       StopDetailScreen(stop: today('Sai Kirana Store')),
       ExtraPickupScreen(
         stopName: 'City Bakery',
-        address: 'Adajan',
-        time: '10 am – 12 pm',
-        routeName: 'Adajan Morning',
         initialDate: DateTime(2026, 10, 23),
       ),
     ]) {

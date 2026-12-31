@@ -134,8 +134,9 @@ class _CustomerPinMapState extends State<CustomerPinMap> {
                 ),
               ),
             ),
+            // At the top: the map's own mark and buttons sit at its foot.
             Positioned(
-              bottom: 10,
+              top: 10,
               child: IgnorePointer(
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -156,6 +157,67 @@ class _CustomerPinMapState extends State<CustomerPinMap> {
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The pickup point's place on a map that cannot be moved (My pickup
+/// point). [child], the pin with its coordinates, is drawn over the map and
+/// alone where the map does not load.
+class CustomerPointMap extends StatelessWidget {
+  const CustomerPointMap({
+    super.key,
+    required this.lat,
+    required this.lng,
+    required this.child,
+    this.height = 140,
+  });
+
+  final double lat;
+  final double lng;
+  final Widget child;
+  final double height;
+
+  /// Widget tests draw the box without the platform map.
+  @visibleForTesting
+  static bool showMap = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        height: height,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            const Positioned.fill(
+              child: ColoredBox(color: CustomerPinMap._backdrop),
+            ),
+            if (showMap)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: GoogleMap(
+                    initialCameraPosition: CameraPosition(
+                      target: LatLng(lat, lng),
+                      zoom: 16,
+                    ),
+                    liteModeEnabled: true,
+                    myLocationButtonEnabled: false,
+                    zoomControlsEnabled: false,
+                    mapToolbarEnabled: false,
+                    compassEnabled: false,
+                    scrollGesturesEnabled: false,
+                    zoomGesturesEnabled: false,
+                    tiltGesturesEnabled: false,
+                    rotateGesturesEnabled: false,
+                  ),
+                ),
+              ),
+            child,
           ],
         ),
       ),

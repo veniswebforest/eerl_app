@@ -1,3 +1,4 @@
+import 'package:customer/features/account/widgets/customer_pin_map.dart';
 import 'package:customer/core/customer_assets.dart';
 import 'package:customer/core/widgets/customer_info_note.dart';
 import 'package:customer/features/home/model/customer_home_data.dart';
@@ -54,7 +55,7 @@ class CustomerPickupPointScreen extends StatelessWidget {
     final tags = <(String?, IconData)>[
       (point.category, Icons.category_outlined),
       (point.materialMode, Icons.recycling_rounded),
-      (data.scheduleDays, Icons.event_repeat_outlined),
+      // The schedule is said once, in the facts below.
     ];
     final lat = point.lat, lng = point.lng;
     final facts = <(String, String)>[
@@ -142,14 +143,10 @@ class CustomerPickupPointScreen extends StatelessWidget {
                 if ((point.address ?? '').isNotEmpty)
                   _Fact(label: l10n.addressShort, value: point.address!),
                 if (lat != null && lng != null)
-                  Container(
+                  CustomerPointMap(
                     key: const Key('customer-point-pin'),
-                    height: 140,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary100.withValues(alpha: .6),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    lat: lat,
+                    lng: lng,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -159,11 +156,22 @@ class CustomerPickupPointScreen extends StatelessWidget {
                           height: 32,
                         ),
                         const SizedBox(height: 6),
-                        Text(
-                          '${lat.abs().toStringAsFixed(4)}° ${lat >= 0 ? 'N' : 'S'}, '
-                          '${lng.abs().toStringAsFixed(4)}° ${lng >= 0 ? 'E' : 'W'}',
-                          style: AppTextStyles.mediumSH9_12.copyWith(
-                            color: AppColors.neutral700,
+                        // On a white pill, so it reads over the map.
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.neutral50.withValues(alpha: .85),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '${lat.abs().toStringAsFixed(4)}° ${lat >= 0 ? 'N' : 'S'}, '
+                            '${lng.abs().toStringAsFixed(4)}° ${lng >= 0 ? 'E' : 'W'}',
+                            style: AppTextStyles.mediumSH9_12.copyWith(
+                              color: AppColors.neutral700,
+                            ),
                           ),
                         ),
                       ],

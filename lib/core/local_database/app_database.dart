@@ -18,7 +18,7 @@ class AppDatabase {
 
   static const _logTag = '[AppDatabase]';
   static const databaseName = 'eerl_local.db';
-  static const databaseVersion = 23;
+  static const databaseVersion = 24;
 
   /// `schema` on every `/bootstrap` call (30 Dec 2026): the date, YYYYMMDD, of
   /// the newest entry in the docs whose tables and columns this build has. The
@@ -429,6 +429,15 @@ class AppDatabase {
         'counts_on': 'TEXT',
       });
       _log('Added the wallet counting day column in version 23');
+    }
+    if (oldVersion < 24) {
+      // 23 Dec 2026 (outbound), no scope reset: a labourer on the phone has
+      // no second number until the server sends one, and null is right.
+      await _addMissingColumns(db, OutboundTables.warehouseLabour, const {
+        'alt_phone': 'TEXT',
+        'alt_phone_relation': 'TEXT',
+      });
+      _log('Added a labourer\'s alternative number columns in version 24');
     }
   }
 

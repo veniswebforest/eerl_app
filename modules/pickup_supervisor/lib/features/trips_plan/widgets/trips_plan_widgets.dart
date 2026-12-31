@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/data/supervisor_route_opener.dart';
 import 'package:pickup_supervisor/core/widgets/trip_status_style.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -163,7 +165,7 @@ class _Chip extends StatelessWidget {
         customBorder: const StadiumBorder(),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: child,
         ),
       ),
@@ -283,34 +285,36 @@ class TripsPlanTripCard extends StatelessWidget {
     return TripsPlanCard(
       // The same colour as on the trip's own screen.
       accent: tone.strip,
-      onTap: () => Navigator.push(
-        context,
-        // Real trips open the route; an expected day opens its next 7 days.
-        MaterialPageRoute<void>(
-          builder: (_) => trip.id != null
-              ? RouteDetailScreen(tripId: trip.id)
-              : RouteDetailScreen(
-                  tripState: switch (trip.status) {
-                    TripStatus.planned => TripState.planned,
-                    TripStatus.approved => TripState.approved,
-                    TripStatus.onRoute ||
-                    TripStatus.expected => TripState.onRoute,
-                  },
-                  initialPeriod: trip.status == TripStatus.expected
-                      ? RouteDetailPeriod.next7Days
-                      : RouteDetailPeriod.today,
-                  driverNotUsingApp:
-                      trip.alert == TripAlert.driverNotUsingApp &&
-                      trip.status == TripStatus.onRoute,
-                  // Changed before it started: the swap shows on the trip.
-                  teamChange:
-                      trip.alert == TripAlert.changedForToday &&
-                          trip.status == TripStatus.onRoute
-                      ? RouteActionsMockData.adajanTodayChange
-                      : null,
-                ),
-        ),
-      ),
+      onTap: () => trip.routeId != null && trip.id == null
+          ? _openExpected(context, trip.routeId!)
+          : Navigator.push(
+              context,
+              // Real trips open the route; an expected day opens its next 7 days.
+              MaterialPageRoute<void>(
+                builder: (_) => trip.id != null
+                    ? RouteDetailScreen(tripId: trip.id)
+                    : RouteDetailScreen(
+                        tripState: switch (trip.status) {
+                          TripStatus.planned => TripState.planned,
+                          TripStatus.approved => TripState.approved,
+                          TripStatus.onRoute ||
+                          TripStatus.expected => TripState.onRoute,
+                        },
+                        initialPeriod: trip.status == TripStatus.expected
+                            ? RouteDetailPeriod.next7Days
+                            : RouteDetailPeriod.today,
+                        driverNotUsingApp:
+                            trip.alert == TripAlert.driverNotUsingApp &&
+                            trip.status == TripStatus.onRoute,
+                        // Changed before it started: the swap shows on the trip.
+                        teamChange:
+                            trip.alert == TripAlert.changedForToday &&
+                                trip.status == TripStatus.onRoute
+                            ? RouteActionsMockData.adajanTodayChange
+                            : null,
+                      ),
+              ),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -336,9 +340,7 @@ class TripsPlanTripCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              TripStatusChip(tone: tone),
-              const SizedBox(width: 8),
+              const SizedBox(width: 12),
               // Call driver sits beside the name to keep the card short.
               _CallDriverButton(phone: trip.driverPhone),
             ],
@@ -347,7 +349,9 @@ class TripsPlanTripCard extends StatelessWidget {
           Wrap(
             spacing: 6,
             runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              TripStatusChip(tone: tone),
               ModuleTag(
                 label: vehicleLabel,
                 tone: isOwn ? ModuleTagTone.blue : ModuleTagTone.pink,
@@ -397,6 +401,13 @@ class TripsPlanTripCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// An expected day has no trip yet: its route's next 7 days.
+  void _openExpected(BuildContext context, String routeId) {
+    final session = OutboundLiveSession.of(context);
+    if (session == null) return;
+    openSupervisorRoute(context, session, routeId, next7Days: true);
   }
 
   String _crewLine(DriverLocalizations l10n) {

@@ -9,6 +9,9 @@ class TeamPerson {
     required this.phoneTail,
     this.freeUntil,
     this.busyWith,
+    this.busyElsewhere = false,
+    this.altPhone,
+    this.altPhoneRelation,
   });
 
   /// Live: the driver's user id or the labourer's id.
@@ -28,7 +31,25 @@ class TeamPerson {
   /// The trip that clashes: (route, time). Busy people only warn.
   final (String, String)? busyWith;
 
-  bool get busy => busyWith != null;
+  /// The server has them on a trip this phone does not hold (another
+  /// supervisor's): busy, without its route and time.
+  final bool busyElsewhere;
+
+  /// A labourer's second number and whose it is (a code).
+  final String? altPhone;
+  final String? altPhoneRelation;
+
+  bool get busy => busyWith != null || busyElsewhere;
+
+  TeamPerson asBusyElsewhere() => TeamPerson(
+    id: id,
+    phone: phone,
+    name: name,
+    phoneTail: phoneTail,
+    busyElsewhere: true,
+    altPhone: altPhone,
+    altPhoneRelation: altPhoneRelation,
+  );
 }
 
 /// Why the team changes for one trip.

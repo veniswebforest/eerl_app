@@ -85,124 +85,148 @@ class _DriverStopDetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
-    final topInset = MediaQuery.paddingOf(context).top;
     final isMixed = pickupType == DriverPickupType.mixed;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: DriverColors.background,
-        body: LayoutBuilder(
-          builder: (context, constraints) {
-            final pageWidth = DriverLayout.pageWidth(constraints.maxWidth);
-            return Align(
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                width: pageWidth,
-                height: constraints.maxHeight,
-                child: CustomScrollView(
-                  key: const Key('driver-stop-detail'),
-                  slivers: [
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(
-                        20,
-                        topInset + 18,
-                        20,
-                        math.max(MediaQuery.paddingOf(context).bottom, 20),
-                      ),
-                      sliver: SliverList.list(
-                        children: [
-                          DriverStopsPageHeader(
-                            title: l10n.stopDetail,
-                            gap: 16,
-                            backAsset: 'assets/icons/driver/stops_v2/back.svg',
-                            onBack: () => Navigator.of(context).pop(),
-                          ),
-                          const SizedBox(height: 24),
-                          _SourceCard(isMixed: isMixed, live: live?.stop),
-                          const SizedBox(height: 16),
-                          _PickupPersonCard(isMixed: isMixed, live: live?.stop),
-                          const SizedBox(height: 16),
-                          _RequestInformationCard(
-                            isMixed: isMixed,
-                            live: live?.stop,
-                          ),
-                          const SizedBox(height: 16),
-                          _DescriptionCard(live: live?.stop),
-                          const SizedBox(height: 32),
-                          DriverPrimaryButton(
-                            key: const Key('driver-start-pickup'),
-                            label: l10n.startPickup,
-                            radius: 12,
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => isMixed
-                                    ? DriverMixedWasteFormScreen(
-                                        target: live?.target,
-                                      )
-                                    : DriverSortedWasteFormScreen(
-                                        target: live?.target,
-                                      ),
+        body: Padding(
+          // Scrolled content stays below the status bar.
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final pageWidth = DriverLayout.pageWidth(constraints.maxWidth);
+              return Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: pageWidth,
+                  height: constraints.maxHeight,
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: CustomScrollView(
+                          key: const Key('driver-stop-detail'),
+                          slivers: [
+                            SliverPadding(
+                              padding: EdgeInsets.fromLTRB(20, 18, 20, 16),
+                              sliver: SliverList.list(
+                                children: [
+                                  DriverStopsPageHeader(
+                                    title: l10n.stopDetail,
+                                    gap: 16,
+                                    backAsset:
+                                        'assets/icons/driver/stops_v2/back.svg',
+                                    onBack: () => Navigator.of(context).pop(),
+                                  ),
+                                  const SizedBox(height: 24),
+                                  _SourceCard(
+                                    isMixed: isMixed,
+                                    live: live?.stop,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  _PickupPersonCard(
+                                    isMixed: isMixed,
+                                    live: live?.stop,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  _RequestInformationCard(
+                                    isMixed: isMixed,
+                                    live: live?.stop,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  _DescriptionCard(live: live?.stop),
+                                ],
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 52,
-                            child: OutlinedButton.icon(
-                              key: const Key('driver-nothing-to-collect'),
+                          ],
+                        ),
+                      ),
+                      // The stop's actions stay in sight, pinned at the bottom.
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          20,
+                          8,
+                          20,
+                          math.max(MediaQuery.paddingOf(context).bottom, 12),
+                        ),
+                        child: Column(
+                          children: [
+                            DriverPrimaryButton(
+                              key: const Key('driver-start-pickup'),
+                              label: l10n.startPickup,
+                              radius: 12,
                               onPressed: () => Navigator.of(context).push(
                                 MaterialPageRoute<void>(
-                                  builder: (_) => DriverNothingToCollectScreen(
+                                  builder: (_) => isMixed
+                                      ? DriverMixedWasteFormScreen(
+                                          target: live?.target,
+                                        )
+                                      : DriverSortedWasteFormScreen(
+                                          target: live?.target,
+                                        ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 48,
+                              child: OutlinedButton.icon(
+                                key: const Key('driver-nothing-to-collect'),
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) =>
+                                        DriverNothingToCollectScreen(
+                                          target: live?.target,
+                                        ),
+                                  ),
+                                ),
+                                icon: SvgPicture.asset(
+                                  '$_assets/scale_button.svg',
+                                  package: _package,
+                                  width: 20,
+                                  height: 20,
+                                ),
+                                label: Text(l10n.nothingToCollectWeight),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: DriverColors.neutral900,
+                                  side: const BorderSide(
+                                    color: Color(0xFF9AA3AD),
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  textStyle: DriverTextStyles.bold16,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            // The stop is left for the gate team to enter.
+                            TextButton(
+                              key: const Key('driver-gate-team-will-enter'),
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => DriverGateTeamEntryScreen(
                                     target: live?.target,
                                   ),
                                 ),
                               ),
-                              icon: SvgPicture.asset(
-                                '$_assets/scale_button.svg',
-                                package: _package,
-                                width: 20,
-                                height: 20,
-                              ),
-                              label: Text(l10n.nothingToCollectWeight),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: DriverColors.neutral900,
-                                side: const BorderSide(
-                                  color: Color(0xFF9AA3AD),
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size.fromHeight(44),
+                                foregroundColor: DriverColors.primary500,
                                 textStyle: DriverTextStyles.bold16,
                               ),
+                              child: Text(l10n.gateTeamWillEnter),
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          // The stop is left for the gate team to enter.
-                          TextButton(
-                            key: const Key('driver-gate-team-will-enter'),
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => DriverGateTeamEntryScreen(
-                                  target: live?.target,
-                                ),
-                              ),
-                            ),
-                            style: TextButton.styleFrom(
-                              minimumSize: const Size.fromHeight(44),
-                              foregroundColor: DriverColors.primary500,
-                              textStyle: DriverTextStyles.bold16,
-                            ),
-                            child: Text(l10n.gateTeamWillEnter),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -241,7 +265,7 @@ class _SourceCard extends StatelessWidget {
                 Text(
                   live?.sourceName ??
                       (isMixed ? l10n.shreeSaiDairy : l10n.abcTextileMills),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: DriverTextStyles.semibold16.copyWith(
                     color: DriverColors.neutral900,
@@ -424,16 +448,15 @@ class _RequestInformationCard extends StatelessWidget {
                     ? (live!.window ?? l10n.liveAnyTime)
                     : l10n.pickupSchedule,
               ),
-              (
-                l10n.expectedWeight,
-                live != null
-                    ? (live!.expectedQtyKg == null
-                          ? '—'
-                          : l10n.liveKg(formatKg(live!.expectedQtyKg!)))
-                    : isMixed
-                    ? l10n.mixedExpectedWeightValue
-                    : l10n.expectedWeightValue,
-              ),
+              if (live == null || live!.expectedQtyKg != null)
+                (
+                  l10n.expectedWeight,
+                  live != null
+                      ? l10n.liveKg(formatKg(live!.expectedQtyKg!))
+                      : isMixed
+                      ? l10n.mixedExpectedWeightValue
+                      : l10n.expectedWeightValue,
+                ),
             ],
           ),
           const _Divider(),

@@ -72,6 +72,37 @@ void main() {
     expect(find.text('Route Saved!'), findsOneWidget);
   });
 
+  testWidgets('the labour names open above the keyboard', (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: PickupSupervisorAddRouteAssignmentScreen(
+          routeName: 'Adajan Morning',
+          shift: 'Morning',
+          warehouse: 'Surat',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('add-route-vehicle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('vehicle-option-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('add-route-labour')));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('add-route-labour')), 'Ra');
+    await tester.pumpAndSettle();
+    final name = tester.getRect(find.byKey(const Key('labour-option-0')));
+    expect(name.bottom, lessThan(480));
+    expect(
+      tester.getRect(find.byKey(const Key('add-route-labour'))).top,
+      greaterThan(0),
+    );
+  });
+
   testWidgets(
     'validates new people and opens the camera-only capture adapter',
     (tester) async {
@@ -131,6 +162,13 @@ void main() {
         find.byKey(const Key('add-driver-capture-photo')),
       );
       await tester.tap(find.byKey(const Key('add-driver-capture-photo')));
+      await tester.pump();
+      expect(cameraOpened, isTrue);
+      // The profile photo and the ID proof are two fields.
+      cameraOpened = false;
+      final idProof = find.byKey(const Key('add-driver-capture-id-proof'));
+      await tester.ensureVisible(idProof);
+      await tester.tap(idProof);
       await tester.pump();
       expect(cameraOpened, isTrue);
 
@@ -234,7 +272,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('vehicle-option-0')));
     await tester.pumpAndSettle();
-    expect(find.text('Capacity 3000 KG'), findsOneWidget);
+    expect(find.text('Capacity 3000 kg'), findsOneWidget);
     await tester.tap(find.byKey(const Key('add-route-driver')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('driver-option-0')));
@@ -246,6 +284,75 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('None'), findsOneWidget);
+  });
+
+  Future<void> choose(WidgetTester tester, String field, String option) async {
+    await tester.ensureVisible(find.byKey(Key(field)));
+    await tester.tap(find.byKey(Key(field)));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(Key(option)));
+    await tester.tap(find.byKey(Key(option)));
+    await tester.pumpAndSettle();
+  }
+
+  String typed(WidgetTester tester, String field) => tester
+      .widget<TextField>(
+        find.descendant(
+          of: find.byKey(Key(field)),
+          matching: find.byType(TextField),
+        ),
+      )
+      .controller!
+      .text;
+
+  testWidgets('emptying the labour box takes the labourer off the route', (
+    tester,
+  ) async {
+    await pumpStep2(tester);
+    await choose(tester, 'add-route-vehicle', 'vehicle-option-0');
+    await choose(tester, 'add-route-driver', 'driver-option-0');
+    await choose(tester, 'add-route-labour', 'labour-option-0');
+    await tester.enterText(find.byKey(const Key('add-route-labour')), '');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('add-route-step2-continue')));
+    await tester.pumpAndSettle();
+    expect(find.text('None'), findsOneWidget);
+  });
+
+  testWidgets('a changed driver name is nobody until one is chosen', (
+    tester,
+  ) async {
+    await pumpStep2(tester);
+    await choose(tester, 'add-route-vehicle', 'vehicle-option-0');
+    await choose(tester, 'add-route-driver', 'driver-option-0');
+    await tester.enterText(find.byKey(const Key('add-route-driver')), 'Sur');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('add-route-step2-continue')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('supervisor-add-route-review')), findsNothing);
+    // Going to the next box drops the half-typed name.
+    await tester.tap(find.byKey(const Key('add-route-labour')));
+    await tester.pumpAndSettle();
+    expect(typed(tester, 'add-route-driver'), isEmpty);
+  });
+
+  testWidgets('another van keeps the driver and the labourer', (tester) async {
+    await pumpStep2(tester);
+    await choose(tester, 'add-route-vehicle', 'vehicle-option-0');
+    await choose(tester, 'add-route-driver', 'driver-option-0');
+    await choose(tester, 'add-route-labour', 'labour-option-0');
+    final driver = typed(tester, 'add-route-driver');
+    final labour = typed(tester, 'add-route-labour');
+    await choose(tester, 'add-route-vehicle', 'vehicle-option-1');
+    expect(typed(tester, 'add-route-driver'), driver);
+    await tester.tap(find.byKey(const Key('add-route-step2-continue')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('supervisor-add-route-review')),
+      findsOneWidget,
+    );
+    expect(find.text(driver), findsOneWidget);
+    expect(find.text(labour), findsOneWidget);
   });
 
   testWidgets('hired truck: typed details, no app driver', (tester) async {
@@ -285,8 +392,10 @@ void main() {
       find.byKey(const Key('supervisor-add-route-review')),
       findsOneWidget,
     );
-    expect(find.text('GJ-05-EE-1002  (Shree Ram Transport)'), findsOneWidget);
-    expect(find.text('Capacity 3000 KG'), findsOneWidget);
+    expect(
+      find.text('GJ-05-EE-1002  (Shree Ram Transport)\nCapacity 3000 kg'),
+      findsOneWidget,
+    );
     expect(find.text('Kishan (99780 44120)'), findsOneWidget);
   });
 }

@@ -373,10 +373,13 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const Key('source-detail-status')),
-        matching: find.text('Unassigned'),
+        matching: find.text('On a route'),
       ),
       findsOneWidget,
     );
+    // Its route opens from here; it is not offered for another one.
+    expect(find.byKey(const Key('source-open-route')), findsOneWidget);
+    expect(find.byKey(const Key('source-add-to-route')), findsNothing);
   });
 
   testWidgets('a Home category row opens the list on that category', (

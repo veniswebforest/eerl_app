@@ -136,7 +136,11 @@ void main() {
       (StopFilter.cancelled, DriverColors.purple50),
       (StopFilter.collected, DriverColors.primary100),
     ]) {
-      await tester.tap(find.byKey(Key('route-detail-filter-${filter.name}')));
+      final chip = find.byKey(Key('route-detail-filter-${filter.name}'));
+      // The chips are one row that scrolls sideways.
+      await tester.ensureVisible(chip);
+      await tester.pumpAndSettle();
+      await tester.tap(chip);
       await tester.pumpAndSettle();
       expect(fill(filter), color, reason: filter.name);
       expect(fill(StopFilter.all), DriverColors.neutral50);

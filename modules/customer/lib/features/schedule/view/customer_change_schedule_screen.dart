@@ -264,7 +264,7 @@ class _CustomerChangeScheduleScreenState
             (CustomerChangeReason.other, l10n.reasonOther),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 16),
         DashboardFieldLabel(l10n.noteLabel, required: false),
         const SizedBox(height: 8),
         DashboardTextArea(

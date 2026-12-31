@@ -437,7 +437,7 @@
   "recommendSubtitle": "Know a business with waste to recycle? Our team will contact them.",
   "businessName": "Business name",
   "businessNameHint": "e.g. Hotel Rajdhani",
-  "contactPerson": "Contact person",
+  "contactPerson": "Contact person (optional)",
   "contactPersonHint": "e.g. Rakesh Joshi",
   "mobileNumber": "Mobile number",
   "mobileNumberHint": "e.g. 98765 43210",
@@ -801,7 +801,7 @@
       }
     }
   },
-  "stillWrong": "What is still wrong",
+  "stillWrong": "What is still wrong (optional)",
   "stillWrongHint": "Tell us what has not been put right",
   "goesToHead": "Goes to {name} (Collection Head), with your follow-ups. You see the reply in My requests.",
   "@goesToHead": {
@@ -1035,5 +1035,21 @@
     }
   },
   "extraCallSupervisor": "Call your Pickup Supervisor for an extra pickup.",
-  "escalateNotYet": "Escalate Not Open Yet"
+  "escalateNotYet": "Escalate Not Open Yet",
+  "decidedByName": "By {name}",
+  "@decidedByName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "iecWillContact": "{name} from our team will contact them.",
+  "@iecWillContact": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

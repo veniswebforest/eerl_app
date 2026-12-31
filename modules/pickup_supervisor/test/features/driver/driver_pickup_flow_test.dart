@@ -80,6 +80,30 @@ void main() {
     expect(find.text('Location is off'), findsOneWidget);
   });
 
+  testWidgets('sorted form saves with one photo for the whole stop', (
+    tester,
+  ) async {
+    _setDesignSize(tester, const Size(375, 1800));
+    await tester.pumpWidget(
+      _cameraHost(
+        onCapture: () => XFile('assets/images/driver/pickup/pet_photo.png'),
+        child: const MaterialApp(home: DriverSortedWasteFormScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    FilledButton save() => tester.widget<FilledButton>(
+      find.byKey(const Key('driver-save-pickup')),
+    );
+    for (var i = 0; i < 3; i++) {
+      await tester.enterText(find.byType(TextField).at(i), '5');
+    }
+    await tester.pump();
+    expect(save().onPressed, isNull);
+    await tester.tap(find.byKey(const Key('driver-capture-photo-1')));
+    await tester.pumpAndSettle();
+    expect(save().onPressed, isNotNull);
+  });
+
   testWidgets('mixed detail opens its dedicated form and success state', (
     tester,
   ) async {

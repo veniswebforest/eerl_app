@@ -71,6 +71,19 @@ void main() {
                 'name': 'Ravi Kumar',
                 'phone': '9000000001',
               },
+              // Same name, another person: picked by number.
+              {
+                'user_id': 'u-drv-2',
+                'warehouse_id': 'w-1',
+                'name': 'Suresh',
+                'phone': '9000000002',
+              },
+              {
+                'user_id': 'u-drv-3',
+                'warehouse_id': 'w-1',
+                'name': 'Suresh',
+                'phone': '9000000003',
+              },
             ],
           },
           'warehouse_labour': {
@@ -175,7 +188,7 @@ void main() {
     await tap(tester, find.byKey(const Key('add-route-vehicle')));
     expect(find.text('GJ05AB1234'), findsWidgets);
     await tap(tester, find.byKey(const Key('vehicle-option-0')));
-    expect(find.text('Capacity 1500 KG'), findsOneWidget);
+    expect(find.text('Capacity 1500 kg'), findsOneWidget);
     await tap(tester, find.byKey(const Key('add-route-driver')));
     expect(find.text('Ravi Kumar'), findsOneWidget);
     expect(find.text('Vikram Singh'), findsNothing);
@@ -206,6 +219,34 @@ void main() {
     expect(body['vehicleId'], 'v-1');
     expect(body['driverId'], 'u-drv');
     expect(body['labourId'], 'l-1');
+  });
+
+  testWidgets('two drivers with one name: the one tapped is saved, once', (
+    tester,
+  ) async {
+    await open(tester, const PickupSupervisorAddRouteScreen());
+    await tester.enterText(find.byKey(const Key('add-route-name')), 'Route Y');
+    await tap(tester, find.byKey(const Key('add-route-warehouse')));
+    await tap(tester, find.byKey(const Key('warehouse-option-0')));
+    await tap(tester, find.byKey(const Key('add-route-shift')));
+    await tap(tester, find.byKey(const Key('shift-option-0')));
+    await tap(tester, find.byKey(const Key('add-route-step1-continue')));
+    await tap(tester, find.byKey(const Key('add-route-vehicle')));
+    await tap(tester, find.byKey(const Key('vehicle-option-0')));
+    await tap(tester, find.byKey(const Key('add-route-driver')));
+    expect(find.text('Suresh (9000000002)'), findsOneWidget);
+    await tap(tester, find.text('Suresh (9000000003)'));
+    await tap(tester, find.byKey(const Key('add-route-step2-continue')));
+
+    // Two quick taps make one route.
+    await tester.tap(find.byKey(const Key('add-route-save')));
+    await tester.tap(find.byKey(const Key('add-route-save')));
+    await settle(tester);
+    final routes = await tester.runAsync(
+      () => db.query('pickup_routes', where: "name = 'Route Y'"),
+    );
+    expect(routes!.single['driver_id'], 'u-drv-3');
+    expect(routes.single['labour_id'], isNull);
   });
 
   testWidgets('pickup point detail: real values, no samples, its map point', (

@@ -1,3 +1,5 @@
+import 'package:pickup_supervisor/core/widgets/module_button.dart';
+import 'package:eerl_app/shared/widgets/app_image_preview_dialog.dart';
 import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
@@ -9,6 +11,8 @@ import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
 import 'package:pickup_supervisor/core/widgets/module_empty_state.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/data/requests_live_data.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/data/sources_live_data.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_sources_screens.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
@@ -41,7 +45,7 @@ class PickupSupervisorApprovalRequestsScreen extends StatefulWidget {
       _PickupSupervisorApprovalRequestsScreenState();
 }
 
-enum _ApprovalKind { correction, extraPickup }
+enum _ApprovalKind { correction, extraPickup, request }
 
 class _PickupSupervisorApprovalRequestsScreenState
     extends State<PickupSupervisorApprovalRequestsScreen> {
@@ -141,6 +145,12 @@ class _PickupSupervisorApprovalRequestsScreenState
             key: Key('approval-request-${a.id}'),
             title: a.title,
             source: a.source,
+            from: _from(l10n, a),
+            meta: _meta(l10n, a),
+            changes: a.changes,
+            changesLabel: l10n.psWhatChanges,
+            photoLabel: l10n.psSeePhoto,
+            onPhoto: _photo(context, a),
             detail: a.detail,
             time: a.time,
             // Its day went by unanswered: only Decline.
@@ -157,7 +167,9 @@ class _PickupSupervisorApprovalRequestsScreenState
               l10n,
               a.isExtraPickup
                   ? _ApprovalKind.extraPickup
-                  : _ApprovalKind.correction,
+                  : a.isCorrection
+                  ? _ApprovalKind.correction
+                  : _ApprovalKind.request,
               live: a,
             ),
             onApprove: a.isComplaint
@@ -167,7 +179,9 @@ class _PickupSupervisorApprovalRequestsScreenState
                     l10n,
                     a.isExtraPickup
                         ? _ApprovalKind.extraPickup
-                        : _ApprovalKind.correction,
+                        : a.isCorrection
+                        ? _ApprovalKind.correction
+                        : _ApprovalKind.request,
                     live: a,
                   ),
           ),
@@ -211,7 +225,14 @@ class _PickupSupervisorApprovalRequestsScreenState
           ApprovalRequestCard(
             title: a.title,
             source: a.source,
+            from: _from(l10n, a),
+            meta: _meta(l10n, a),
+            changes: a.changes,
+            changesLabel: l10n.psWhatChanges,
+            photoLabel: l10n.psSeePhoto,
+            onPhoto: _photo(context, a),
             detail: a.detail,
+            reply: a.reply.isEmpty ? null : l10n.psReply(a.reply),
             time: a.time,
             tag: a.declined
                 ? ApprovalStatusTag(
@@ -253,6 +274,29 @@ class _PickupSupervisorApprovalRequestsScreenState
         ),
       ),
     ];
+  }
+
+  /// Who asked, when it is not the pickup point itself.
+  String? _from(DriverLocalizations l10n, LiveApproval a) {
+    final who = a.raisedBy.trim();
+    return a.isExtraPickup || who.isEmpty || who == a.sourceName.trim()
+        ? null
+        : l10n.psSentBy(who);
+  }
+
+  List<String> _meta(DriverLocalizations l10n, LiveApproval a) => [
+    ?a.reason,
+    if (a.pickupDay case final day?) l10n.psPickupOf(day),
+    ?a.dates,
+    if (a.tripNumber.isNotEmpty) a.tripNumber,
+  ];
+
+  /// Opens the photo the customer sent, full size.
+  VoidCallback? _photo(BuildContext context, LiveApproval a) {
+    final url = a.photoUrl?.trim() ?? '';
+    return url.isEmpty
+        ? null
+        : () => AppImagePreviewDialog.showSource(context, url);
   }
 
   /// Live: queue the answer. A request sent to me is decided
@@ -357,22 +401,34 @@ class _PickupSupervisorApprovalRequestsScreenState
     _ApprovalKind kind, {
     LiveApproval? live,
   }) async {
-    final correction = kind == _ApprovalKind.correction;
+    final sample = switch (kind) {
+      _ApprovalKind.correction => l10n.apDeclineCorrectionBody,
+      _ => l10n.apDeclineExtraBody,
+    };
+    // Live: who sees the reply; the reply starts empty.
+    final message = live == null
+        ? sample
+        : switch (kind) {
+            _ApprovalKind.correction => l10n.liveDeclineCorrectionBody(
+              _orThey(l10n, live.raisedBy),
+            ),
+            _ApprovalKind.extraPickup => l10n.liveDeclineExtraBody(
+              _orThey(l10n, live.sourceName),
+            ),
+            _ApprovalKind.request => l10n.apDeclineRequestBody(
+              _orThey(l10n, live.raisedBy),
+            ),
+          };
     final reply = await showModuleSheet<String>(
       context,
       builder: (_) => ApprovalDeclineSheet(
-        title: correction
-            ? l10n.apDeclineCorrectionTitle
-            : l10n.apDeclineExtraTitle,
-        // Live: who sees the reply; the reply starts empty.
-        message: live != null
-            ? (correction
-                  ? l10n.liveDeclineCorrectionBody(_orThey(l10n, live.raisedBy))
-                  : l10n.liveDeclineExtraBody(_orThey(l10n, live.sourceName)))
-            : correction
-            ? l10n.apDeclineCorrectionBody
-            : l10n.apDeclineExtraBody,
-        initialReply: live == null && correction
+        title: switch (kind) {
+          _ApprovalKind.correction => l10n.apDeclineCorrectionTitle,
+          _ApprovalKind.extraPickup => l10n.apDeclineExtraTitle,
+          _ApprovalKind.request => l10n.apDeclineRequestTitle,
+        },
+        message: message,
+        initialReply: live == null && kind == _ApprovalKind.correction
             ? l10n.apDeclineCorrectionReply
             : '',
         hint: l10n.apReplyHint,
@@ -386,12 +442,12 @@ class _PickupSupervisorApprovalRequestsScreenState
     ModuleToast.show(
       this.context,
       kind: ModuleToastKind.error,
-      title: correction
-          ? l10n.toastCorrectionDeclined
-          : l10n.toastExtraDeclined,
-      message: correction
-          ? l10n.liveDeclineCorrectionBody(_orThey(l10n, live.raisedBy))
-          : l10n.liveDeclineExtraBody(_orThey(l10n, live.sourceName)),
+      title: switch (kind) {
+        _ApprovalKind.correction => l10n.toastCorrectionDeclined,
+        _ApprovalKind.extraPickup => l10n.toastExtraDeclined,
+        _ApprovalKind.request => l10n.toastRequestDeclined,
+      },
+      message: message,
     );
   }
 
@@ -401,25 +457,57 @@ class _PickupSupervisorApprovalRequestsScreenState
     _ApprovalKind kind, {
     LiveApproval? live,
   }) async {
-    final correction = kind == _ApprovalKind.correction;
     if (live != null && !await _decide(live, approve: true)) return;
     if (!context.mounted) return;
+    // Docs: accepting an extra pickup opens Assign source to a route when
+    // its pickup point is on no route.
+    final session = OutboundLiveSession.of(context);
+    if (live != null &&
+        live.isExtraPickup &&
+        live.sourceId != null &&
+        session != null) {
+      final point = await LiveSource.load(session, live.sourceId!);
+      if (!context.mounted) return;
+      if (point != null && point.unassigned) {
+        ModuleToast.show(
+          context,
+          kind: ModuleToastKind.success,
+          title: l10n.apExtraApprovedTitle,
+          message: l10n.liveExtraApprovedBody(_orThey(l10n, live.sourceName)),
+        );
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                PickupSupervisorAssignSourceRouteScreen(source: point),
+          ),
+        );
+        return;
+      }
+    }
     return showModulePopup<void>(
       context,
       builder: (popupContext) => ApprovalSuccessPopup(
-        title: correction
-            ? l10n.attentionCorrectionApproved
-            : l10n.apExtraApprovedTitle,
-        message: live != null
-            ? (correction
-                  ? l10n.liveCorrectionApprovedBody(
-                      _orThey(l10n, live.sourceName),
-                      _orThey(l10n, live.raisedBy),
-                    )
-                  : l10n.liveExtraApprovedBody(_orThey(l10n, live.sourceName)))
-            : correction
-            ? l10n.attentionCorrectionApprovedMessage
-            : l10n.apExtraApprovedBody,
+        title: switch (kind) {
+          _ApprovalKind.correction => l10n.attentionCorrectionApproved,
+          _ApprovalKind.extraPickup => l10n.apExtraApprovedTitle,
+          _ApprovalKind.request => l10n.apRequestApproved,
+        },
+        message: switch (kind) {
+          _ApprovalKind.correction =>
+            live == null
+                ? l10n.attentionCorrectionApprovedMessage
+                : l10n.liveCorrectionApprovedBody(
+                    _orThey(l10n, live.sourceName),
+                    _orThey(l10n, live.raisedBy),
+                  ),
+          _ApprovalKind.extraPickup =>
+            live == null
+                ? l10n.apExtraApprovedBody
+                : l10n.liveExtraApprovedBody(_orThey(l10n, live.sourceName)),
+          _ApprovalKind.request => l10n.apRequestApprovedBody(
+            _orThey(l10n, live?.raisedBy ?? ''),
+          ),
+        },
         primaryLabel: l10n.attentionBackToApprovals,
         secondaryLabel: l10n.attentionBackToHome,
         onPrimary: () => Navigator.pop(popupContext),
@@ -470,6 +558,37 @@ class _PickupSupervisorMyRequestsScreenState
     );
   }
 
+  /// Reminds whoever has the request; once a day (the server's rule, said
+  /// here before it is sent).
+  Future<void> _followUp(
+    BuildContext context,
+    DriverLocalizations l10n,
+    _MyRequest request,
+  ) async {
+    final session = OutboundLiveSession.of(context);
+    final id = request.id;
+    if (session == null || id == null) return;
+    try {
+      await session.change(() => session.writes.followUpRequest(id));
+    } on LocalWriteValidationException catch (error) {
+      if (!context.mounted) return;
+      ModuleToast.show(
+        context,
+        kind: ModuleToastKind.error,
+        title: l10n.toastFollowUpNotSent,
+        message: error.message,
+      );
+      return;
+    }
+    if (!context.mounted) return;
+    ModuleToast.show(
+      context,
+      kind: ModuleToastKind.success,
+      title: l10n.toastFollowUpSent,
+      message: l10n.psFollowUpSentBody(request.assignee),
+    );
+  }
+
   Widget _page(
     BuildContext context,
     DriverLocalizations l10n,
@@ -488,6 +607,10 @@ class _PickupSupervisorMyRequestsScreenState
                 description: r.description,
                 response: r.response,
                 sent: r.sent,
+                id: r.id,
+                followUps: r.followUps,
+                canFollowUp: r.canFollowUp,
+                assignee: r.assignee.isEmpty ? l10n.liveTheOffice : r.assignee,
               ),
           ]
         : [
@@ -552,7 +675,7 @@ class _PickupSupervisorMyRequestsScreenState
             onSelected: (value) => setState(() => _selectedFilter = value),
             compact: true,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           if (visible.isEmpty)
             // Figma PS-M01 My Requests to the Collection Head · Empty.
             ModuleEmptyState(
@@ -571,7 +694,11 @@ class _PickupSupervisorMyRequestsScreenState
             ...visible.map(
               (request) => Padding(
                 padding: const EdgeInsets.only(bottom: 16),
-                child: _MyRequestCard(request: request, l10n: l10n),
+                child: _MyRequestCard(
+                  request: request,
+                  l10n: l10n,
+                  onFollowUp: () => _followUp(context, l10n, request),
+                ),
               ),
             ),
         ],
@@ -750,8 +877,9 @@ class _ChoiceBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 30 px chips in a 44 px row: the whole height takes the tap.
     return SizedBox(
-      height: 30,
+      height: 44,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: choices.length,
@@ -775,22 +903,25 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? DriverColors.primary500 : Colors.white,
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: selected ? DriverColors.primary500 : DriverColors.border,
-        ),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const StadiumBorder(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-          child: Text(
-            label,
-            style: DriverTextStyles.medium12.copyWith(
-              color: selected ? Colors.white : DriverColors.neutral900,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Center(
+        widthFactor: 1,
+        child: Material(
+          color: selected ? DriverColors.primary500 : Colors.white,
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: selected ? DriverColors.primary500 : DriverColors.border,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            child: Text(
+              label,
+              style: DriverTextStyles.medium12.copyWith(
+                color: selected ? Colors.white : DriverColors.neutral900,
+              ),
             ),
           ),
         ),
@@ -843,7 +974,19 @@ class _MyRequest {
     required this.description,
     required this.response,
     required this.sent,
+    this.id,
+    this.followUps = 0,
+    this.canFollowUp = false,
+    this.assignee = '',
   });
+
+  /// The live request; null in the design samples (no Follow up there).
+  final String? id;
+  final int followUps;
+  final bool canFollowUp;
+
+  /// Who has it now.
+  final String assignee;
 
   final String title;
   final _RequestStatus status;
@@ -853,8 +996,13 @@ class _MyRequest {
 }
 
 class _MyRequestCard extends StatelessWidget {
-  const _MyRequestCard({required this.request, required this.l10n});
+  const _MyRequestCard({
+    required this.request,
+    required this.l10n,
+    this.onFollowUp,
+  });
 
+  final VoidCallback? onFollowUp;
   final _MyRequest request;
   final DriverLocalizations l10n;
 
@@ -926,11 +1074,34 @@ class _MyRequestCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            request.sent,
+            [
+              request.sent,
+              if (request.followUps > 0)
+                l10n.psFollowUpsCount(request.followUps),
+            ].join(' · '),
             style: DriverTextStyles.regular12.copyWith(
               color: DriverColors.neutral500,
             ),
           ),
+          if (request.id != null && request.status == _RequestStatus.waiting)
+            if (request.canFollowUp) ...[
+              const SizedBox(height: 10),
+              ModuleButton(
+                key: Key('request-follow-up-${request.id}'),
+                label: l10n.psFollowUp,
+                height: 44,
+                variant: ModuleButtonVariant.outline,
+                onPressed: onFollowUp,
+              ),
+            ] else ...[
+              const SizedBox(height: 6),
+              Text(
+                l10n.psFollowUpTomorrow,
+                style: DriverTextStyles.regular12.copyWith(
+                  color: DriverColors.neutral600,
+                ),
+              ),
+            ],
         ],
       ),
     );

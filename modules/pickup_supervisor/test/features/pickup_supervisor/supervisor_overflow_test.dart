@@ -255,9 +255,6 @@ final screens = <String, (Widget Function(), List<String>)>{
   'extra-pickup': (
     () => ExtraPickupScreen(
       stopName: 'Shree Ganesh Society Main Gate',
-      address: 'Adajan Patiya, Surat',
-      time: '10 am – 12 pm',
-      routeName: 'Adajan Morning Collection',
       initialDate: DateTime(2026, 10, 23),
     ),
     const [],

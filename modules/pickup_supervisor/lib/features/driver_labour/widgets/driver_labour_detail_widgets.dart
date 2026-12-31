@@ -19,7 +19,7 @@ class DriverLabourProofPhotos extends StatelessWidget {
     this.idProofUrl,
   });
 
-  /// Live: the person's photos ([photoUrl], [idProofUrl]); a grey box when
+  /// Live: the person's photos ([photoUrl], [idProofUrl]); left out when
   /// none. The design shows its samples.
   final bool live;
   final String? photoUrl;
@@ -40,22 +40,25 @@ class DriverLabourProofPhotos extends StatelessWidget {
       ),
     );
     return Row(
+      spacing: 12,
       children: [
-        thumb(
-          live
-              ? _photo(photoUrl, const Key('driver-labour-photo'))
-              : const DriverLabourProfilePhoto(),
-        ),
-        const SizedBox(width: 12),
-        thumb(
-          live
-              ? _photo(idProofUrl, const Key('driver-labour-id-proof'))
-              : Image.asset(
-                  DriverLabourAssets.idCard,
-                  package: DriverLabourAssets.package,
-                  fit: BoxFit.cover,
-                ),
-        ),
+        // Live: only the photos there are, never an empty grey box.
+        if (!live || (photoUrl?.trim().isNotEmpty ?? false))
+          thumb(
+            live
+                ? _photo(photoUrl, const Key('driver-labour-photo'))
+                : const DriverLabourProfilePhoto(),
+          ),
+        if (!live || (idProofUrl?.trim().isNotEmpty ?? false))
+          thumb(
+            live
+                ? _photo(idProofUrl, const Key('driver-labour-id-proof'))
+                : Image.asset(
+                    DriverLabourAssets.idCard,
+                    package: DriverLabourAssets.package,
+                    fit: BoxFit.cover,
+                  ),
+          ),
       ],
     );
   }

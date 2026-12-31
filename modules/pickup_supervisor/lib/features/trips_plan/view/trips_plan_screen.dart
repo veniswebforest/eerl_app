@@ -1,4 +1,7 @@
+import 'package:eerl_app/features/outbound/data/trips_plan_service.dart';
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_button.dart';
+import 'package:pickup_supervisor/core/widgets/module_info_note.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/trips_plan/data/trips_plan_live_data.dart';
 import 'package:pickup_supervisor/core/utils/module_date_format.dart';
@@ -47,9 +50,7 @@ class TripsPlanScreen extends StatelessWidget {
         load: LiveTripsPlan.load,
         fallback: preview,
         builder: (context, plan, session) => _TripsPlanView(
-          initialChoice: initialChoice == TripsPlanChoice.tomorrow
-              ? TripsPlanChoice.tomorrow
-              : TripsPlanChoice.today,
+          initialChoice: initialChoice,
           initialRange: initialRange,
           initialDay: null,
           live: plan,
@@ -95,8 +96,36 @@ class _TripsPlanViewState extends State<_TripsPlanView> {
   String _dayMonthYear(DriverLocalizations l10n, DateTime d) =>
       '${_dayMonth(l10n, d)} ${d.year}';
 
+  /// Live: today (IST); the samples have their own.
+  DateTime get _today => widget.liveToday ?? TripsPlanMockData.today;
+
+  DateTime _dateOf(int dayIndex) =>
+      DateTime(_today.year, _today.month, _today.day + dayIndex);
+
+  /// The online plan of the days on screen (This week, Chosen dates).
+  Future<Map<int, OnlinePlanDay>>? _plan;
+
+  /// This week: today and the 6 days after it.
+  void _loadPlan() {
+    if (widget.live == null) return;
+    final chosen = _choice == TripsPlanChoice.date;
+    _plan = loadOnlinePlan(
+      today: _today,
+      from: chosen ? _range.start : _today,
+      to: chosen ? _range.end : _dateOf(6),
+    )..ignore();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (_choice == TripsPlanChoice.week || _choice == TripsPlanChoice.date) {
+      _loadPlan();
+    }
+  }
+
   String _dayTitle(DriverLocalizations l10n, TripsPlanDay day) {
-    final date = _dayMonth(l10n, TripsPlanMockData.dateOf(day.dayIndex));
+    final date = _dayMonth(l10n, _dateOf(day.dayIndex));
     if (day.dayIndex == 0) return l10n.tpTodaySuffix(date);
     if (day.closed) return l10n.tpWarehouseClosed(date);
     return date;
@@ -118,6 +147,7 @@ class _TripsPlanViewState extends State<_TripsPlanView> {
     setState(() {
       _choice = choice;
       _day = null;
+      if (choice == TripsPlanChoice.week) _loadPlan();
     });
   }
 
@@ -125,9 +155,15 @@ class _TripsPlanViewState extends State<_TripsPlanView> {
     final range = await showModuleDateRangeSheet(
       context,
       initialRange: _choice == TripsPlanChoice.date ? _range : null,
-      firstDate: widget.liveToday ?? TripsPlanMockData.today,
-      today: widget.liveToday ?? TripsPlanMockData.today,
-      initialMonth: _range.start,
+      firstDate: _today,
+      // Live: the server plans this far ahead.
+      lastDate: widget.live == null
+          ? null
+          : _dateOf(TripsPlanService.horizonDays),
+      today: _today,
+      initialMonth: widget.live != null && _choice != TripsPlanChoice.date
+          ? _today
+          : _range.start,
       weekdayInSummary: true,
     );
     if (range == null || !mounted) return;
@@ -135,6 +171,7 @@ class _TripsPlanViewState extends State<_TripsPlanView> {
       _choice = TripsPlanChoice.date;
       _range = range;
       _day = null;
+      _loadPlan();
     });
   }
 
@@ -157,23 +194,30 @@ class _TripsPlanViewState extends State<_TripsPlanView> {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
-    return ModulePage(
-      child: ListView(
-        clipBehavior: Clip.none,
-        key: const Key('trips-plan-scroll'),
-        padding: EdgeInsets.zero,
-        children: [
-          TripsPlanHeader(
-            title: l10n.tpTitle,
-            subtitle: widget.live == null
-                ? l10n.tpAreas
-                : (widget.live!.areas.isEmpty ? '—' : widget.live!.areas),
-          ),
-          const SizedBox(height: 20),
-          TripsPlanChoices(selected: _choice, onChanged: _select),
-          const SizedBox(height: 20),
-          ..._content(l10n),
-        ],
+    return PopScope(
+      // Back from a day goes to the list of days it was opened from.
+      canPop: _day == null || _day == widget.initialDay,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _day = null);
+      },
+      child: ModulePage(
+        child: ListView(
+          clipBehavior: Clip.none,
+          key: const Key('trips-plan-scroll'),
+          padding: EdgeInsets.zero,
+          children: [
+            TripsPlanHeader(
+              title: l10n.tpTitle,
+              subtitle: widget.live == null
+                  ? l10n.tpAreas
+                  : (widget.live!.areas.isEmpty ? '—' : widget.live!.areas),
+            ),
+            const SizedBox(height: 20),
+            TripsPlanChoices(selected: _choice, onChanged: _select),
+            const SizedBox(height: 12),
+            ..._content(l10n),
+          ],
+        ),
       ),
     );
   }
@@ -199,8 +243,7 @@ class _TripsPlanViewState extends State<_TripsPlanView> {
           );
         case TripsPlanChoice.week:
         case TripsPlanChoice.date:
-          // This week and chosen dates are GET /trips-plan (online).
-          return [TripsPlanInfoBanner(message: l10n.liveNeedsConnection)];
+          return [_onlinePlan(l10n)];
       }
     }
     final day = _day;
@@ -231,6 +274,88 @@ class _TripsPlanViewState extends State<_TripsPlanView> {
     }
   }
 
+  /// This week and chosen dates, from the server (not kept on the phone).
+  Widget _onlinePlan(DriverLocalizations l10n) =>
+      FutureBuilder<Map<int, OnlinePlanDay>>(
+        future: _plan,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 48),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          final plan = snapshot.data;
+          if (plan == null) return _planError(l10n, snapshot.error);
+          final day = plan[_day];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: day != null
+                ? _onlineDay(l10n, day)
+                : _dayCards(l10n, [
+                    for (final index in plan.keys.toList()..sort())
+                      plan[index]!.day,
+                  ]),
+          );
+        },
+      );
+
+  Widget _planError(DriverLocalizations l10n, Object? error) {
+    final reason = error is TripsPlanException ? error.reason : null;
+    return Column(
+      key: const Key('trips-plan-error'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ModuleInfoNote(
+          title: reason == TripsPlanFailure.offline
+              ? l10n.liveNeedsConnection
+              : l10n.psPlanFailed,
+          message: reason == TripsPlanFailure.invalidPeriod
+              ? l10n.psPlanTooFar
+              : l10n.psPlanFailedBody,
+        ),
+        const SizedBox(height: 12),
+        ModuleButton(
+          key: const Key('trips-plan-retry'),
+          label: l10n.psTryAgain,
+          height: 44,
+          variant: ModuleButtonVariant.outline,
+          onPressed: () => setState(_loadPlan),
+        ),
+      ],
+    );
+  }
+
+  /// One later day: what the routes and the pickups due add up to.
+  List<Widget> _onlineDay(DriverLocalizations l10n, OnlinePlanDay plan) {
+    final date = _dayMonthYear(l10n, _dateOf(plan.day.dayIndex));
+    if (plan.trips.isEmpty) return _noTrips(l10n, date, plan.day.closed);
+    return [
+      TripsPlanDateRow(
+        date: date,
+        summary: l10n.tpTripsStops(plan.day.trips, plan.day.stops),
+      ),
+      const SizedBox(height: 12),
+      if (plan.trips.any((t) => t.status == TripStatus.expected)) ...[
+        TripsPlanInfoBanner(message: l10n.tpExpectedInfo),
+        const SizedBox(height: 12),
+      ],
+      for (final trip in plan.trips) ...[
+        TripsPlanTripCard(trip: trip),
+        const SizedBox(height: 12),
+      ],
+    ];
+  }
+
+  /// [closed]: a warehouse holiday; otherwise simply no trips.
+  List<Widget> _noTrips(DriverLocalizations l10n, String date, bool closed) => [
+    TripsPlanDateRow(date: date, summary: l10n.tpNoTrips),
+    TripsPlanEmptyState(
+      title: l10n.tpEmptyTitle,
+      message: closed ? l10n.tpEmptyMessage : l10n.psNoTripsBody,
+    ),
+  ];
+
   List<Widget> _dayCards(DriverLocalizations l10n, List<TripsPlanDay> days) => [
     for (final day in days) ...[
       TripsPlanDayCard(
@@ -242,7 +367,7 @@ class _TripsPlanViewState extends State<_TripsPlanView> {
         showVehicles: !day.closed,
         onTap: () => _openDay(day),
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: 12),
     ],
   ];
 
@@ -260,13 +385,7 @@ class _TripsPlanViewState extends State<_TripsPlanView> {
       );
     }
     if (day.closed) {
-      return [
-        TripsPlanDateRow(date: date, summary: l10n.tpNoTrips),
-        TripsPlanEmptyState(
-          title: l10n.tpEmptyTitle,
-          message: l10n.tpEmptyMessage,
-        ),
-      ];
+      return _noTrips(l10n, date, true);
     }
     return [
       TripsPlanDateRow(
@@ -288,15 +407,17 @@ class _TripsPlanViewState extends State<_TripsPlanView> {
     required String date,
     required List<TripPlanTrip> trips,
     required int stops,
-  }) => [
-    TripsPlanDateRow(
-      date: date,
-      summary: l10n.tpTripsStops(trips.length, stops),
-    ),
-    const SizedBox(height: 20),
-    for (final trip in trips) ...[
-      TripsPlanTripCard(trip: trip),
-      const SizedBox(height: 20),
-    ],
-  ];
+  }) => trips.isEmpty
+      ? _noTrips(l10n, date, false)
+      : [
+          TripsPlanDateRow(
+            date: date,
+            summary: l10n.tpTripsStops(trips.length, stops),
+          ),
+          const SizedBox(height: 12),
+          for (final trip in trips) ...[
+            TripsPlanTripCard(trip: trip),
+            const SizedBox(height: 12),
+          ],
+        ];
 }

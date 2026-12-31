@@ -367,6 +367,20 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 ),
               ),
             ),
+            // The status bar keeps its own strip: the page scrolls under it
+            // instead of through the clock and the battery.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: MediaQuery.paddingOf(context).top,
+              child: const IgnorePointer(
+                child: ColoredBox(
+                  key: Key('customer-home-status-strip'),
+                  color: AppColors.headerGradientTop,
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -409,7 +423,8 @@ class _Header extends StatelessWidget {
             children: [
               Text(
                 title,
-                maxLines: 1,
+                // A long name wraps to two lines before it is cut.
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.semiboldH6_20.copyWith(
                   color: AppColors.primary950,
@@ -418,7 +433,7 @@ class _Header extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 subtitle,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.mediumSH9_12.copyWith(
                   color: AppColors.neutral600,

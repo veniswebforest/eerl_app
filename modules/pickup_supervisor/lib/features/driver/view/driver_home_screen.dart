@@ -207,6 +207,15 @@ class _DriverHomePageState extends State<_DriverHomePage> {
                 );
               },
             ),
+            // The header scrolls away: the status bar keeps its green so the
+            // cards do not run under the clock.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: topInset,
+              child: const ColoredBox(color: Color(0xFFC8F2D0)),
+            ),
           ],
         ),
       ),
@@ -920,7 +929,6 @@ class _TripsSection extends StatelessWidget {
               collectedWeight: l10n.collectedWeightZero,
               completedStops: 0,
               totalStops: 7,
-              progress: 0,
               started: false,
             ),
             onStartTrip: onStartTrip,
@@ -945,7 +953,6 @@ class _TripsSection extends StatelessWidget {
       collectedWeight: later ? l10n.weight180Kg : l10n.weight420Kg,
       completedStops: later ? 2 : 5,
       totalStops: later ? 6 : 7,
-      progress: later ? .33 : .71,
     );
     final nextStop = later
         ? _StopData(
@@ -1145,7 +1152,6 @@ _TripData _liveTripData(
   collectedWeight: l10n.liveKg(formatKg(trip.collectedKg)),
   completedStops: trip.done,
   totalStops: trip.stops,
-  progress: trip.progress,
   started: trip.started,
 );
 
@@ -1207,7 +1213,6 @@ class _TripData {
     required this.collectedWeight,
     required this.completedStops,
     required this.totalStops,
-    required this.progress,
     required this.crew,
     this.started = true,
   });
@@ -1225,7 +1230,6 @@ class _TripData {
   final String collectedWeight;
   final int completedStops;
   final int totalStops;
-  final double progress;
 }
 
 class _ExpandedTripCard extends StatelessWidget {
@@ -1349,22 +1353,6 @@ class _ExpandedTripCard extends StatelessWidget {
             boldValue: true,
           ),
           const SizedBox(height: 12),
-          _ValueRow(
-            l10n.stopsDone(data.completedStops, data.totalStops),
-            '${(data.progress * 100).round()}%',
-            greenValue: true,
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(48),
-            child: LinearProgressIndicator(
-              minHeight: 8,
-              value: data.progress,
-              backgroundColor: DriverColors.cool200,
-              color: DriverColors.primary500,
-            ),
-          ),
-          const SizedBox(height: 12),
           if (!data.started) ...[
             SizedBox(
               width: double.infinity,
@@ -1395,6 +1383,33 @@ class _ExpandedTripCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
+          // Every stop recorded: the way to the warehouse hand-over (the
+          // success popup is not the only one).
+          if (tripId != null &&
+              data.started &&
+              data.completedStops == data.totalStops) ...[
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: FilledButton(
+                key: const Key('driver-home-trip-summary'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => DriverTripSummaryScreen(tripId: tripId),
+                  ),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: DriverColors.primary500,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  textStyle: DriverTextStyles.bold16,
+                ),
+                child: Text(l10n.viewTripSummary),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           SizedBox(
             width: double.infinity,
             height: 44,
@@ -1418,16 +1433,10 @@ class _ExpandedTripCard extends StatelessWidget {
 }
 
 class _ValueRow extends StatelessWidget {
-  const _ValueRow(
-    this.label,
-    this.value, {
-    this.boldValue = false,
-    this.greenValue = false,
-  });
+  const _ValueRow(this.label, this.value, {this.boldValue = false});
   final String label;
   final String value;
   final bool boldValue;
-  final bool greenValue;
   @override
   Widget build(BuildContext context) => Row(
     children: [
@@ -1446,11 +1455,7 @@ class _ValueRow extends StatelessWidget {
         value,
         style:
             (boldValue ? DriverTextStyles.bold16 : DriverTextStyles.semibold14)
-                .copyWith(
-                  color: greenValue
-                      ? DriverColors.primary500
-                      : DriverColors.neutral950,
-                ),
+                .copyWith(color: DriverColors.neutral950),
       ),
     ],
   );
@@ -1503,7 +1508,7 @@ class _TripInfoRow extends StatelessWidget {
       Expanded(
         child: Text(
           value,
-          maxLines: 1,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style:
               (semibold
@@ -1582,7 +1587,7 @@ class _StopCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       l10n.stopCardTitle(data.name, data.material),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: DriverTextStyles.semibold16.copyWith(
                         color: DriverColors.neutral900,
@@ -1772,7 +1777,7 @@ class _StopInfoLine extends StatelessWidget {
         Expanded(
           child: Text(
             value,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: style.copyWith(
               color: regular || semibold

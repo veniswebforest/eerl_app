@@ -162,7 +162,7 @@
   "recommendSubtitle": "રિસાયકલ લાયક કચરાવાળો કોઈ વ્યવસાય જાણો છો? અમારી ટીમ તેમનો સંપર્ક કરશે.",
   "businessName": "વ્યવસાયનું નામ",
   "businessNameHint": "દા.ત. Hotel Rajdhani",
-  "contactPerson": "સંપર્ક વ્યક્તિ",
+  "contactPerson": "સંપર્ક વ્યક્તિ (વૈકલ્પિક)",
   "contactPersonHint": "દા.ત. Rakesh Joshi",
   "mobileNumber": "મોબાઇલ નંબર",
   "mobileNumberHint": "દા.ત. 98765 43210",
@@ -310,7 +310,7 @@
   "escalateTitle": "ફરિયાદ આગળ મોકલો",
   "escalateSubtitle": "Collection Head ને · {subject}",
   "notAnswered": "{name} ({role}) એ {count} ફૉલો-અપ પછી પણ જવાબ આપ્યો નથી: {dates}.",
-  "stillWrong": "હજી શું ખોટું છે",
+  "stillWrong": "હજી શું ખોટું છે (વૈકલ્પિક)",
   "stillWrongHint": "કહો હજી શું ઠીક થયું નથી",
   "goesToHead": "આ તમારા ફૉલો-અપ સાથે {name} (Collection Head) ને જશે. જવાબ તમે મારી વિનંતીઓમાં જોશો.",
   "goesToHeadNoName": "આ તમારા ફૉલો-અપ સાથે અમારા Collection Head ને જશે. જવાબ તમે મારી વિનંતીઓમાં જોશો.",
@@ -380,5 +380,7 @@
   "scheduleFrom": "{date} થી નવું શેડ્યૂલ",
   "escalateHint": "{limit} ફૉલો-અપ પછી પણ જવાબ ન મળે તો આગળ મોકલવાનું ખૂલે છે. અત્યાર સુધી: {limit} માંથી {done}. તમે દિવસમાં એક વાર ફૉલો-અપ કરી શકો છો.",
   "extraCallSupervisor": "વધારાના પિકઅપ માટે તમારા પિકઅપ સુપરવાઇઝરને કૉલ કરો.",
-  "escalateNotYet": "આગળ મોકલવાનું હજી ખૂલ્યું નથી"
+  "escalateNotYet": "આગળ મોકલવાનું હજી ખૂલ્યું નથી",
+  "decidedByName": "{name} દ્વારા",
+  "iecWillContact": "અમારી ટીમમાંથી {name} તેમનો સંપર્ક કરશે."
 }

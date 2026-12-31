@@ -581,7 +581,7 @@ class CustomerLocalizationsEn extends CustomerLocalizations {
   String get businessNameHint => 'e.g. Hotel Rajdhani';
 
   @override
-  String get contactPerson => 'Contact person';
+  String get contactPerson => 'Contact person (optional)';
 
   @override
   String get contactPersonHint => 'e.g. Rakesh Joshi';
@@ -1088,7 +1088,7 @@ class CustomerLocalizationsEn extends CustomerLocalizations {
   }
 
   @override
-  String get stillWrong => 'What is still wrong';
+  String get stillWrong => 'What is still wrong (optional)';
 
   @override
   String get stillWrongHint => 'Tell us what has not been put right';
@@ -1345,4 +1345,14 @@ class CustomerLocalizationsEn extends CustomerLocalizations {
 
   @override
   String get escalateNotYet => 'Escalate Not Open Yet';
+
+  @override
+  String decidedByName(String name) {
+    return 'By $name';
+  }
+
+  @override
+  String iecWillContact(String name) {
+    return '$name from our team will contact them.';
+  }
 }

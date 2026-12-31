@@ -588,41 +588,46 @@ class _DriverWarehousePage extends StatelessWidget {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: DriverColors.background,
-        body: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = DriverLayout.pageWidth(constraints.maxWidth);
-            return Align(
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                width: width,
-                height: constraints.maxHeight,
-                child: CustomScrollView(
-                  key: scrollKey,
-                  slivers: [
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(
-                        20,
-                        padding.top + 18,
-                        20,
-                        math.max(padding.bottom, 20),
+        body: Padding(
+          // Scrolled content stays below the status bar.
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = DriverLayout.pageWidth(constraints.maxWidth);
+              return Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: width,
+                  height: constraints.maxHeight,
+                  child: CustomScrollView(
+                    key: scrollKey,
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          20,
+                          18,
+                          20,
+                          math.max(padding.bottom, 20),
+                        ),
+                        sliver: SliverList.list(
+                          children: [
+                            DriverStopsPageHeader(
+                              title: title,
+                              onBack: onBack,
+                              backAsset:
+                                  'assets/icons/driver/stops_v2/back.svg',
+                            ),
+                            const SizedBox(height: 24),
+                            ...children,
+                          ],
+                        ),
                       ),
-                      sliver: SliverList.list(
-                        children: [
-                          DriverStopsPageHeader(
-                            title: title,
-                            onBack: onBack,
-                            backAsset: 'assets/icons/driver/stops_v2/back.svg',
-                          ),
-                          const SizedBox(height: 24),
-                          ...children,
-                        ],
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -731,7 +736,7 @@ class _TripStatusCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   vehicle,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: DriverTextStyles.medium14.copyWith(
                     color: DriverColors.neutral900,

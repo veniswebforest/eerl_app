@@ -96,9 +96,6 @@ class _StopDetailView extends StatelessWidget {
       MaterialPageRoute(
         builder: (_) => ExtraPickupScreen(
           stopName: stop.name,
-          address: stop.address,
-          time: (record.regularSchedule ?? stop.schedule).time,
-          routeName: summary.name,
           initialDate: initial,
           sourceId: stop.sourceId,
         ),
@@ -149,6 +146,27 @@ class _StopDetailView extends StatelessWidget {
   String get _transport =>
       _live ? (summary.transporter ?? '—') : summary.driverPhone;
 
+  /// "GJ-05-EE-1002 · Suresh Kumar (Shree Ram Transport) · +91…": our own
+  /// van has no transporter, and a missing part leaves no empty dash.
+  String _vehicleDriver(DriverLocalizations l10n) {
+    final phone = record.driverPhone.isNotEmpty
+        ? record.driverPhone
+        : summary.driverPhone;
+    if (!_live || summary.transporter != null) {
+      return l10n.sxVehicleDriverValue(
+        summary.plate,
+        summary.driverName,
+        _transport,
+        phone,
+      );
+    }
+    return [
+      summary.plate,
+      summary.driverName,
+      phone,
+    ].where((part) => part.isNotEmpty).join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
@@ -187,9 +205,7 @@ class _StopDetailView extends StatelessWidget {
           const SizedBox(height: 24),
           StopInfoCard(
             title: routeStopTitle(l10n, stop),
-            frequency: stop.frequency == null
-                ? null
-                : routeStopFrequencyLabel(l10n, stop.frequency!),
+            frequency: routeStopTagLabel(l10n, stop),
             rows: [
               (l10n.sdAddress, stop.address),
               (l10n.sdSchedule, routeStopScheduleText(l10n, schedule)),
@@ -297,18 +313,20 @@ class _StopDetailView extends StatelessWidget {
           children: [
             StopRecordRow(
               label: l10n.sxWhatHappened,
-              value: l10n.sxMissedBody(record.warehouse, record.reachedAt),
+              value: switch (record.missedWhy) {
+                MissedWhy.notStarted => l10n.sxMissedNotStarted,
+                MissedWhy.notHandedOver => l10n.sxMissedNotHandedOver(
+                  record.warehouse,
+                ),
+                MissedWhy.notRecorded => l10n.sxMissedBody(
+                  record.warehouse,
+                  record.reachedAt,
+                ),
+              },
             ),
             StopRecordRow(
               label: l10n.sxVehicleDriver,
-              value: l10n.sxVehicleDriverValue(
-                summary.plate,
-                summary.driverName,
-                _transport,
-                record.driverPhone.isNotEmpty
-                    ? record.driverPhone
-                    : summary.driverPhone,
-              ),
+              value: _vehicleDriver(l10n),
             ),
           ],
         ),
@@ -413,8 +431,11 @@ class _StopDetailView extends StatelessWidget {
       (
         l10n.sdDue,
         _planned
-            ? l10n.sdDueOn(screen.tripDate, stop.schedule.time)
-            : l10n.sdDueToday(stop.schedule.time),
+            ? l10n.sdDueOn(
+                screen.tripDate,
+                stop.dueWindow ?? stop.schedule.time,
+              )
+            : l10n.sdDueToday(stop.dueWindow ?? stop.schedule.time),
       ),
       (
         l10n.sdOnTrip,

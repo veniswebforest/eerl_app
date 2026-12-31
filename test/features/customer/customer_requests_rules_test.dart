@@ -142,10 +142,11 @@ void main() {
       ),
       findsOneWidget,
     );
-    // What is still wrong is asked for before it can be sent.
+    // The docs: `details` is optional, so Send is ready at once.
+    expect(find.text('What is still wrong (optional)'), findsOneWidget);
     expect(
       tester.widget(find.byKey(const Key('customer-escalate-submit'))),
-      isNot(isA<DashboardButton>()),
+      isA<DashboardButton>(),
     );
     await tester.enterText(
       find.descendant(

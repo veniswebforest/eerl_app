@@ -4,6 +4,7 @@ import 'package:eerl_app/core/constants/app_constants.dart';
 import 'package:eerl_app/core/local_database/app_database.dart';
 import 'package:eerl_app/core/local_database/database_tables.dart';
 import 'package:eerl_app/features/bootstrap/service/outgoing_sync_service.dart';
+import 'package:eerl_app/features/outbound/data/outbound_answer_warning.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -162,6 +163,50 @@ void main() {
         (await db.query('outbound_sources')).single['sync_state'],
         'failed',
       );
+    },
+  );
+
+  test(
+    'a saved extra pickup\'s warning is kept for the screen to show',
+    () async {
+      OutboundAnswerWarning.latest.value = null;
+      await db.insert('source_pickups', {
+        'id': 'x-1',
+        'source_id': 's-1',
+        'origin': 'EXTRA',
+        'state': 'REQUESTED',
+        'due_date': '2027-01-05',
+        'scheduled_for': '2027-01-05',
+        'skip_reasons': '[]',
+        'weight_approved': 0,
+        'photo_urls': '[]',
+        'updated_at': '2026-12-31T05:00:00.000Z',
+        'sync_state': 'pending',
+      });
+      await queue('PUT', '/due-pickups/x-1', 'source_pickups', 'x-1', 'extra', {
+        'date': '2027-01-05',
+      });
+      await service(
+        MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'data': {
+                'id': 'x-1',
+                'status': 'REQUESTED',
+                'warning': 'Already has a pickup on Tue 5 Jan, 12:00–16:00.',
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          ),
+        ),
+      ).drain();
+      expect(await db.query(DatabaseTables.outbox), isEmpty);
+      expect(
+        OutboundAnswerWarning.latest.value,
+        'Already has a pickup on Tue 5 Jan, 12:00–16:00.',
+      );
+      OutboundAnswerWarning.latest.value = null;
     },
   );
 

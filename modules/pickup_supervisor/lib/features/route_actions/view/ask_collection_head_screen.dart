@@ -1,3 +1,4 @@
+import 'package:pickup_supervisor/core/widgets/module_page.dart';
 import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
@@ -20,7 +21,6 @@ import 'package:pickup_supervisor/features/route_actions/widgets/route_actions_w
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_attention_screens.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
-import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 
 /// PS-M01 Ask the Collection Head: a vehicle, labour or pickup point request.
 /// Opens from the trip sheet, Home and the drawer; nothing changes until the
@@ -355,90 +355,80 @@ class _AskViewState extends State<_AskView> {
     final dates = DateUtils.isSameDay(_dates.start, _dates.end)
         ? _day(l10n, _dates.start)
         : l10n.ahDayRange(_day(l10n, _dates.start), _day(l10n, _dates.end));
-    return Scaffold(
+    return ModulePage(
       key: const Key('ask-head-screen'),
-      backgroundColor: DriverColors.background,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: DriverLayout.pageMaxWidth,
-            ),
-            child: ListView(
-              key: const Key('ask-head-scroll'),
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-              children: [
-                RouteActionsHeader(
-                  title: l10n.supervisorAskCollectionHead,
-                  subtitle: l10n.ahSubtitle,
-                ),
-                const SizedBox(height: 16),
-                ModuleFieldLabel(l10n.ahWhat, required: true),
-                const SizedBox(height: 16),
-                _group(l10n.ahForTrip),
-                const SizedBox(height: 8),
-                chips([AskNeed.vehicle, AskNeed.labour]),
-                const SizedBox(height: 8),
-                _group(l10n.ahForPoint),
-                const SizedBox(height: 8),
-                chips([
-                  AskNeed.changeDetails,
-                  AskNeed.startPickups,
-                  AskNeed.stopPickups,
-                  AskNeed.pausePickups,
-                ]),
-                const SizedBox(height: 16),
-                ModuleFieldLabel(l10n.ahFor, required: true),
-                const SizedBox(height: 16),
-                ModuleInputBox(
-                  fieldKey: const Key('ask-head-for'),
-                  value: t == null
-                      ? ''
-                      : t.isRoute
-                      ? l10n.ahRouteLine(t.name, t.plate!)
-                      : t.name,
-                  trailing: RotatedBox(
-                    quarterTurns: 1,
-                    child: routeActionsIcon(RouteActionsAssets.dropdown, 24),
-                  ),
-                  onTap: _pickTarget,
-                ),
-                const SizedBox(height: 16),
-                ModuleFieldLabel(l10n.ahDates, required: true),
-                const SizedBox(height: 16),
-                ModuleInputBox(
-                  fieldKey: const Key('ask-head-dates'),
-                  value: dates,
-                  trailing: routeActionsIcon(RouteActionsAssets.calendar, 24),
-                  onTap: _pickDates,
-                ),
-                const SizedBox(height: 16),
-                ModuleFieldLabel(l10n.ahDetails, required: true),
-                const SizedBox(height: 16),
-                ModuleTextArea(
-                  controller: _details,
-                  fieldKey: const Key('ask-head-details'),
-                ),
-                const SizedBox(height: 16),
-                ModuleInfoNote(
-                  message: _headName(l10n) == null
-                      ? l10n.ahInfo
-                      : l10n.liveAhInfo(_headName(l10n)!),
-                ),
-                const SizedBox(height: 16),
-                Opacity(
-                  opacity: _canSend ? 1 : .5,
-                  child: ModuleButton(
-                    key: const Key('ask-head-send'),
-                    label: l10n.ahSend,
-                    height: 52,
-                    onPressed: _canSend ? _send : null,
-                  ),
-                ),
-              ],
-            ),
-          ),
+      bottom: Opacity(
+        opacity: _canSend ? 1 : .5,
+        child: ModuleButton(
+          key: const Key('ask-head-send'),
+          label: l10n.ahSend,
+          height: 52,
+          onPressed: _canSend ? _send : null,
         ),
+      ),
+      child: ListView(
+        clipBehavior: Clip.none,
+        key: const Key('ask-head-scroll'),
+        padding: EdgeInsets.zero,
+        children: [
+          RouteActionsHeader(
+            title: l10n.supervisorAskCollectionHead,
+            subtitle: l10n.ahSubtitle,
+          ),
+          const SizedBox(height: 16),
+          ModuleFieldLabel(l10n.ahWhat, required: true),
+          const SizedBox(height: 8),
+          _group(l10n.ahForTrip),
+          const SizedBox(height: 8),
+          chips([AskNeed.vehicle, AskNeed.labour]),
+          const SizedBox(height: 8),
+          _group(l10n.ahForPoint),
+          const SizedBox(height: 8),
+          chips([
+            AskNeed.changeDetails,
+            AskNeed.startPickups,
+            AskNeed.stopPickups,
+            AskNeed.pausePickups,
+          ]),
+          const SizedBox(height: 16),
+          ModuleFieldLabel(l10n.ahFor, required: true),
+          const SizedBox(height: 8),
+          ModuleInputBox(
+            fieldKey: const Key('ask-head-for'),
+            value: t == null
+                ? ''
+                : t.isRoute
+                ? l10n.ahRouteLine(t.name, t.plate!)
+                : t.name,
+            trailing: RotatedBox(
+              quarterTurns: 1,
+              child: routeActionsIcon(RouteActionsAssets.dropdown, 24),
+            ),
+            onTap: _pickTarget,
+          ),
+          const SizedBox(height: 16),
+          ModuleFieldLabel(l10n.ahDates, required: true),
+          const SizedBox(height: 8),
+          ModuleInputBox(
+            fieldKey: const Key('ask-head-dates'),
+            value: dates,
+            trailing: routeActionsIcon(RouteActionsAssets.calendar, 24),
+            onTap: _pickDates,
+          ),
+          const SizedBox(height: 16),
+          ModuleFieldLabel(l10n.ahDetails, required: true),
+          const SizedBox(height: 8),
+          ModuleTextArea(
+            controller: _details,
+            fieldKey: const Key('ask-head-details'),
+          ),
+          const SizedBox(height: 16),
+          ModuleInfoNote(
+            message: _headName(l10n) == null
+                ? l10n.ahInfo
+                : l10n.liveAhInfo(_headName(l10n)!),
+          ),
+        ],
       ),
     );
   }

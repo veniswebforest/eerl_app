@@ -100,6 +100,18 @@ void main() {
           'due_pickups': {
             'upserts': [
               {
+                // The pickup the complaint below is about.
+                'id': 'x-gone',
+                'source_id': 's-old',
+                'origin': 'SCHEDULE',
+                'status': 'CANCELLED',
+                'scheduled_for': '2026-11-25',
+                'slot_index': 0,
+                'due_date': '2026-11-25',
+                'pickup_supervisor_id': _me,
+                'source_name': 'City Bakery',
+              },
+              {
                 'id': 'x-1',
                 'source_id': 's-old',
                 'origin': 'EXTRA',
@@ -151,8 +163,10 @@ void main() {
                 'kind': 'COMPLAINT',
                 'reason': 'MISSED_PICKUP',
                 'raised_by_id': 'u-src',
-                'raised_by_name': 'City Bakery',
+                // The person there: the card names the pickup point.
+                'raised_by_name': 'Asha',
                 'raised_as': 'SOURCE',
+                'due_pickup_id': 'x-gone',
                 'send_to': 'SUPERVISOR',
                 'assignee_id': _me,
                 'source_name': 'City Bakery',
@@ -160,6 +174,21 @@ void main() {
                 'status': 'WAITING',
                 'raised_at': '2026-11-27T02:00:00.000Z',
               },
+              for (final id in ['rq-s1', 'rq-s2'])
+                {
+                  // An IEC's request: it is answered, nothing is corrected.
+                  'id': id,
+                  'kind': 'START_PICKUPS',
+                  'raised_by_id': 'u-iec',
+                  'raised_by_name': 'Neha',
+                  'raised_as': 'IEC',
+                  'send_to': 'SUPERVISOR',
+                  'assignee_id': _me,
+                  'source_name': 'City Bakery',
+                  'details': 'They are ready',
+                  'status': 'WAITING',
+                  'raised_at': '2026-11-27T01:00:00.000Z',
+                },
               {
                 'id': 'rq-2',
                 'kind': 'VEHICLE',
@@ -255,7 +284,9 @@ void main() {
       app(const PickupSupervisorApprovalRequestsScreen()),
     );
     await settle(tester);
-    expect(find.textContaining('Correction · from Ravi'), findsOneWidget);
+    // The kind is the title; who sent it is a line of its own.
+    expect(find.text('Correction'), findsOneWidget);
+    expect(find.textContaining('From Ravi'), findsOneWidget);
     expect(find.text('Extra pickup'), findsNWidgets(2));
     // The card says the day, the time, the kg, the note and who asked.
     expect(
@@ -343,6 +374,19 @@ void main() {
       find.descendant(of: card, matching: find.textContaining('Complaint')),
       findsOneWidget,
     );
+    // Why, in words, and which pickup it is about; not the person's name.
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.textContaining('Pickup of 25 Nov'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.textContaining('Missed pickup')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Asha'), findsNothing);
     expect(
       find.descendant(
         of: card,
@@ -384,6 +428,40 @@ void main() {
     await tester.tap(find.byKey(const Key('approval-tab-done')));
     await settle(tester);
     expect(find.text('Answered'), findsOneWidget);
+  });
+
+  testWidgets('Approvals: a request that is no correction says so', (
+    tester,
+  ) async {
+    tall(tester);
+    await tester.pumpWidget(
+      app(const PickupSupervisorApprovalRequestsScreen()),
+    );
+    await settle(tester);
+    Finder button(String id, String key) => find.descendant(
+      of: find.byKey(Key('approval-request-$id')),
+      matching: find.byKey(Key(key)),
+    );
+    await tester.tap(button('rq-s1', 'approval-approve'));
+    await settle(tester);
+    expect(find.text('Request approved'), findsOneWidget);
+    expect(find.text('Neha is told.'), findsOneWidget);
+    expect(find.textContaining('orrect'), findsNothing);
+    await tester.tap(find.byKey(const Key('approval-success-back')));
+    await settle(tester);
+
+    await tester.tap(button('rq-s2', 'approval-decline'));
+    await settle(tester);
+    expect(find.text('Decline the request'), findsOneWidget);
+    expect(find.text('Neha sees your reply.'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('approval-decline-reply')),
+      'Not yet',
+    );
+    await tester.tap(find.byKey(const Key('approval-decline-confirm')));
+    await settle(tester);
+    expect(find.text('Request Declined!'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
   });
 
   testWidgets('My requests lists my answered request', (tester) async {

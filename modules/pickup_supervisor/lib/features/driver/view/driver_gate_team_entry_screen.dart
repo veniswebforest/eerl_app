@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
@@ -109,6 +108,8 @@ class _GateTeamEntryViewState extends State<_GateTeamEntryView> {
 
   Future<void> _capturePhoto() async {
     if (_photos.length >= _maximumPhotos) return;
+    // Else the keyboard opens again on the way back from the camera.
+    FocusManager.instance.primaryFocus?.unfocus();
     final photo = await DriverPhotoCaptureScope.of(context).capture(
       context,
       recoveryId: _recoveryId,
@@ -129,143 +130,148 @@ class _GateTeamEntryViewState extends State<_GateTeamEntryView> {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
-    final topInset = MediaQuery.paddingOf(context).top;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: DriverColors.background,
-        body: LayoutBuilder(
-          builder: (context, constraints) {
-            final pageWidth = DriverLayout.pageWidth(constraints.maxWidth);
-            return Align(
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                width: pageWidth,
-                height: constraints.maxHeight,
-                child: CustomScrollView(
-                  key: const Key('driver-gate-team-scroll'),
-                  slivers: [
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(
-                        20,
-                        topInset + 18,
-                        20,
-                        math.max(MediaQuery.paddingOf(context).bottom, 20),
-                      ),
-                      sliver: SliverList.list(
-                        children: [
-                          DriverStopsPageHeader(
-                            title: l10n.gateTeamWillEnter,
-                            gap: 16,
-                            backAsset: 'assets/icons/driver_labour/back.svg',
-                            onBack: () => Navigator.of(context).pop(),
-                          ),
-                          const SizedBox(height: 24),
-                          _GateStopCard(target: widget.target),
-                          const SizedBox(height: 20),
-                          Text(
-                            l10n.weightYouNotedOptional,
-                            style: DriverTextStyles.medium14.copyWith(
-                              color: DriverColors.neutral950,
+        // The save button stays in reach however long the form is.
+        bottomNavigationBar: DriverLayout.centered(
+          SafeArea(
+            minimum: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+            child: DriverPrimaryButton(
+              key: const Key('driver-mark-gate-team'),
+              label: l10n.markForGateTeam,
+              radius: 12,
+              onPressed: _saving
+                  ? null
+                  : () {
+                      if (_weightController.text.trim().isNotEmpty &&
+                          ModuleValidators.positiveDecimal(
+                                l10n,
+                                _weightController.text,
+                              ) !=
+                              null) {
+                        return;
+                      }
+                      final target = widget.target;
+                      if (target == null) {
+                        Navigator.of(context).pop();
+                      } else {
+                        _saveLive(target);
+                      }
+                    },
+            ),
+          ),
+        ),
+        body: Padding(
+          // Scrolled content stays below the status bar.
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final pageWidth = DriverLayout.pageWidth(constraints.maxWidth);
+              return Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: pageWidth,
+                  height: constraints.maxHeight,
+                  child: CustomScrollView(
+                    key: const Key('driver-gate-team-scroll'),
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(20, 18, 20, 16),
+                        sliver: SliverList.list(
+                          children: [
+                            DriverStopsPageHeader(
+                              title: l10n.gateTeamWillEnter,
+                              gap: 16,
+                              backAsset: 'assets/icons/driver_labour/back.svg',
+                              onBack: () => Navigator.of(context).pop(),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          // Optional; a typed weight must be more than 0.
-                          ModuleFieldError(
-                            errorText: ModuleValidators.positiveDecimal(
-                              l10n,
-                              _weightController.text,
+                            const SizedBox(height: 24),
+                            _GateStopCard(target: widget.target),
+                            const SizedBox(height: 20),
+                            Text(
+                              l10n.weightYouNotedOptional,
+                              style: DriverTextStyles.medium14.copyWith(
+                                color: DriverColors.neutral950,
+                              ),
                             ),
-                            child: _WeightField(controller: _weightController),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            l10n.gateWeightHelp,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: DriverTextStyles.medium12.copyWith(
-                              color: DriverColors.neutral500,
+                            const SizedBox(height: 8),
+                            // Optional; a typed weight must be more than 0.
+                            ModuleFieldError(
+                              errorText: ModuleValidators.positiveDecimal(
+                                l10n,
+                                _weightController.text,
+                              ),
+                              child: _WeightField(
+                                controller: _weightController,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 20),
-                          Text(
-                            l10n.photoOptional,
-                            style: DriverTextStyles.medium14.copyWith(
-                              color: DriverColors.neutral950,
+                            const SizedBox(height: 8),
+                            Text(
+                              l10n.gateWeightHelp,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: DriverTextStyles.medium12.copyWith(
+                                color: DriverColors.neutral500,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          AppPhotoCapture(
-                            captureKey: const Key('driver-gate-capture-photo'),
-                            label: l10n.capturePhoto,
-                            onCapture: _photos.length < _maximumPhotos
-                                ? _capturePhoto
-                                : null,
-                            photos: [
-                              for (
-                                var index = 0;
-                                index < _photos.length;
-                                index++
-                              )
-                                AppCapturedPhoto(
-                                  removeKey: const Key('driver-remove-photo'),
-                                  image: FileImage(File(_photos[index].path)),
-                                  onTap: () => DriverPhotoPreviewDialog.show(
-                                    context,
-                                    _photos[index].path,
+                            const SizedBox(height: 20),
+                            Text(
+                              l10n.photoOptional,
+                              style: DriverTextStyles.medium14.copyWith(
+                                color: DriverColors.neutral950,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            AppPhotoCapture(
+                              captureKey: const Key(
+                                'driver-gate-capture-photo',
+                              ),
+                              label: l10n.capturePhoto,
+                              onCapture: _photos.length < _maximumPhotos
+                                  ? _capturePhoto
+                                  : null,
+                              photos: [
+                                for (
+                                  var index = 0;
+                                  index < _photos.length;
+                                  index++
+                                )
+                                  AppCapturedPhoto(
+                                    removeKey: const Key('driver-remove-photo'),
+                                    image: FileImage(File(_photos[index].path)),
+                                    onTap: () => DriverPhotoPreviewDialog.show(
+                                      context,
+                                      _photos[index].path,
+                                    ),
+                                    onRemove: () =>
+                                        setState(() => _photos.removeAt(index)),
                                   ),
-                                  onRemove: () =>
-                                      setState(() => _photos.removeAt(index)),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-                          Text(
-                            l10n.noteForSupervisorOptional,
-                            style: DriverTextStyles.medium14.copyWith(
-                              color: DriverColors.neutral950,
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          _GateNoteField(controller: _noteController),
-                          const SizedBox(height: 8),
-                          DriverVoiceNoteRecorder(
-                            onRecordingChanged: (path) => _voicePath = path,
-                          ),
-                          const SizedBox(height: 28),
-                          DriverPrimaryButton(
-                            key: const Key('driver-mark-gate-team'),
-                            label: l10n.markForGateTeam,
-                            radius: 12,
-                            onPressed: _saving
-                                ? null
-                                : () {
-                                    if (_weightController.text
-                                            .trim()
-                                            .isNotEmpty &&
-                                        ModuleValidators.positiveDecimal(
-                                              l10n,
-                                              _weightController.text,
-                                            ) !=
-                                            null) {
-                                      return;
-                                    }
-                                    final target = widget.target;
-                                    if (target == null) {
-                                      Navigator.of(context).pop();
-                                    } else {
-                                      _saveLive(target);
-                                    }
-                                  },
-                          ),
-                        ],
+                            const SizedBox(height: 20),
+                            Text(
+                              l10n.noteForSupervisorOptional,
+                              style: DriverTextStyles.medium14.copyWith(
+                                color: DriverColors.neutral950,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            _GateNoteField(controller: _noteController),
+                            const SizedBox(height: 8),
+                            DriverVoiceNoteRecorder(
+                              onRecordingChanged: (path) => _voicePath = path,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -313,7 +319,7 @@ class _GateStopCard extends StatelessWidget {
                         : '${target!.sourceName} · '
                               '${l10n.stopPosition(target!.stopOrder, target!.totalStops)}',
                     key: const Key('driver-gate-stop-title'),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: DriverTextStyles.semibold16.copyWith(
                       color: DriverColors.neutral950,
@@ -358,10 +364,16 @@ class _WeightField extends StatelessWidget {
           color: DriverColors.neutral950,
         ),
         decoration: InputDecoration(
-          prefixText: 'KG   ',
-          prefixStyle: DriverTextStyles.semibold16.copyWith(
-            color: DriverColors.neutral950,
+          prefixIcon: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              'KG',
+              style: DriverTextStyles.semibold16.copyWith(
+                color: DriverColors.neutral950,
+              ),
+            ),
           ),
+          prefixIconConstraints: const BoxConstraints(),
           hintText: l10n.aboutThreeHundred,
           hintStyle: DriverTextStyles.regular14.copyWith(
             color: DriverColors.cool500,

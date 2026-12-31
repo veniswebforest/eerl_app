@@ -64,10 +64,14 @@ void main() {
       'Next stop',
       'Closed for stock-taking',
       'Paused till 30 Oct',
-      'Add sources',
     ]) {
       expect(find.text(text), findsWidgets, reason: text);
     }
+    // Docs: Add sources only on Planned and Next 7 days.
+    expect(find.text('Add sources'), findsNothing);
+    await tester.tap(find.byKey(const Key('route-detail-period-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Add sources'), findsOneWidget);
   });
 
   testWidgets('filters narrow the list', (tester) async {
@@ -139,9 +143,13 @@ void main() {
   }.entries) {
     testWidgets('route detail uses ${entry.key} localization', (tester) async {
       await pump(tester, const RouteDetailScreen(), locale: Locale(entry.key));
-      for (final text in entry.value) {
+      for (final text in entry.value.take(2)) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
+      // Add sources is on Next 7 days.
+      await tester.tap(find.byKey(const Key('route-detail-period-1')));
+      await tester.pumpAndSettle();
+      expect(find.text(entry.value.last), findsOneWidget);
     });
   }
 

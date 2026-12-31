@@ -1,4 +1,5 @@
-import 'package:eerl_app/shared/widgets/app_unread_bell.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/data/supervisor_route_opener.dart';
+import 'package:pickup_supervisor/features/profile/widgets/supervisor_notification_bell.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/trip_status_style.dart';
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
@@ -344,7 +345,7 @@ class _RoutesHeader extends StatelessWidget {
             ],
           ),
         ),
-        const AppUnreadBell(),
+        const SupervisorNotificationBell(key: Key('supervisor-routes-bell')),
       ],
     );
   }
@@ -814,8 +815,6 @@ Future<List<_RouteItem>> _loadLiveRoutes(
     for (final row in await q.driverNotUsingApp())
       if (row['vehicle_kind'] == 'OWN') row['id'],
   };
-  int n(Map<String, Object?> row, String key) =>
-      (row[key] as num?)?.toInt() ?? 0;
   final items = <_RouteItem>[];
   for (final r in await q.routeCards()) {
     final id = r['id']! as String;
@@ -865,31 +864,7 @@ Future<List<_RouteItem>> _loadLiveRoutes(
         liveStatus: trip?['status'] as String?,
         liveTripId: tripId,
         liveNextTripId: active ? tomorrowTrips[id] : null,
-        liveSummary: RouteSummary(
-          name: name,
-          plate: r['vehicle'] as String? ?? '',
-          shiftTime: time,
-          assignedSources: (r['sources'] as num?)?.toInt() ?? 0,
-          pausedSources: n(r, 'paused_sources'),
-          warehouse: r['warehouse_name'] as String? ?? '',
-          driverName: r['driver_name'] as String? ?? '',
-          driverPhone: r['driver_phone'] as String? ?? '',
-          labourName: r['labour_name'] as String? ?? '',
-          daily: n(r, 'daily'),
-          weekly: n(r, 'weekly'),
-          biWeekly: n(r, 'bi_weekly'),
-          monthly: n(r, 'monthly'),
-          onCall: n(r, 'on_call'),
-          contractVehicle: contract,
-          shift:
-              (int.tryParse(
-                        (r['start_time'] as String? ?? '').split(':').first,
-                      ) ??
-                      0) >=
-                  12
-              ? RouteShift.evening
-              : RouteShift.morning,
-        ),
+        liveSummary: routeSummaryFromCard(r),
       ),
     );
   }

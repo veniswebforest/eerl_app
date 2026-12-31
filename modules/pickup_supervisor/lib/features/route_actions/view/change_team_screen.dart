@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:pickup_supervisor/core/widgets/module_page.dart';
 import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
+import 'package:eerl_app/features/outbound/data/free_staff_service.dart';
 import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
 import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/widgets/module_status_accent.dart';
@@ -20,7 +24,6 @@ import 'package:pickup_supervisor/features/route_actions/widgets/route_actions_w
 import 'package:pickup_supervisor/features/route_detail/model/route_detail_models.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
-import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 
 /// PS-M04 Change for this trip: swap the driver or labour on one planned
 /// trip. The route keeps its own team. Pops with the [TripTeamChange].
@@ -64,8 +67,8 @@ String _tail(String? phone) {
 }
 
 /// The trip's team and who is free that day and shift, from SQLite
-/// (outbound doc, Change Driver or Labour). Online, the free-staff call
-/// also sees other supervisors' trips.
+/// (outbound doc, Change Driver or Labour). Online, [FreeStaffService] adds
+/// who is on another supervisor's trip.
 class _LiveTeam {
   const _LiveTeam({
     required this.trip,
@@ -110,6 +113,8 @@ class _LiveTeam {
         phone: phone,
         name: name ?? '',
         phoneTail: _tail(phone),
+        altPhone: row?['alt_phone'] as String?,
+        altPhoneRelation: row?['alt_phone_relation'] as String?,
         // On another trip that day and shift: listed, but not selectable.
         busyWith: busyRoute == null ? null : (busyRoute, _range(row, 'busy')),
         freeUntil: busyRoute != null || laterRoute == null
@@ -207,6 +212,42 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
   TeamChangeReason? _reason = TeamChangeReason.absent;
   final _note = TextEditingController();
   bool _saving = false;
+
+  /// Who the server says is free; null while offline or not answered yet.
+  FreeStaff? _free;
+  bool _asked = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final tripId = _live?.trip['id'] as String?;
+    if (_asked || tripId == null) return;
+    _asked = true;
+    unawaited(
+      FreeStaffService.instance.fetch(tripId).then((free) {
+        if (free != null && mounted) setState(() => _free = free);
+      }),
+    );
+  }
+
+  /// The phone's list with the server's word on it: someone it left out is on
+  /// a trip this phone does not hold. A list naming nobody we know is not
+  /// used, so a surprise in the answer never greys everyone.
+  static List<TeamPerson>? _checked(
+    List<TeamPerson>? people,
+    Set<String>? free,
+  ) {
+    if (people == null || free == null) return people;
+    if (!people.any((p) => free.contains(p.id))) return people;
+    return [
+      for (final p in people)
+        p.busy || free.contains(p.id) ? p : p.asBusyElsewhere(),
+    ];
+  }
+
+  List<TeamPerson>? get _drivers => _checked(_live?.drivers, _free?.driverIds);
+  List<TeamPerson>? get _labourers =>
+      _checked(_live?.labourers, _free?.labourIds);
 
   @override
   void initState() {
@@ -315,7 +356,7 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
           busyNote: driver ? l10n.ctBusyDriverNote : l10n.ctBusyLabourNote,
           people: _live == null
               ? RouteActionsMockData.people
-              : (driver ? _live!.drivers : _live!.labourers),
+              : (driver ? _drivers! : _labourers!),
           selected: driver
               ? _newDriver ?? _live?.driver
               : _newLabour ?? _live?.labour,
@@ -331,9 +372,15 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
 
   /// The chosen busy people: a clash warns, it never refuses.
   List<String> _clashes(DriverLocalizations l10n) => [
-    for (final p in [_newDriver, _newLabour])
-      if (p != null && p.busy)
-        l10n.ctClash(p.name, p.busyWith!.$1, p.busyWith!.$2),
+    for (final p in [
+      // As the lists know them now: the server may have answered since.
+      if (_newDriver case final p?) _known(_drivers, p),
+      if (_newLabour case final p?) _known(_labourers, p),
+    ])
+      if (p.busyWith case (final route, final time))
+        l10n.ctClash(p.name, route, time)
+      else if (p.busyElsewhere)
+        l10n.ctClashElsewhere(p.name),
   ];
 
   /// The trip's own person as the lists know them (free, busy or later trip).
@@ -341,20 +388,10 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
       list?.where((o) => o.id != null && o.id == p.id).firstOrNull ?? p;
 
   String _personLine(DriverLocalizations l10n, TeamPerson p) {
-    final person = l10n.ctPerson(p.name, p.phoneTail);
-    if (p.busy) {
-      return l10n.ctPersonNote(
-        person,
-        l10n.ctBusy(p.busyWith!.$1, p.busyWith!.$2),
-      );
-    }
-    if (p.freeUntil != null) {
-      return l10n.ctPersonNote(
-        person,
-        l10n.ctFreeUntil(p.freeUntil!.$1, p.freeUntil!.$2),
-      );
-    }
-    return l10n.ctPersonNote(person, l10n.ctFreeToday);
+    return l10n.ctPersonNote(
+      teamPersonLabel(l10n, p),
+      teamPersonState(l10n, p),
+    );
   }
 
   /// "Replaces Vikram Singh (absent)" when someone other than the route's
@@ -381,127 +418,112 @@ class _ChangeTeamViewState extends State<_ChangeTeamView> {
     final l10n = DriverLocalizations.of(context);
     final s = widget.screen;
     final chevron = routeActionsIcon(RouteActionsAssets.chevronDown, 20);
-    return Scaffold(
+    return ModulePage(
       key: const Key('change-team-screen'),
-      backgroundColor: DriverColors.background,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: DriverLayout.pageMaxWidth,
-            ),
-            child: ListView(
-              key: const Key('change-team-scroll'),
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-              children: [
-                RouteActionsHeader(
-                  title: l10n.ctTitle,
-                  subtitle: l10n.taSheetTitle(s.routeName, s.tripDate),
-                ),
-                const SizedBox(height: 20),
-                ModuleInfoNote(message: l10n.ctInfo),
-                const SizedBox(height: 20),
-                _OnRouteCard(
-                  driver: _live?.routeDriver ?? _driver,
-                  labour: _live == null
-                      ? _labour
-                      : _live!.routeLabour ??
-                            const TeamPerson(name: '—', phoneTail: ''),
-                  vehicle: _live?.routeVehicle,
-                  // Absent only when the driver is replaced for that reason.
-                  absent:
-                      _reason == TeamChangeReason.absent &&
-                      (_live == null
-                          ? _newDriver != null
-                          : (_newDriver ?? _driver).id !=
-                                _live!.routeDriver.id),
-                ),
-                const SizedBox(height: 20),
-                ModuleFieldLabel(l10n.ctDriverForTrip, required: true),
-                const SizedBox(height: 8),
-                ModuleSelectBox(
-                  key: const Key('change-team-driver'),
-                  caption: _replaces(
-                    l10n,
-                    now: _newDriver ?? _driver,
-                    route: _live?.routeDriver,
-                    changed: _newDriver != null,
-                    trip: _driver,
-                  ),
-                  value: _personLine(
-                    l10n,
-                    _newDriver ?? _known(_live?.drivers, _driver),
-                  ),
-                  trailing: chevron,
-                  onTap: () => _pick(driver: true),
-                ),
-                const SizedBox(height: 20),
-                ModuleFieldLabel(l10n.ctLabourForTrip),
-                const SizedBox(height: 8),
-                ModuleSelectBox(
-                  key: const Key('change-team-labour'),
-                  caption: _replaces(
-                    l10n,
-                    now: _newLabour ?? _labour,
-                    route: _live?.routeLabour,
-                    changed: _newLabour != null,
-                    trip: _labour,
-                  ),
-                  value: _newLabour == null
-                      ? l10n.ctPerson(_labour.name, _labour.phoneTail)
-                      : _personLine(l10n, _newLabour!),
-                  trailing: chevron,
-                  onTap: () => _pick(driver: false),
-                ),
-                const SizedBox(height: 20),
-                ModuleFieldLabel(l10n.ctReason, required: true),
-                const SizedBox(height: 8),
-                ModuleChoiceWrap<TeamChangeReason>(
-                  keyPrefix: 'change-team-reason',
-                  // The design shows Absent and Other; live adds the van's.
-                  values: _live == null
-                      ? const [TeamChangeReason.absent, TeamChangeReason.other]
-                      : TeamChangeReason.values,
-                  labelOf: (r) => switch (r) {
-                    TeamChangeReason.absent => l10n.ctAbsent,
-                    TeamChangeReason.breakdown => l10n.msBreakdown,
-                    TeamChangeReason.vehicleUnavailable =>
-                      l10n.ctVehicleUnavailable,
-                    TeamChangeReason.other => l10n.ctOther,
-                  },
-                  isSelected: (r) => r == _reason,
-                  onTap: (r) => setState(() => _reason = r),
-                ),
-                if (_live != null && _reason == TeamChangeReason.other) ...[
-                  const SizedBox(height: 12),
-                  ModuleFieldLabel(l10n.skRemarks, required: true),
-                  const SizedBox(height: 8),
-                  ModuleRemarksField(
-                    fieldKey: const Key('change-team-note'),
-                    controller: _note,
-                  ),
-                ],
-                if (_clashes(l10n).isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  ModuleInfoNote(
-                    key: const Key('change-team-clash'),
-                    message: _clashes(l10n).join('\n'),
-                  ),
-                ],
-                const SizedBox(height: 20),
-                Opacity(
-                  opacity: _canSave ? 1 : .5,
-                  child: ModuleButton(
-                    key: const Key('change-team-save'),
-                    label: l10n.ctSave,
-                    height: 52,
-                    onPressed: _canSave ? _save : null,
-                  ),
-                ),
-              ],
-            ),
-          ),
+      bottom: Opacity(
+        opacity: _canSave ? 1 : .5,
+        child: ModuleButton(
+          key: const Key('change-team-save'),
+          label: l10n.ctSave,
+          height: 52,
+          onPressed: _canSave ? _save : null,
         ),
+      ),
+      child: ListView(
+        clipBehavior: Clip.none,
+        key: const Key('change-team-scroll'),
+        padding: EdgeInsets.zero,
+        children: [
+          RouteActionsHeader(
+            title: l10n.ctTitle,
+            subtitle: l10n.taSheetTitle(s.routeName, s.tripDate),
+          ),
+          const SizedBox(height: 20),
+          ModuleInfoNote(message: l10n.ctInfo),
+          const SizedBox(height: 20),
+          _OnRouteCard(
+            driver: _live?.routeDriver ?? _driver,
+            labour: _live == null
+                ? _labour
+                : _live!.routeLabour ??
+                      const TeamPerson(name: '—', phoneTail: ''),
+            vehicle: _live?.routeVehicle,
+            // Absent only when the driver is replaced for that reason.
+            absent:
+                _reason == TeamChangeReason.absent &&
+                (_live == null
+                    ? _newDriver != null
+                    : (_newDriver ?? _driver).id != _live!.routeDriver.id),
+          ),
+          const SizedBox(height: 20),
+          ModuleFieldLabel(l10n.ctDriverForTrip, required: true),
+          const SizedBox(height: 8),
+          ModuleSelectBox(
+            key: const Key('change-team-driver'),
+            caption: _replaces(
+              l10n,
+              now: _newDriver ?? _driver,
+              route: _live?.routeDriver,
+              changed: _newDriver != null,
+              trip: _driver,
+            ),
+            value: _personLine(l10n, _known(_drivers, _newDriver ?? _driver)),
+            trailing: chevron,
+            onTap: () => _pick(driver: true),
+          ),
+          const SizedBox(height: 20),
+          ModuleFieldLabel(l10n.ctLabourForTrip),
+          const SizedBox(height: 8),
+          ModuleSelectBox(
+            key: const Key('change-team-labour'),
+            caption: _replaces(
+              l10n,
+              now: _newLabour ?? _labour,
+              route: _live?.routeLabour,
+              changed: _newLabour != null,
+              trip: _labour,
+            ),
+            value: _newLabour == null
+                ? teamPersonLabel(l10n, _labour)
+                : _personLine(l10n, _known(_labourers, _newLabour!)),
+            trailing: chevron,
+            onTap: () => _pick(driver: false),
+          ),
+          const SizedBox(height: 20),
+          ModuleFieldLabel(l10n.ctReason, required: true),
+          const SizedBox(height: 8),
+          ModuleChoiceWrap<TeamChangeReason>(
+            keyPrefix: 'change-team-reason',
+            // The design shows Absent and Other; live adds the van's.
+            values: _live == null
+                ? const [TeamChangeReason.absent, TeamChangeReason.other]
+                : TeamChangeReason.values,
+            labelOf: (r) => switch (r) {
+              TeamChangeReason.absent => l10n.ctAbsent,
+              TeamChangeReason.breakdown => l10n.msBreakdown,
+              TeamChangeReason.vehicleUnavailable => l10n.ctVehicleUnavailable,
+              TeamChangeReason.other => l10n.ctOther,
+            },
+            isSelected: (r) => r == _reason,
+            onTap: (r) => setState(() => _reason = r),
+          ),
+          if (_live != null && _reason == TeamChangeReason.other) ...[
+            const SizedBox(height: 12),
+            ModuleFieldLabel(l10n.skRemarks, required: true),
+            const SizedBox(height: 8),
+            ModuleRemarksField(
+              fieldKey: const Key('change-team-note'),
+              controller: _note,
+            ),
+          ],
+          if (_clashes(l10n).isNotEmpty) ...[
+            const SizedBox(height: 12),
+            ModuleInfoNote(
+              key: const Key('change-team-clash'),
+              message: _clashes(l10n).join('\n'),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -537,7 +559,7 @@ class _OnRouteCard extends StatelessWidget {
           ),
         ),
         Text(
-          l10n.ctPerson(p.name, p.phoneTail),
+          teamPersonLabel(l10n, p),
           style: DriverTextStyles.semibold14.copyWith(
             color: DriverColors.neutral950,
           ),

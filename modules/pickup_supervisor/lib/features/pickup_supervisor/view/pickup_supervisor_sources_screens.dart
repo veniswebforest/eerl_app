@@ -1,4 +1,9 @@
-import 'package:eerl_app/shared/widgets/app_unread_bell.dart';
+import 'package:pickup_supervisor/core/widgets/module_button.dart';
+import 'package:pickup_supervisor/core/widgets/module_info_note.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/data/pickup_point_detail_live.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/data/supervisor_route_opener.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/widgets/pickup_point_detail_blocks.dart';
+import 'package:pickup_supervisor/features/profile/widgets/supervisor_notification_bell.dart';
 import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
@@ -124,6 +129,8 @@ class _PickupSupervisorSourcesScreenState
                     tab: 1,
                     // Opens its pickup point (Add to route puts it on a trip).
                     liveId: p.sourceId.isEmpty ? null : p.sourceId,
+                    pickupId: p.id,
+                    pickupDay: p.dueDate,
                   ),
               ];
         final visibleItems = items
@@ -250,6 +257,8 @@ class _PickupSupervisorSourcesScreenState
           sourceName: item.detailName,
           sourceId: item.liveId,
           extraPickupWhen: item.tab == 1 ? item.schedule : null,
+          duePickupId: item.pickupId,
+          duePickupDay: item.pickupDay,
         ),
       ),
     );
@@ -263,7 +272,14 @@ class PickupSupervisorSourceDetailScreen extends StatelessWidget {
     required this.sourceName,
     this.sourceId,
     this.extraPickupWhen,
+    this.duePickupId,
+    this.duePickupDay,
   });
+
+  /// An unassigned pickup and its day (`YYYY-MM-DD`): it can join a trip of
+  /// that day (Add to today's trip).
+  final String? duePickupId;
+  final String? duePickupDay;
 
   final bool mixed;
   final String sourceName;
@@ -281,71 +297,142 @@ class PickupSupervisorSourceDetailScreen extends StatelessWidget {
     return DriverLocalizationScope(
       child: id == null
           ? _page(null)
-          : OutboundLiveBuilder<LiveSource?>(
-              load: (session) => LiveSource.load(session, id),
-              fallback: _page(null),
-              builder: (context, live, _) => _page(live),
+          : Builder(
+              builder: (context) => OutboundLiveBuilder<LivePointDetail?>(
+                load: (session) => LivePointDetail.load(
+                  session,
+                  DriverLocalizations.of(context),
+                  id,
+                ),
+                fallback: _page(null),
+                builder: (context, live, _) => _page(live),
+              ),
             ),
     );
   }
 
-  Widget _page(LiveSource? live) {
+  /// Its real state: paused, on a route (or on one that is switched off), or
+  /// on none.
+  Widget _status(DriverLocalizations l10n, LiveSource? live) {
+    final when = extraPickupWhen?.trim();
+    final (tone, icon, title, subtitle) = switch (live) {
+      LiveSource(paused: true) => (
+        AppDetailTone.inactive,
+        Icons.pause_circle_outline_rounded,
+        l10n.rdLegendPaused,
+        live.routeName == null
+            ? l10n.psNotOnRoute
+            : l10n.psOnRouteName(live.routeName!),
+      ),
+      LiveSource(unassigned: false) => (
+        AppDetailTone.done,
+        Icons.alt_route_rounded,
+        l10n.psOnARoute,
+        live.routeName ?? '',
+      ),
+      LiveSource(:final String routeName) => (
+        AppDetailTone.pending,
+        Icons.pending_outlined,
+        l10n.sourcesUnassignedStatus,
+        l10n.psRouteSwitchedOff(routeName),
+      ),
+      _ => (
+        AppDetailTone.pending,
+        Icons.pending_outlined,
+        l10n.sourcesUnassignedStatus,
+        live == null ? l10n.sourcesPickupStatus : l10n.psNotOnRoute,
+      ),
+    };
+    final banner = AppDetailStatusBanner(
+      key: const Key('source-detail-status'),
+      tone: tone,
+      icon: icon,
+      title: title,
+      subtitle: subtitle,
+      // Opened from Extra Pickups: the pickup's day and time.
+      detailLabel: when == null ? null : l10n.liveExtraPickupDue,
+      detail: when,
+    );
+    return when == null
+        ? banner
+        : KeyedSubtree(
+            key: const Key('source-detail-extra-pickup'),
+            child: banner,
+          );
+  }
+
+  List<Widget> _actions(
+    BuildContext context,
+    DriverLocalizations l10n,
+    LiveSource? live,
+  ) {
+    final pickupId = duePickupId;
+    final day = duePickupDay;
+    final onTrip = live != null && pickupId != null && day != null;
+    final session = OutboundLiveSession.of(context);
+    return [
+      if (live == null || live.unassigned)
+        ModuleButton(
+          key: const Key('source-add-to-route'),
+          label: l10n.sourcesAddToRoute,
+          height: 52,
+          variant: onTrip
+              ? ModuleButtonVariant.outline
+              : ModuleButtonVariant.primary,
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  PickupSupervisorAssignSourceRouteScreen(source: live),
+            ),
+          ),
+        )
+      else
+        ModuleButton(
+          key: const Key('source-open-route'),
+          label: l10n.psOpenRoute,
+          height: 52,
+          variant: ModuleButtonVariant.outline,
+          onPressed: session == null
+              ? null
+              : () => openSupervisorRoute(context, session, live.routeId!),
+        ),
+      if (onTrip)
+        ModuleButton(
+          key: const Key('source-add-to-trip'),
+          label: day == session?.clock.today
+              ? l10n.psAddTodayTrip
+              : l10n.psAddTomorrowTrip,
+          height: 52,
+          onPressed: () => showAddToTripSheet(
+            context,
+            sourceName: live.name,
+            duePickupId: pickupId,
+            day: day,
+          ),
+        ),
+    ];
+  }
+
+  Widget _page(LivePointDetail? detail) {
     return Builder(
       builder: (context) {
         final l10n = DriverLocalizations.of(context);
+        final live = detail?.source;
         final isMixed = live?.mixed ?? mixed;
-        final when = extraPickupWhen?.trim();
-        final status = AppDetailStatusBanner(
-          // The same status as the Sources list card.
-          key: const Key('source-detail-status'),
-          tone: AppDetailTone.pending,
-          icon: Icons.pending_outlined,
-          title: l10n.sourcesUnassignedStatus,
-          subtitle: l10n.sourcesPickupStatus,
-          // Opened from Extra Pickups: the pickup's day and time.
-          detailLabel: when == null ? null : l10n.liveExtraPickupDue,
-          detail: when,
-        );
         return ModuleDetailPage(
           key: Key('supervisor-source-detail-${isMixed ? 'mixed' : 'sorted'}'),
           title: l10n.uxSourceDetailTitle,
-          actions: [
-            FilledButton(
-              key: const Key('source-add-to-route'),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      PickupSupervisorAssignSourceRouteScreen(source: live),
-                ),
-              ),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-                backgroundColor: DriverColors.primary500,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: Text(
-                l10n.sourcesAddToRoute,
-                style: DriverTextStyles.bold16.copyWith(color: Colors.white),
-              ),
-            ),
-          ],
+          actions: _actions(context, l10n, live),
           children: [
-            if (when == null)
-              status
-            else
-              KeyedSubtree(
-                key: const Key('source-detail-extra-pickup'),
-                child: status,
-              ),
+            _status(l10n, live),
             _SourceIdentityCard(
               name: live?.name ?? sourceName,
               material: isMixed ? l10n.sourcesMixed : l10n.sourcesSorted,
               mixed: isMixed,
             ),
             _SourceFactsCard(l10n: l10n, mixed: isMixed, live: live),
+            if (detail != null) ...pointDetailBlocks(context, l10n, detail),
           ],
         );
       },
@@ -376,7 +463,11 @@ class _PickupSupervisorAssignSourceRouteScreenState
         builder: (context) => widget.source == null
             ? _page(null)
             : OutboundLiveBuilder<List<LiveRouteChoice>>(
-                load: LiveRouteChoice.loadActive,
+                load: (session) => LiveRouteChoice.loadFor(
+                  session,
+                  DriverLocalizations.of(context),
+                  widget.source!,
+                ),
                 fallback: _page(null),
                 builder: (context, live, _) => _page(live),
               ),
@@ -471,7 +562,7 @@ class _PickupSupervisorAssignSourceRouteScreenState
                       ...List.generate(routes.length, (index) {
                         final selected = index == _selectedRoute;
                         return Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.only(bottom: 12),
                           child: Column(
                             children: [
                               _RouteChoiceCard(
@@ -484,9 +575,16 @@ class _PickupSupervisorAssignSourceRouteScreenState
                                       ),
                               ),
                               if (live == null && index == 0 && selected) ...[
-                                const SizedBox(height: 16),
-                                _RouteWarning(l10n: l10n),
+                                const SizedBox(height: 8),
+                                ModuleInfoNote(
+                                  message: l10n.sourcesTimeClashWarning,
+                                ),
                               ],
+                              if (live != null)
+                                for (final warning in live[index].warnings) ...[
+                                  const SizedBox(height: 8),
+                                  ModuleInfoNote(message: warning),
+                                ],
                             ],
                           ),
                         );
@@ -542,7 +640,11 @@ class _PickupSupervisorAssignSourceRouteScreenState
                         padding: EdgeInsetsGeometry.symmetric(horizontal: 2),
                       ),
                       child: Text(
-                        l10n.sourcesAssignAnyway,
+                        live == null ||
+                                (live.isNotEmpty &&
+                                    live[_selectedRoute].warnings.isNotEmpty)
+                            ? l10n.sourcesAssignAnyway
+                            : l10n.sourcesAddToRoute,
                         style: DriverTextStyles.bold16.copyWith(
                           color: Colors.white,
                         ),
@@ -651,7 +753,7 @@ class _SourcesHeader extends StatelessWidget {
               ],
             ),
           ),
-          const AppUnreadBell(),
+          const SupervisorNotificationBell(key: Key('supervisor-sources-bell')),
         ],
       ),
     );
@@ -771,7 +873,13 @@ class _SourceItem {
     this.tab = 0,
     this.mixed = false,
     this.liveId,
+    this.pickupId,
+    this.pickupDay,
   });
+
+  /// An unassigned pickup and its day, on the pickups' tab.
+  final String? pickupId;
+  final String? pickupDay;
 
   /// The live pickup point id; null in the design samples.
   final String? liveId;
@@ -1190,10 +1298,8 @@ class _SourceFactsCard extends StatelessWidget {
         l10n.sourcesSchedule,
         live == null ? l10n.sourcesMonThuSchedule : live.schedule,
       ),
-      (
-        l10n.sourcesContactNumber,
-        live == null ? l10n.sourcesPhone : live.phone,
-      ),
+      // Live: the person is in Call the person below.
+      if (live == null) (l10n.sourcesContactNumber, l10n.sourcesPhone),
       if (!mixed)
         (
           l10n.sourcesMaterial,
@@ -1248,7 +1354,10 @@ class _SourceFactsCard extends StatelessWidget {
             Align(alignment: Alignment.centerLeft, child: maps),
           if (facts.isNotEmpty) ...[
             const Divider(height: 24, color: DriverColors.cool300),
-            DetailInfoGrid(entries: facts),
+            for (final (i, fact) in facts.indexed) ...[
+              if (i > 0) const SizedBox(height: 12),
+              ModuleDetailFact(label: fact.$1, value: fact.$2),
+            ],
           ],
         ],
       ),
@@ -1402,45 +1511,6 @@ class _RouteInfoRow extends StatelessWidget {
               text,
               style: DriverTextStyles.medium14.copyWith(
                 color: DriverColors.neutral950,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RouteWarning extends StatelessWidget {
-  const _RouteWarning({required this.l10n});
-
-  final DriverLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF8E6),
-        border: Border.all(color: const Color(0xFFF5D48A)),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SvgPicture.asset(
-            '$_iconRoot/info.svg',
-            package: _assetPackage,
-            width: 18,
-            height: 18,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              l10n.sourcesTimeClashWarning,
-              style: DriverTextStyles.medium12.copyWith(
-                color: const Color(0xFF795400),
               ),
             ),
           ),

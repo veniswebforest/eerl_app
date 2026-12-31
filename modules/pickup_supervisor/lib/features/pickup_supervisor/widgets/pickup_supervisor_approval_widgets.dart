@@ -6,6 +6,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 import 'package:pickup_supervisor/core/widgets/module_button.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/data/requests_live_data.dart'
+    show CorrectionChange;
 
 const _package = 'pickup_supervisor';
 const _iconRoot = 'assets/icons/supervisor/approvals';
@@ -71,7 +73,29 @@ class ApprovalRequestCard extends StatelessWidget {
     this.approveLabel,
     this.onDecline,
     this.onApprove,
+    this.from,
+    this.meta = const [],
+    this.changes = const [],
+    this.changesLabel = '',
+    this.reply,
+    this.photoLabel,
+    this.onPhoto,
   });
+
+  /// "From Ravi Patel": who asked, when it is not the pickup point.
+  final String? from;
+
+  /// Short facts under the pickup point: the reason, the days, the trip.
+  final List<String> meta;
+
+  /// A correction's before and after, under [changesLabel].
+  final List<CorrectionChange> changes;
+  final String changesLabel;
+
+  /// What was answered.
+  final String? reply;
+  final String? photoLabel;
+  final VoidCallback? onPhoto;
 
   final String title;
   final String source;
@@ -130,22 +154,69 @@ class ApprovalRequestCard extends StatelessWidget {
                 if (tag != null) ...[const SizedBox(width: 8), tag!],
               ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              source,
-              style: DriverTextStyles.medium14.copyWith(
-                color: DriverColors.neutral900,
-                height: 1.37,
+            if (source.trim().isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                source,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: DriverTextStyles.medium14.copyWith(
+                  color: DriverColors.neutral900,
+                  height: 1.37,
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              detail,
-              style: DriverTextStyles.medium12.copyWith(
-                color: DriverColors.neutral600,
-                height: 16 / 12,
+            ],
+            for (final line in [?from, ...meta, detail])
+              if (line.trim().isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  line,
+                  style: DriverTextStyles.medium12.copyWith(
+                    color: DriverColors.neutral600,
+                    height: 16 / 12,
+                  ),
+                ),
+              ],
+            if (changes.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              _ChangesBox(label: changesLabel, changes: changes),
+            ],
+            if (reply?.trim().isNotEmpty ?? false) ...[
+              const SizedBox(height: 8),
+              Text(
+                reply!,
+                key: const Key('approval-reply'),
+                style: DriverTextStyles.medium14.copyWith(
+                  color: DriverColors.neutral900,
+                  height: 1.37,
+                ),
               ),
-            ),
+            ],
+            if (onPhoto != null)
+              InkWell(
+                key: const Key('approval-photo'),
+                onTap: onPhoto,
+                child: SizedBox(
+                  height: 44,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.image_outlined,
+                        size: 20,
+                        color: DriverColors.primary500,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        photoLabel ?? '',
+                        style: DriverTextStyles.semibold14.copyWith(
+                          color: DriverColors.primary500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             const SizedBox(height: 6),
             Text(
               time,
@@ -166,7 +237,7 @@ class ApprovalRequestCard extends StatelessWidget {
               ),
             ],
             if (hasActions) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   if (declineLabel != null)
@@ -174,7 +245,7 @@ class ApprovalRequestCard extends StatelessWidget {
                       child: ModuleButton(
                         key: const Key('approval-decline'),
                         label: declineLabel!,
-                        variant: ModuleButtonVariant.outline,
+                        variant: ModuleButtonVariant.outlineDanger,
                         height: 44,
                         radius: 10,
                         onPressed: onDecline,
@@ -200,6 +271,65 @@ class ApprovalRequestCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Recorded → asked, one row per item; what stays the same is grey.
+class _ChangesBox extends StatelessWidget {
+  const _ChangesBox({required this.label, required this.changes});
+
+  final String label;
+  final List<CorrectionChange> changes;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const Key('approval-changes'),
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: BoxDecoration(
+      color: DriverColors.cool100,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: DriverTextStyles.medium12.copyWith(
+            color: DriverColors.neutral600,
+          ),
+        ),
+        for (final change in changes) ...[
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  change.item,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: DriverTextStyles.medium14.copyWith(
+                    color: DriverColors.neutral900,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                change.changed
+                    ? '${change.before} → ${change.after}'
+                    : change.before,
+                style: DriverTextStyles.semibold14.copyWith(
+                  color: change.changed
+                      ? DriverColors.neutral950
+                      : DriverColors.neutral600,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 /// Body of the "Decline the …" bottom sheet.

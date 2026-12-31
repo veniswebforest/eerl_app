@@ -25,6 +25,8 @@ void main() {
   testWidgets('sync then logout flow matches the popups', (tester) async {
     await openProfile(tester);
 
+    await tester.ensureVisible(find.byKey(const Key('driver-profile-logout')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('driver-profile-logout')));
     await tester.pumpAndSettle();
     expect(

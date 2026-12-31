@@ -1,3 +1,10 @@
+import 'package:pickup_supervisor/features/route_detail/view/route_detail_screen.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_sources_screens.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_attention_screens.dart';
+import 'package:pickup_supervisor/features/issues/view/issue_detail_screen.dart';
+import 'package:pickup_supervisor/features/issues/data/issue_live_data.dart';
+import 'package:pickup_supervisor/features/profile/widgets/supervisor_notification_bell.dart';
+import 'package:eerl_app/features/local_data/data/eerl_local_repository.dart';
 import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -150,15 +157,7 @@ class _PickupSupervisorProfileScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _ProfileHeader(
-                  onNotifications: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const DriverLocalizationScope(
-                        child: PickupSupervisorNotificationsScreen(),
-                      ),
-                    ),
-                  ),
-                ),
+                const _ProfileHeader(),
                 const SizedBox(height: 16),
                 _ProfileHero(l10n: l10n, live: live),
                 const SizedBox(height: 16),
@@ -192,9 +191,7 @@ class _PickupSupervisorProfileScreenState
 }
 
 class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({required this.onNotifications});
-
-  final VoidCallback onNotifications;
+  const _ProfileHeader();
 
   @override
   Widget build(BuildContext context) {
@@ -223,16 +220,9 @@ class _ProfileHeader extends StatelessWidget {
         ),
         const AppLanguageSelector(),
         const SizedBox(width: 10),
-        InkWell(
-          key: const Key('profile-notifications'),
-          onTap: onNotifications,
-          borderRadius: BorderRadius.circular(24),
-          child: SvgPicture.asset(
-            '$_profileIcons/notification.svg',
-            package: _package,
-            width: 45,
-            height: 45,
-          ),
+        const SupervisorNotificationBell(
+          key: Key('profile-notifications'),
+          background: DriverColors.cool50,
         ),
       ],
     );
@@ -772,10 +762,7 @@ class PickupSupervisorNotificationsScreen extends StatelessWidget {
                 fallback: const _NotificationsList(),
                 builder: (context, rows, session) => rows.isEmpty
                     ? const _EmptyNotifications()
-                    : _LiveNotificationsList(
-                        rows: rows,
-                        today: session.clock.today,
-                      ),
+                    : _LiveNotificationsList(rows: rows, session: session),
               ),
       ),
     );
@@ -785,10 +772,10 @@ class PickupSupervisorNotificationsScreen extends StatelessWidget {
 /// Notifications from SQLite (`notifications`): Today, then Earlier, each
 /// with the server's title and words and its time in IST.
 class _LiveNotificationsList extends StatelessWidget {
-  const _LiveNotificationsList({required this.rows, required this.today});
+  const _LiveNotificationsList({required this.rows, required this.session});
 
   final List<Map<String, Object?>> rows;
-  final String today;
+  final OutboundLiveSession session;
 
   static DateTime? _ist(Object? iso) {
     final at = DateTime.tryParse('${iso ?? ''}');
@@ -800,7 +787,73 @@ class _LiveNotificationsList extends StatelessWidget {
       '${d.month.toString().padLeft(2, '0')}-'
       '${d.day.toString().padLeft(2, '0')}';
 
-  _NotificationData _data(Map<String, Object?> row, bool isToday) {
+  /// A tap marks it read and opens its record (`deep_link`). A record that is
+  /// not on the phone, or a note with none, keeps its words in the list.
+  Future<void> _open(BuildContext context, Map<String, Object?> row) async {
+    final target = await _target(row);
+    if (row['read_at'] == null) {
+      await session.change(
+        () => EerlLocalRepository.instance.markNotificationRead(
+          row['id']! as String,
+        ),
+      );
+    }
+    if (target != null && context.mounted) {
+      await Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => target));
+    }
+  }
+
+  Future<Widget?> _target(Map<String, Object?> row) async {
+    // `eerl://trip-issues/<id>`: the kind of record is the link's host.
+    final uri = Uri.tryParse('${row['deep_link'] ?? ''}');
+    final id = uri?.pathSegments.where((p) => p.isNotEmpty).lastOrNull;
+    if (uri == null || id == null) return null;
+    final q = session.queries;
+    switch (uri.host) {
+      case 'trip-issues':
+        final issue = (await loadLiveIssues(
+          session,
+        )).where((i) => i.id == id).firstOrNull;
+        return issue == null
+            ? null
+            : PickupSupervisorIssueDetailScreen(issue: issue);
+      case 'outbound-requests' || 'due-pickups':
+        if ((await q.myRequests()).any((r) => r['id'] == id)) {
+          return const PickupSupervisorMyRequestsScreen();
+        }
+        for (final waiting in const [true, false]) {
+          final rows = await q.approvalRequests(toApprove: waiting);
+          if (rows.any((r) => r['id'] == id)) {
+            return PickupSupervisorApprovalRequestsScreen(
+              initialShowDone: !waiting,
+            );
+          }
+        }
+        return null;
+      case 'outbound-sources':
+        final point = await q.pickupPointDetail(id);
+        return point == null
+            ? null
+            : PickupSupervisorSourceDetailScreen(
+                sourceId: id,
+                sourceName: point['name'] as String? ?? '',
+                mixed: point['material_mode'] != 'SORTED',
+              );
+      case 'pickup-trips':
+        return await q.driverTrip(id) == null
+            ? null
+            : RouteDetailScreen(tripId: id);
+    }
+    return null;
+  }
+
+  _NotificationData _data(
+    BuildContext context,
+    Map<String, Object?> row,
+    bool isToday,
+  ) {
     final type = '${row['type'] ?? ''}'.toUpperCase();
     final (icon, color, background) = type.contains('ISSUE')
         ? (
@@ -834,6 +887,9 @@ class _LiveNotificationsList extends StatelessWidget {
       row['title'] as String? ?? '',
       row['body'] as String? ?? '',
       time,
+      id: row['id'] as String?,
+      unread: row['read_at'] == null,
+      onTap: () => _open(context, row),
     );
   }
 
@@ -844,8 +900,8 @@ class _LiveNotificationsList extends StatelessWidget {
     final earlier = <_NotificationData>[];
     for (final row in rows) {
       final at = _ist(row['created_at']);
-      final isToday = at != null && _day(at) == today;
-      (isToday ? todays : earlier).add(_data(row, isToday));
+      final isToday = at != null && _day(at) == session.clock.today;
+      (isToday ? todays : earlier).add(_data(context, row, isToday));
     }
     return ListView(
       key: const Key('supervisor-notifications-live'),
@@ -933,8 +989,17 @@ class _NotificationData {
     this.backgroundColor,
     this.title,
     this.message,
-    this.time,
-  );
+    this.time, {
+    this.id,
+    this.unread = false,
+    this.onTap,
+  });
+
+  final String? id;
+
+  /// Marked with a dot until it is opened.
+  final bool unread;
+  final VoidCallback? onTap;
   final IconData icon;
   final Color color;
   final Color backgroundColor;
@@ -977,49 +1042,64 @@ class _NotificationTile extends StatelessWidget {
   final _NotificationData data;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 16),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: data.backgroundColor,
-            borderRadius: BorderRadius.circular(12),
+  Widget build(BuildContext context) => InkWell(
+    key: data.id == null ? null : Key('notification-${data.id}'),
+    onTap: data.onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: data.backgroundColor,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(data.icon, color: data.color, size: 22),
           ),
-          child: Icon(data.icon, color: data.color, size: 22),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                data.title,
-                style: DriverTextStyles.semibold16.copyWith(
-                  color: DriverColors.neutral950,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  data.title,
+                  style: DriverTextStyles.semibold16.copyWith(
+                    color: DriverColors.neutral950,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                data.message,
-                style: DriverTextStyles.regular14.copyWith(
-                  color: DriverColors.neutral600,
+                const SizedBox(height: 4),
+                Text(
+                  data.message,
+                  style: DriverTextStyles.regular14.copyWith(
+                    color: DriverColors.neutral600,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                data.time,
-                style: DriverTextStyles.medium12.copyWith(
-                  color: DriverColors.primary500,
+                const SizedBox(height: 6),
+                Text(
+                  data.time,
+                  style: DriverTextStyles.medium12.copyWith(
+                    color: DriverColors.primary500,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+          if (data.unread)
+            Container(
+              key: const Key('notification-unread'),
+              width: 10,
+              height: 10,
+              margin: const EdgeInsets.only(left: 8, top: 6),
+              decoration: const BoxDecoration(
+                color: DriverColors.red600,
+                shape: BoxShape.circle,
+              ),
+            ),
+        ],
+      ),
     ),
   );
 }
@@ -1337,7 +1417,7 @@ class _ProfileAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
 
   @override
-  Size get preferredSize => const Size.fromHeight(64);
+  Size get preferredSize => const Size.fromHeight(68);
 
   @override
   Widget build(BuildContext context) => DriverLayout.centered(
@@ -1345,6 +1425,7 @@ class _ProfileAppBar extends StatelessWidget implements PreferredSizeWidget {
       backgroundColor: DriverColors.neutral50,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
+      toolbarHeight: 68,
       leadingWidth: 68,
       // 40 px, the same back button as every other module screen.
       leading: Padding(

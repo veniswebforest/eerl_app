@@ -245,9 +245,8 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) {
     final live = this.live;
     final name = live == null ? l10n.driverProfileUserName : live.name;
-    final role = live == null
-        ? l10n.driverProfileRoleValue
-        : (live.roleName ?? l10n.driverProfileRoleValue);
+    // The server's role name is English only; this page is the driver's.
+    final role = l10n.driverProfileRoleValue;
     final initial = Container(
       width: 64,
       height: 64,
@@ -377,10 +376,7 @@ class _InfoCard extends StatelessWidget {
       _InfoRow(
         '$_sharedIcons/role.svg',
         l10n.profileRoleLabel,
-        value(
-          live?.roleName ?? (live == null ? null : l10n.driverProfileRoleValue),
-          l10n.driverProfileRoleValue,
-        ),
+        l10n.driverProfileRoleValue,
       ),
       _InfoRow(
         '$_sharedIcons/session_expiry.svg',
@@ -444,7 +440,7 @@ class _InfoRow extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               value,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: DriverTextStyles.medium14.copyWith(
                 fontSize: 16,

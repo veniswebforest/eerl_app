@@ -25,7 +25,6 @@ void main() {
       '8:00 am – 2:00 pm · 7 stops',
       'GJ-05-BX-1234 · Vikram, Ravi',
       'Drop at Adajan Central Warehouse',
-      '0 of 7 stops done',
       'Start trip',
       'Tap when you leave the warehouse. Your supervisor sees the time and place.',
       'See all 7 stops',
@@ -53,7 +52,7 @@ void main() {
     expect(find.text('Welcome back'), findsOneWidget);
     expect(find.text('Kiran Shah'), findsOneWidget);
     expect(find.text('You’re Online'), findsOneWidget);
-    expect(find.text('Todays Summary'), findsOneWidget);
+    expect(find.text("Today's Summary"), findsOneWidget);
     expect(find.text('420 kg so far'), findsOneWidget);
 
     await _scrollHomeToBottom(tester);
@@ -96,11 +95,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Todays Summary'), findsOneWidget);
+    expect(find.text("Today's Summary"), findsOneWidget);
     expect(find.text('420 kg so far'), findsNothing);
     expect(find.text('Trip 2 · Afternoon'), findsOneWidget);
     expect(find.text('180 kg'), findsOneWidget);
-    expect(find.text('33%'), findsOneWidget);
   });
 
   testWidgets('renders the Figma no-trip state', (tester) async {

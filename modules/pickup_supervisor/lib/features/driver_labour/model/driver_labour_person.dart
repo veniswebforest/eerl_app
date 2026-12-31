@@ -9,6 +9,8 @@ class DriverLabourPerson {
     required this.dateTime,
     required this.kind,
     this.phone,
+    this.altPhone,
+    this.altPhoneRelation,
     this.warehouse,
     this.active = true,
     this.inUseRoute,
@@ -29,6 +31,10 @@ class DriverLabourPerson {
   final String name;
   final String code;
   final String? phone;
+
+  /// A labourer's second number and whose it is (a code: `WIFE`, `SON`…).
+  final String? altPhone;
+  final String? altPhoneRelation;
   final String idNumber;
   final String dateTime;
   final String? warehouse;

@@ -75,7 +75,12 @@ class TripPlanTrip {
     this.weightKg,
     this.driverPhone,
     this.liveStatus,
+    this.routeId,
   });
+
+  /// The route of an expected trip: there is no trip to open yet, its card
+  /// opens the route's next 7 days.
+  final String? routeId;
 
   /// `pickup_trips.status`; null in the design samples.
   final String? liveStatus;

@@ -12,21 +12,20 @@ import 'package:pickup_supervisor/core/widgets/module_modal.dart';
 import 'package:pickup_supervisor/core/widgets/module_page.dart';
 import 'package:pickup_supervisor/core/widgets/module_text_fields.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/widgets/pickup_supervisor_approval_widgets.dart';
+import 'package:pickup_supervisor/features/stop_detail/widgets/pickup_time_fields.dart';
 import 'package:pickup_supervisor/features/stop_detail/widgets/stop_detail_widgets.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
 import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 
 /// "Add an extra pickup" for a 0 kg, missed or cancelled stop.
 ///
-/// Static: due at once, no approval. Submitting shows "Extra pickup added";
-/// "Back to the stop" closes the popup and this form.
+/// Date, time window, expected kg and note (docs, Route 6). Due at once, no
+/// approval. Submitting shows "Extra pickup added"; closing that popup, by
+/// its button or Back, closes this form too.
 class ExtraPickupScreen extends StatelessWidget {
   const ExtraPickupScreen({
     super.key,
     required this.stopName,
-    required this.address,
-    required this.time,
-    required this.routeName,
     required this.initialDate,
     this.sourceId,
   });
@@ -35,11 +34,6 @@ class ExtraPickupScreen extends StatelessWidget {
   /// (due at once: the supervisor's own needs no approval).
   final String? sourceId;
   final String stopName;
-  final String address;
-
-  /// The stop's usual pickup window ("10 am – 12 pm").
-  final String time;
-  final String routeName;
   final DateTime initialDate;
 
   @override
@@ -60,6 +54,12 @@ class _ExtraPickupViewState extends State<_ExtraPickupView> {
   late DateTime _date = widget.screen.initialDate;
   final _amount = TextEditingController();
   final _remarks = TextEditingController();
+  PickupTimeWindow _time = const PickupTimeWindow();
+  bool _submitted = false;
+  bool _saving = false;
+
+  /// One form is one pickup: a second try sends the same id again.
+  String? _id;
 
   @override
   void initState() {
@@ -78,22 +78,31 @@ class _ExtraPickupViewState extends State<_ExtraPickupView> {
       '${l10n.calWeekdayShort('${_date.weekday}')} ${l10n.dayMonth(_date)}';
 
   Future<void> _pickDate() async {
-    final today = widget.screen.initialDate.subtract(const Duration(days: 1));
+    FocusScope.of(context).unfocus();
+    final today = DateUtils.addDaysToDate(widget.screen.initialDate, -1);
     final range = await showModuleDateRangeSheet(
       context,
       initialRange: DateTimeRange(start: _date, end: _date),
       firstDate: today,
+      // Docs: today or later, at most 60 days ahead.
+      lastDate: DateUtils.addDaysToDate(today, 60),
       today: today,
       initialMonth: _date,
       weekdayInSummary: true,
+      singleDay: true,
     );
     if (range != null && mounted) setState(() => _date = range.start);
   }
 
   Future<void> _submit() async {
     final l10n = DriverLocalizations.of(context);
-    // The amount is optional, but a typed one must be valid.
-    if (ModuleValidators.positiveDecimal(l10n, _amount.text) != null) return;
+    if (_saving) return;
+    setState(() => _submitted = true);
+    // Time and amount are optional, but what is filled in must be valid.
+    if (_time.error(l10n) != null ||
+        ModuleValidators.positiveDecimal(l10n, _amount.text) != null) {
+      return;
+    }
     FocusScope.of(context).unfocus();
     final s = widget.screen;
     final navigator = Navigator.of(context);
@@ -106,19 +115,23 @@ class _ExtraPickupViewState extends State<_ExtraPickupView> {
           '${_date.year.toString().padLeft(4, '0')}-'
           '${_date.month.toString().padLeft(2, '0')}-'
           '${_date.day.toString().padLeft(2, '0')}';
+      setState(() => _saving = true);
       try {
         await session.change(
           () => session.writes.addExtraPickup(
-            id: session.newId(),
+            id: _id ??= session.newId(),
             sourceId: sourceId,
             date: day,
             asSupervisor: true,
+            windowStart: _time.start,
+            windowEnd: _time.end,
             expectedQtyKg: amount,
             note: note.isEmpty ? null : note,
           ),
         );
       } on LocalWriteValidationException catch (error) {
         if (mounted) {
+          setState(() => _saving = false);
           ModuleToast.show(
             context,
             kind: ModuleToastKind.error,
@@ -136,23 +149,16 @@ class _ExtraPickupViewState extends State<_ExtraPickupView> {
         child: ApprovalSuccessPopup(
           key: const Key('extra-pickup-added'),
           title: l10n.exAddedTitle,
-          // Live: the picked day, not always "tomorrow".
-          message: session != null && sourceId != null
-              ? l10n.liveExAddedBody(s.stopName, _dateLabel(l10n), s.time)
-              : l10n.exAddedBody(
-                  s.stopName,
-                  _dateLabel(l10n),
-                  s.time,
-                  s.routeName,
-                ),
+          message: l10n.exAddedBody(
+            s.stopName,
+            [_dateLabel(l10n), ?_time.label].join(', '),
+          ),
           primaryLabel: l10n.exBackToStop,
-          onPrimary: () {
-            Navigator.of(popupContext).pop();
-            navigator.pop(true);
-          },
+          onPrimary: () => Navigator.of(popupContext).pop(),
         ),
       ),
     );
+    if (mounted) navigator.pop(true);
   }
 
   Widget _label(String text, {bool required = false}) => Padding(
@@ -169,7 +175,7 @@ class _ExtraPickupViewState extends State<_ExtraPickupView> {
       bottom: ModuleButton(
         key: const Key('extra-pickup-submit'),
         label: l10n.exSubmit,
-        onPressed: _submit,
+        onPressed: _saving ? null : _submit,
       ),
       child: ListView(
         clipBehavior: Clip.none,
@@ -181,30 +187,47 @@ class _ExtraPickupViewState extends State<_ExtraPickupView> {
               const ModuleBackButton(),
               const SizedBox(width: 16),
               Expanded(
-                child: Text(
-                  l10n.sxAddExtra,
-                  style: DriverTextStyles.semibold20.copyWith(
-                    color: DriverColors.neutral950,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.sxAddExtra,
+                      style: DriverTextStyles.semibold20.copyWith(
+                        color: DriverColors.neutral950,
+                      ),
+                    ),
+                    Text(
+                      s.stopName,
+                      style: DriverTextStyles.medium12.copyWith(
+                        color: DriverColors.neutral700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           Text(
-            l10n.exIntro(s.stopName, s.address),
+            l10n.exIntro,
             style: DriverTextStyles.medium14.copyWith(
               color: DriverColors.slate600,
               height: 20 / 14,
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           _label(l10n.exDateLabel, required: true),
           ModuleInputBox(
             fieldKey: const Key('extra-pickup-date'),
-            value: l10n.sdDueOn(_dateLabel(l10n), s.time),
+            value: _dateLabel(l10n),
             trailing: stopDetailIcon(StopDetailAssets.calendar, 24),
             onTap: _pickDate,
+          ),
+          const SizedBox(height: 16),
+          PickupTimeFields(
+            value: _time,
+            showError: _submitted,
+            onChanged: (time) => setState(() => _time = time),
           ),
           const SizedBox(height: 16),
           _label(l10n.exAmountLabel),

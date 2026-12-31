@@ -63,8 +63,13 @@ class AuthRepository {
     return _sessionStorage.clearSession();
   }
 
-  Future<void> clearAllOnLogout() {
-    return _sessionStorage.clearAllOnLogout();
+  /// Tells the server (online; best effort), then forgets the session.
+  Future<void> clearAllOnLogout() async {
+    final token = await _sessionStorage.getAccessToken();
+    if (token != null && token.isNotEmpty) {
+      await _remoteService.logout(token);
+    }
+    await _sessionStorage.clearAllOnLogout();
   }
 
   void close() {

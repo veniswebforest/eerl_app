@@ -162,7 +162,7 @@
   "recommendSubtitle": "रीसायकल योग्य कचरे वाला कोई व्यवसाय जानते हैं? हमारी टीम उनसे संपर्क करेगी।",
   "businessName": "व्यवसाय का नाम",
   "businessNameHint": "जैसे Hotel Rajdhani",
-  "contactPerson": "संपर्क व्यक्ति",
+  "contactPerson": "संपर्क व्यक्ति (वैकल्पिक)",
   "contactPersonHint": "जैसे Rakesh Joshi",
   "mobileNumber": "मोबाइल नंबर",
   "mobileNumberHint": "जैसे 98765 43210",
@@ -310,7 +310,7 @@
   "escalateTitle": "शिकायत आगे बढ़ाएँ",
   "escalateSubtitle": "Collection Head को · {subject}",
   "notAnswered": "{name} ({role}) ने {count} बार याद दिलाने के बाद भी जवाब नहीं दिया: {dates}।",
-  "stillWrong": "अभी भी क्या गलत है",
+  "stillWrong": "अभी भी क्या गलत है (वैकल्पिक)",
   "stillWrongHint": "बताएँ क्या अभी तक ठीक नहीं हुआ",
   "goesToHead": "यह आपके फ़ॉलो-अप के साथ {name} (Collection Head) को जाएगा। जवाब आप मेरे अनुरोध में देखेंगे।",
   "goesToHeadNoName": "यह आपके फ़ॉलो-अप के साथ हमारे Collection Head को जाएगा। जवाब आप मेरे अनुरोध में देखेंगे।",
@@ -380,5 +380,7 @@
   "scheduleFrom": "{date} से नया शेड्यूल",
   "escalateHint": "{limit} फ़ॉलो-अप के बाद भी जवाब न मिले तो आगे बढ़ाना खुलता है। अब तक: {limit} में से {done}। आप दिन में एक बार फ़ॉलो-अप कर सकते हैं।",
   "extraCallSupervisor": "अतिरिक्त पिकअप के लिए अपने पिकअप सुपरवाइज़र को कॉल करें।",
-  "escalateNotYet": "आगे बढ़ाना अभी नहीं खुला"
+  "escalateNotYet": "आगे बढ़ाना अभी नहीं खुला",
+  "decidedByName": "{name} द्वारा",
+  "iecWillContact": "हमारी टीम से {name} उनसे संपर्क करेंगे।"
 }

@@ -263,7 +263,7 @@ class DriverLocalizationsGu extends DriverLocalizations {
   String get backToList => 'લિસ્ટ પર પાછા જાઓ';
 
   @override
-  String get selectProblemsStruggling => 'તમને આવતી સમસ્યાઓ પસંદ કરો';
+  String get selectProblemsStruggling => 'શું સમસ્યા છે?';
 
   @override
   String get vehicleBreakdown => 'વાહન ખરાબ થવું';
@@ -366,13 +366,14 @@ class DriverLocalizationsGu extends DriverLocalizations {
   String get weight180Kg => '180 કિગ્રા';
 
   @override
-  String stopsDone(int completed, int total) {
-    return '$totalમાંથી $completed સ્ટોપ્સ પૂર્ણ';
-  }
-
-  @override
   String seeAllStops(int count) {
-    return 'બધા $count સ્ટોપ્સ જુઓ';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'બધા $count સ્ટોપ્સ જુઓ',
+      one: 'સ્ટોપ જુઓ',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -701,6 +702,10 @@ class DriverLocalizationsGu extends DriverLocalizations {
   @override
   String get recordedLaterWarning =>
       'પછી નોંધ્યું: તમે અત્યારે આ સ્ટોપ પર નથી. સુપરવાઇઝર અને ગેટ આ નોંધ જોઈ શકે છે.';
+
+  @override
+  String get atLeastOnePhoto =>
+      'ઓછામાં ઓછો એક ફોટો જરૂરી છે. દરેક આઇટમનો ફોટો વૈકલ્પિક છે.';
 
   @override
   String get saveAsZeroKg => '0 કિગ્રા તરીકે સેવ કરો';
@@ -1185,7 +1190,7 @@ class DriverLocalizationsGu extends DriverLocalizations {
 
   @override
   String get attentionApprovalSubtitle =>
-      'તમારા ડ્રાઇવરો અને IEC એક્ઝિક્યુટિવ્સ તરફથી';
+      'ડ્રાઇવર, IEC એક્ઝિક્યુટિવ અને ગ્રાહકો તરફથી';
 
   @override
   String get attentionToApproveCount => 'મંજૂર કરવા 3';
@@ -1700,7 +1705,7 @@ class DriverLocalizationsGu extends DriverLocalizations {
   String get addRouteCompanyTruck => 'કંપની ટ્રક';
 
   @override
-  String get addRouteCapacity => 'ક્ષમતા 3000 KG';
+  String get addRouteCapacity => 'ક્ષમતા 3000 kg';
 
   @override
   String get addRouteDriverVikram => 'વિક્રમ સિંહ (••• 4321)';
@@ -1770,19 +1775,7 @@ class DriverLocalizationsGu extends DriverLocalizations {
   String get addRouteCountryCode => '+91';
 
   @override
-  String get addRouteAadhaarNumber => 'આધાર કાર્ડ નંબર';
-
-  @override
-  String get addRouteAadhaarHint => 'આધાર / મતદાર ઓળખપત્ર';
-
-  @override
-  String get addRouteProfileProof => 'પ્રોફાઇલ ફોટો / ઓળખ પુરાવો';
-
-  @override
   String get addRouteCapturePhoto => 'ફોટો લો';
-
-  @override
-  String get addRoutePhotoHint => 'વિગતો નોંધવા અને ચકાસવા ફોટો અપલોડ કરો.';
 
   @override
   String get addRouteSaveSelect => 'સાચવો અને પસંદ કરો';
@@ -1817,7 +1810,7 @@ class DriverLocalizationsGu extends DriverLocalizations {
   String get addRouteReviewLabour => 'રવિ બિષ્ટ (23456 58492)';
 
   @override
-  String get addRouteAddToRoute => 'રૂટમાં ઉમેરો';
+  String get addRouteAddToRoute => 'રૂટ સેવ કરો';
 
   @override
   String get addRouteSavedTitle => 'રૂટ સાચવ્યો!';
@@ -2797,7 +2790,7 @@ class DriverLocalizationsGu extends DriverLocalizations {
   }
 
   @override
-  String rpStopsDue(String count) {
+  String rpStopsDue(int n, String count) {
     return '$count સ્ટોપ બાકી';
   }
 
@@ -2811,12 +2804,12 @@ class DriverLocalizationsGu extends DriverLocalizations {
   String get rpStopsToLook => 'ધ્યાન આપવાના સ્ટોપ';
 
   @override
-  String rpOfStops(String done, String total) {
+  String rpOfStops(int n, String done, String total) {
     return '$totalમાંથી $done સ્ટોપ';
   }
 
   @override
-  String rpStops(String count) {
+  String rpStops(int n, String count) {
     return '$count સ્ટોપ';
   }
 
@@ -2840,7 +2833,7 @@ class DriverLocalizationsGu extends DriverLocalizations {
   }
 
   @override
-  String rpCollectedStops(String label, String done, String total) {
+  String rpCollectedStops(int n, String label, String done, String total) {
     return '$label · $totalમાંથી $done સ્ટોપ';
   }
 
@@ -3543,7 +3536,7 @@ class DriverLocalizationsGu extends DriverLocalizations {
 
   @override
   String sxMissedBody(String warehouse, String time) {
-    return 'ટ્રિપ $time એ $warehouse પહોંચી અને ગેટે બાકીના બધા સ્ટોપ દાખલ કર્યા, પણ આ નહીં.';
+    return 'ટ્રિપ $time એ $warehouse પહોંચી, પણ ડ્રાઇવરે કે ગેટે આ સ્ટોપ નોંધ્યો નથી.';
   }
 
   @override
@@ -3601,12 +3594,7 @@ class DriverLocalizationsGu extends DriverLocalizations {
   String get sxAskRestart => 'પિકઅપ ફરી શરૂ કરવા કહો';
 
   @override
-  String exIntro(String name, String address) {
-    return '$name · $address. તે દિવસની ટ્રિપમાં જોડાશે, અથવા ફાળવ્યા વગરનામાં રાહ જોશે.';
-  }
-
-  @override
-  String get exDateLabel => 'પિકઅપ તારીખ અને સમય';
+  String get exDateLabel => 'પિકઅપ તારીખ';
 
   @override
   String get exAmountLabel => 'આશરે કેટલું? (kg)';
@@ -3616,11 +3604,6 @@ class DriverLocalizationsGu extends DriverLocalizations {
 
   @override
   String get exAddedTitle => 'વધારાનું પિકઅપ ઉમેરાયું';
-
-  @override
-  String exAddedBody(String name, String date, String time, String route) {
-    return '$name $date, $time એ. તે આવતીકાલની $route ટ્રિપમાં જોડાશે, અને ડ્રાઇવર તેને ત્યાં જોશે.';
-  }
 
   @override
   String get exBackToStop => 'સ્ટોપ પર પાછા જાઓ';
@@ -3759,7 +3742,7 @@ class DriverLocalizationsGu extends DriverLocalizations {
   String get ctNoChange => 'કોઈ ફેરફાર નહીં';
 
   @override
-  String get ctFreeToday => 'આજે ફ્રી';
+  String get ctFreeToday => 'ફ્રી';
 
   @override
   String get ctReason => 'કારણ';
@@ -4041,7 +4024,14 @@ class DriverLocalizationsGu extends DriverLocalizations {
 
   @override
   String soBody(String route, int count) {
-    return 'તમે ચાલુ ન કરો ત્યાં સુધી $route કોઈ ટ્રિપ નહીં બનાવે. તેના $count પિકઅપ પોઇન્ટ અનઅસાઇન્ડમાં જાય છે.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'તમે ચાલુ ન કરો ત્યાં સુધી $route કોઈ ટ્રિપ નહીં બનાવે. તેના $count પિકઅપ પોઇન્ટ અનઅસાઇન્ડમાં જાય છે.',
+      zero: 'તમે ચાલુ ન કરો ત્યાં સુધી $route કોઈ ટ્રિપ નહીં બનાવે.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4698,7 +4688,7 @@ class DriverLocalizationsGu extends DriverLocalizations {
 
   @override
   String arCapacityValue(String kg) {
-    return 'ક્ષમતા $kg KG';
+    return 'ક્ષમતા $kg kg';
   }
 
   @override
@@ -5177,11 +5167,6 @@ class DriverLocalizationsGu extends DriverLocalizations {
   String get liveTheOffice => 'ઓફિસ';
 
   @override
-  String liveExAddedBody(String name, String date, String time) {
-    return '$name $date, $time. તે દિવસે તેના રૂટની ટ્રિપમાં ઉમેરાશે, અને ડ્રાઇવરને ત્યાં દેખાશે.';
-  }
-
-  @override
   String get liveAddPickupsEmpty => 'તે દિવસે બીજા કોઈ પિકઅપ બાકી નથી.';
 
   @override
@@ -5556,4 +5541,394 @@ class DriverLocalizationsGu extends DriverLocalizations {
 
   @override
   String get toastComplaintAnswered => 'ફરિયાદનો જવાબ અપાયો';
+
+  @override
+  String get psPickupPoint => 'પિકઅપ પોઇન્ટ';
+
+  @override
+  String get psOnARoute => 'રૂટ પર છે';
+
+  @override
+  String get psNotOnRoute => 'કોઈ રૂટ પર નથી';
+
+  @override
+  String psLastPickup(String date) {
+    return 'છેલ્લું પિકઅપ $date';
+  }
+
+  @override
+  String psMissedCount(int count) {
+    return '$count ચૂકી ગયા';
+  }
+
+  @override
+  String get psPayment => 'ચુકવણી';
+
+  @override
+  String get psOwedNow => 'હમણાં બાકી';
+
+  @override
+  String get psNextPaymentDay => 'આગલો ચુકવણીનો દિવસ';
+
+  @override
+  String get psLastPaid => 'છેલ્લે ચૂકવ્યું';
+
+  @override
+  String get psPaymentTerms => 'ચુકવણીની શરતો';
+
+  @override
+  String get psPay => 'ચૂકવો';
+
+  @override
+  String get psNextPickups => 'આગલા પિકઅપ';
+
+  @override
+  String get psRecentStops => 'તાજેતરના સ્ટોપ';
+
+  @override
+  String get psWaitingRequests => 'રાહ જોતી વિનંતીઓ';
+
+  @override
+  String get psCallPerson => 'વ્યક્તિને કૉલ કરો';
+
+  @override
+  String get psCallIec => 'IEC એક્ઝિક્યુટિવને કૉલ કરો';
+
+  @override
+  String get psOpenRoute => 'રૂટ ખોલો';
+
+  @override
+  String psFromDate(String date) {
+    return '$date થી';
+  }
+
+  @override
+  String psFromToDate(String from, String to) {
+    return '$from થી $to સુધી';
+  }
+
+  @override
+  String psReply(String text) {
+    return 'જવાબ: $text';
+  }
+
+  @override
+  String psSentBy(String name) {
+    return '$name તરફથી';
+  }
+
+  @override
+  String get psWhatChanges => 'નોંધેલું → હોવું જોઈએ';
+
+  @override
+  String get psTotalWeight => 'કુલ વજન';
+
+  @override
+  String get psSeePhoto => 'ફોટો જુઓ';
+
+  @override
+  String get psFollowUp => 'ફોલો-અપ કરો';
+
+  @override
+  String psFollowUpsCount(int count) {
+    return '$count વાર ફોલો-અપ કર્યું';
+  }
+
+  @override
+  String get psFollowUpTomorrow => 'તમે કાલે ફરી ફોલો-અપ કરી શકો છો';
+
+  @override
+  String psWaitingWith(String name) {
+    return '$name પાસે છે';
+  }
+
+  @override
+  String get toastFollowUpSent => 'ફોલો-અપ મોકલ્યું!';
+
+  @override
+  String psFollowUpSentBody(String name) {
+    return '$name ને આ વિનંતી યાદ કરાવાશે.';
+  }
+
+  @override
+  String get toastFollowUpNotSent => 'ફોલો-અપ મોકલાયું નહીં';
+
+  @override
+  String get psReasonMissed => 'ચૂકી ગયેલું પિકઅપ';
+
+  @override
+  String get psReasonStaff => 'સ્ટાફનું વર્તન';
+
+  @override
+  String get psReasonWrongWeight => 'ખોટું વજન';
+
+  @override
+  String get psReasonFeedback => 'પ્રતિભાવ અથવા સૂચન';
+
+  @override
+  String get psReasonWeight => 'વજન';
+
+  @override
+  String get psReasonItem => 'આઇટમ';
+
+  @override
+  String get psReasonDate => 'તારીખ અથવા સમય';
+
+  @override
+  String get psReasonVehicle => 'વાહન';
+
+  @override
+  String psTimeClash(String route, String time, String window) {
+    return 'સમય અથડામણ: $route અહીં લગભગ $time એ પહોંચે છે, $window ના પિકઅપ સમય પછી.';
+  }
+
+  @override
+  String psOffRoute(String km, String minutes) {
+    return 'રૂટથી $km km દૂર: દરેક ટ્રિપમાં લગભગ $minutes મિનિટ વધુ.';
+  }
+
+  @override
+  String psAboutTime(String time) {
+    return 'લગભગ $time';
+  }
+
+  @override
+  String get psAddTodayTrip => 'આજની ટ્રિપમાં ઉમેરો';
+
+  @override
+  String get psAddTomorrowTrip => 'કાલની ટ્રિપમાં ઉમેરો';
+
+  @override
+  String get psNoPlannedTrip => 'આ દિવસે કોઈ આયોજિત ટ્રિપ નથી';
+
+  @override
+  String get psNoPlannedTripBody =>
+      'પિકઅપ ફક્ત શરૂ ન થયેલી ટ્રિપમાં ઉમેરી શકાય. તેના બદલે પિકઅપ પોઇન્ટને રૂટમાં ઉમેરો.';
+
+  @override
+  String get toastPickupAddedTrip => 'પિકઅપ ઉમેરાયું!';
+
+  @override
+  String psPickupAddedBody(String name, String route) {
+    return '$name એ $route નો છેલ્લો સ્ટોપ છે.';
+  }
+
+  @override
+  String get psPlanFailed => 'પ્લાન લોડ થયો નહીં';
+
+  @override
+  String get psPlanFailedBody => 'તમારું કનેક્શન તપાસો અને ફરી પ્રયાસ કરો.';
+
+  @override
+  String get psPlanTooFar =>
+      'પ્લાન આગળના 14 દિવસ સુધીનો છે. નજીકની તારીખો પસંદ કરો.';
+
+  @override
+  String get psTryAgain => 'ફરી પ્રયાસ કરો';
+
+  @override
+  String get psNoPickupsWeek => 'આગલા 7 દિવસમાં આ રૂટ પર કોઈ પિકઅપ નથી.';
+
+  @override
+  String psAtWarehouseTitle(String route) {
+    return '$route · વેરહાઉસ પર';
+  }
+
+  @override
+  String get psAtWarehouseBody =>
+      'ડ્રાઇવરે સોંપી દીધું છે. વેરહાઉસ ટ્રિપ તપાસી રહ્યું છે.';
+
+  @override
+  String get psRouteDetails => 'રૂટની વિગતો';
+
+  @override
+  String get psOneTime => 'એક વાર';
+
+  @override
+  String get psChooseTrip => 'ટ્રિપ પસંદ કરો';
+
+  @override
+  String get psAddTripNote =>
+      'પિકઅપ ફક્ત તે દિવસ માટે ટ્રિપનો છેલ્લો સ્ટોપ બને છે.';
+
+  @override
+  String psOnRouteName(String route) {
+    return '$route પર';
+  }
+
+  @override
+  String psRouteSwitchedOff(String route) {
+    return '$route બંધ છે';
+  }
+
+  @override
+  String get psNothingPlanned => 'આગલા દિવસોમાં કોઈ પિકઅપ નથી';
+
+  @override
+  String get psStopMissed => 'ચૂકી ગયું';
+
+  @override
+  String psCollectedKg(String kg) {
+    return '$kg kg એકત્ર કર્યું';
+  }
+
+  @override
+  String get fgWhatHappened => 'શું થયું';
+
+  @override
+  String get psNoTripsBody => 'આ દિવસે કોઈ રૂટ પર પિકઅપ નથી.';
+
+  @override
+  String get psTrips => 'ટ્રિપ';
+
+  @override
+  String get psNoMatch => 'અહીં કોઈ પિકઅપ પોઇન્ટ નથી';
+
+  @override
+  String get psNoMatchBody => 'બીજી કેટેગરી અથવા શોધ અજમાવો.';
+
+  @override
+  String get psNoArea => 'વિસ્તાર નથી';
+
+  @override
+  String get psTileExtra => 'વધારાના પિકઅપ';
+
+  @override
+  String get isEscalateBodyOffice =>
+      'ઑફિસને જાણ થશે, અને તે આગળ મોકલ્યું તરીકે દેખાશે. જ્યારે તમે જાતે ઉકેલી ન શકો ત્યારે વાપરો.';
+
+  @override
+  String get isEscalatedToastBodyOffice => 'ઑફિસને જાણ કરાઈ છે.';
+
+  @override
+  String get apRequestApproved => 'વિનંતી મંજૂર થઈ';
+
+  @override
+  String apRequestApprovedBody(String name) {
+    return '$name ને જાણ કરાઈ.';
+  }
+
+  @override
+  String get apDeclineRequestTitle => 'વિનંતી નકારો';
+
+  @override
+  String apDeclineRequestBody(String name) {
+    return '$name તમારો જવાબ જોશે.';
+  }
+
+  @override
+  String get toastRequestDeclined => 'વિનંતી નકારી!';
+
+  @override
+  String get exIntro =>
+      'તે દિવસની ટ્રિપમાં જોડાશે, અથવા ફાળવ્યા વગરનામાં રાહ જોશે.';
+
+  @override
+  String exAddedBody(String name, String when) {
+    return '$name · $when. તે દિવસની ટ્રિપમાં જોડાશે, અથવા ફાળવ્યા વગરનામાં રાહ જોશે.';
+  }
+
+  @override
+  String get exTimeLabel => 'સમય (વૈકલ્પિક)';
+
+  @override
+  String get exTimeFrom => 'ક્યારથી';
+
+  @override
+  String get exTimeTo => 'ક્યાં સુધી';
+
+  @override
+  String get exTimeBoth => 'બંને સમય પસંદ કરો, અથવા કોઈપણ સમય માટે સાફ કરો.';
+
+  @override
+  String get exTimeOrder => 'પૂરો થવાનો સમય શરૂઆતના સમય પછી હોવો જોઈએ.';
+
+  @override
+  String get rdExtra => 'એક્સ્ટ્રા';
+
+  @override
+  String get sxMissedNotStarted =>
+      'તે દિવસે ટ્રિપ શરૂ જ થઈ નહીં, એટલે આ સ્ટોપ નોંધાયો નથી.';
+
+  @override
+  String sxMissedNotHandedOver(String warehouse) {
+    return 'ટ્રિપ $warehouse પર સોંપાય તે પહેલાં દિવસ પૂરો થયો, અને આ સ્ટોપ નોંધાયો નથી.';
+  }
+
+  @override
+  String get msNoOtherTrip =>
+      'આ દિવસે આ જ વેરહાઉસની બીજી કોઈ પ્લાન કરેલી ટ્રિપ નથી, એટલે આ સ્ટોપ ખસેડવાની જગ્યા નથી.';
+
+  @override
+  String get dlAltNumber => 'વૈકલ્પિક નંબર';
+
+  @override
+  String get dlAltNumberHint => 'સંપર્ક માટે બીજો નંબર';
+
+  @override
+  String get dlWhoseNumber => 'કોનો નંબર છે';
+
+  @override
+  String get dlWhoseNumberHint => 'કોનો નંબર છે તે પસંદ કરો';
+
+  @override
+  String get dlAltInvalid => '10 થી 15 આંકડાનો નંબર દાખલ કરો.';
+
+  @override
+  String get dlAltRelationNeeded =>
+      'વૈકલ્પિક નંબર કોનો છે તે જણાવો (દીકરો, પત્ની…).';
+
+  @override
+  String get dlAltSameAsMobile =>
+      'વૈકલ્પિક નંબર તેમના મોબાઇલ જેવો જ છે. બીજો નંબર દાખલ કરો.';
+
+  @override
+  String get dlRelWife => 'પત્ની';
+
+  @override
+  String get dlRelHusband => 'પતિ';
+
+  @override
+  String get dlRelSon => 'દીકરો';
+
+  @override
+  String get dlRelDaughter => 'દીકરી';
+
+  @override
+  String get dlRelFather => 'પિતા';
+
+  @override
+  String get dlRelMother => 'માતા';
+
+  @override
+  String get dlRelBrother => 'ભાઈ';
+
+  @override
+  String get dlRelSister => 'બહેન';
+
+  @override
+  String get dlRelRelative => 'અન્ય સગાં';
+
+  @override
+  String get dlRelFriend => 'મિત્ર અથવા પાડોશી';
+
+  @override
+  String get dlRelOther => 'અન્ય';
+
+  @override
+  String get ctBusyElsewhere => 'વ્યસ્ત: આ સમયે બીજી ટ્રિપ પર';
+
+  @override
+  String ctClashElsewhere(String name) {
+    return 'ટકરાવ: $name આ સમયે બીજી ટ્રિપ પર પણ છે.';
+  }
+
+  @override
+  String psPickupOf(String day) {
+    return '$day નું પિકઅપ';
+  }
+
+  @override
+  String get rpPdfNotDrawn =>
+      'આ ફોન PDF બતાવી શક્યો નહીં. તમે તેને શેર કરી શકો છો.';
 }

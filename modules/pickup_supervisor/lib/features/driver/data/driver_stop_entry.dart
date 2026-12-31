@@ -172,6 +172,8 @@ Future<bool> recordDriverStop(
           lat: where.lat,
           lng: where.lng,
           pickedByHand: where.pickedByHand,
+          // Recorded when not there (outbound doc, "Stops open in turn").
+          recordedLater: where.matched == false,
         ),
       ),
     );

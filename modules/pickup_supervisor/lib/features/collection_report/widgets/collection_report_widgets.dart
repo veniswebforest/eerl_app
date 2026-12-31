@@ -241,7 +241,7 @@ class ReportTotalsCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            l10n.rpStopsDue(l10n.number(data.due)),
+            l10n.rpStopsDue(data.due, l10n.number(data.due)),
             style: DriverTextStyles.semibold14.copyWith(
               color: DriverColors.neutral950,
             ),
@@ -250,20 +250,19 @@ class ReportTotalsCard extends StatelessWidget {
           Row(
             key: const Key('report-outcome-bar'),
             children: [
-              for (final (i, o) in outcomes.indexed)
-                if (o.$1 > 0) ...[
-                  if (i > 0) const SizedBox(width: 2),
-                  Expanded(
-                    flex: o.$1,
-                    child: Container(
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: o.$3,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
+              for (final (i, o) in outcomes.where((o) => o.$1 > 0).indexed) ...[
+                if (i > 0) const SizedBox(width: 2),
+                Expanded(
+                  flex: o.$1,
+                  child: Container(
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: o.$3,
+                      borderRadius: BorderRadius.circular(3),
                     ),
                   ),
-                ],
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 10),
@@ -386,18 +385,26 @@ class ReportRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: DriverTextStyles.medium12.copyWith(
-                    color: DriverColors.mutedText,
-                  ),
+                // The tag goes under the words when the line is too narrow;
+                // the weights stay in one column on the right.
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      subtitle,
+                      style: DriverTextStyles.medium12.copyWith(
+                        color: DriverColors.mutedText,
+                      ),
+                    ),
+                    ?tag,
+                  ],
                 ),
               ],
             ),
           ),
-          // The tag shrinks (its text wraps) before the row runs off.
-          if (tag != null) ...[const SizedBox(width: 8), Flexible(child: tag!)],
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
           Text(
             value,
             style: DriverTextStyles.bold14.copyWith(

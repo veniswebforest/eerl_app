@@ -29,7 +29,7 @@ class DriverLocalizationsEn extends DriverLocalizations {
   String get syncNow => 'Sync Now';
 
   @override
-  String get todaysSummary => 'Todays Summary';
+  String get todaysSummary => 'Today\'s Summary';
 
   @override
   String get pendingStops => 'Pending Stops';
@@ -263,7 +263,7 @@ class DriverLocalizationsEn extends DriverLocalizations {
   String get backToList => 'Back to List';
 
   @override
-  String get selectProblemsStruggling => 'Select Problems You Struggling With';
+  String get selectProblemsStruggling => 'What is the problem?';
 
   @override
   String get vehicleBreakdown => 'Vehicle breakdown';
@@ -366,13 +366,14 @@ class DriverLocalizationsEn extends DriverLocalizations {
   String get weight180Kg => '180 kg';
 
   @override
-  String stopsDone(int completed, int total) {
-    return '$completed of $total stops done';
-  }
-
-  @override
   String seeAllStops(int count) {
-    return 'See all $count stops';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'See all $count stops',
+      one: 'See the stop',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -702,6 +703,10 @@ class DriverLocalizationsEn extends DriverLocalizations {
   @override
   String get recordedLaterWarning =>
       'Recorded later: you are not at this stop now. The supervisor and the gate see this note.';
+
+  @override
+  String get atLeastOnePhoto =>
+      'At least one photo is needed. A photo of each item is optional.';
 
   @override
   String get saveAsZeroKg => 'Save as 0 kg';
@@ -1153,7 +1158,7 @@ class DriverLocalizationsEn extends DriverLocalizations {
   String get supervisorViewSource => 'View sources';
 
   @override
-  String get supervisorExtraPickupRequests => 'Extra pickups requests';
+  String get supervisorExtraPickupRequests => 'Extra pickup requests';
 
   @override
   String get supervisorManageExtraPickup => 'Manage Extra Pickup Sources';
@@ -1189,7 +1194,7 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String get attentionApprovalSubtitle =>
-      'From your drivers and IEC Executives';
+      'From drivers, IEC Executives and customers';
 
   @override
   String get attentionToApproveCount => 'To approve 3';
@@ -1704,7 +1709,7 @@ class DriverLocalizationsEn extends DriverLocalizations {
   String get addRouteCompanyTruck => 'Company truck';
 
   @override
-  String get addRouteCapacity => 'Capacity 3000 KG';
+  String get addRouteCapacity => 'Capacity 3000 kg';
 
   @override
   String get addRouteDriverVikram => 'Vikram Singh (••• 4321)';
@@ -1774,20 +1779,7 @@ class DriverLocalizationsEn extends DriverLocalizations {
   String get addRouteCountryCode => '+91';
 
   @override
-  String get addRouteAadhaarNumber => 'Aadhar card Number';
-
-  @override
-  String get addRouteAadhaarHint => 'Aadhaar / Voter ID';
-
-  @override
-  String get addRouteProfileProof => 'Profile Photo / ID Proof';
-
-  @override
   String get addRouteCapturePhoto => 'Capture Photo';
-
-  @override
-  String get addRoutePhotoHint =>
-      'Upload a photo to record and verify details.';
 
   @override
   String get addRouteSaveSelect => 'Save & Select';
@@ -1822,14 +1814,14 @@ class DriverLocalizationsEn extends DriverLocalizations {
   String get addRouteReviewLabour => 'Ravi Bisht (23456 58492)';
 
   @override
-  String get addRouteAddToRoute => 'Add to route';
+  String get addRouteAddToRoute => 'Save route';
 
   @override
   String get addRouteSavedTitle => 'Route Saved!';
 
   @override
   String addRouteSavedSubtitle(String route) {
-    return '$route is in Your Routes.';
+    return '$route is in Routes.';
   }
 
   @override
@@ -2302,17 +2294,41 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String tpTripsStops(int trips, int stops) {
-    return '$trips trips · $stops stops';
+    String _temp0 = intl.Intl.pluralLogic(
+      trips,
+      locale: localeName,
+      other: '$trips trips',
+      one: '1 trip',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      stops,
+      locale: localeName,
+      other: '$stops stops',
+      one: '1 stop',
+    );
+    return '$_temp0 · $_temp1';
   }
 
   @override
   String tpExtraPickups(int count) {
-    return '$count extra pickups';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count extra pickups',
+      one: '1 extra pickup',
+    );
+    return '$_temp0';
   }
 
   @override
   String tpSourcePaused(int count) {
-    return '$count source paused';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sources paused',
+      one: '1 source paused',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2356,7 +2372,13 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String tpStops(int count) {
-    return '$count stops';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stops',
+      one: '1 stop',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2802,8 +2824,14 @@ class DriverLocalizationsEn extends DriverLocalizations {
   }
 
   @override
-  String rpStopsDue(String count) {
-    return '$count stops due';
+  String rpStopsDue(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count stops due',
+      one: '$count stop due',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2816,13 +2844,25 @@ class DriverLocalizationsEn extends DriverLocalizations {
   String get rpStopsToLook => 'Stops to look at';
 
   @override
-  String rpOfStops(String done, String total) {
-    return '$done of $total stops';
+  String rpOfStops(int n, String done, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$done of $total stops',
+      one: '$done of $total stop',
+    );
+    return '$_temp0';
   }
 
   @override
-  String rpStops(String count) {
-    return '$count stops';
+  String rpStops(int n, String count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$count stops',
+      one: '$count stop',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2845,8 +2885,14 @@ class DriverLocalizationsEn extends DriverLocalizations {
   }
 
   @override
-  String rpCollectedStops(String label, String done, String total) {
-    return '$label · $done of $total stops';
+  String rpCollectedStops(int n, String label, String done, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$label · $done of $total stops',
+      one: '$label · $done of $total stop',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3553,7 +3599,7 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String sxMissedBody(String warehouse, String time) {
-    return 'The trip reached $warehouse at $time and the gate entered every other stop, but not this one.';
+    return 'The trip reached $warehouse at $time, but neither the driver nor the gate recorded this stop.';
   }
 
   @override
@@ -3611,12 +3657,7 @@ class DriverLocalizationsEn extends DriverLocalizations {
   String get sxAskRestart => 'Ask to restart pickups';
 
   @override
-  String exIntro(String name, String address) {
-    return '$name · $address. It joins the trip that covers that day, or waits in Unassigned.';
-  }
-
-  @override
-  String get exDateLabel => 'Pickup date and time';
+  String get exDateLabel => 'Pickup date';
 
   @override
   String get exAmountLabel => 'About how much? (kg)';
@@ -3626,11 +3667,6 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String get exAddedTitle => 'Extra pickup added';
-
-  @override
-  String exAddedBody(String name, String date, String time, String route) {
-    return '$name on $date, $time. It joins tomorrow’s $route trip, and the driver sees it there.';
-  }
 
   @override
   String get exBackToStop => 'Back to the stop';
@@ -3751,7 +3787,13 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String livePickupPointsNoArea(int count) {
-    return '$count pickup points · by category';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pickup points · by category',
+      one: '1 pickup point · by category',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3769,7 +3811,7 @@ class DriverLocalizationsEn extends DriverLocalizations {
   String get ctNoChange => 'No change';
 
   @override
-  String get ctFreeToday => 'Free today';
+  String get ctFreeToday => 'Free';
 
   @override
   String get ctReason => 'Reason';
@@ -4024,7 +4066,15 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String cxBody(String route, String date, int count) {
-    return '$route won’t run on $date. Its $count stops go to Unassigned for that day.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$route won’t run on $date. Its $count stops go to Unassigned for that day.',
+      one:
+          '$route won’t run on $date. Its 1 stop goes to Unassigned for that day.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4043,7 +4093,15 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String cxNote(String reason, int count, String date) {
-    return 'This trip is cancelled ($reason). Its $count stops are in Unassigned for $date.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'This trip is cancelled ($reason). Its $count stops are in Unassigned for $date.',
+      one:
+          'This trip is cancelled ($reason). Its 1 stop is in Unassigned for $date.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4051,7 +4109,16 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String soBody(String route, int count) {
-    return '$route makes no trips until you switch it on. Its $count pickup points go to Unassigned.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$route makes no trips until you switch it on. Its $count pickup points go to Unassigned.',
+      one:
+          '$route makes no trips until you switch it on. Its 1 pickup point goes to Unassigned.',
+      zero: '$route makes no trips until you switch it on.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4067,7 +4134,15 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String soEmpty(int count) {
-    return 'Switched off. No trips are made; its $count pickup points show in Unassigned until you switch it on.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Switched off. No trips are made; its $count pickup points show in Unassigned until you switch it on.',
+      one:
+          'Switched off. No trips are made; its 1 pickup point shows in Unassigned until you switch it on.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4710,7 +4785,7 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String arCapacityValue(String kg) {
-    return 'Capacity $kg KG';
+    return 'Capacity $kg kg';
   }
 
   @override
@@ -4783,7 +4858,13 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String liveTripTime(String start, String end, int count) {
-    return '$start – $end · $count stops';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stops',
+      one: '1 stop',
+    );
+    return '$start – $end · $_temp0';
   }
 
   @override
@@ -4847,7 +4928,13 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String liveTripsTodayCount(int count) {
-    return '$count trips today';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trips today',
+      one: '1 trip today',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4963,7 +5050,13 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String liveAssignedCount(int count) {
-    return '$count pickup points';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pickup points',
+      one: '1 pickup point',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5087,7 +5180,13 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String liveAllStopsDone(int count) {
-    return 'ALL $count STOPS OF THIS TRIP DONE';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ALL $count STOPS OF THIS TRIP DONE',
+      one: 'THE STOP OF THIS TRIP IS DONE',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5194,11 +5293,6 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String get liveTheOffice => 'the office';
-
-  @override
-  String liveExAddedBody(String name, String date, String time) {
-    return '$name on $date, $time. It joins that day\'s trip of its route, and the driver sees it there.';
-  }
 
   @override
   String get liveAddPickupsEmpty => 'No other pickups are due that day.';
@@ -5580,4 +5674,400 @@ class DriverLocalizationsEn extends DriverLocalizations {
 
   @override
   String get toastComplaintAnswered => 'Complaint answered';
+
+  @override
+  String get psPickupPoint => 'Pickup point';
+
+  @override
+  String get psOnARoute => 'On a route';
+
+  @override
+  String get psNotOnRoute => 'Not on a route';
+
+  @override
+  String psLastPickup(String date) {
+    return 'Last pickup $date';
+  }
+
+  @override
+  String psMissedCount(int count) {
+    return '$count missed';
+  }
+
+  @override
+  String get psPayment => 'Payment';
+
+  @override
+  String get psOwedNow => 'Owed now';
+
+  @override
+  String get psNextPaymentDay => 'Next payment day';
+
+  @override
+  String get psLastPaid => 'Last paid';
+
+  @override
+  String get psPaymentTerms => 'Payment terms';
+
+  @override
+  String get psPay => 'Pay';
+
+  @override
+  String get psNextPickups => 'Next pickups';
+
+  @override
+  String get psRecentStops => 'Recent stops';
+
+  @override
+  String get psWaitingRequests => 'Waiting requests';
+
+  @override
+  String get psCallPerson => 'Call the person';
+
+  @override
+  String get psCallIec => 'Call the IEC Executive';
+
+  @override
+  String get psOpenRoute => 'Open the route';
+
+  @override
+  String psFromDate(String date) {
+    return 'From $date';
+  }
+
+  @override
+  String psFromToDate(String from, String to) {
+    return 'From $from to $to';
+  }
+
+  @override
+  String psReply(String text) {
+    return 'Reply: $text';
+  }
+
+  @override
+  String psSentBy(String name) {
+    return 'From $name';
+  }
+
+  @override
+  String get psWhatChanges => 'Recorded → should be';
+
+  @override
+  String get psTotalWeight => 'Total weight';
+
+  @override
+  String get psSeePhoto => 'See the photo';
+
+  @override
+  String get psFollowUp => 'Follow up';
+
+  @override
+  String psFollowUpsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Followed up $count times',
+      one: 'Followed up once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get psFollowUpTomorrow => 'You can follow up again tomorrow';
+
+  @override
+  String psWaitingWith(String name) {
+    return 'With $name';
+  }
+
+  @override
+  String get toastFollowUpSent => 'Follow-up Sent!';
+
+  @override
+  String psFollowUpSentBody(String name) {
+    return '$name will be reminded about this request.';
+  }
+
+  @override
+  String get toastFollowUpNotSent => 'Follow-up Not Sent';
+
+  @override
+  String get psReasonMissed => 'Missed pickup';
+
+  @override
+  String get psReasonStaff => 'Staff behaviour';
+
+  @override
+  String get psReasonWrongWeight => 'Wrong weight';
+
+  @override
+  String get psReasonFeedback => 'Feedback or suggestion';
+
+  @override
+  String get psReasonWeight => 'Weight';
+
+  @override
+  String get psReasonItem => 'Item';
+
+  @override
+  String get psReasonDate => 'Date or time';
+
+  @override
+  String get psReasonVehicle => 'Vehicle';
+
+  @override
+  String psTimeClash(String route, String time, String window) {
+    return 'Time clash: $route reaches here at about $time, after its $window pickup time.';
+  }
+
+  @override
+  String psOffRoute(String km, String minutes) {
+    return '$km km off the route: about $minutes min more on each trip.';
+  }
+
+  @override
+  String psAboutTime(String time) {
+    return 'About $time';
+  }
+
+  @override
+  String get psAddTodayTrip => 'Add to today’s trip';
+
+  @override
+  String get psAddTomorrowTrip => 'Add to tomorrow’s trip';
+
+  @override
+  String get psNoPlannedTrip => 'No planned trip on this day';
+
+  @override
+  String get psNoPlannedTripBody =>
+      'A pickup can join only a trip that has not started. Add the pickup point to a route instead.';
+
+  @override
+  String get toastPickupAddedTrip => 'Pickup Added!';
+
+  @override
+  String psPickupAddedBody(String name, String route) {
+    return '$name is the last stop of $route.';
+  }
+
+  @override
+  String get psPlanFailed => 'The plan did not load';
+
+  @override
+  String get psPlanFailedBody => 'Check your connection and try again.';
+
+  @override
+  String get psPlanTooFar =>
+      'The plan goes up to 14 days ahead. Pick closer dates.';
+
+  @override
+  String get psTryAgain => 'Try again';
+
+  @override
+  String get psNoPickupsWeek => 'No pickups on this route in the next 7 days.';
+
+  @override
+  String psAtWarehouseTitle(String route) {
+    return '$route · at the warehouse';
+  }
+
+  @override
+  String get psAtWarehouseBody =>
+      'The driver has handed over. The warehouse is checking the trip.';
+
+  @override
+  String get psRouteDetails => 'Route details';
+
+  @override
+  String get psOneTime => 'One time';
+
+  @override
+  String get psChooseTrip => 'Choose a trip';
+
+  @override
+  String get psAddTripNote =>
+      'The pickup becomes the last stop of the trip, for that day only.';
+
+  @override
+  String psOnRouteName(String route) {
+    return 'On $route';
+  }
+
+  @override
+  String psRouteSwitchedOff(String route) {
+    return '$route is switched off';
+  }
+
+  @override
+  String get psNothingPlanned => 'No pickups in the next days';
+
+  @override
+  String get psStopMissed => 'Missed';
+
+  @override
+  String psCollectedKg(String kg) {
+    return '$kg kg collected';
+  }
+
+  @override
+  String get fgWhatHappened => 'What happened';
+
+  @override
+  String get psNoTripsBody => 'No route has a pickup on this day.';
+
+  @override
+  String get psTrips => 'Trips';
+
+  @override
+  String get psNoMatch => 'No pickup points here';
+
+  @override
+  String get psNoMatchBody => 'Try another category or search.';
+
+  @override
+  String get psNoArea => 'No area';
+
+  @override
+  String get psTileExtra => 'Extra pickups';
+
+  @override
+  String get isEscalateBodyOffice =>
+      'The office is told, and it shows as Escalated. Use it when you cannot sort it out yourself.';
+
+  @override
+  String get isEscalatedToastBodyOffice => 'The office is told.';
+
+  @override
+  String get apRequestApproved => 'Request approved';
+
+  @override
+  String apRequestApprovedBody(String name) {
+    return '$name is told.';
+  }
+
+  @override
+  String get apDeclineRequestTitle => 'Decline the request';
+
+  @override
+  String apDeclineRequestBody(String name) {
+    return '$name sees your reply.';
+  }
+
+  @override
+  String get toastRequestDeclined => 'Request Declined!';
+
+  @override
+  String get exIntro =>
+      'It joins the trip that covers that day, or waits in Unassigned.';
+
+  @override
+  String exAddedBody(String name, String when) {
+    return '$name on $when. It joins the trip that covers that day, or waits in Unassigned.';
+  }
+
+  @override
+  String get exTimeLabel => 'Time (optional)';
+
+  @override
+  String get exTimeFrom => 'From';
+
+  @override
+  String get exTimeTo => 'To';
+
+  @override
+  String get exTimeBoth => 'Choose both times, or clear them for any time.';
+
+  @override
+  String get exTimeOrder => 'The end time must be after the start time.';
+
+  @override
+  String get rdExtra => 'Extra';
+
+  @override
+  String get sxMissedNotStarted =>
+      'The trip was never started that day, so nobody recorded this stop.';
+
+  @override
+  String sxMissedNotHandedOver(String warehouse) {
+    return 'The day ended before the trip was handed over at $warehouse, and nobody recorded this stop.';
+  }
+
+  @override
+  String get msNoOtherTrip =>
+      'No other planned trip of this day goes to the same warehouse, so there is nowhere to move these stops.';
+
+  @override
+  String get dlAltNumber => 'Alternative number';
+
+  @override
+  String get dlAltNumberHint => 'Another number to reach them on';
+
+  @override
+  String get dlWhoseNumber => 'Whose number';
+
+  @override
+  String get dlWhoseNumberHint => 'Select whose number it is';
+
+  @override
+  String get dlAltInvalid => 'Enter a number of 10 to 15 digits.';
+
+  @override
+  String get dlAltRelationNeeded =>
+      'Say whose the alternative number is (son, wife…).';
+
+  @override
+  String get dlAltSameAsMobile =>
+      'The alternative number is the same as their mobile. Enter a different one.';
+
+  @override
+  String get dlRelWife => 'Wife';
+
+  @override
+  String get dlRelHusband => 'Husband';
+
+  @override
+  String get dlRelSon => 'Son';
+
+  @override
+  String get dlRelDaughter => 'Daughter';
+
+  @override
+  String get dlRelFather => 'Father';
+
+  @override
+  String get dlRelMother => 'Mother';
+
+  @override
+  String get dlRelBrother => 'Brother';
+
+  @override
+  String get dlRelSister => 'Sister';
+
+  @override
+  String get dlRelRelative => 'Other relative';
+
+  @override
+  String get dlRelFriend => 'Friend or neighbour';
+
+  @override
+  String get dlRelOther => 'Other';
+
+  @override
+  String get ctBusyElsewhere => 'Busy: on another trip at this time';
+
+  @override
+  String ctClashElsewhere(String name) {
+    return 'Clash: $name is also on another trip at this time.';
+  }
+
+  @override
+  String psPickupOf(String day) {
+    return 'Pickup of $day';
+  }
+
+  @override
+  String get rpPdfNotDrawn =>
+      'This phone could not show the PDF. You can still share it.';
 }

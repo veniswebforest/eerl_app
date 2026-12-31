@@ -42,6 +42,8 @@ class LiveDriverLabour {
         name: row['name'] as String? ?? '',
         code: row['number'] as String? ?? '—',
         phone: phone == null || phone.isEmpty ? null : phone,
+        altPhone: _text(row['alt_phone']),
+        altPhoneRelation: _text(row['alt_phone_relation']),
         idNumber: (row['id_number'] as String?)?.trim().isNotEmpty == true
             ? row['id_number']! as String
             : '—',
@@ -72,11 +74,17 @@ class LiveDriverLabour {
   }
 }
 
+String? _text(Object? value) {
+  final text = (value as String?)?.trim() ?? '';
+  return text.isEmpty ? null : text;
+}
+
 /// A refused online call, in the server's words.
 class WarehousePersonException implements Exception {
   const WarehousePersonException(
     this.message, {
     this.code,
+    this.field,
     this.details = const [],
   });
 
@@ -84,6 +92,9 @@ class WarehousePersonException implements Exception {
 
   /// The server's error code, e.g. `IN_USE`, `PHONE_IN_USE`, `DUPLICATE_NAME`.
   final String? code;
+
+  /// The field it is about (`error.details[0].field`), e.g. `altPhone`.
+  final String? field;
 
   /// `IN_USE`: the routes the person is on.
   final List<String> details;
@@ -161,9 +172,15 @@ class WarehousePersonApi {
     throw WarehousePersonException(
       message ?? 'Could not save (HTTP ${response.statusCode}).',
       code: code,
+      field: _field(error['details']),
       details: _names(error['details']),
     );
   }
+
+  static String? _field(Object? details) => switch (details) {
+    [{'field': final String field}, ...] => field,
+    _ => null,
+  };
 
   /// `details` as names: a list of names or of `{name}` maps, or a map
   /// holding `routes`.
@@ -231,13 +248,17 @@ class WarehousePersonApi {
     return fileUrl;
   }
 
-  /// `PUT /warehouse-drivers/{id}` or `/warehouse-labour/{id}`.
+  /// `PUT /warehouse-drivers/{id}` or `/warehouse-labour/{id}`. A key left
+  /// out keeps what is saved; an empty [phone] or [altPhone] removes it (a
+  /// labourer's only).
   Future<void> save({
     required DriverLabourKind kind,
     required String id,
     required String warehouseId,
     required String name,
     String? phone,
+    String? altPhone,
+    String? altPhoneRelation,
     String? idNumber,
     String? photoUrl,
     String? idProofUrl,
@@ -245,6 +266,8 @@ class WarehousePersonApi {
     'warehouseId': warehouseId,
     'name': name,
     'phone': ?phone,
+    'altPhone': ?altPhone,
+    'altPhoneRelation': ?altPhoneRelation,
     'idNumber': ?idNumber,
     'photoUrl': ?photoUrl,
     'idProofUrl': ?idProofUrl,

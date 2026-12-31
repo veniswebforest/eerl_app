@@ -38,7 +38,9 @@ class CustomerEditPersonScreen extends StatefulWidget {
 class _CustomerEditPersonScreenState extends State<CustomerEditPersonScreen> {
   late final _name = TextEditingController(text: widget.point.contactName);
   late final _role = TextEditingController(text: widget.point.contactRole);
-  late final _phone = TextEditingController(text: widget.point.contactPhone);
+  late final _phone = TextEditingController(
+    text: _tenDigits(widget.point.contactPhone),
+  );
   late final _email = TextEditingController(text: widget.point.contactEmail);
   var _saving = false;
 
@@ -62,7 +64,20 @@ class _CustomerEditPersonScreenState extends State<CustomerEditPersonScreen> {
 
   void _changed() => setState(() {});
 
-  String get _digits => _phone.text.replaceAll(RegExp(r'\D'), '');
+  /// The mobile number as its ten digits: the server keeps it with the
+  /// country code ("+919876543265"), and the form wants exactly ten.
+  static String _tenDigits(String? number) {
+    final digits = (number ?? '').replaceAll(RegExp(r'\D'), '');
+    if (digits.length == 12 && digits.startsWith('91')) {
+      return digits.substring(2);
+    }
+    if (digits.length == 11 && digits.startsWith('0')) {
+      return digits.substring(1);
+    }
+    return digits;
+  }
+
+  String get _digits => _tenDigits(_phone.text);
 
   bool get _emailOk {
     final email = _email.text.trim();
@@ -72,7 +87,7 @@ class _CustomerEditPersonScreenState extends State<CustomerEditPersonScreen> {
   /// Something must differ from what is on record.
   bool get _changedSomething {
     final point = widget.point;
-    String digits(String? s) => (s ?? '').replaceAll(RegExp(r'\D'), '');
+    String digits(String? s) => _tenDigits(s);
     return _name.text.trim() != (point.contactName ?? '').trim() ||
         _role.text.trim() != (point.contactRole ?? '').trim() ||
         _digits != digits(point.contactPhone) ||

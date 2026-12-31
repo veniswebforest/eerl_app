@@ -81,7 +81,11 @@ class _CustomerComplaintScreenState extends State<CustomerComplaintScreen> {
   ];
 
   /// With nobody named to choose from, only what it is about is needed.
-  bool get _valid => (_to != null || _people.isEmpty) && _about != null;
+  /// The docs: a complaint's `details` are required.
+  bool get _valid =>
+      (_to != null || _people.isEmpty) &&
+      _about != null &&
+      _details.text.trim().isNotEmpty;
 
   String _pickupLabel(CustomerPickupRef pickup) =>
       '${CustomerFormat.day(context, pickup.date)} · ${pickup.outcome}';
@@ -211,7 +215,7 @@ class _CustomerComplaintScreenState extends State<CustomerComplaintScreen> {
           ),
         ],
         gap,
-        DashboardFieldLabel(l10n.whatHappened, required: false),
+        DashboardFieldLabel(l10n.whatHappened),
         const SizedBox(height: 8),
         DashboardTextArea(
           key: const Key('customer-complaint-details'),

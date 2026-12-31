@@ -127,7 +127,7 @@ void main() {
     expect(find.text('This week'), findsOneWidget);
     expect(find.text('Last week'), findsOneWidget);
     expect(find.text('18.5 kg'), findsOneWidget);
-    expect(find.text('Milk pouch 10.0 · Cardboard 8.5'), findsOneWidget);
+    expect(find.text('Milk pouch 10 kg · Cardboard 8.5 kg'), findsOneWidget);
     expect(find.text('Collected 8:42 am'), findsOneWidget);
     expect(find.text('Collected'), findsNWidgets(4));
     expect(find.text('Weight corrected'), findsOneWidget);
@@ -228,7 +228,7 @@ void main() {
     expect(find.text('Pickup record'), findsOneWidget);
     expect(find.text('Mon 19 Oct 2026, 8:35 am'), findsOneWidget);
     // The weight is the one main figure, with each item under it.
-    expect(find.text('20.0 kg'), findsOneWidget);
+    expect(find.text('20 kg'), findsOneWidget);
     expect(find.text('Milk pouch 9.5 kg'), findsOneWidget);
     expect(find.text('Cardboard 10.5 kg'), findsOneWidget);
     expect(find.byKey(const Key('customer-pickup-photo-1')), findsOneWidget);

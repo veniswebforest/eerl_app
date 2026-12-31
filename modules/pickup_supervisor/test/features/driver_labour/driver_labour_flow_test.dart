@@ -57,7 +57,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Labour Directory'), findsOneWidget);
     expect(find.text('Ramesh Yadav'), findsOneWidget);
-    expect(find.text('--'), findsOneWidget);
+    expect(find.text('No phone number'), findsOneWidget);
     expect(find.text('Add Labour'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('driver-labour-filter')));

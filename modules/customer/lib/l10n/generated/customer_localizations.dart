@@ -1078,7 +1078,7 @@ abstract class CustomerLocalizations {
   /// No description provided for @contactPerson.
   ///
   /// In en, this message translates to:
-  /// **'Contact person'**
+  /// **'Contact person (optional)'**
   String get contactPerson;
 
   /// No description provided for @contactPersonHint.
@@ -1966,7 +1966,7 @@ abstract class CustomerLocalizations {
   /// No description provided for @stillWrong.
   ///
   /// In en, this message translates to:
-  /// **'What is still wrong'**
+  /// **'What is still wrong (optional)'**
   String get stillWrong;
 
   /// No description provided for @stillWrongHint.
@@ -2388,6 +2388,18 @@ abstract class CustomerLocalizations {
   /// In en, this message translates to:
   /// **'Escalate Not Open Yet'**
   String get escalateNotYet;
+
+  /// No description provided for @decidedByName.
+  ///
+  /// In en, this message translates to:
+  /// **'By {name}'**
+  String decidedByName(String name);
+
+  /// No description provided for @iecWillContact.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} from our team will contact them.'**
+  String iecWillContact(String name);
 }
 
 class _CustomerLocalizationsDelegate

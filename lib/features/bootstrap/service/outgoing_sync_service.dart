@@ -13,6 +13,7 @@ import 'package:eerl_app/core/network/internet_connectivity_service.dart';
 import 'package:eerl_app/features/auth/data/auth_session_storage.dart';
 import 'package:eerl_app/features/bootstrap/data/bootstrap_remote_service.dart';
 import 'package:eerl_app/features/bootstrap/service/item_image_cache_service.dart';
+import 'package:eerl_app/features/outbound/data/outbound_answer_warning.dart';
 import 'package:eerl_app/features/outbound/data/outbound_sync_applier.dart';
 import 'package:http/http.dart' as http;
 import 'package:sqflite/sqflite.dart';
@@ -424,6 +425,9 @@ class OutgoingSyncService {
       }
       if (successful) {
         await _complete(item, responseBody);
+        if (OutboundTables.values.contains(item['entity'])) {
+          OutboundAnswerWarning.fromAnswer(responseBody);
+        }
         _log('DONE #$seq status=${response.statusCode}');
         return;
       }

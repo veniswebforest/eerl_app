@@ -90,11 +90,11 @@ void main() {
     await pump(tester, const RouteDetailScreen(tripState: TripState.planned));
     await openAction(tester, 'change-team');
     expect(find.byType(ChangeTeamScreen), findsOneWidget);
-    expect(find.text('Suresh Kumar (••• 3310) · Free today'), findsOneWidget);
+    expect(find.text('Suresh Kumar (••• 3310) · Free'), findsOneWidget);
     await tap(tester, find.byKey(const Key('change-team-driver')));
     expect(find.text('Busy at this time'), findsOneWidget);
     await tap(tester, find.byKey(const Key('team-person-2458')));
-    expect(find.text('Rakesh Sharma (••• 2458) · Free today'), findsOneWidget);
+    expect(find.text('Rakesh Sharma (••• 2458) · Free'), findsOneWidget);
     await tap(tester, find.byKey(const Key('change-team-labour')));
     expect(find.text('Labour for this trip'), findsWidgets);
     // A busy labourer is greyed but can be chosen: the screen warns.

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:pickup_supervisor/core/layout/driver_layout.dart';
 import 'package:eerl_app/shared/widgets/app_photo_capture.dart';
@@ -69,7 +68,9 @@ class _NothingToCollectViewState extends State<_NothingToCollectView> {
 
   final TextEditingController _noteController = TextEditingController();
   final List<XFile> _photos = [];
-  _NothingReason _reason = _NothingReason.noMaterial;
+
+  /// None until the driver picks: a saved entry cannot be changed.
+  _NothingReason? _reason;
   bool _saving = false;
 
   static const _reasonCodes = {
@@ -119,6 +120,8 @@ class _NothingToCollectViewState extends State<_NothingToCollectView> {
 
   Future<void> _capturePhoto() async {
     if (_photos.length >= _maximumPhotos) return;
+    // Else the keyboard opens again on the way back from the camera.
+    FocusManager.instance.primaryFocus?.unfocus();
     final l10n = DriverLocalizations.of(context);
     final photo = await DriverPhotoCaptureScope.of(
       context,
@@ -148,137 +151,150 @@ class _NothingToCollectViewState extends State<_NothingToCollectView> {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
-    final topInset = MediaQuery.paddingOf(context).top;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: DriverColors.background,
-        body: LayoutBuilder(
-          builder: (context, constraints) {
-            final pageWidth = DriverLayout.pageWidth(constraints.maxWidth);
-            return Align(
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                width: pageWidth,
-                height: constraints.maxHeight,
-                child: CustomScrollView(
-                  key: const Key('driver-nothing-collect-scroll'),
-                  slivers: [
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(
-                        20,
-                        topInset + 18,
-                        20,
-                        math.max(MediaQuery.paddingOf(context).bottom, 20),
-                      ),
-                      sliver: SliverList.list(
-                        children: [
-                          DriverStopsPageHeader(
-                            title: l10n.nothingToCollect,
-                            gap: 16,
-                            backAsset: 'assets/icons/driver_labour/back.svg',
-                            onBack: () => Navigator.of(context).pop(),
-                          ),
-                          const SizedBox(height: 24),
-                          _ZeroKgStopCard(
-                            title: widget.target == null
-                                ? null
-                                : '${widget.target!.sourceName} · '
-                                      '${l10n.stopPosition(widget.target!.stopOrder, widget.target!.totalStops)}',
-                          ),
-                          const SizedBox(height: 20),
-                          _RequiredLabel(
-                            key: const Key('driver-zero-reason-label'),
-                            label: l10n.whyNothingCollected,
-                          ),
-                          const SizedBox(height: 8),
-                          for (
-                            var index = 0;
-                            index < _NothingReason.values.length;
-                            index++
-                          ) ...[
-                            _ReasonOption(
-                              key: ValueKey(
-                                'driver-zero-reason-${_NothingReason.values[index].name}',
-                              ),
-                              label: _reasonLabel(
-                                l10n,
-                                _NothingReason.values[index],
-                              ),
-                              selected: _reason == _NothingReason.values[index],
-                              onTap: () => setState(
-                                () => _reason = _NothingReason.values[index],
-                              ),
+        // The save button stays in reach however long the form is.
+        bottomNavigationBar: DriverLayout.centered(
+          SafeArea(
+            minimum: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+            child: DriverPrimaryButton(
+              label: l10n.saveAsZeroKg,
+              radius: 12,
+              onPressed: _saving || _reason == null
+                  ? null
+                  : widget.target != null
+                  ? () => _saveLive(widget.target!)
+                  : () => Navigator.of(context).pop(),
+            ),
+          ),
+        ),
+        body: Padding(
+          // Scrolled content stays below the status bar.
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final pageWidth = DriverLayout.pageWidth(constraints.maxWidth);
+              return Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: pageWidth,
+                  height: constraints.maxHeight,
+                  child: CustomScrollView(
+                    key: const Key('driver-nothing-collect-scroll'),
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(20, 18, 20, 16),
+                        sliver: SliverList.list(
+                          children: [
+                            DriverStopsPageHeader(
+                              title: l10n.nothingToCollect,
+                              gap: 16,
+                              backAsset: 'assets/icons/driver_labour/back.svg',
+                              onBack: () => Navigator.of(context).pop(),
                             ),
-                            if (index != _NothingReason.values.length - 1)
-                              const SizedBox(height: 8),
-                          ],
-                          const SizedBox(height: 20),
-                          Text(
-                            l10n.photoOptional,
-                            style: DriverTextStyles.medium14.copyWith(
-                              color: DriverColors.neutral950,
+                            const SizedBox(height: 24),
+                            _ZeroKgStopCard(
+                              title: widget.target == null
+                                  ? null
+                                  : '${widget.target!.sourceName} · '
+                                        '${l10n.stopPosition(widget.target!.stopOrder, widget.target!.totalStops)}',
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          AppPhotoCapture(
-                            captureKey: const Key('driver-zero-capture-photo'),
-                            label: l10n.capturePhoto,
-                            onCapture: _photos.length < _maximumPhotos
-                                ? _capturePhoto
-                                : null,
-                            photos: [
-                              for (
-                                var index = 0;
-                                index < _photos.length;
-                                index++
-                              )
-                                AppCapturedPhoto(
-                                  removeKey: const Key('driver-remove-photo'),
-                                  image: FileImage(File(_photos[index].path)),
-                                  onTap: () => DriverPhotoPreviewDialog.show(
-                                    context,
-                                    _photos[index].path,
-                                  ),
-                                  onRemove: () =>
-                                      setState(() => _photos.removeAt(index)),
-                                ),
+                            const SizedBox(height: 20),
+                            _RequiredLabel(
+                              key: const Key('driver-zero-reason-label'),
+                              label: l10n.whyNothingCollected,
+                            ),
+                            const SizedBox(height: 8),
+                            for (
+                              var index = 0;
+                              index < _NothingReason.values.length;
+                              index += 2
+                            ) ...[
+                              if (index > 0) const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  for (final (column, reason)
+                                      in _NothingReason.values
+                                          .skip(index)
+                                          .take(2)
+                                          .indexed) ...[
+                                    if (column > 0) const SizedBox(width: 8),
+                                    Expanded(
+                                      child: _ReasonOption(
+                                        key: ValueKey(
+                                          'driver-zero-reason-${reason.name}',
+                                        ),
+                                        label: _reasonLabel(l10n, reason),
+                                        selected: _reason == reason,
+                                        onTap: () =>
+                                            setState(() => _reason = reason),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ],
-                          ),
-                          const SizedBox(height: 20),
-                          // "Other" needs a note; any other reason may go without.
-                          if (_reason == _NothingReason.other)
-                            ModuleFieldLabel(l10n.cpNote, required: true)
-                          else
-                            ModuleFieldLabel(l10n.noteForSupervisorOptional),
-                          const SizedBox(height: 8),
-                          _NoteField(
-                            controller: _noteController,
-                            hint: l10n.typeANote,
-                            limit: l10n.max150Characters,
-                          ),
-                          const SizedBox(height: 8),
-                          DriverVoiceNoteRecorder(
-                            onRecordingChanged: (path) => _voicePath = path,
-                          ),
-                          const SizedBox(height: 28),
-                          DriverPrimaryButton(
-                            label: l10n.saveAsZeroKg,
-                            radius: 12,
-                            onPressed: _saving
-                                ? null
-                                : widget.target != null
-                                ? () => _saveLive(widget.target!)
-                                : () => Navigator.of(context).pop(),
-                          ),
-                        ],
+                            const SizedBox(height: 20),
+                            Text(
+                              l10n.photoOptional,
+                              style: DriverTextStyles.medium14.copyWith(
+                                color: DriverColors.neutral950,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            AppPhotoCapture(
+                              captureKey: const Key(
+                                'driver-zero-capture-photo',
+                              ),
+                              label: l10n.capturePhoto,
+                              onCapture: _photos.length < _maximumPhotos
+                                  ? _capturePhoto
+                                  : null,
+                              photos: [
+                                for (
+                                  var index = 0;
+                                  index < _photos.length;
+                                  index++
+                                )
+                                  AppCapturedPhoto(
+                                    removeKey: const Key('driver-remove-photo'),
+                                    image: FileImage(File(_photos[index].path)),
+                                    onTap: () => DriverPhotoPreviewDialog.show(
+                                      context,
+                                      _photos[index].path,
+                                    ),
+                                    onRemove: () =>
+                                        setState(() => _photos.removeAt(index)),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+                            // "Other" needs a note; any other reason may go without.
+                            if (_reason == _NothingReason.other)
+                              ModuleFieldLabel(l10n.cpNote, required: true)
+                            else
+                              ModuleFieldLabel(l10n.noteForSupervisorOptional),
+                            const SizedBox(height: 8),
+                            _NoteField(
+                              controller: _noteController,
+                              hint: l10n.typeANote,
+                              limit: l10n.max150Characters,
+                            ),
+                            const SizedBox(height: 8),
+                            DriverVoiceNoteRecorder(
+                              onRecordingChanged: (path) => _voicePath = path,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -326,7 +342,7 @@ class _ZeroKgStopCard extends StatelessWidget {
                 children: [
                   Text(
                     title ?? l10n.abcStopSixOfSeven,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: DriverTextStyles.semibold16.copyWith(
                       color: DriverColors.neutral950,
@@ -393,9 +409,9 @@ class _ReasonOption extends StatelessWidget {
       onTap: onTap,
       child: SizedBox(
         width: double.infinity,
-        height: 50,
+        height: 56,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Row(
             children: [
               SvgPicture.asset(
@@ -404,11 +420,11 @@ class _ReasonOption extends StatelessWidget {
                 width: 20,
                 height: 20,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   label,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style:
                       (selected

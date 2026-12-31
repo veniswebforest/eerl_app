@@ -57,6 +57,14 @@ void main() {
       'Hotel Annapurna',
       'Source moved to you · Vesu',
     ]) {
+      // The last cards are below the fold; the list builds them on scroll.
+      if (t == 'Patel Packaging') {
+        await tester.drag(
+          find.byKey(const Key('supervisor-flags-list')),
+          const Offset(0, -600),
+        );
+        await tester.pumpAndSettle();
+      }
       expect(find.text(t), findsOneWidget, reason: t);
     }
   });

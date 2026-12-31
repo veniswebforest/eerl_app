@@ -12,6 +12,7 @@ class AppConstants {
   static const String apiBaseUrl = 'https://api.eco-vision.in/api/v1';
   static const String sendOtpPath = '/mobile/auth/send-otp';
   static const String verifyOtpPath = '/mobile/auth/verify-otp';
+  static const String logoutPath = '/mobile/auth/logout';
 
   /// Sign-in by email, for a Source (customer) login (4 Dec 2026).
   static const String sendEmailCodePath = '/mobile/auth/send-email-code';

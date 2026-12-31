@@ -408,11 +408,19 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
           onTap: () => Navigator.of(context).pop(),
           tooltip: 'Close',
         ),
-        if (widget.title != null)
-          Text(
-            widget.title!,
-            style: AppTextStyles.semiboldH9_14.copyWith(color: Colors.white),
+        // A long title (an item's name) wraps instead of pushing the buttons off.
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              widget.title ?? '',
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.semiboldH9_14.copyWith(color: Colors.white),
+            ),
           ),
+        ),
         if (_capturedPhoto == null && _controller?.value.isInitialized == true)
           Row(
             children: [

@@ -139,7 +139,7 @@ abstract class DriverLocalizations {
   /// No description provided for @todaysSummary.
   ///
   /// In en, this message translates to:
-  /// **'Todays Summary'**
+  /// **'Today\'s Summary'**
   String get todaysSummary;
 
   /// No description provided for @pendingStops.
@@ -589,7 +589,7 @@ abstract class DriverLocalizations {
   /// No description provided for @selectProblemsStruggling.
   ///
   /// In en, this message translates to:
-  /// **'Select Problems You Struggling With'**
+  /// **'What is the problem?'**
   String get selectProblemsStruggling;
 
   /// No description provided for @vehicleBreakdown.
@@ -784,16 +784,10 @@ abstract class DriverLocalizations {
   /// **'180 kg'**
   String get weight180Kg;
 
-  /// No description provided for @stopsDone.
-  ///
-  /// In en, this message translates to:
-  /// **'{completed} of {total} stops done'**
-  String stopsDone(int completed, int total);
-
   /// No description provided for @seeAllStops.
   ///
   /// In en, this message translates to:
-  /// **'See all {count} stops'**
+  /// **'{count, plural, =1{See the stop} other{See all {count} stops}}'**
   String seeAllStops(int count);
 
   /// No description provided for @nextStopOnTrip.
@@ -1395,6 +1389,12 @@ abstract class DriverLocalizations {
   /// In en, this message translates to:
   /// **'Recorded later: you are not at this stop now. The supervisor and the gate see this note.'**
   String get recordedLaterWarning;
+
+  /// No description provided for @atLeastOnePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one photo is needed. A photo of each item is optional.'**
+  String get atLeastOnePhoto;
 
   /// No description provided for @saveAsZeroKg.
   ///
@@ -2257,7 +2257,7 @@ abstract class DriverLocalizations {
   /// No description provided for @supervisorExtraPickupRequests.
   ///
   /// In en, this message translates to:
-  /// **'Extra pickups requests'**
+  /// **'Extra pickup requests'**
   String get supervisorExtraPickupRequests;
 
   /// No description provided for @supervisorManageExtraPickup.
@@ -2323,7 +2323,7 @@ abstract class DriverLocalizations {
   /// No description provided for @attentionApprovalSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'From your drivers and IEC Executives'**
+  /// **'From drivers, IEC Executives and customers'**
   String get attentionApprovalSubtitle;
 
   /// No description provided for @attentionToApproveCount.
@@ -3301,7 +3301,7 @@ abstract class DriverLocalizations {
   /// No description provided for @addRouteCapacity.
   ///
   /// In en, this message translates to:
-  /// **'Capacity 3000 KG'**
+  /// **'Capacity 3000 kg'**
   String get addRouteCapacity;
 
   /// No description provided for @addRouteDriverVikram.
@@ -3436,35 +3436,11 @@ abstract class DriverLocalizations {
   /// **'+91'**
   String get addRouteCountryCode;
 
-  /// No description provided for @addRouteAadhaarNumber.
-  ///
-  /// In en, this message translates to:
-  /// **'Aadhar card Number'**
-  String get addRouteAadhaarNumber;
-
-  /// No description provided for @addRouteAadhaarHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Aadhaar / Voter ID'**
-  String get addRouteAadhaarHint;
-
-  /// No description provided for @addRouteProfileProof.
-  ///
-  /// In en, this message translates to:
-  /// **'Profile Photo / ID Proof'**
-  String get addRouteProfileProof;
-
   /// No description provided for @addRouteCapturePhoto.
   ///
   /// In en, this message translates to:
   /// **'Capture Photo'**
   String get addRouteCapturePhoto;
-
-  /// No description provided for @addRoutePhotoHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Upload a photo to record and verify details.'**
-  String get addRoutePhotoHint;
 
   /// No description provided for @addRouteSaveSelect.
   ///
@@ -3529,7 +3505,7 @@ abstract class DriverLocalizations {
   /// No description provided for @addRouteAddToRoute.
   ///
   /// In en, this message translates to:
-  /// **'Add to route'**
+  /// **'Save route'**
   String get addRouteAddToRoute;
 
   /// No description provided for @addRouteSavedTitle.
@@ -3541,7 +3517,7 @@ abstract class DriverLocalizations {
   /// No description provided for @addRouteSavedSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'{route} is in Your Routes.'**
+  /// **'{route} is in Routes.'**
   String addRouteSavedSubtitle(String route);
 
   /// No description provided for @sourcesUnassignedTitle.
@@ -4447,19 +4423,19 @@ abstract class DriverLocalizations {
   /// No description provided for @tpTripsStops.
   ///
   /// In en, this message translates to:
-  /// **'{trips} trips · {stops} stops'**
+  /// **'{trips, plural, =1{1 trip} other{{trips} trips}} · {stops, plural, =1{1 stop} other{{stops} stops}}'**
   String tpTripsStops(int trips, int stops);
 
   /// No description provided for @tpExtraPickups.
   ///
   /// In en, this message translates to:
-  /// **'{count} extra pickups'**
+  /// **'{count, plural, =1{1 extra pickup} other{{count} extra pickups}}'**
   String tpExtraPickups(int count);
 
   /// No description provided for @tpSourcePaused.
   ///
   /// In en, this message translates to:
-  /// **'{count} source paused'**
+  /// **'{count, plural, =1{1 source paused} other{{count} sources paused}}'**
   String tpSourcePaused(int count);
 
   /// No description provided for @tpNoTrips.
@@ -4531,7 +4507,7 @@ abstract class DriverLocalizations {
   /// No description provided for @tpStops.
   ///
   /// In en, this message translates to:
-  /// **'{count} stops'**
+  /// **'{count, plural, =1{1 stop} other{{count} stops}}'**
   String tpStops(int count);
 
   /// No description provided for @tpDaily.
@@ -5269,8 +5245,8 @@ abstract class DriverLocalizations {
   /// No description provided for @rpStopsDue.
   ///
   /// In en, this message translates to:
-  /// **'{count} stops due'**
-  String rpStopsDue(String count);
+  /// **'{n, plural, =1{{count} stop due} other{{count} stops due}}'**
+  String rpStopsDue(int n, String count);
 
   /// No description provided for @rpByRoute.
   ///
@@ -5293,14 +5269,14 @@ abstract class DriverLocalizations {
   /// No description provided for @rpOfStops.
   ///
   /// In en, this message translates to:
-  /// **'{done} of {total} stops'**
-  String rpOfStops(String done, String total);
+  /// **'{n, plural, =1{{done} of {total} stop} other{{done} of {total} stops}}'**
+  String rpOfStops(int n, String done, String total);
 
   /// No description provided for @rpStops.
   ///
   /// In en, this message translates to:
-  /// **'{count} stops'**
-  String rpStops(String count);
+  /// **'{n, plural, =1{{count} stop} other{{count} stops}}'**
+  String rpStops(int n, String count);
 
   /// No description provided for @rpOwn.
   ///
@@ -5335,8 +5311,8 @@ abstract class DriverLocalizations {
   /// No description provided for @rpCollectedStops.
   ///
   /// In en, this message translates to:
-  /// **'{label} · {done} of {total} stops'**
-  String rpCollectedStops(String label, String done, String total);
+  /// **'{n, plural, =1{{label} · {done} of {total} stop} other{{label} · {done} of {total} stops}}'**
+  String rpCollectedStops(int n, String label, String done, String total);
 
   /// No description provided for @rpPdfTitle.
   ///
@@ -6408,7 +6384,7 @@ abstract class DriverLocalizations {
   /// No description provided for @sxMissedBody.
   ///
   /// In en, this message translates to:
-  /// **'The trip reached {warehouse} at {time} and the gate entered every other stop, but not this one.'**
+  /// **'The trip reached {warehouse} at {time}, but neither the driver nor the gate recorded this stop.'**
   String sxMissedBody(String warehouse, String time);
 
   /// No description provided for @sxVehicleDriver.
@@ -6494,16 +6470,10 @@ abstract class DriverLocalizations {
   /// **'Ask to restart pickups'**
   String get sxAskRestart;
 
-  /// No description provided for @exIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} · {address}. It joins the trip that covers that day, or waits in Unassigned.'**
-  String exIntro(String name, String address);
-
   /// No description provided for @exDateLabel.
   ///
   /// In en, this message translates to:
-  /// **'Pickup date and time'**
+  /// **'Pickup date'**
   String get exDateLabel;
 
   /// No description provided for @exAmountLabel.
@@ -6523,12 +6493,6 @@ abstract class DriverLocalizations {
   /// In en, this message translates to:
   /// **'Extra pickup added'**
   String get exAddedTitle;
-
-  /// No description provided for @exAddedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} on {date}, {time}. It joins tomorrow’s {route} trip, and the driver sees it there.'**
-  String exAddedBody(String name, String date, String time, String route);
 
   /// No description provided for @exBackToStop.
   ///
@@ -6713,7 +6677,7 @@ abstract class DriverLocalizations {
   /// No description provided for @livePickupPointsNoArea.
   ///
   /// In en, this message translates to:
-  /// **'{count} pickup points · by category'**
+  /// **'{count, plural, =1{1 pickup point · by category} other{{count} pickup points · by category}}'**
   String livePickupPointsNoArea(int count);
 
   /// No description provided for @ctDriverForTrip.
@@ -6743,7 +6707,7 @@ abstract class DriverLocalizations {
   /// No description provided for @ctFreeToday.
   ///
   /// In en, this message translates to:
-  /// **'Free today'**
+  /// **'Free'**
   String get ctFreeToday;
 
   /// No description provided for @ctReason.
@@ -7133,7 +7097,7 @@ abstract class DriverLocalizations {
   /// No description provided for @cxBody.
   ///
   /// In en, this message translates to:
-  /// **'{route} won’t run on {date}. Its {count} stops go to Unassigned for that day.'**
+  /// **'{count, plural, =1{{route} won’t run on {date}. Its 1 stop goes to Unassigned for that day.} other{{route} won’t run on {date}. Its {count} stops go to Unassigned for that day.}}'**
   String cxBody(String route, String date, int count);
 
   /// No description provided for @cxKeep.
@@ -7163,7 +7127,7 @@ abstract class DriverLocalizations {
   /// No description provided for @cxNote.
   ///
   /// In en, this message translates to:
-  /// **'This trip is cancelled ({reason}). Its {count} stops are in Unassigned for {date}.'**
+  /// **'{count, plural, =1{This trip is cancelled ({reason}). Its 1 stop is in Unassigned for {date}.} other{This trip is cancelled ({reason}). Its {count} stops are in Unassigned for {date}.}}'**
   String cxNote(String reason, int count, String date);
 
   /// No description provided for @soTitle.
@@ -7175,7 +7139,7 @@ abstract class DriverLocalizations {
   /// No description provided for @soBody.
   ///
   /// In en, this message translates to:
-  /// **'{route} makes no trips until you switch it on. Its {count} pickup points go to Unassigned.'**
+  /// **'{count, plural, =0{{route} makes no trips until you switch it on.} =1{{route} makes no trips until you switch it on. Its 1 pickup point goes to Unassigned.} other{{route} makes no trips until you switch it on. Its {count} pickup points go to Unassigned.}}'**
   String soBody(String route, int count);
 
   /// No description provided for @soConfirm.
@@ -7199,7 +7163,7 @@ abstract class DriverLocalizations {
   /// No description provided for @soEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Switched off. No trips are made; its {count} pickup points show in Unassigned until you switch it on.'**
+  /// **'{count, plural, =1{Switched off. No trips are made; its 1 pickup point shows in Unassigned until you switch it on.} other{Switched off. No trips are made; its {count} pickup points show in Unassigned until you switch it on.}}'**
   String soEmpty(int count);
 
   /// No description provided for @soNoTrips.
@@ -8237,7 +8201,7 @@ abstract class DriverLocalizations {
   /// No description provided for @arCapacityValue.
   ///
   /// In en, this message translates to:
-  /// **'Capacity {kg} KG'**
+  /// **'Capacity {kg} kg'**
   String arCapacityValue(String kg);
 
   /// No description provided for @vlRequired.
@@ -8357,7 +8321,7 @@ abstract class DriverLocalizations {
   /// No description provided for @liveTripTime.
   ///
   /// In en, this message translates to:
-  /// **'{start} – {end} · {count} stops'**
+  /// **'{start} – {end} · {count, plural, =1{1 stop} other{{count} stops}}'**
   String liveTripTime(String start, String end, int count);
 
   /// No description provided for @liveDropAt.
@@ -8453,7 +8417,7 @@ abstract class DriverLocalizations {
   /// No description provided for @liveTripsTodayCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} trips today'**
+  /// **'{count, plural, =1{1 trip today} other{{count} trips today}}'**
   String liveTripsTodayCount(int count);
 
   /// No description provided for @livePickupPointsByCategory.
@@ -8627,7 +8591,7 @@ abstract class DriverLocalizations {
   /// No description provided for @liveAssignedCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} pickup points'**
+  /// **'{count, plural, =1{1 pickup point} other{{count} pickup points}}'**
   String liveAssignedCount(int count);
 
   /// No description provided for @liveNoExtraPickups.
@@ -8783,7 +8747,7 @@ abstract class DriverLocalizations {
   /// No description provided for @liveAllStopsDone.
   ///
   /// In en, this message translates to:
-  /// **'ALL {count} STOPS OF THIS TRIP DONE'**
+  /// **'{count, plural, =1{THE STOP OF THIS TRIP IS DONE} other{ALL {count} STOPS OF THIS TRIP DONE}}'**
   String liveAllStopsDone(int count);
 
   /// No description provided for @liveTakeLoadTo.
@@ -8935,12 +8899,6 @@ abstract class DriverLocalizations {
   /// In en, this message translates to:
   /// **'the office'**
   String get liveTheOffice;
-
-  /// No description provided for @liveExAddedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} on {date}, {time}. It joins that day\'s trip of its route, and the driver sees it there.'**
-  String liveExAddedBody(String name, String date, String time);
 
   /// No description provided for @liveAddPickupsEmpty.
   ///
@@ -9559,6 +9517,672 @@ abstract class DriverLocalizations {
   /// In en, this message translates to:
   /// **'Complaint answered'**
   String get toastComplaintAnswered;
+
+  /// No description provided for @psPickupPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup point'**
+  String get psPickupPoint;
+
+  /// No description provided for @psOnARoute.
+  ///
+  /// In en, this message translates to:
+  /// **'On a route'**
+  String get psOnARoute;
+
+  /// No description provided for @psNotOnRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on a route'**
+  String get psNotOnRoute;
+
+  /// No description provided for @psLastPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Last pickup {date}'**
+  String psLastPickup(String date);
+
+  /// No description provided for @psMissedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} missed'**
+  String psMissedCount(int count);
+
+  /// No description provided for @psPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get psPayment;
+
+  /// No description provided for @psOwedNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed now'**
+  String get psOwedNow;
+
+  /// No description provided for @psNextPaymentDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Next payment day'**
+  String get psNextPaymentDay;
+
+  /// No description provided for @psLastPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Last paid'**
+  String get psLastPaid;
+
+  /// No description provided for @psPaymentTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment terms'**
+  String get psPaymentTerms;
+
+  /// No description provided for @psPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay'**
+  String get psPay;
+
+  /// No description provided for @psNextPickups.
+  ///
+  /// In en, this message translates to:
+  /// **'Next pickups'**
+  String get psNextPickups;
+
+  /// No description provided for @psRecentStops.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent stops'**
+  String get psRecentStops;
+
+  /// No description provided for @psWaitingRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting requests'**
+  String get psWaitingRequests;
+
+  /// No description provided for @psCallPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Call the person'**
+  String get psCallPerson;
+
+  /// No description provided for @psCallIec.
+  ///
+  /// In en, this message translates to:
+  /// **'Call the IEC Executive'**
+  String get psCallIec;
+
+  /// No description provided for @psOpenRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the route'**
+  String get psOpenRoute;
+
+  /// No description provided for @psFromDate.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date}'**
+  String psFromDate(String date);
+
+  /// No description provided for @psFromToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'From {from} to {to}'**
+  String psFromToDate(String from, String to);
+
+  /// No description provided for @psReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply: {text}'**
+  String psReply(String text);
+
+  /// No description provided for @psSentBy.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}'**
+  String psSentBy(String name);
+
+  /// No description provided for @psWhatChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded → should be'**
+  String get psWhatChanges;
+
+  /// No description provided for @psTotalWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Total weight'**
+  String get psTotalWeight;
+
+  /// No description provided for @psSeePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'See the photo'**
+  String get psSeePhoto;
+
+  /// No description provided for @psFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow up'**
+  String get psFollowUp;
+
+  /// No description provided for @psFollowUpsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Followed up once} other{Followed up {count} times}}'**
+  String psFollowUpsCount(int count);
+
+  /// No description provided for @psFollowUpTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'You can follow up again tomorrow'**
+  String get psFollowUpTomorrow;
+
+  /// No description provided for @psWaitingWith.
+  ///
+  /// In en, this message translates to:
+  /// **'With {name}'**
+  String psWaitingWith(String name);
+
+  /// No description provided for @toastFollowUpSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up Sent!'**
+  String get toastFollowUpSent;
+
+  /// No description provided for @psFollowUpSentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will be reminded about this request.'**
+  String psFollowUpSentBody(String name);
+
+  /// No description provided for @toastFollowUpNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up Not Sent'**
+  String get toastFollowUpNotSent;
+
+  /// No description provided for @psReasonMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed pickup'**
+  String get psReasonMissed;
+
+  /// No description provided for @psReasonStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff behaviour'**
+  String get psReasonStaff;
+
+  /// No description provided for @psReasonWrongWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong weight'**
+  String get psReasonWrongWeight;
+
+  /// No description provided for @psReasonFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback or suggestion'**
+  String get psReasonFeedback;
+
+  /// No description provided for @psReasonWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get psReasonWeight;
+
+  /// No description provided for @psReasonItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get psReasonItem;
+
+  /// No description provided for @psReasonDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date or time'**
+  String get psReasonDate;
+
+  /// No description provided for @psReasonVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get psReasonVehicle;
+
+  /// No description provided for @psTimeClash.
+  ///
+  /// In en, this message translates to:
+  /// **'Time clash: {route} reaches here at about {time}, after its {window} pickup time.'**
+  String psTimeClash(String route, String time, String window);
+
+  /// No description provided for @psOffRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km off the route: about {minutes} min more on each trip.'**
+  String psOffRoute(String km, String minutes);
+
+  /// No description provided for @psAboutTime.
+  ///
+  /// In en, this message translates to:
+  /// **'About {time}'**
+  String psAboutTime(String time);
+
+  /// No description provided for @psAddTodayTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to today’s trip'**
+  String get psAddTodayTrip;
+
+  /// No description provided for @psAddTomorrowTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to tomorrow’s trip'**
+  String get psAddTomorrowTrip;
+
+  /// No description provided for @psNoPlannedTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'No planned trip on this day'**
+  String get psNoPlannedTrip;
+
+  /// No description provided for @psNoPlannedTripBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A pickup can join only a trip that has not started. Add the pickup point to a route instead.'**
+  String get psNoPlannedTripBody;
+
+  /// No description provided for @toastPickupAddedTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup Added!'**
+  String get toastPickupAddedTrip;
+
+  /// No description provided for @psPickupAddedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is the last stop of {route}.'**
+  String psPickupAddedBody(String name, String route);
+
+  /// No description provided for @psPlanFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan did not load'**
+  String get psPlanFailed;
+
+  /// No description provided for @psPlanFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get psPlanFailedBody;
+
+  /// No description provided for @psPlanTooFar.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan goes up to 14 days ahead. Pick closer dates.'**
+  String get psPlanTooFar;
+
+  /// No description provided for @psTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get psTryAgain;
+
+  /// No description provided for @psNoPickupsWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'No pickups on this route in the next 7 days.'**
+  String get psNoPickupsWeek;
+
+  /// No description provided for @psAtWarehouseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{route} · at the warehouse'**
+  String psAtWarehouseTitle(String route);
+
+  /// No description provided for @psAtWarehouseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The driver has handed over. The warehouse is checking the trip.'**
+  String get psAtWarehouseBody;
+
+  /// No description provided for @psRouteDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Route details'**
+  String get psRouteDetails;
+
+  /// No description provided for @psOneTime.
+  ///
+  /// In en, this message translates to:
+  /// **'One time'**
+  String get psOneTime;
+
+  /// No description provided for @psChooseTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a trip'**
+  String get psChooseTrip;
+
+  /// No description provided for @psAddTripNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The pickup becomes the last stop of the trip, for that day only.'**
+  String get psAddTripNote;
+
+  /// No description provided for @psOnRouteName.
+  ///
+  /// In en, this message translates to:
+  /// **'On {route}'**
+  String psOnRouteName(String route);
+
+  /// No description provided for @psRouteSwitchedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{route} is switched off'**
+  String psRouteSwitchedOff(String route);
+
+  /// No description provided for @psNothingPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'No pickups in the next days'**
+  String get psNothingPlanned;
+
+  /// No description provided for @psStopMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed'**
+  String get psStopMissed;
+
+  /// No description provided for @psCollectedKg.
+  ///
+  /// In en, this message translates to:
+  /// **'{kg} kg collected'**
+  String psCollectedKg(String kg);
+
+  /// No description provided for @fgWhatHappened.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened'**
+  String get fgWhatHappened;
+
+  /// No description provided for @psNoTripsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No route has a pickup on this day.'**
+  String get psNoTripsBody;
+
+  /// No description provided for @psTrips.
+  ///
+  /// In en, this message translates to:
+  /// **'Trips'**
+  String get psTrips;
+
+  /// No description provided for @psNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No pickup points here'**
+  String get psNoMatch;
+
+  /// No description provided for @psNoMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another category or search.'**
+  String get psNoMatchBody;
+
+  /// No description provided for @psNoArea.
+  ///
+  /// In en, this message translates to:
+  /// **'No area'**
+  String get psNoArea;
+
+  /// No description provided for @psTileExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra pickups'**
+  String get psTileExtra;
+
+  /// No description provided for @isEscalateBodyOffice.
+  ///
+  /// In en, this message translates to:
+  /// **'The office is told, and it shows as Escalated. Use it when you cannot sort it out yourself.'**
+  String get isEscalateBodyOffice;
+
+  /// No description provided for @isEscalatedToastBodyOffice.
+  ///
+  /// In en, this message translates to:
+  /// **'The office is told.'**
+  String get isEscalatedToastBodyOffice;
+
+  /// No description provided for @apRequestApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Request approved'**
+  String get apRequestApproved;
+
+  /// No description provided for @apRequestApprovedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is told.'**
+  String apRequestApprovedBody(String name);
+
+  /// No description provided for @apDeclineRequestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline the request'**
+  String get apDeclineRequestTitle;
+
+  /// No description provided for @apDeclineRequestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} sees your reply.'**
+  String apDeclineRequestBody(String name);
+
+  /// No description provided for @toastRequestDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Request Declined!'**
+  String get toastRequestDeclined;
+
+  /// No description provided for @exIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'It joins the trip that covers that day, or waits in Unassigned.'**
+  String get exIntro;
+
+  /// No description provided for @exAddedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} on {when}. It joins the trip that covers that day, or waits in Unassigned.'**
+  String exAddedBody(String name, String when);
+
+  /// No description provided for @exTimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Time (optional)'**
+  String get exTimeLabel;
+
+  /// No description provided for @exTimeFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get exTimeFrom;
+
+  /// No description provided for @exTimeTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get exTimeTo;
+
+  /// No description provided for @exTimeBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose both times, or clear them for any time.'**
+  String get exTimeBoth;
+
+  /// No description provided for @exTimeOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'The end time must be after the start time.'**
+  String get exTimeOrder;
+
+  /// No description provided for @rdExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra'**
+  String get rdExtra;
+
+  /// No description provided for @sxMissedNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'The trip was never started that day, so nobody recorded this stop.'**
+  String get sxMissedNotStarted;
+
+  /// No description provided for @sxMissedNotHandedOver.
+  ///
+  /// In en, this message translates to:
+  /// **'The day ended before the trip was handed over at {warehouse}, and nobody recorded this stop.'**
+  String sxMissedNotHandedOver(String warehouse);
+
+  /// No description provided for @msNoOtherTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'No other planned trip of this day goes to the same warehouse, so there is nowhere to move these stops.'**
+  String get msNoOtherTrip;
+
+  /// No description provided for @dlAltNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Alternative number'**
+  String get dlAltNumber;
+
+  /// No description provided for @dlAltNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Another number to reach them on'**
+  String get dlAltNumberHint;
+
+  /// No description provided for @dlWhoseNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Whose number'**
+  String get dlWhoseNumber;
+
+  /// No description provided for @dlWhoseNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select whose number it is'**
+  String get dlWhoseNumberHint;
+
+  /// No description provided for @dlAltInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number of 10 to 15 digits.'**
+  String get dlAltInvalid;
+
+  /// No description provided for @dlAltRelationNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Say whose the alternative number is (son, wife…).'**
+  String get dlAltRelationNeeded;
+
+  /// No description provided for @dlAltSameAsMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'The alternative number is the same as their mobile. Enter a different one.'**
+  String get dlAltSameAsMobile;
+
+  /// No description provided for @dlRelWife.
+  ///
+  /// In en, this message translates to:
+  /// **'Wife'**
+  String get dlRelWife;
+
+  /// No description provided for @dlRelHusband.
+  ///
+  /// In en, this message translates to:
+  /// **'Husband'**
+  String get dlRelHusband;
+
+  /// No description provided for @dlRelSon.
+  ///
+  /// In en, this message translates to:
+  /// **'Son'**
+  String get dlRelSon;
+
+  /// No description provided for @dlRelDaughter.
+  ///
+  /// In en, this message translates to:
+  /// **'Daughter'**
+  String get dlRelDaughter;
+
+  /// No description provided for @dlRelFather.
+  ///
+  /// In en, this message translates to:
+  /// **'Father'**
+  String get dlRelFather;
+
+  /// No description provided for @dlRelMother.
+  ///
+  /// In en, this message translates to:
+  /// **'Mother'**
+  String get dlRelMother;
+
+  /// No description provided for @dlRelBrother.
+  ///
+  /// In en, this message translates to:
+  /// **'Brother'**
+  String get dlRelBrother;
+
+  /// No description provided for @dlRelSister.
+  ///
+  /// In en, this message translates to:
+  /// **'Sister'**
+  String get dlRelSister;
+
+  /// No description provided for @dlRelRelative.
+  ///
+  /// In en, this message translates to:
+  /// **'Other relative'**
+  String get dlRelRelative;
+
+  /// No description provided for @dlRelFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend or neighbour'**
+  String get dlRelFriend;
+
+  /// No description provided for @dlRelOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get dlRelOther;
+
+  /// No description provided for @ctBusyElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy: on another trip at this time'**
+  String get ctBusyElsewhere;
+
+  /// No description provided for @ctClashElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Clash: {name} is also on another trip at this time.'**
+  String ctClashElsewhere(String name);
+
+  /// No description provided for @psPickupOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup of {day}'**
+  String psPickupOf(String day);
+
+  /// No description provided for @rpPdfNotDrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone could not show the PDF. You can still share it.'**
+  String get rpPdfNotDrawn;
 }
 
 class _DriverLocalizationsDelegate

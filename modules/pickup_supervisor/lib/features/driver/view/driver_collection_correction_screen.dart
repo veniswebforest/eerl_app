@@ -300,131 +300,137 @@ class _CollectionCorrectionViewState extends State<_CollectionCorrectionView> {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: DriverColors.background,
-        body: LayoutBuilder(
-          builder: (context, constraints) {
-            final pageWidth = DriverLayout.pageWidth(constraints.maxWidth);
-            final topPadding = mediaPadding.top + 18;
-            final bottomPadding = math.max(mediaPadding.bottom, 10.0);
-            return Align(
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                width: pageWidth,
-                height: constraints.maxHeight,
-                child: SingleChildScrollView(
-                  key: const Key('driver-collection-correction-scroll'),
-                  padding: EdgeInsets.fromLTRB(
-                    20,
-                    topPadding,
-                    20,
-                    bottomPadding,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight:
-                          constraints.maxHeight - topPadding - bottomPadding,
+        body: Padding(
+          // Scrolled content stays below the status bar.
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final pageWidth = DriverLayout.pageWidth(constraints.maxWidth);
+              const topPadding = 18.0;
+              final bottomPadding = math.max(mediaPadding.bottom, 10.0);
+              return Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: pageWidth,
+                  height: constraints.maxHeight,
+                  child: SingleChildScrollView(
+                    key: const Key('driver-collection-correction-scroll'),
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      topPadding,
+                      20,
+                      bottomPadding,
                     ),
-                    child: IntrinsicHeight(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          DriverStopsPageHeader(
-                            title: l10n.askToCorrect,
-                            gap: 16,
-                            backAsset: 'assets/icons/driver_labour/back.svg',
-                            onBack: () => Navigator.of(context).pop(),
-                          ),
-                          const SizedBox(height: 24),
-                          _RequiredLabel(
-                            key: const Key('driver-correction-problem-label'),
-                            label: widget.live == null
-                                ? l10n.whatIsWrongAtStop
-                                : l10n.liveWhatIsWrongAt(
-                                    widget.live!.stop.sourceName,
-                                    widget.live!.stop.stopOrder,
-                                  ),
-                          ),
-                          const SizedBox(height: 8),
-                          for (
-                            var index = 0;
-                            index < _CorrectionType.values.length;
-                            index++
-                          ) ...[
-                            _CorrectionOption(
-                              key: ValueKey(
-                                'driver-correction-${_CorrectionType.values[index].name}',
-                              ),
-                              label: _label(
-                                l10n,
-                                _CorrectionType.values[index],
-                              ),
-                              selected: _selected.contains(
-                                _CorrectionType.values[index],
-                              ),
-                              onTap: () =>
-                                  _toggle(_CorrectionType.values[index]),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight:
+                            constraints.maxHeight - topPadding - bottomPadding,
+                      ),
+                      child: IntrinsicHeight(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            DriverStopsPageHeader(
+                              title: l10n.askToCorrect,
+                              gap: 16,
+                              backAsset: 'assets/icons/driver_labour/back.svg',
+                              onBack: () => Navigator.of(context).pop(),
                             ),
-                            if (index != _CorrectionType.values.length - 1)
-                              const SizedBox(height: 8),
-                          ],
-                          if (widget.live != null) ...[
                             const SizedBox(height: 24),
                             _RequiredLabel(
-                              key: const Key('driver-correction-values-label'),
-                              label: l10n.liveShouldRead,
+                              key: const Key('driver-correction-problem-label'),
+                              label: widget.live == null
+                                  ? l10n.whatIsWrongAtStop
+                                  : l10n.liveWhatIsWrongAt(
+                                      widget.live!.stop.sourceName,
+                                      widget.live!.stop.stopOrder,
+                                    ),
                             ),
                             const SizedBox(height: 8),
-                            ..._valueRows(l10n),
-                          ],
-                          const SizedBox(height: 24),
-                          _RequiredLabel(
-                            key: const Key('driver-correction-note-label'),
-                            label: l10n.rightValueAndNote,
-                          ),
-                          const SizedBox(height: 8),
-                          _CorrectionNoteField(
-                            controller: _noteController,
-                            hint: widget.live == null
-                                ? l10n.correctionNoteExample
-                                : l10n.liveCorrectionNoteHint,
-                            limitLabel: l10n.max150Characters,
-                          ),
-                          const Spacer(),
-                          const SizedBox(height: 24),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 52,
-                            child: FilledButton(
-                              key: const Key('driver-send-correction'),
-                              onPressed: widget.live == null
-                                  ? () => Navigator.of(context).pushReplacement(
-                                      MaterialPageRoute<void>(
-                                        builder: (_) =>
-                                            const DriverCorrectionRequestSentScreen(),
-                                      ),
-                                    )
-                                  : _sending || widget.session == null
-                                  ? null
-                                  : () => _send(l10n),
-                              style: FilledButton.styleFrom(
-                                padding: EdgeInsets.zero,
-                                backgroundColor: DriverColors.primary500,
-                                foregroundColor: DriverColors.surface,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                            for (
+                              var index = 0;
+                              index < _CorrectionType.values.length;
+                              index++
+                            ) ...[
+                              _CorrectionOption(
+                                key: ValueKey(
+                                  'driver-correction-${_CorrectionType.values[index].name}',
                                 ),
-                                textStyle: DriverTextStyles.bold16,
+                                label: _label(
+                                  l10n,
+                                  _CorrectionType.values[index],
+                                ),
+                                selected: _selected.contains(
+                                  _CorrectionType.values[index],
+                                ),
+                                onTap: () =>
+                                    _toggle(_CorrectionType.values[index]),
                               ),
-                              child: Text(l10n.sendToSupervisor),
+                              if (index != _CorrectionType.values.length - 1)
+                                const SizedBox(height: 8),
+                            ],
+                            if (widget.live != null) ...[
+                              const SizedBox(height: 24),
+                              _RequiredLabel(
+                                key: const Key(
+                                  'driver-correction-values-label',
+                                ),
+                                label: l10n.liveShouldRead,
+                              ),
+                              const SizedBox(height: 8),
+                              ..._valueRows(l10n),
+                            ],
+                            const SizedBox(height: 24),
+                            _RequiredLabel(
+                              key: const Key('driver-correction-note-label'),
+                              label: l10n.rightValueAndNote,
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 8),
+                            _CorrectionNoteField(
+                              controller: _noteController,
+                              hint: widget.live == null
+                                  ? l10n.correctionNoteExample
+                                  : l10n.liveCorrectionNoteHint,
+                              limitLabel: l10n.max150Characters,
+                            ),
+                            const Spacer(),
+                            const SizedBox(height: 24),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 52,
+                              child: FilledButton(
+                                key: const Key('driver-send-correction'),
+                                onPressed: widget.live == null
+                                    ? () => Navigator.of(context).pushReplacement(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) =>
+                                              const DriverCorrectionRequestSentScreen(),
+                                        ),
+                                      )
+                                    : _sending || widget.session == null
+                                    ? null
+                                    : () => _send(l10n),
+                                style: FilledButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  backgroundColor: DriverColors.primary500,
+                                  foregroundColor: DriverColors.surface,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  textStyle: DriverTextStyles.bold16,
+                                ),
+                                child: Text(l10n.sendToSupervisor),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

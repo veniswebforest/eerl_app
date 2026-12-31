@@ -16,7 +16,7 @@ class ReportRouteRow {
   final RouteVehicle vehicle;
   final int done;
   final int total;
-  final int kg;
+  final num kg;
 }
 
 class ReportCategoryRow {
@@ -24,7 +24,7 @@ class ReportCategoryRow {
 
   final PickupCategory category;
   final int stops;
-  final int kg;
+  final num kg;
 }
 
 class ReportLookAtRow {
@@ -67,8 +67,8 @@ class CollectionReportData {
   final DateTime? madeAt;
 
   final DateTimeRange range;
-  final int kg;
-  final int pcs;
+  final num kg;
+  final num pcs;
   final int due;
   final int collected;
   final int zeroKg;

@@ -138,20 +138,14 @@ abstract final class CollectionReportLive {
     final routeRows =
         routes.values
             .map(
-              (r) => ReportRouteRow(
-                r.name,
-                r.vehicle,
-                r.done,
-                r.total,
-                r.kg.round(),
-              ),
+              (r) => ReportRouteRow(r.name, r.vehicle, r.done, r.total, r.kg),
             )
             .toList()
           ..sort((a, b) => b.kg.compareTo(a.kg));
     return CollectionReportData(
       range: range,
-      kg: kg.round(),
-      pcs: pcs.round(),
+      kg: kg,
+      pcs: pcs,
       due: rows.length,
       collected: collected,
       zeroKg: zeroKg,
@@ -162,7 +156,7 @@ abstract final class CollectionReportLive {
       categories: [
         for (final c in PickupCategory.values)
           if (categories[c] case final tally?)
-            ReportCategoryRow(c, tally.stops, tally.kg.round()),
+            ReportCategoryRow(c, tally.stops, tally.kg),
       ],
       lookAt: [
         for (final o in LookAtOutcome.values)

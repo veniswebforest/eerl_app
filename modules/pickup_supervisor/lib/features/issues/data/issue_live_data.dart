@@ -24,13 +24,20 @@ SupervisorIssue _issue(Map<String, Object?> row, OutboundLiveSession session) {
   };
   return SupervisorIssue(
     id: row['id']! as String,
-    type:
-        types.contains('SOURCE_PROBLEM') && !types.contains('VEHICLE_BREAKDOWN')
-        ? IssueType.sourceProblem
-        : IssueType.vehicleBreakdown,
+    types: [
+      for (final type in types)
+        switch (type) {
+          'VEHICLE_BREAKDOWN' => IssueType.vehicleBreakdown,
+          'ACCIDENT' => IssueType.accident,
+          'SOURCE_PROBLEM' => IssueType.sourceProblem,
+          _ => IssueType.other,
+        },
+      if (types.isEmpty) IssueType.other,
+    ],
     driverName: row['raised_by_name'] as String? ?? '',
     phone: row['raised_by_phone'] as String? ?? '',
-    route: row['route_name'] as String? ?? row['source_name'] as String? ?? '',
+    route: row['route_name'] as String? ?? '',
+    sourceName: row['source_name'] as String? ?? '',
     vehicle: row['vehicle'] as String? ?? '',
     raisedAt: issueTime(row['raised_at'] as String?),
     driverNote: row['note'] as String? ?? '',

@@ -180,7 +180,14 @@ void main() {
     await tester.ensureVisible(nothing);
     await tester.tap(nothing);
     await settle(tester);
+    // No reason is picked for the driver.
     final save = find.text('Save as 0 kg');
+    final button = find.ancestor(of: save, matching: find.byType(FilledButton));
+    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+    final reason = find.byKey(const Key('driver-zero-reason-noMaterial'));
+    await tester.ensureVisible(reason);
+    await tester.tap(reason);
+    await tester.pump();
     await tester.ensureVisible(save);
     await tester.tap(save);
     await settle(tester);
@@ -201,6 +208,86 @@ void main() {
     expect(savedStop['status'], 'NOT_COLLECTED');
     expect(trip['status'], 'ON_ROUTE');
     expect(trip['sync_state'], 'pending');
+  });
+
+  testWidgets('all stops done: Home and Trip stops lead to the hand-over', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.runAsync(() async {
+      // Only this trip: an earlier test's trips stay in the same database.
+      await db.delete('trip_stops');
+      await db.delete('pickup_trips');
+      await BootstrapDatabaseApplier(database: db).apply(
+        BootstrapData.fromJson({
+          'cursor': 'c-3',
+          'tables': {
+            'pickup_trips': {
+              'upserts': [
+                {
+                  'id': 't-3',
+                  'route_id': 'r-1',
+                  'route_name': 'Route C',
+                  'supervisor_id': 'u-sup',
+                  'trip_date': _today,
+                  'warehouse_id': 'w-1',
+                  'warehouse_name': 'Sachin Warehouse',
+                  'shift_id': 'sh-1',
+                  'shift_name': 'Morning',
+                  'shift_start': '06:00',
+                  'shift_end': '14:00',
+                  'vehicle_kind': 'OWN',
+                  'driver_id': _driver,
+                  'driver_name': 'Ravi',
+                  'status': 'ON_ROUTE',
+                  'started_at': '2026-11-27T04:00:00.000Z',
+                  'trip_stops': [
+                    {
+                      'id': 'p-9',
+                      'due_date': _today,
+                      'source_id': 's-9',
+                      'source_name': 'Shop 9',
+                      'stop_order': 1,
+                      'pickup_type': 'MIXED',
+                      'status': 'COLLECTED',
+                      'total_kg': 12,
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        }),
+      );
+      session = OutboundLiveSession.forTesting(
+        actor: const OutboundActor(id: _driver, name: 'Ravi'),
+        database: db,
+        clock: OutboundClock(now: () => DateTime.utc(2026, 11, 27, 4, 30)),
+      );
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) =>
+            OutboundLiveScope(session: session, child: child!),
+        home: const DriverHomeScreen(),
+      ),
+    );
+    await settle(tester);
+    final summary = find.byKey(const Key('driver-home-trip-summary'));
+    await tester.ensureVisible(summary);
+    await tester.tap(summary);
+    await settle(tester);
+    expect(find.byType(DriverTripSummaryScreen), findsOneWidget);
+    Navigator.of(tester.element(find.byType(DriverTripSummaryScreen))).pop();
+    await settle(tester);
+
+    await tester.tap(find.text('See the stop'));
+    await settle(tester);
+    expect(find.byKey(const Key('driver-stops-trip-summary')), findsOneWidget);
   });
 
   testWidgets('Received shows the weighbridge against your count', (

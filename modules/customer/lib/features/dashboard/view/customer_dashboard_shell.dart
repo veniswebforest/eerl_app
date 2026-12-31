@@ -80,7 +80,9 @@ class CustomerDashboardShell extends StatefulWidget {
   onAskScheduleChange;
   final Future<void> Function(CustomerPause request)? onAskPause;
   final Future<void> Function(CustomerComplaint complaint)? onSendComplaint;
-  final Future<void> Function(CustomerRecommendation recommendation)?
+
+  /// Answers the IEC the server gave the lead to, when it names one.
+  final Future<String?> Function(CustomerRecommendation recommendation)?
   onRecommend;
   final Future<void> Function(CustomerMistakeReport report)? onReportMistake;
 
@@ -593,17 +595,23 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
 
   /// One pickup, with what can be asked about it.
   void _pickup(BuildContext context, CustomerPickupRecord pickup) {
-    final data = _data;
     _push(
       context,
-      Builder(
-        builder: (detailContext) => CustomerPickupDetailScreen(
-          pickup: pickup,
+      // Read again when the data changes: a report just sent shows on the
+      // record, and its button goes, without leaving the screen.
+      _live((detailContext) {
+        final data = _data;
+        final now = data.pickups.firstWhere(
+          (p) => p.id == pickup.id,
+          orElse: () => pickup,
+        );
+        return CustomerPickupDetailScreen(
+          pickup: now,
           today: data.today,
           onComplain: () => _complaint(detailContext),
-          onReportMistake: () => _mistake(detailContext, pickup),
-        ),
-      ),
+          onReportMistake: () => _mistake(detailContext, now),
+        );
+      }),
     );
   }
 
@@ -653,12 +661,15 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
     // ever reported as sent that was not.
     final cannotSend = widget.live && send == null;
     final data = _data;
+    String? iecName;
     _push(
       context,
       CustomerRecommendScreen(
         areas: data.areas,
         businessTypes: data.businessTypes,
-        onSubmit: (recommendation) => _try(() => send?.call(recommendation)),
+        onSubmit: (recommendation) => _try(() async {
+          iecName = await send?.call(recommendation);
+        }),
         onSent: (formContext, businessName) async {
           if (_refused) return false;
           if (cannotSend) {
@@ -668,6 +679,7 @@ class _CustomerDashboardShellState extends State<CustomerDashboardShell> {
           final another = await showCustomerThankYouPopup(
             formContext,
             businessName: businessName,
+            iecName: iecName,
           );
           if (another == true) return true;
           if (formContext.mounted) Navigator.of(formContext).pop();

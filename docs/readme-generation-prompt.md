@@ -161,3 +161,4 @@ Rules: read the relevant docs before any change; later-dated sections override o
 - [ ] Length: thorough but scannable — tables and bullets first, prose only where needed.
 
 Now write the complete `README.md`.
+ 

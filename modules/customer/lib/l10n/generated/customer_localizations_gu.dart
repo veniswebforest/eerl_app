@@ -580,7 +580,7 @@ class CustomerLocalizationsGu extends CustomerLocalizations {
   String get businessNameHint => 'દા.ત. Hotel Rajdhani';
 
   @override
-  String get contactPerson => 'સંપર્ક વ્યક્તિ';
+  String get contactPerson => 'સંપર્ક વ્યક્તિ (વૈકલ્પિક)';
 
   @override
   String get contactPersonHint => 'દા.ત. Rakesh Joshi';
@@ -1086,7 +1086,7 @@ class CustomerLocalizationsGu extends CustomerLocalizations {
   }
 
   @override
-  String get stillWrong => 'હજી શું ખોટું છે';
+  String get stillWrong => 'હજી શું ખોટું છે (વૈકલ્પિક)';
 
   @override
   String get stillWrongHint => 'કહો હજી શું ઠીક થયું નથી';
@@ -1343,4 +1343,14 @@ class CustomerLocalizationsGu extends CustomerLocalizations {
 
   @override
   String get escalateNotYet => 'આગળ મોકલવાનું હજી ખૂલ્યું નથી';
+
+  @override
+  String decidedByName(String name) {
+    return '$name દ્વારા';
+  }
+
+  @override
+  String iecWillContact(String name) {
+    return 'અમારી ટીમમાંથી $name તેમનો સંપર્ક કરશે.';
+  }
 }

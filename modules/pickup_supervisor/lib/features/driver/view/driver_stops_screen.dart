@@ -15,6 +15,7 @@ import 'package:pickup_supervisor/features/driver/model/driver_pickup_stop.dart'
 import 'package:pickup_supervisor/features/driver/view/driver_collected_stop_detail_screen.dart';
 import 'package:pickup_supervisor/features/driver/view/driver_location_flow_screen.dart';
 import 'package:pickup_supervisor/features/driver/view/driver_stop_detail_screen.dart';
+import 'package:pickup_supervisor/features/driver/view/driver_trip_summary_screen.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_dashboard_widgets.dart';
 import 'package:pickup_supervisor/features/driver/widgets/driver_stops_widgets.dart';
 import 'package:pickup_supervisor/features/route_detail/data/route_detail_live_data.dart'
@@ -76,7 +77,6 @@ class _LiveStopsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
-    final topInset = MediaQuery.paddingOf(context).top;
     final open = data.stops.where((s) => s.isOpen).toList();
     final done = data.stops.where((s) => !s.isOpen).toList();
     final trip = data.trip;
@@ -111,60 +111,82 @@ class _LiveStopsView extends StatelessWidget {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: DriverColors.background,
-        body: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: DriverLayout.pageWidth(
-                MediaQuery.sizeOf(context).width,
-              ),
-            ),
-            child: ListView(
-              key: const Key('driver-stops-list'),
-              padding: EdgeInsets.fromLTRB(
-                20,
-                topInset + 18,
-                20,
-                math.max(MediaQuery.paddingOf(context).bottom, 20),
-              ),
-              children: [
-                DriverStopsPageHeader(
-                  title: (trip?.routeName ?? '').isNotEmpty
-                      ? trip!.routeName
-                      : l10n.tripOneStops,
-                  backAsset: 'assets/icons/driver/stops_v2/back.svg',
-                  onBack: () => Navigator.of(context).pop(),
+        body: Padding(
+          // Scrolled content stays below the status bar.
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: DriverLayout.pageWidth(
+                  MediaQuery.sizeOf(context).width,
                 ),
-                const SizedBox(height: 24),
-                _TripHeaderCard(live: trip),
-                if (open.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  _SectionLabel(l10n.nextStop),
-                  const SizedBox(height: 12),
-                  openCard(open.first, isNext: true),
-                ],
-                if (open.length > 1) ...[
-                  const SizedBox(height: 12),
-                  _SectionLabel(l10n.stillToCollect(open.length - 1)),
-                  for (var i = 1; i < open.length; i++) ...[
+              ),
+              child: ListView(
+                key: const Key('driver-stops-list'),
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  18,
+                  20,
+                  math.max(MediaQuery.paddingOf(context).bottom, 20),
+                ),
+                children: [
+                  DriverStopsPageHeader(
+                    title: (trip?.routeName ?? '').isNotEmpty
+                        ? trip!.routeName
+                        : l10n.tripOneStops,
+                    backAsset: 'assets/icons/driver/stops_v2/back.svg',
+                    onBack: () => Navigator.of(context).pop(),
+                  ),
+                  const SizedBox(height: 24),
+                  _TripHeaderCard(live: trip),
+                  // Every stop recorded: on to the warehouse hand-over.
+                  if (trip != null &&
+                      trip.started &&
+                      !trip.handedOver &&
+                      open.isEmpty) ...[
                     const SizedBox(height: 12),
-                    // Opens once the stop before it in the list is done.
-                    openCard(
-                      open[i],
-                      isNext: false,
-                      lockedAfterStop: open[i - 1].stopOrder,
+                    DriverPrimaryButton(
+                      key: const Key('driver-stops-trip-summary'),
+                      label: l10n.viewTripSummary,
+                      radius: 12,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              DriverTripSummaryScreen(tripId: trip.id),
+                        ),
+                      ),
                     ),
                   ],
-                ],
-                if (done.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  _SectionLabel(l10n.doneStops(done.length)),
-                  for (final stop in done) ...[
-                    const SizedBox(height: 8),
-                    _liveDoneCard(context, stop, material(stop)),
+                  if (open.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    _SectionLabel(l10n.nextStop),
+                    const SizedBox(height: 12),
+                    openCard(open.first, isNext: true),
+                  ],
+                  if (open.length > 1) ...[
+                    const SizedBox(height: 12),
+                    _SectionLabel(l10n.stillToCollect(open.length - 1)),
+                    for (var i = 1; i < open.length; i++) ...[
+                      const SizedBox(height: 12),
+                      // Opens once the stop before it in the list is done.
+                      openCard(
+                        open[i],
+                        isNext: false,
+                        lockedAfterStop: open[i - 1].stopOrder,
+                      ),
+                    ],
+                  ],
+                  if (done.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    _SectionLabel(l10n.doneStops(done.length)),
+                    for (final stop in done) ...[
+                      const SizedBox(height: 8),
+                      _liveDoneCard(context, stop, material(stop)),
+                    ],
                   ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -221,152 +243,156 @@ class _DriverStopsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = DriverLocalizations.of(context);
-    final topInset = MediaQuery.paddingOf(context).top;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: DriverColors.background,
-        body: LayoutBuilder(
-          builder: (context, constraints) {
-            final pageWidth = DriverLayout.pageWidth(constraints.maxWidth);
-            return Align(
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                width: pageWidth,
-                height: constraints.maxHeight,
-                child: CustomScrollView(
-                  key: const Key('driver-stops-list'),
-                  slivers: [
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(
-                        20,
-                        topInset + 18,
-                        20,
-                        math.max(MediaQuery.paddingOf(context).bottom, 20),
-                      ),
-                      sliver: SliverList.list(
-                        children: [
-                          DriverStopsPageHeader(
-                            title: l10n.tripOneStops,
-                            backAsset: 'assets/icons/driver/stops_v2/back.svg',
-                            onBack: () => Navigator.of(context).pop(),
-                          ),
-                          const SizedBox(height: 24),
-                          const _TripHeaderCard(),
-                          const SizedBox(height: 12),
-                          _SectionLabel(l10n.nextStop),
-                          const SizedBox(height: 12),
-                          _FullStopCard(
-                            key: const ValueKey('driver-stop-0'),
-                            title: l10n.stopCardTitle(
-                              l10n.abcTextileMills,
-                              l10n.sortedMaterial,
+        body: Padding(
+          // Scrolled content stays below the status bar.
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final pageWidth = DriverLayout.pageWidth(constraints.maxWidth);
+              return Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: pageWidth,
+                  height: constraints.maxHeight,
+                  child: CustomScrollView(
+                    key: const Key('driver-stops-list'),
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          20,
+                          18,
+                          20,
+                          math.max(MediaQuery.paddingOf(context).bottom, 20),
+                        ),
+                        sliver: SliverList.list(
+                          children: [
+                            DriverStopsPageHeader(
+                              title: l10n.tripOneStops,
+                              backAsset:
+                                  'assets/icons/driver/stops_v2/back.svg',
+                              onBack: () => Navigator.of(context).pop(),
                             ),
-                            position: l10n.stopPosition(6, 7),
-                            location: l10n.industrialAreaSurat,
-                            schedule: l10n.pickupSchedule,
-                            contact: l10n.rakeshStoreManager,
-                            isNext: true,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    const DriverLocationFlowScreen(),
+                            const SizedBox(height: 24),
+                            const _TripHeaderCard(),
+                            const SizedBox(height: 12),
+                            _SectionLabel(l10n.nextStop),
+                            const SizedBox(height: 12),
+                            _FullStopCard(
+                              key: const ValueKey('driver-stop-0'),
+                              title: l10n.stopCardTitle(
+                                l10n.abcTextileMills,
+                                l10n.sortedMaterial,
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          _SectionLabel(l10n.stillToCollect(1)),
-                          const SizedBox(height: 12),
-                          _FullStopCard(
-                            key: const ValueKey('driver-stop-1'),
-                            title: l10n.stopCardTitle(
-                              l10n.shreeSaiDairy,
-                              l10n.mixedMaterial,
-                            ),
-                            position: l10n.stopPosition(7, 7),
-                            location: l10n.lpSavaniRoadSurat,
-                            schedule: l10n.pickupSchedule9to11,
-                            contact: l10n.maheshOwner,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const DriverStopDetailScreen(
-                                  pickupType: DriverPickupType.mixed,
+                              position: l10n.stopPosition(6, 7),
+                              location: l10n.industrialAreaSurat,
+                              schedule: l10n.pickupSchedule,
+                              contact: l10n.rakeshStoreManager,
+                              isNext: true,
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      const DriverLocationFlowScreen(),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          _SectionLabel(l10n.doneStops(5)),
-                          const SizedBox(height: 12),
-                          _DoneStopCard(
-                            key: const ValueKey('driver-collected-stop-1'),
-                            title: l10n.stopCardTitle(
-                              l10n.greenParkSociety,
-                              l10n.mixedMaterial,
+                            const SizedBox(height: 12),
+                            _SectionLabel(l10n.stillToCollect(1)),
+                            const SizedBox(height: 12),
+                            _FullStopCard(
+                              key: const ValueKey('driver-stop-1'),
+                              title: l10n.stopCardTitle(
+                                l10n.shreeSaiDairy,
+                                l10n.mixedMaterial,
+                              ),
+                              position: l10n.stopPosition(7, 7),
+                              location: l10n.lpSavaniRoadSurat,
+                              schedule: l10n.pickupSchedule9to11,
+                              contact: l10n.maheshOwner,
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const DriverStopDetailScreen(
+                                    pickupType: DriverPickupType.mixed,
+                                  ),
+                                ),
+                              ),
                             ),
-                            position: l10n.stopNumber(1),
-                            status: l10n.collectedLabel,
-                            value: l10n.greenParkWeight,
-                            type: _DoneType.collected,
-                            onTap: () => _openCollected(context),
-                          ),
-                          const SizedBox(height: 8),
-                          _DoneStopCard(
-                            key: const ValueKey('driver-collected-stop-2'),
-                            title: l10n.stopCardTitle(
-                              l10n.hotelRajdhani,
-                              l10n.sortedMaterial,
+                            const SizedBox(height: 12),
+                            _SectionLabel(l10n.doneStops(5)),
+                            const SizedBox(height: 12),
+                            _DoneStopCard(
+                              key: const ValueKey('driver-collected-stop-1'),
+                              title: l10n.stopCardTitle(
+                                l10n.greenParkSociety,
+                                l10n.mixedMaterial,
+                              ),
+                              position: l10n.stopNumber(1),
+                              status: l10n.collectedLabel,
+                              value: l10n.greenParkWeight,
+                              type: _DoneType.collected,
+                              onTap: () => _openCollected(context),
                             ),
-                            position: l10n.stopNumber(2),
-                            status: l10n.collectedLabel,
-                            value: l10n.hotelRajdhaniWeight,
-                            type: _DoneType.collected,
-                            onTap: () => _openCollected(context),
-                          ),
-                          const SizedBox(height: 8),
-                          _DoneStopCard(
-                            key: const ValueKey('driver-collected-stop-3'),
-                            title: l10n.stopCardTitle(
-                              l10n.navratriGroundEvent,
-                              l10n.mixedMaterial,
+                            const SizedBox(height: 8),
+                            _DoneStopCard(
+                              key: const ValueKey('driver-collected-stop-2'),
+                              title: l10n.stopCardTitle(
+                                l10n.hotelRajdhani,
+                                l10n.sortedMaterial,
+                              ),
+                              position: l10n.stopNumber(2),
+                              status: l10n.collectedLabel,
+                              value: l10n.hotelRajdhaniWeight,
+                              type: _DoneType.collected,
+                              onTap: () => _openCollected(context),
                             ),
-                            position: l10n.stopNumber(3),
-                            status: l10n.collectedLabel,
-                            value: l10n.navratriGroundWeight,
-                            type: _DoneType.collected,
-                            onTap: () => _openCollected(context),
-                          ),
-                          const SizedBox(height: 8),
-                          _DoneStopCard(
-                            title: l10n.stopCardTitle(
-                              l10n.cityBakery,
-                              l10n.sortedMaterial,
+                            const SizedBox(height: 8),
+                            _DoneStopCard(
+                              key: const ValueKey('driver-collected-stop-3'),
+                              title: l10n.stopCardTitle(
+                                l10n.navratriGroundEvent,
+                                l10n.mixedMaterial,
+                              ),
+                              position: l10n.stopNumber(3),
+                              status: l10n.collectedLabel,
+                              value: l10n.navratriGroundWeight,
+                              type: _DoneType.collected,
+                              onTap: () => _openCollected(context),
                             ),
-                            position: l10n.stopNumber(4),
-                            status: l10n.zeroKg,
-                            value: l10n.noMaterialToday,
-                            type: _DoneType.zero,
-                          ),
-                          const SizedBox(height: 8),
-                          _DoneStopCard(
-                            key: const ValueKey('driver-stop-4'),
-                            title: l10n.stopCardTitle(
-                              l10n.xyzTextileMills,
-                              l10n.sortedMaterial,
+                            const SizedBox(height: 8),
+                            _DoneStopCard(
+                              title: l10n.stopCardTitle(
+                                l10n.cityBakery,
+                                l10n.sortedMaterial,
+                              ),
+                              position: l10n.stopNumber(4),
+                              status: l10n.zeroKg,
+                              value: l10n.noMaterialToday,
+                              type: _DoneType.zero,
                             ),
-                            position: l10n.stopNumber(5),
-                            status: l10n.cancelledBySource,
-                            value: l10n.stockTakingReason,
-                            type: _DoneType.cancelled,
-                          ),
-                        ],
+                            const SizedBox(height: 8),
+                            _DoneStopCard(
+                              key: const ValueKey('driver-stop-4'),
+                              title: l10n.stopCardTitle(
+                                l10n.xyzTextileMills,
+                                l10n.sortedMaterial,
+                              ),
+                              position: l10n.stopNumber(5),
+                              status: l10n.cancelledBySource,
+                              value: l10n.stockTakingReason,
+                              type: _DoneType.cancelled,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -416,7 +442,7 @@ class _TripHeaderCard extends StatelessWidget {
                           live!.stops,
                         )
                       : l10n.morningTripWindow,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: DriverTextStyles.semibold16.copyWith(
                     color: DriverColors.neutral950,

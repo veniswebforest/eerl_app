@@ -2,6 +2,8 @@ import 'package:eerl_app/features/outbound/data/outbound_writes.dart';
 import 'package:intl/intl.dart';
 import 'package:pickup_supervisor/core/data/outbound_live_session.dart';
 import 'package:pickup_supervisor/features/driver/data/driver_live_data.dart';
+import 'package:pickup_supervisor/features/pickup_supervisor/data/route_estimate.dart';
+import 'package:pickup_supervisor/l10n/generated/driver_localizations.dart';
 
 /// A pickup point as Unassigned and Pickup point detail show it.
 class LiveSource {
@@ -16,12 +18,31 @@ class LiveSource {
     this.lat,
     this.lng,
     this.routeName,
+    this.routeId,
+    this.routeActive = false,
     this.paused = false,
+    this.warehouseId,
+    this.contactName = '',
+    this.iecName = '',
+    this.iecPhone = '',
   });
 
-  /// The route it is on; null: unassigned.
+  /// The route it is on, switched on or off; null: none.
   final String? routeName;
+  final String? routeId;
+  final bool routeActive;
+
+  /// On no active route (outbound doc, Unassigned).
+  bool get unassigned => routeId == null || !routeActive;
   final bool paused;
+
+  /// Where its pickups go: only routes of this warehouse can take it.
+  final String? warehouseId;
+  final String contactName;
+
+  /// The IEC Executive who looks after it.
+  final String iecName;
+  final String iecPhone;
 
   /// The pickup point's map point, for Open in Google Maps.
   final double? lat;
@@ -40,9 +61,14 @@ class LiveSource {
     String sourceId,
   ) async {
     final q = session.queries;
-    final row = await q.pickupPointDetail(sourceId);
+    final (row, schedule, items) = await (
+      q.pickupPointDetail(sourceId),
+      q.scheduleInForce(sourceId),
+      q.sourceItems(sourceId),
+    ).wait;
     if (row == null) return null;
-    final schedule = await q.scheduleInForce(sourceId);
+    final routeId = row['route_id'] as String?;
+    final route = routeId == null ? null : await q.route(routeId);
     return LiveSource(
       id: sourceId,
       name: row['name'] as String? ?? '',
@@ -50,13 +76,16 @@ class LiveSource {
       address: row['address'] as String? ?? '',
       schedule: schedule?['summary'] as String? ?? '',
       phone: row['contact_phone'] as String? ?? '',
-      items: [
-        for (final i in await q.sourceItems(sourceId))
-          i['name'] as String? ?? '',
-      ],
+      items: [for (final i in items) i['name'] as String? ?? ''],
       lat: (row['lat'] as num?)?.toDouble(),
       lng: (row['lng'] as num?)?.toDouble(),
       routeName: row['route_name'] as String?,
+      routeId: routeId,
+      routeActive: route?['is_active'] == 1,
+      warehouseId: row['warehouse_id'] as String?,
+      contactName: (row['contact_name'] as String?)?.trim() ?? '',
+      iecName: (row['iec_owner_name'] as String?)?.trim() ?? '',
+      iecPhone: (row['iec_owner_phone'] as String?)?.trim() ?? '',
       paused: row['status'] == 'PAUSED',
     );
   }
@@ -71,7 +100,11 @@ class LiveUnassignedPickup {
     required this.when,
     required this.extra,
     this.address = '',
+    this.dueDate = '',
   });
+
+  /// `YYYY-MM-DD`: only a trip of this day can take it.
+  final String dueDate;
 
   final String id;
   final String sourceId;
@@ -117,6 +150,7 @@ class LiveUnassigned {
             ].join(' · '),
             extra: p['origin'] == 'EXTRA',
             address: p['source_address'] as String? ?? '',
+            dueDate: p['due_date'] as String? ?? '',
           ),
       ],
     );
@@ -137,7 +171,11 @@ class LiveRouteChoice {
     required this.vehicle,
     required this.time,
     required this.sources,
+    this.warnings = const [],
   });
+
+  /// Time clash and Off the route with the pickup point put last.
+  final List<String> warnings;
 
   final String id;
   final String name;
@@ -145,11 +183,17 @@ class LiveRouteChoice {
   final String time;
   final int sources;
 
-  static Future<List<LiveRouteChoice>> loadActive(
+  /// The active routes of the pickup point's warehouse, each with what the
+  /// route estimate says once [source] is added last.
+  static Future<List<LiveRouteChoice>> loadFor(
     OutboundLiveSession session,
+    DriverLocalizations l10n,
+    LiveSource source,
   ) async => [
     for (final r in await session.queries.routeCards())
-      if (r['is_active'] == 1)
+      if (r['is_active'] == 1 &&
+          (source.warehouseId == null ||
+              r['warehouse_id'] == source.warehouseId))
         LiveRouteChoice(
           id: r['id']! as String,
           name: r['name'] as String? ?? '',
@@ -158,6 +202,15 @@ class LiveRouteChoice {
               '${formatClock(r['start_time'] as String? ?? '')} – '
               '${formatClock(r['end_time'] as String? ?? '')}',
           sources: (r['sources'] as num?)?.toInt() ?? 0,
+          warnings: [
+            for (final stop in await RouteEstimate.load(
+              session,
+              r['id']! as String,
+              addSourceId: source.id,
+            ))
+              if (stop.sourceId == source.id)
+                ...stop.warnings(l10n, r['name'] as String? ?? ''),
+          ],
         ),
   ];
 }

@@ -73,6 +73,7 @@ class CustomerPickupRecord {
     this.collectedAt,
     this.items = const [],
     this.photoCount = 0,
+    this.photoUrls = const [],
     this.skipReason,
     this.skipNote,
     this.nextDate,
@@ -98,7 +99,15 @@ class CustomerPickupRecord {
   final String? driverName;
   final DateTime? collectedAt;
   final List<CustomerPickupItem> items;
+
+  /// How many pictures a sample pickup has (it has no links).
   final int photoCount;
+
+  /// The pictures taken at the pickup, as links.
+  final List<String> photoUrls;
+
+  /// The pictures to draw: the links, or the sample's count.
+  int get photos => photoUrls.isNotEmpty ? photoUrls.length : photoCount;
 
   /// Why it was skipped, in words.
   final String? skipReason;

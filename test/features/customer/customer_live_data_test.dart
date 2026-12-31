@@ -174,7 +174,7 @@ void main() {
   test('the pickup point, its people and how the customer signed in', () async {
     final data = await load();
     expect(data.pickupPointName, 'Shree Sai Dairy');
-    expect(data.scheduleSummary, 'Every Mon, Wed and Fri, 08:00–10:00');
+    expect(data.scheduleSummary, 'Every Mon, Wed and Fri, 8–10 am');
     expect(data.area, 'Adajan');
     expect(data.city, 'Surat');
     expect(data.iecName, 'Nisha Mehta');
@@ -186,7 +186,7 @@ void main() {
     expect(point.registeredOn, DateTime(2026, 3, 12));
     expect(point.agreementTill, DateTime(2027, 3, 31));
     expect(point.usualVehicle, 'GJ-05-AB-1234');
-    expect(point.addressLine, 'Adajan, Surat');
+    expect(point.addressLine, 'U 9, 10, Siddhgiri Tower');
     expect(point.signedInWith, '9876543214');
     expect(point.collectionHeadName, 'Meera Desai');
 
@@ -255,7 +255,9 @@ void main() {
     expect(collected.state, CustomerPickupState.collected);
     expect(collected.items.single.name, 'Milk pouch');
     expect(collected.totalKg, 18.5);
-    expect(collected.photoCount, 2);
+    expect(collected.photos, 2);
+    // The pictures themselves, to draw and to open.
+    expect(collected.photoUrls, ['a', 'b']);
     // 03:12 UTC is 8:42 am in India.
     expect(collected.collectedAt, DateTime(2026, 10, 21, 8, 42));
     expect(collected.asks.single.weightCorrected, isTrue);
@@ -346,6 +348,9 @@ void main() {
 
     final extra = byId['x-1']!;
     expect(extra.title, 'Extra pickup');
+    // An extra pickup waits for the Pickup Supervisor, not "our office".
+    expect(extra.withName, 'Kiran Shah');
+    expect(extra.withRole, 'Pickup Supervisor');
     expect(extra.summary, 'Sat 24 Oct, 8–10 am · About 80 kg');
     expect(extra.status, CustomerRequestStatus.waiting);
 
@@ -416,6 +421,30 @@ void main() {
     final asks = {for (final r in data.requests) r.id: r};
     expect(asks['x-late']!.notAnswered, isTrue);
     expect(asks['x-new']!.notAnswered, isFalse);
+  });
+
+  test('a complaint does not say its subject twice, and a decision with no '
+      'words still says who decided', () async {
+    await request(
+      'r-c',
+      'COMPLAINT',
+      sendTo: 'SUPERVISOR',
+      assignee: 'Kiran Shah',
+      reason: 'MISSED_PICKUP',
+      details: 'Missed pickup',
+    );
+    await request(
+      'r-s',
+      'SCHEDULE_CHANGE',
+      status: 'APPROVED',
+      summary: 'Every day except Sun, 12:00–16:00',
+      decidedBy: 'Nisha Mehta',
+    );
+    final byId = {for (final r in (await load()).requests) r.id: r};
+    expect(byId['r-c']!.title, 'Complaint · missed pickup');
+    expect(byId['r-c']!.summary, '');
+    expect(byId['r-s']!.summary, 'Every day except Sun, 12–4 pm');
+    expect(byId['r-s']!.reply, 'By Nisha Mehta');
   });
 
   test('Extra pickup is off when the pickup point may not ask, or is '

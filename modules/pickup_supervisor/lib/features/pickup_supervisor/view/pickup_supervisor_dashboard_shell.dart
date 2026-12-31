@@ -1,4 +1,6 @@
+import 'package:eerl_app/features/outbound/data/outbound_answer_warning.dart';
 import 'package:flutter/material.dart';
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_attention_screens.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/l10n/driver_localization_scope.dart';
@@ -41,6 +43,18 @@ class _PickupSupervisorDashboardShellState
     extends State<PickupSupervisorDashboardShell> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   var _selectedIndex = 0;
+  var _drawerOpen = false;
+
+  /// Back closes the drawer first, then goes to Home; it leaves the app only
+  /// from Home (as the main dashboard does).
+  void _onBack(bool didPop, Object? _) {
+    if (didPop) return;
+    if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
+      _scaffoldKey.currentState!.closeDrawer();
+    } else {
+      setState(() => _selectedIndex = 0);
+    }
+  }
 
   /// The Sources tab's own tab: 0 Sources, 1 Extra pickups.
   final _sourcesTab = ValueNotifier<int>(0);
@@ -49,6 +63,23 @@ class _PickupSupervisorDashboardShellState
   void initState() {
     super.initState();
     PickupSupervisorTabRequest.request.addListener(_onTabRequest);
+    OutboundAnswerWarning.latest.addListener(_showWarning);
+  }
+
+  /// What the server adds to a saved extra pickup ("Already has a pickup on
+  /// Thu 22 Oct, 08:00–10:00."): shown after saving; it is not an error.
+  void _showWarning() {
+    final warning = OutboundAnswerWarning.latest.value;
+    if (warning == null || !mounted) return;
+    OutboundAnswerWarning.latest.value = null;
+    ModuleToast.show(
+      context,
+      kind: ModuleToastKind.info,
+      title: lookupDriverLocalizations(
+        Localizations.localeOf(context),
+      ).exAddedTitle,
+      message: warning,
+    );
   }
 
   /// A pushed screen asked for a tab (e.g. Add sources → Sources).
@@ -71,6 +102,7 @@ class _PickupSupervisorDashboardShellState
 
   @override
   void dispose() {
+    OutboundAnswerWarning.latest.removeListener(_showWarning);
     PickupSupervisorTabRequest.request.removeListener(_onTabRequest);
     _sourcesTab.dispose();
     super.dispose();
@@ -91,92 +123,98 @@ class _PickupSupervisorDashboardShellState
               )
               .toList(growable: false);
           final selectedIndex = _selectedIndex.clamp(0, items.length - 1);
-          return Scaffold(
-            key: _scaffoldKey,
-            extendBody: true,
-            backgroundColor: DriverColors.background,
-            drawer: PickupSupervisorHomeDrawer(
-              onItemSelected: (item) {
-                // Unassigned sources and Routes are bottom-bar tabs.
-                void openTab(String pageKey) {
-                  final index = items.indexWhere((i) => i.pageKey == pageKey);
-                  if (index >= 0) setState(() => _selectedIndex = index);
-                }
+          return PopScope(
+            canPop: selectedIndex == 0 && !_drawerOpen,
+            onPopInvokedWithResult: _onBack,
+            child: Scaffold(
+              key: _scaffoldKey,
+              onDrawerChanged: (open) => setState(() => _drawerOpen = open),
+              extendBody: true,
+              backgroundColor: DriverColors.background,
+              drawer: PickupSupervisorHomeDrawer(
+                onItemSelected: (item) {
+                  // Unassigned sources and Routes are bottom-bar tabs.
+                  void openTab(String pageKey) {
+                    final index = items.indexWhere((i) => i.pageKey == pageKey);
+                    if (index >= 0) setState(() => _selectedIndex = index);
+                  }
 
-                if (item == 'unassigned-sources') {
-                  _sourcesTab.value = 0;
-                  openTab('sources');
-                } else if (item == 'routes') {
-                  openTab('routes');
-                } else if (item == 'extra-pickup') {
-                  // Docs, 25 Dec 2026: they wait under Approval requests ›
-                  // To approve; Unassigned holds only accepted pickups.
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          const PickupSupervisorApprovalRequestsScreen(),
-                    ),
-                  );
-                } else if (item == 'sync-status') {
-                  showSupervisorSyncDialog(context);
-                } else if (item == 'notifications') {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const DriverLocalizationScope(
-                        child: PickupSupervisorNotificationsScreen(),
+                  if (item == 'unassigned-sources') {
+                    _sourcesTab.value = 0;
+                    openTab('sources');
+                  } else if (item == 'routes') {
+                    openTab('routes');
+                  } else if (item == 'extra-pickup') {
+                    // Docs, 25 Dec 2026: they wait under Approval requests ›
+                    // To approve; Unassigned holds only accepted pickups.
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            const PickupSupervisorApprovalRequestsScreen(),
                       ),
-                    ),
-                  );
-                } else if (item == 'help-support') {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const DriverLocalizationScope(
-                        child: PickupSupervisorHelpSupportScreen(),
+                    );
+                  } else if (item == 'sync-status') {
+                    showSupervisorSyncDialog(context);
+                  } else if (item == 'notifications') {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const DriverLocalizationScope(
+                          child: PickupSupervisorNotificationsScreen(),
+                        ),
                       ),
-                    ),
-                  );
-                } else if (item == 'issues') {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const PickupSupervisorIssuesScreen(),
-                    ),
-                  );
-                } else if (item == 'cash-payments') {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const CashPaymentsScreen(),
-                    ),
-                  );
-                } else if (item == 'drivers-labour') {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const DriverLabourDirectoryScreen(),
-                    ),
-                  );
-                } else if (item == 'logout') {
-                  showSupervisorLogoutDialog(
-                    context,
-                    onLogout: widget.onLogout,
-                  );
-                }
-              },
-            ),
-            drawerScrimColor: Colors.black.withValues(alpha: .6),
-            body: IndexedStack(
-              index: selectedIndex,
-              children: items
-                  .map(
-                    (item) => KeyedSubtree(
-                      key: PageStorageKey<String>(item.pageKey),
-                      child: item.page,
-                    ),
-                  )
-                  .toList(growable: false),
-            ),
-            bottomNavigationBar: PickupSupervisorBottomNavigation(
-              items: items,
-              selectedIndex: selectedIndex,
-              onItemSelected: (index) => setState(() => _selectedIndex = index),
+                    );
+                  } else if (item == 'help-support') {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const DriverLocalizationScope(
+                          child: PickupSupervisorHelpSupportScreen(),
+                        ),
+                      ),
+                    );
+                  } else if (item == 'issues') {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const PickupSupervisorIssuesScreen(),
+                      ),
+                    );
+                  } else if (item == 'cash-payments') {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const CashPaymentsScreen(),
+                      ),
+                    );
+                  } else if (item == 'drivers-labour') {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const DriverLabourDirectoryScreen(),
+                      ),
+                    );
+                  } else if (item == 'logout') {
+                    showSupervisorLogoutDialog(
+                      context,
+                      onLogout: widget.onLogout,
+                    );
+                  }
+                },
+              ),
+              drawerScrimColor: Colors.black.withValues(alpha: .6),
+              body: IndexedStack(
+                index: selectedIndex,
+                children: items
+                    .map(
+                      (item) => KeyedSubtree(
+                        key: PageStorageKey<String>(item.pageKey),
+                        child: item.page,
+                      ),
+                    )
+                    .toList(growable: false),
+              ),
+              bottomNavigationBar: PickupSupervisorBottomNavigation(
+                items: items,
+                selectedIndex: selectedIndex,
+                onItemSelected: (index) =>
+                    setState(() => _selectedIndex = index),
+              ),
             ),
           );
         },

@@ -70,7 +70,11 @@ class RouteDetailHeaderCard extends StatelessWidget {
     this.badge,
     this.change,
     this.alert,
+    this.showStatus = true,
   });
+
+  /// False for a route with no trip: there is no trip status to show.
+  final bool showStatus;
 
   /// Shown under the tags (e.g. "Driver not using app").
   final Widget? alert;
@@ -112,6 +116,7 @@ class RouteDetailHeaderCard extends StatelessWidget {
       if (summary.biWeekly > 0) l10n.tpBiWeekly(summary.biWeekly),
       if (summary.monthly > 0) l10n.tpMonthly(summary.monthly),
       if (summary.onCall > 0) l10n.tpOnCall(summary.onCall),
+      if (summary.extra > 0) l10n.tpExtra(summary.extra),
     ].join(' · ');
     return ModuleStatusStrip(
       // The whole card wears the trip status: strip, tint and border.
@@ -120,7 +125,7 @@ class RouteDetailHeaderCard extends StatelessWidget {
       child: Container(
         width: double.infinity,
         key: Key('route-detail-header-${tone.name}'),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: tone.surface,
           border: Border.all(color: tone.border),
@@ -146,12 +151,14 @@ class RouteDetailHeaderCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                TripStatusChip(
-                  tone: tone,
-                  large: true,
-                  textKey: const Key('route-detail-status'),
-                ),
+                if (showStatus) ...[
+                  const SizedBox(width: 8),
+                  TripStatusChip(
+                    tone: tone,
+                    large: true,
+                    textKey: const Key('route-detail-status'),
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 12),
@@ -199,9 +206,9 @@ class RouteDetailHeaderCard extends StatelessWidget {
                           )),
               ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Divider(height: 1, thickness: 1, color: tone.border),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             _InfoRow(RouteDetailAssets.plate, summary.plate),
             const SizedBox(height: 6),
             _InfoRow(
@@ -254,31 +261,22 @@ class _InfoRow extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 30,
-          height: 30,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: DriverColors.neutral50,
-            shape: BoxShape.circle,
-          ),
-          child: routeDetailIcon(icon, 20),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: DriverTextStyles.medium14.copyWith(
-              color: DriverColors.neutral950,
-            ),
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      routeDetailIcon(icon, 20),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          text,
+          style: DriverTextStyles.medium14.copyWith(
+            color: DriverColors.neutral950,
+            height: 20 / 14,
           ),
         ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
 }
 
 /// "At the warehouse" result on an approved trip.

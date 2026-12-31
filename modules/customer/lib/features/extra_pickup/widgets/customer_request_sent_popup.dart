@@ -57,6 +57,7 @@ Future<bool?> showCustomerRequestSentPopup(
 Future<bool?> showCustomerThankYouPopup(
   BuildContext context, {
   required String businessName,
+  String? iecName,
 }) => showModulePopup<bool>(
   context,
   builder: (_) => CustomerLocalizationScope(
@@ -67,7 +68,10 @@ Future<bool?> showCustomerThankYouPopup(
           key: const Key('customer-thank-you-popup'),
           tick: SharedIcons.successTick,
           title: l10n.thankYou,
-          message: l10n.teamWillContact(businessName),
+          // The docs: "{iec.name} from our team will contact them."
+          message: (iecName?.trim().isNotEmpty ?? false)
+              ? l10n.iecWillContact(iecName!.trim())
+              : l10n.teamWillContact(businessName),
           actions: [
             DashboardButton(
               key: const Key('customer-recommend-another'),

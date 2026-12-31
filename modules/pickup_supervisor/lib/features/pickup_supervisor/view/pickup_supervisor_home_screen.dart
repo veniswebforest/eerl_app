@@ -1,4 +1,4 @@
-import 'package:eerl_app/shared/widgets/app_unread_bell.dart';
+import 'package:pickup_supervisor/features/profile/widgets/supervisor_notification_bell.dart';
 import 'package:eerl_app/core/constants/shared_icons.dart';
 import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:flutter/material.dart';
@@ -246,44 +246,45 @@ class _PickupSupervisorHomePageState extends State<_PickupSupervisorHomePage> {
             stops: [0, .16, .76, .92, 1],
           ),
         ),
-        child: Stack(
-          children: [
-            DriverLayout.page(
-              CustomScrollView(
-                key: const Key('supervisor-home-scroll'),
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: _HeaderArea(
-                      l10n: l10n,
-                      live: live,
-                      session: session,
-                      summaryExpanded: _summaryExpanded,
-                      onMenuPressed: widget.onMenuPressed,
-                      onOpenTab: _openTab,
-                      onToggleSummary: () =>
-                          setState(() => _summaryExpanded = !_summaryExpanded),
-                    ),
+        // The list scrolls under the status bar's lower edge, never behind
+        // the clock.
+        child: SafeArea(
+          bottom: false,
+          child: DriverLayout.page(
+            CustomScrollView(
+              key: const Key('supervisor-home-scroll'),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: _HeaderArea(
+                    l10n: l10n,
+                    live: live,
+                    session: session,
+                    summaryExpanded: _summaryExpanded,
+                    onMenuPressed: widget.onMenuPressed,
+                    onOpenTab: _openTab,
+                    onToggleSummary: () =>
+                        setState(() => _summaryExpanded = !_summaryExpanded),
                   ),
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      0,
-                      20,
-                      MediaQuery.paddingOf(context).bottom + 112,
-                    ),
-                    sliver: SliverList.list(
-                      children: [
-                        const SizedBox(height: 16),
-                        _TripsCard(l10n: l10n, live: live),
-                        const SizedBox(height: 16),
-                        _PickupPointsCard(l10n: l10n, live: live),
-                      ],
-                    ),
+                ),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    0,
+                    20,
+                    MediaQuery.paddingOf(context).bottom + 112,
                   ),
-                ],
-              ),
+                  sliver: SliverList.list(
+                    children: [
+                      const SizedBox(height: 16),
+                      _TripsCard(l10n: l10n, live: live),
+                      const SizedBox(height: 16),
+                      _PickupPointsCard(l10n: l10n, live: live),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
       bottomNavigationBar: widget.showBottomNavigation
@@ -320,12 +321,7 @@ class _HeaderArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        MediaQuery.paddingOf(context).top + 16,
-        20,
-        0,
-      ),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
       // decoration: const BoxDecoration(
       //   borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
       //   gradient: LinearGradient(
@@ -454,7 +450,7 @@ class _DashboardHeader extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 subtitle ?? l10n.supervisorHeaderSubtitle,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: DriverTextStyles.medium12.copyWith(
                   color: DriverColors.neutral600,
@@ -464,16 +460,9 @@ class _DashboardHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        GestureDetector(
-          key: const Key('supervisor-home-bell'),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const DriverLocalizationScope(
-                child: PickupSupervisorNotificationsScreen(),
-              ),
-            ),
-          ),
-          child: const AppUnreadBell(background: DriverColors.cool50),
+        const SupervisorNotificationBell(
+          key: Key('supervisor-home-bell'),
+          background: DriverColors.cool50,
         ),
       ],
     );
@@ -761,7 +750,10 @@ class _CollectionSummaryState extends State<_CollectionSummary> {
         () => _openLookAt(LookAtOutcome.cancelledBySource),
       ),
       _OutcomeData(
-        l10n.supervisorTripsToday,
+        // The count follows the period picked above.
+        _period == ReportPeriod.today
+            ? l10n.supervisorTripsToday
+            : l10n.psTrips,
         live != null
             ? two(live.trips)
             : widget.live != null
@@ -817,6 +809,7 @@ class _CollectionSummaryState extends State<_CollectionSummary> {
                     Text(
                       key: const Key('supervisor-summary-label'),
                       l10n.rpCollectedStops(
+                        live?.stops ?? data.due,
                         l10n.collectedPeriodLabel(_period),
                         l10n.number(live?.collected ?? data.collected),
                         l10n.number(live?.stops ?? data.due),
@@ -828,10 +821,7 @@ class _CollectionSummaryState extends State<_CollectionSummary> {
                     const SizedBox(height: 2),
                     Text(
                       live != null
-                          ? l10n.rpTotal(
-                              l10n.number(live.kg.round()),
-                              l10n.number(live.pieces.round()),
-                            )
+                          ? l10n.amountText(live.kg, live.pieces)
                           : l10n.totalText(data),
                       style: DriverTextStyles.bold20.copyWith(
                         color: DriverColors.neutral950,
@@ -1288,7 +1278,7 @@ class _PickupPointsCard extends StatelessWidget {
                                 live!.areas,
                               )
                             : l10n.supervisorPickupPointsSubtitle,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: DriverTextStyles.medium12.copyWith(
                           color: DriverColors.neutral700,
@@ -1507,7 +1497,8 @@ class _ModuleGrid extends StatelessWidget {
       ),
       _ModuleData(
         'extra-pickup',
-        l10n.supervisorDrawerExtraPickupRequests,
+        // The tile's width holds two words; the drawer has the full name.
+        l10n.psTileExtra,
         '$_drawerIcons/extra_pickup.svg',
         DriverColors.yellow700,
         // Approval requests › To approve (docs, 25 Dec 2026).
@@ -1670,7 +1661,7 @@ class _ModuleTile extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 data.label,
-                maxLines: 2,
+                maxLines: 3,
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
                 style: DriverTextStyles.medium12.copyWith(

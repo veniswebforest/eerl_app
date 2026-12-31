@@ -19,7 +19,7 @@ Future<void> _home(
   bool withData = true,
   Locale locale = const Locale('en'),
   Size size = const Size(375, 1600),
-  Future<void> Function(CustomerRecommendation recommendation)? onRecommend,
+  Future<String?> Function(CustomerRecommendation recommendation)? onRecommend,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -180,7 +180,10 @@ void main() {
     await _home(
       tester,
       size: const Size(375, 1013),
-      onRecommend: (recommendation) async => sent = recommendation,
+      onRecommend: (recommendation) async {
+        sent = recommendation;
+        return null;
+      },
     );
     await _tap(tester, 'customer-action-recommend');
     await _fill(tester);
@@ -234,7 +237,10 @@ void main() {
     CustomerRecommendation? sent;
     await _home(
       tester,
-      onRecommend: (recommendation) async => sent = recommendation,
+      onRecommend: (recommendation) async {
+        sent = recommendation;
+        return null;
+      },
     );
     await _tap(tester, 'customer-action-recommend');
     await _fill(tester);

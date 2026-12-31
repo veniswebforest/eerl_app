@@ -240,15 +240,17 @@ class _RequestCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            request.summary,
-            style: AppTextStyles.mediumSH9_12.copyWith(
-              fontSize: 13,
-              height: 1.366,
-              color: AppColors.neutral900,
+          if (request.summary.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              request.summary,
+              style: AppTextStyles.mediumSH9_12.copyWith(
+                fontSize: 13,
+                height: 1.366,
+                color: AppColors.neutral900,
+              ),
             ),
-          ),
+          ],
           if (state != null && state.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(state, style: small),

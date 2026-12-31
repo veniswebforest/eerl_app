@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:pickup_supervisor/core/theme/driver_colors.dart';
 import 'package:pickup_supervisor/core/theme/driver_text_styles.dart';
 
-enum ModuleButtonVariant { primary, outline, danger, neutral }
+enum ModuleButtonVariant { primary, outline, outlineDanger, danger, neutral }
 
 /// Full-width action button used by cards, sheets and popups.
 ///
 /// * primary – green filled, white bold text
 /// * outline – white with a green border and green bold text
+/// * outlineDanger – white with a red border and red bold text (Decline beside
+///   Approve)
 /// * danger – red filled, white bold text
 /// * neutral – light grey filled, dark semibold text (Cancel / Back to home)
 class ModuleButton extends StatelessWidget {
@@ -46,6 +48,11 @@ class ModuleButton extends StatelessWidget {
         DriverColors.neutral50,
         DriverColors.primary500,
         DriverColors.primary500,
+      ),
+      ModuleButtonVariant.outlineDanger => (
+        DriverColors.neutral50,
+        DriverColors.red600,
+        DriverColors.red600,
       ),
       ModuleButtonVariant.danger => (
         DriverColors.red600,

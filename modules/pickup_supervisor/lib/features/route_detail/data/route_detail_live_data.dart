@@ -118,6 +118,7 @@ class LiveTripDetail {
           stopStatus == StopStatus.zeroKg ||
           state == 'AT_GATE';
       final sourceId = row['source_id'] as String?;
+      final extra = detail['origin'] == 'EXTRA';
       // Missed: where the trip went and when; cancelled at the stop: who
       // called it off and the next visit.
       final record = recorded
@@ -126,8 +127,13 @@ class LiveTripDetail {
           ? StopRecord(
               warehouse: trip['warehouse_name'] as String? ?? '',
               reachedAt: trip['handed_over_at'] == null
-                  ? '—'
+                  ? ''
                   : _clock(trip['handed_over_at']! as String),
+              missedWhy: switch (status) {
+                'PLANNED' => MissedWhy.notStarted,
+                'ON_ROUTE' => MissedWhy.notHandedOver,
+                _ => MissedWhy.notRecorded,
+              },
               driverPhone:
                   (trip['driver_phone'] ?? trip['rented_driver_phone'])
                       as String? ??
@@ -152,8 +158,12 @@ class LiveTripDetail {
           address: row['source_address'] as String? ?? '',
           schedule: StopSchedule(
             StopScheduleKind.text,
-            time: summary as String? ?? _window(row) ?? '',
+            // An extra pickup has its own time, not the schedule's.
+            time: extra
+                ? _window(row) ?? l10n.liveAnyTime
+                : summary as String? ?? _window(row) ?? '',
           ),
+          dueWindow: _window(row),
           status: stopStatus,
           amountKg: stopStatus == StopStatus.collected
               ? formatKg(_kg(row))
@@ -172,6 +182,7 @@ class LiveTripDetail {
           iecName: detail['iec_owner_name'] as String?,
           iecPhone: detail['iec_owner_phone'] as String?,
           sourceId: sourceId,
+          extra: extra,
           lat: (row['lat'] as num?)?.toDouble(),
           lng: (row['lng'] as num?)?.toDouble(),
           noteText: state == 'AT_GATE'
@@ -334,6 +345,7 @@ class LiveTripDetail {
         biWeekly: categories['BI_WEEKLY'] ?? 0,
         monthly: categories['MONTHLY'] ?? 0,
         onCall: categories['ON_CALL'] ?? 0,
+        extra: stops.where((s) => s.extra).length,
         contractVehicle: contract,
         startedAt: trip['started_at'] == null
             ? null

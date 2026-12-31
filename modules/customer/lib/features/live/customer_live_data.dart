@@ -114,7 +114,10 @@ abstract final class CustomerLiveData {
           items: items.isEmpty && total != null && total > 0
               ? [CustomerPickupItem(name: l10n.mixedWaste, kg: total)]
               : items,
-          photoCount: _list(row['photo_urls']).length,
+          photoUrls: [
+            for (final url in _list(row['photo_urls']))
+              if ('$url'.trim().isNotEmpty) '$url'.trim(),
+          ],
           skipReason: state == CustomerPickupState.cancelled
               ? words.cancelReason(row)
               : words.skipReasons(row),
@@ -163,7 +166,11 @@ abstract final class CustomerLiveData {
     final requests =
         <CustomerRequest>[
           for (final row in requestRows) words.request(row),
-          for (final row in extraRows) words.extraAsk(row),
+          for (final row in extraRows)
+            words.extraAsk(
+              row,
+              supervisorName: _orNull(profile?['supervisor_name']),
+            ),
         ]..sort((a, b) {
           final waiting =
               (b.status == CustomerRequestStatus.waiting ? 1 : 0) -
@@ -200,9 +207,18 @@ abstract final class CustomerLiveData {
       today: today,
       now: DateTime.now(),
       pickupPointName: _text(profile?['name']),
-      scheduleDays: _orNull(profile?['schedule_summary']),
-      scheduleSummary: _orNull(profile?['schedule_summary']),
-      scheduleToCome: _orNull(toCome?['proposed_summary']),
+      scheduleDays: CustomerFormat.scheduleIn(
+        l10n,
+        _orNull(profile?['schedule_summary']),
+      ),
+      scheduleSummary: CustomerFormat.scheduleIn(
+        l10n,
+        _orNull(profile?['schedule_summary']),
+      ),
+      scheduleToCome: CustomerFormat.scheduleIn(
+        l10n,
+        _orNull(toCome?['proposed_summary']),
+      ),
       scheduleToComeFrom: _day(toCome?['from_date']),
       area: area,
       city: city,
@@ -267,7 +283,8 @@ abstract final class CustomerLiveData {
         address: _orNull(profile?['address']),
         lat: _number(profile?['lat']),
         lng: _number(profile?['lng']),
-        addressLine: [?area, ?city].join(', '),
+        // The address itself; the area and city only when there is none.
+        addressLine: _orNull(profile?['address']) ?? [?area, ?city].join(', '),
         signedInWith: signedInWith,
         collectionHeadName: _orNull(await q.sourceCollectionHeadName()),
       ),
@@ -528,8 +545,9 @@ class _Words {
   /// "Kiran Shah: “…”", or the reply alone.
   String? reply(Map<String, Object?> row) {
     final text = CustomerLiveData._orNull(row['reply']);
-    if (text == null) return null;
     final name = CustomerLiveData._orNull(row['decided_by_name']);
+    // Decided without a word: still say who decided it.
+    if (text == null) return name == null ? null : l10n.decidedByName(name);
     return name == null ? text : l10n.replyBy(name, text);
   }
 
@@ -537,7 +555,10 @@ class _Words {
     final kind = CustomerLiveData._text(row['kind']);
     final why = reason(CustomerLiveData._text(row['reason']));
     final details = CustomerLiveData._text(row['details']);
-    final proposed = CustomerLiveData._orNull(row['proposed_summary']);
+    final proposed = CustomerFormat.scheduleIn(
+      l10n,
+      CustomerLiveData._orNull(row['proposed_summary']),
+    );
     final from = CustomerLiveData._day(row['from_date']);
     final to = CustomerLiveData._day(row['to_date']);
     final sent = CustomerLiveData._time(row['raised_at']) ?? DateTime.now();
@@ -570,6 +591,10 @@ class _Words {
         title = why == null
             ? l10n.requestComplaint
             : l10n.requestComplaintAbout(why.toLowerCase());
+        // The title says what it is about: not the same words again.
+        if (why != null && details.toLowerCase() == why.toLowerCase()) {
+          summary = '';
+        }
       default:
         title = l10n.requestOther;
     }
@@ -617,7 +642,7 @@ class _Words {
   }
 
   /// An extra pickup that is waiting or was declined.
-  CustomerRequest extraAsk(Map<String, Object?> row) {
+  CustomerRequest extraAsk(Map<String, Object?> row, {String? supervisorName}) {
     final date = CustomerLiveData._day(row['due_date']);
     final window = CustomerFormat.windowIn(
       l10n,
@@ -637,6 +662,9 @@ class _Words {
         if (expected != null && expected > 0) l10n.aboutKg(kg(expected)),
       ].join(' · '),
       sentOn: CustomerLiveData._time(row['updated_at']) ?? DateTime.now(),
+      // An extra pickup waits for the pickup point's Pickup Supervisor.
+      withName: supervisorName,
+      withRole: supervisorName == null ? null : l10n.roleSupervisor,
       reply: CustomerLiveData._orNull(row['decline_reason']),
       // Its day went by before anyone answered.
       notAnswered: CustomerLiveData._text(row['words']) == 'Not answered',

@@ -93,7 +93,7 @@ class PickupSupervisorHomeDrawer extends StatelessWidget {
                     child: ListView.separated(
                       padding: EdgeInsets.zero,
                       itemCount: items.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
+                      separatorBuilder: (_, _) => const SizedBox(height: 2),
                       itemBuilder: (context, index) => _DrawerNavigationItem(
                         item: items[index],
                         onTap: () {
@@ -205,13 +205,14 @@ class _DrawerProfileHeader extends StatelessWidget {
                       Text(
                         live?.name ?? l10n.supervisorDrawerUserName,
                         key: const Key('supervisor-drawer-user-name'),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: DriverTextStyles.semibold18.copyWith(
+                        style: DriverTextStyles.semibold16.copyWith(
                           color: DriverColors.neutral50,
+                          height: 1.2,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 1),
                       Text(
                         live?.roleName ?? l10n.supervisorDrawerRole,
                         key: const Key('supervisor-drawer-user-role'),
