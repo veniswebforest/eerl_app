@@ -44,7 +44,11 @@ class IecPickupPoint {
     required this.supervisor,
     this.registeredBy,
     this.id,
+    this.paused = false,
   });
+
+  /// Pickups are paused now.
+  final bool paused;
 
   final String name;
   final IecPickupCategory category;

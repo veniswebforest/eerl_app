@@ -38,7 +38,7 @@ class IecLeadPage extends StatelessWidget {
     final pinned = pinBottom && bottom.isNotEmpty;
     return Scaffold(
       backgroundColor: AppColors.backgroundColor,
-      bottomNavigationBar: pinned ? _BottomBar(children: bottom) : null,
+      bottomNavigationBar: pinned ? IecBottomBar(children: bottom) : null,
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           20,
@@ -96,8 +96,8 @@ class IecLeadPage extends StatelessWidget {
 
 /// White bar under a page's content holding its buttons, above the home
 /// indicator, as wide as the page.
-class _BottomBar extends StatelessWidget {
-  const _BottomBar({required this.children});
+class IecBottomBar extends StatelessWidget {
+  const IecBottomBar({super.key, required this.children});
 
   final List<Widget> children;
 

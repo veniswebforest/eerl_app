@@ -1,3 +1,4 @@
+import 'package:iec_executive/features/registrations/model/iec_registration.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_count_tile.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_status_colors.dart';
@@ -18,7 +19,9 @@ class IecTodaysSummary extends StatelessWidget {
   });
 
   final IecHomeData data;
-  final ValueChanged<IecTab> onOpenTab;
+
+  /// Opens a tab with its list filtered to what the count counted.
+  final void Function(IecTab tab, {int? filter}) onOpenTab;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +34,7 @@ class IecTodaysSummary extends StatelessWidget {
         label: l10n.newLeadsThisWeek,
         value: '${data.newLeadsThisWeek}',
         valueColor: AppColors.orchid,
-        onTap: () => onOpenTab(IecTab.myVisits),
+        onTap: () => onOpenTab(IecTab.myVisits, filter: 2),
       ),
       IecCountTile(
         key: const Key('iec-tile-follow-ups'),
@@ -40,7 +43,7 @@ class IecTodaysSummary extends StatelessWidget {
         label: l10n.followUpsDueToday,
         value: '${data.followUpsDueToday}',
         valueColor: AppColors.primary500,
-        onTap: () => onOpenTab(IecTab.myVisits),
+        onTap: () => onOpenTab(IecTab.myVisits, filter: 1),
       ),
       IecCountTile(
         key: const Key('iec-tile-waiting-approval'),
@@ -49,7 +52,10 @@ class IecTodaysSummary extends StatelessWidget {
         label: l10n.waitingForApproval,
         value: '${data.waitingForApproval}',
         valueColor: AppStatusColors.pendingText,
-        onTap: () => onOpenTab(IecTab.myRegistrations),
+        onTap: () => onOpenTab(
+          IecTab.myRegistrations,
+          filter: IecRegistrationStatus.waiting.index + 1,
+        ),
       ),
       IecCountTile(
         key: const Key('iec-tile-rejected'),
@@ -58,7 +64,10 @@ class IecTodaysSummary extends StatelessWidget {
         label: l10n.rejected,
         value: '${data.rejected}',
         valueColor: AppColors.rejectedDeep,
-        onTap: () => onOpenTab(IecTab.myRegistrations),
+        onTap: () => onOpenTab(
+          IecTab.myRegistrations,
+          filter: IecRegistrationStatus.rejected.index + 1,
+        ),
       ),
     ];
     return Column(

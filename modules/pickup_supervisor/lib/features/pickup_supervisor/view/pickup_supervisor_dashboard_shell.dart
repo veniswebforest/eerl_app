@@ -64,6 +64,7 @@ class _PickupSupervisorDashboardShellState
     super.initState();
     PickupSupervisorTabRequest.request.addListener(_onTabRequest);
     OutboundAnswerWarning.latest.addListener(_showWarning);
+    OutboundAnswerWarning.refused.addListener(_showRefused);
   }
 
   /// What the server adds to a saved extra pickup ("Already has a pickup on
@@ -79,6 +80,21 @@ class _PickupSupervisorDashboardShellState
         Localizations.localeOf(context),
       ).exAddedTitle,
       message: warning,
+    );
+  }
+
+  /// An approval the server refused: the request waits again, and why.
+  void _showRefused() {
+    final reason = OutboundAnswerWarning.refused.value;
+    if (reason == null || !mounted) return;
+    OutboundAnswerWarning.refused.value = null;
+    ModuleToast.show(
+      context,
+      kind: ModuleToastKind.error,
+      title: lookupDriverLocalizations(
+        Localizations.localeOf(context),
+      ).toastAnswerNotSent,
+      message: reason,
     );
   }
 
@@ -103,6 +119,7 @@ class _PickupSupervisorDashboardShellState
   @override
   void dispose() {
     OutboundAnswerWarning.latest.removeListener(_showWarning);
+    OutboundAnswerWarning.refused.removeListener(_showRefused);
     PickupSupervisorTabRequest.request.removeListener(_onTabRequest);
     _sourcesTab.dispose();
     super.dispose();

@@ -146,13 +146,14 @@ class _Words {
         ].whereType<String>().join('–');
         change = IecComplaintChange(
           about: why ?? l10n.reqReasonOther,
-          details: details,
+          // Nothing more than the reason was written.
+          details: note ?? '',
           pickup: pickupDay == null
               ? null
               : [day(pickupDay), if (window.isNotEmpty) window].join(', '),
           hasPhoto: IecLiveInbox._orNull(row['photo_url']) != null,
         );
-        card = [?why, details].join(' · ');
+        card = [?why, ?note].join(' · ');
       case 'PAUSE_PICKUPS':
         kind = IecRequestKind.pausePickups;
         final range = from == null

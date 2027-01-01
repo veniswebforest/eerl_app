@@ -2,6 +2,8 @@ import 'package:eerl_app/core/theme/app_status_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
 import 'package:flutter/material.dart';
+import 'package:iec_executive/core/widgets/iec_save.dart';
+import 'package:iec_executive/core/widgets/iec_save_button.dart';
 import 'package:iec_executive/features/register_source/model/iec_source_draft.dart';
 import 'package:iec_executive/features/register_source/widgets/iec_business_sections.dart';
 import 'package:iec_executive/features/register_source/widgets/iec_schedule_section.dart';
@@ -30,7 +32,13 @@ class IecRegisterSourceScreen extends StatefulWidget {
     required this.today,
     this.lead,
     this.form,
+    this.onSubmit,
   });
+
+  /// Saves the registration (the phone's database and outbox, in the main
+  /// app). "Sent for approval" shows only after it; when it fails the form
+  /// stays as filled. Left out on sample data.
+  final Future<void> Function(IecSourceDraft form)? onSubmit;
 
   final DateTime today;
   final IecLead? lead;
@@ -43,7 +51,8 @@ class IecRegisterSourceScreen extends StatefulWidget {
       _IecRegisterSourceScreenState();
 }
 
-class _IecRegisterSourceScreenState extends State<IecRegisterSourceScreen> {
+class _IecRegisterSourceScreenState extends State<IecRegisterSourceScreen>
+    with IecSaver {
   late final _draft =
       widget.form ?? IecSourceDraft(today: widget.today, lead: widget.lead);
 
@@ -63,6 +72,12 @@ class _IecRegisterSourceScreenState extends State<IecRegisterSourceScreen> {
 
   Future<void> _submit() async {
     FocusManager.instance.primaryFocus?.unfocus();
+    final save = widget.onSubmit;
+    final saved = await saveFirst(
+      save == null ? null : () => save(_draft),
+      failedTitle: IecLocalizations.of(context).registrationNotSent,
+    );
+    if (!saved || !mounted) return;
     final see = await showIecSentForApprovalPopup(
       context,
       name: _draft.business.text.trim(),
@@ -90,6 +105,7 @@ class _IecRegisterSourceScreenState extends State<IecRegisterSourceScreen> {
           if (!_draft.scheduleComplete) l10n.scheduleSection,
           if (!_draft.materialComplete) l10n.materialSection,
           if (!_draft.paymentComplete) l10n.paymentSection,
+          if (!_draft.documentsValid) l10n.gstinAndPan,
         ].join(', ');
         return IecLeadPage(
           key: const Key('iec-register-source-screen'),
@@ -133,15 +149,18 @@ class _IecRegisterSourceScreenState extends State<IecRegisterSourceScreen> {
                 // Grey until every required field is filled.
                 Expanded(
                   flex: 3,
-                  child: DashboardButton(
-                    key: const Key('iec-source-submit'),
-                    label: l10n.submitForApproval,
-                    variant: _draft.complete
-                        ? DashboardButtonVariant.filled
-                        : DashboardButtonVariant.muted,
-                    radius: 12,
-                    textStyle: AppTextStyles.boldH8_14,
-                    onPressed: _draft.complete ? _submit : null,
+                  child: IecSaveButton(
+                    saving: saving,
+                    button: DashboardButton(
+                      key: const Key('iec-source-submit'),
+                      label: l10n.submitForApproval,
+                      variant: _draft.complete
+                          ? DashboardButtonVariant.filled
+                          : DashboardButtonVariant.muted,
+                      radius: 12,
+                      textStyle: AppTextStyles.boldH8_14,
+                      onPressed: _draft.complete ? _submit : null,
+                    ),
                   ),
                 ),
               ],

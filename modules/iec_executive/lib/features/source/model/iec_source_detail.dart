@@ -1,4 +1,5 @@
 import 'package:iec_executive/features/inbox/model/iec_inbox_data.dart';
+import 'package:iec_executive/features/source/model/iec_source_plan.dart';
 
 /// Outcome chip of a pickup.
 enum IecPickupState {
@@ -8,7 +9,15 @@ enum IecPickupState {
   zeroKg,
   missed,
   skipped,
+
+  /// The source called it off.
   cancelled,
+
+  /// The schedule, a pause or a holiday took it away.
+  calledOff,
+
+  /// The supervisor said no to an extra pickup.
+  declined,
 }
 
 class IecPickupRow {
@@ -77,6 +86,7 @@ class IecSourceDetail {
     this.waiting = const [],
     this.id,
     this.paused = false,
+    this.plan,
   });
 
   final String name;
@@ -114,4 +124,41 @@ class IecSourceDetail {
 
   /// Requests of this source that wait in the IEC's inbox.
   final List<IecWaitingRow> waiting;
+
+  /// What Change schedule, Pause pickups and Payment terms work on; null
+  /// when the page was opened without it.
+  final IecSourcePlan? plan;
+
+  IecSourceDetail copyWith({
+    List<IecPickupRow>? upcoming,
+    bool? paused,
+    IecSourcePlan? plan,
+  }) => IecSourceDetail(
+    name: name,
+    number: number,
+    id: id,
+    paused: paused ?? this.paused,
+    activeSince: activeSince,
+    area: area,
+    category: category,
+    materialMode: materialMode,
+    material: material,
+    schedule: schedule,
+    route: route,
+    agreementTill: agreementTill,
+    payment: payment,
+    contactName: contactName,
+    contactRole: contactRole,
+    contactPhone: contactPhone,
+    supervisorName: supervisorName,
+    supervisorPhone: supervisorPhone,
+    month: month,
+    collectedKg: collectedKg,
+    collected: collected,
+    planned: planned,
+    upcoming: upcoming ?? this.upcoming,
+    recent: recent,
+    waiting: waiting,
+    plan: plan ?? this.plan,
+  );
 }

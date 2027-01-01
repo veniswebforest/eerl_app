@@ -415,6 +415,14 @@ class OutgoingSyncService {
         return;
       }
       if (response.statusCode == 409 &&
+          await _reopenRefusedDecision(item, code)) {
+        // The request still waits for its answer: say why, in the server's
+        // words ("Decline it with a reply").
+        OutboundAnswerWarning.refused.value = _errorMessage(responseBody);
+        _log('DROPPED #$seq 409 $code (the request waits again)');
+        return;
+      }
+      if (response.statusCode == 409 &&
           OutboundTables.tablesWithSyncState.contains(item['entity']) &&
           _outboundMovedOnCodes.contains(code)) {
         // "The record moved on": not failed. Drop the write; the next
@@ -2551,6 +2559,49 @@ class OutgoingSyncService {
     'NOT_YET',
     'NOT_ALLOWED',
   };
+
+  /// 409 answers to an IEC's or a Pickup Supervisor's decision after which
+  /// the request still waits: nobody decided it, so no /bootstrap sends its
+  /// row again. `TRIP_APPROVED`: a driver's correction, too late to approve.
+  static const _decisionRefusedCodes = <String>{
+    'DATE_PASSED',
+    'AREA_INACTIVE',
+    'SOURCE_ENDED',
+    'TRIP_APPROVED',
+  };
+
+  /// Drops a refused approval and puts its row back to waiting, so it can be
+  /// declined: a request sent to this person, or an extra pickup accepted
+  /// after its day (docs: it stays Requested). False for any other write.
+  Future<bool> _reopenRefusedDecision(
+    Map<String, Object?> item,
+    String? code,
+  ) async {
+    final String sql;
+    if (item['entity'] == OutboundTables.outboundRequests &&
+        item['kind'] == 'decide' &&
+        _decisionRefusedCodes.contains(code)) {
+      sql = '''UPDATE ${OutboundTables.outboundRequests}
+             SET status = 'WAITING', reply = NULL, decided_by_name = NULL, decided_at = NULL
+             WHERE id = ?''';
+    } else if (item['entity'] == OutboundTables.duePickups &&
+        item['kind'] == 'accept' &&
+        code == 'DATE_PASSED') {
+      // A move or skip made after accepting goes too: it is refused next.
+      sql = '''UPDATE ${OutboundTables.duePickups}
+             SET status = 'REQUESTED', decided_at = NULL, skip_reasons = '[]', skip_note = NULL,
+               due_date = COALESCE(moved_from, due_date), moved_from = NULL
+             WHERE id = ?''';
+    } else {
+      return false;
+    }
+    final reopened = await _database.runInTransaction(
+      (txn) => txn.rawUpdate(sql, [item['entity_id']]),
+    );
+    if (reopened == 0) return false;
+    await _dropOutboundMovedOn(item);
+    return true;
+  }
 
   Future<void> _dropOutboundMovedOn(Map<String, Object?> item) async {
     final entity = item['entity']! as String;

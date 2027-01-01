@@ -37,7 +37,7 @@ class IecHomeScreen extends StatelessWidget {
   });
 
   final IecHomeData data;
-  final ValueChanged<IecTab> onOpenTab;
+  final void Function(IecTab tab, {int? filter}) onOpenTab;
   final VoidCallback onOpenMenu;
   final VoidCallback onOpenInbox;
   final VoidCallback onOpenPickupPoints;

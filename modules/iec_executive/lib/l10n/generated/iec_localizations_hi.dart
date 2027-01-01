@@ -1489,7 +1489,7 @@ class IecLocalizationsHi extends IecLocalizations {
   String get backToSignIn => 'साइन इन पर वापस';
 
   @override
-  String get earlierThisWeek => 'इस हफ़्ते पहले';
+  String get earlierThisWeek => 'पहले';
 
   @override
   String get noNotificationsTitle => 'कोई सूचना नहीं';
@@ -1740,4 +1740,546 @@ class IecLocalizationsHi extends IecLocalizations {
   String numberOnly(String number) {
     return '$number';
   }
+
+  @override
+  String get emailInvalid => 'सही ईमेल पता लिखें।';
+
+  @override
+  String get gstinInvalid =>
+      'GSTIN में 15 अक्षर होते हैं, जैसे 24ABCDE1234F1Z5।';
+
+  @override
+  String get panInvalid => 'PAN में 10 अक्षर होते हैं, जैसे ABCDE1234F।';
+
+  @override
+  String get gstinPanMismatch => 'यह PAN GSTIN में दिए PAN से अलग है।';
+
+  @override
+  String get upiInvalid => 'name@bank जैसी UPI ID लिखें।';
+
+  @override
+  String get accountInvalid => '6 से 20 अंक लिखें।';
+
+  @override
+  String get ifscInvalid => 'SBIN0001234 जैसा IFSC लिखें।';
+
+  @override
+  String get dateHasPassed => 'यह दिन बीत चुका है। नया दिन चुनें।';
+
+  @override
+  String get endDateInvalid =>
+      'शुरुआत के बाद का दिन चुनें, ज़्यादा से ज़्यादा 60 दिन बाद।';
+
+  @override
+  String get endTimeInvalid => 'समाप्ति का समय शुरुआत के बाद होना चाहिए।';
+
+  @override
+  String get visitNotSaved => 'विज़िट सेव नहीं हुई';
+
+  @override
+  String get registrationNotSent => 'रजिस्ट्रेशन नहीं भेजा गया';
+
+  @override
+  String get couldNotOpen => 'नहीं खुल सका';
+
+  @override
+  String get locationNotFound => 'स्थान नहीं मिला';
+
+  @override
+  String get locationNotFoundMessage =>
+      'इस ऐप के लिए लोकेशन चालू करें और फिर से कोशिश करें।';
+
+  @override
+  String get noMatchTitle => 'कुछ नहीं मिला';
+
+  @override
+  String get noVisitsMatch => 'इस फ़िल्टर या खोज में कोई विज़िट नहीं।';
+
+  @override
+  String get noRegistrationsMatch =>
+      'इस फ़िल्टर या खोज में कोई रजिस्ट्रेशन नहीं।';
+
+  @override
+  String get filterNewThisWeek => 'इस हफ़्ते नए';
+
+  @override
+  String get leadRegistered => 'स्रोत के रूप में रजिस्टर';
+
+  @override
+  String get pointNotOnPhoneTitle => 'पिकअप पॉइंट नहीं मिला';
+
+  @override
+  String get pointNotOnPhoneMessage =>
+      'यह अभी इस फ़ोन पर नहीं है। सिंक करके फिर से कोशिश करें।';
+
+  @override
+  String get decisionRefusedTitle => 'अनुरोध मंज़ूर नहीं हुआ';
+
+  @override
+  String get stateCancelled => 'रद्द';
+
+  @override
+  String get skipSourceClosed => 'पिकअप पॉइंट बंद';
+
+  @override
+  String get skipHoliday => 'छुट्टी';
+
+  @override
+  String get skipSourceAsked => 'उन्होंने छोड़ने को कहा';
+
+  @override
+  String get skipVehicle => 'गाड़ी उपलब्ध नहीं';
+
+  @override
+  String get skipCapacity => 'गाड़ी भरी हुई';
+
+  @override
+  String get skipTime => 'समय कम था';
+
+  @override
+  String get cancelShifted => 'दूसरी जगह चले गए';
+
+  @override
+  String lastSyncedHours(int count) {
+    return 'आख़िरी सिंक $count घंटे पहले';
+  }
+
+  @override
+  String get scheduleNow => 'अभी की समय-सारणी';
+
+  @override
+  String get patternWeekdays => 'कार्यदिवस (सोम–शनि)';
+
+  @override
+  String get patternAlternate => 'एक दिन छोड़कर';
+
+  @override
+  String get patternBiWeekly => 'हर 2 सप्ताह';
+
+  @override
+  String get patternMonthly => 'मासिक (तारीखें चुनें)';
+
+  @override
+  String get datesLabel => 'तारीखें';
+
+  @override
+  String get lastDay => 'आख़िरी दिन';
+
+  @override
+  String get monthDaysNote =>
+      'जिस महीने में चुनी तारीख़ नहीं है, उसमें आख़िरी दिन लिया जाता है।';
+
+  @override
+  String get addAnotherTime => 'एक और समय जोड़ें';
+
+  @override
+  String get removeTime => 'यह समय हटाएँ';
+
+  @override
+  String get timesOverlap => 'दो समय एक-दूसरे पर नहीं आ सकते।';
+
+  @override
+  String get scheduleDateNote =>
+      'नई समय-सारणी आज से या बाद के किसी दिन से शुरू हो सकती है।';
+
+  @override
+  String get moreOptions => 'और विकल्प';
+
+  @override
+  String get holidaysSkip => 'छुट्टी पर: नहीं';
+
+  @override
+  String get holidaysNextDay => 'छुट्टी पर: अगला कार्यदिवस';
+
+  @override
+  String get extraAllowed => 'अतिरिक्त पिकअप की अनुमति';
+
+  @override
+  String get extraNotAllowed => 'अतिरिक्त पिकअप नहीं';
+
+  @override
+  String endsOnDay(String date) {
+    return '$date को ख़त्म';
+  }
+
+  @override
+  String get endsOnOptional => 'कब ख़त्म (वैकल्पिक)';
+
+  @override
+  String get endsOnLabel => 'कब ख़त्म';
+
+  @override
+  String get noEndDate => 'कोई अंतिम तारीख़ नहीं';
+
+  @override
+  String get removeEndDate => 'अंतिम तारीख़ हटाएँ';
+
+  @override
+  String get endBeforeStart => 'शुरुआत के बाद का दिन चुनें।';
+
+  @override
+  String get onHoliday => 'वेयरहाउस की छुट्टी पर';
+
+  @override
+  String get holidaySkip => 'पिकअप छोड़ें';
+
+  @override
+  String get holidayNextDay => 'अगला कार्यदिवस';
+
+  @override
+  String get planExtraHelp => 'आप और स्रोत एक और माँग सकते हैं।';
+
+  @override
+  String get oneTimePlanNote =>
+      'इस तारीख को एक पिकअप, फिर कोई नियमित पिकअप नहीं। कुछ समय के लिए रोकना हो तो “पिकअप रोकें” का उपयोग करें।';
+
+  @override
+  String newScheduleFrom(String date) {
+    return '$date से नई समय-सारणी';
+  }
+
+  @override
+  String nextPickupsOn(String days) {
+    return 'अगले पिकअप: $days';
+  }
+
+  @override
+  String get scheduleKeepsNote =>
+      'जो पिकअप आगे बढ़ाए गए, छोड़े गए या अतिरिक्त माँगे गए हैं, वे वैसे ही रहेंगे।';
+
+  @override
+  String replacesPlanned(String date) {
+    return 'यह $date से तय बदलाव की जगह लेगा।';
+  }
+
+  @override
+  String get saveSchedule => 'समय-सारणी सेव करें';
+
+  @override
+  String get scheduleChangedTitle => 'समय-सारणी बदल गई';
+
+  @override
+  String scheduleChangedLater(String source, String date, String supervisor) {
+    return '$source की नई समय-सारणी $date से शुरू होगी। तब तक पिकअप वैसे ही रहेंगे। $supervisor को रूट देखने के लिए बताया जाएगा।';
+  }
+
+  @override
+  String scheduleChangedToday(String source, String supervisor) {
+    return '$source की नई समय-सारणी आज से शुरू है। $supervisor को रूट देखने के लिए बताया जाएगा।';
+  }
+
+  @override
+  String get scheduleNotSaved => 'समय-सारणी सेव नहीं हुई';
+
+  @override
+  String plannedFrom(String date, String summary) {
+    return '$date से: $summary';
+  }
+
+  @override
+  String get everyDay => 'हर दिन';
+
+  @override
+  String get everyDayButSunday => 'रविवार छोड़कर हर दिन';
+
+  @override
+  String get everyTwoDays => 'हर 2 दिन में';
+
+  @override
+  String everyDays(String days) {
+    return 'हर $days';
+  }
+
+  @override
+  String everyTwoWeeksOn(String days) {
+    return 'हर 2 सप्ताह में $days';
+  }
+
+  @override
+  String everyMonthOn(String dates) {
+    return 'हर महीने $dates तारीख़ को';
+  }
+
+  @override
+  String get lastDayInList => 'आख़िरी';
+
+  @override
+  String oneTimeOn(String date) {
+    return 'एक बार, $date को';
+  }
+
+  @override
+  String listAnd(String first, String last) {
+    return '$first और $last';
+  }
+
+  @override
+  String dayRange(String from, String to) {
+    return '$from से $to';
+  }
+
+  @override
+  String get changePauseTitle => 'रोक बदलें';
+
+  @override
+  String get pausePlanned => 'रोक तय है';
+
+  @override
+  String get pausedNow => 'अभी रुका है';
+
+  @override
+  String get pauseUntilLabel => 'कब तक';
+
+  @override
+  String get untilDate => 'एक तारीख़';
+
+  @override
+  String get untilResumed => 'फिर शुरू होने तक';
+
+  @override
+  String get pauseHasBegun =>
+      'रोक शुरू हो चुकी है, इसलिए पहला दिन नहीं बदलेगा।';
+
+  @override
+  String get pauseDateNote => 'पिकअप आज से या बाद के किसी दिन से रुक सकते हैं।';
+
+  @override
+  String pauseOverlap(String range) {
+    return 'पहले से रोक है: $range। दूसरे दिन चुनें, या वह रोक बदलें।';
+  }
+
+  @override
+  String get addNote => 'नोट लिखें';
+
+  @override
+  String get noteTooShort => 'कम से कम 3 अक्षर लिखें।';
+
+  @override
+  String noPickupsOn(String days) {
+    return '$days को पिकअप नहीं';
+  }
+
+  @override
+  String noPickupsInRange(String range) {
+    return 'पिकअप नहीं: $range';
+  }
+
+  @override
+  String get noneInPause => 'इन दिनों में कोई नियमित पिकअप नहीं है';
+
+  @override
+  String noPickupsFromUntilResumed(String date) {
+    return '$date से पिकअप नहीं, जब तक आप फिर शुरू न करें';
+  }
+
+  @override
+  String get noPickupsFromToday => 'आज से पिकअप नहीं, जब तक आप फिर शुरू न करें';
+
+  @override
+  String pickupsStartAgain(String date) {
+    return 'पिकअप $date से फिर शुरू होंगे';
+  }
+
+  @override
+  String pickupsCancelled(String days) {
+    return 'रद्द: $days';
+  }
+
+  @override
+  String pickupsCancelledCount(String count) {
+    return 'रद्द होने वाले पिकअप: $count';
+  }
+
+  @override
+  String pauseEndsOn(String date) {
+    return 'रोक $date को ख़त्म होगी';
+  }
+
+  @override
+  String get pauseSavedTitle => 'रोक सेव हो गई';
+
+  @override
+  String get pickupsPausedTitle => 'पिकअप रुक गए';
+
+  @override
+  String pauseSavedRange(String source, String range, String supervisor) {
+    return '$source के पिकअप नहीं होंगे: $range। $supervisor को बताया जाएगा।';
+  }
+
+  @override
+  String pauseSavedOpen(String source, String date, String supervisor) {
+    return '$date से $source के पिकअप नहीं होंगे। खुलने पर इसके पेज से फिर शुरू करें। $supervisor को बताया जाएगा।';
+  }
+
+  @override
+  String pauseSavedToday(String source, String supervisor) {
+    return 'आज से $source के पिकअप नहीं होंगे। खुलने पर इसके पेज से फिर शुरू करें। $supervisor को बताया जाएगा।';
+  }
+
+  @override
+  String get saveChanges => 'बदलाव सेव करें';
+
+  @override
+  String get removePause => 'रोक हटाएँ';
+
+  @override
+  String get removePauseTitle => 'रोक हटाएँ?';
+
+  @override
+  String removePauseMessage(String source) {
+    return 'यह अभी शुरू नहीं हुई है। $source के पिकअप तय के अनुसार चलेंगे।';
+  }
+
+  @override
+  String get resumePickups => 'पिकअप फिर शुरू करें';
+
+  @override
+  String get resumeTitle => 'पिकअप फिर शुरू करें?';
+
+  @override
+  String resumeMessage(String source, String pickup) {
+    return 'रोक अभी ख़त्म होगी। $source का अगला पिकअप $pickup है।';
+  }
+
+  @override
+  String resumeMessagePlain(String source) {
+    return 'रोक अभी ख़त्म होगी और $source के पिकअप आज से फिर शुरू होंगे।';
+  }
+
+  @override
+  String get resumeShort => 'शुरू करें';
+
+  @override
+  String get removeShort => 'हटाएँ';
+
+  @override
+  String get resumedTitle => 'पिकअप फिर शुरू';
+
+  @override
+  String resumedMessage(String source, String pickup) {
+    return '$source का अगला पिकअप $pickup है।';
+  }
+
+  @override
+  String resumedMessagePlain(String source) {
+    return '$source के पिकअप आज से फिर शुरू हैं।';
+  }
+
+  @override
+  String get pauseChangedTitle => 'रोक बदली गई';
+
+  @override
+  String get pauseRemovedTitle => 'रोक हटाई गई';
+
+  @override
+  String get pauseNotSaved => 'रोक सेव नहीं हुई';
+
+  @override
+  String sinceUntilResumed(String date) {
+    return '$date से, फिर शुरू होने तक';
+  }
+
+  @override
+  String pausedTill(String date) {
+    return '$date तक';
+  }
+
+  @override
+  String get noPickupsPaused => 'रोक के दौरान पिकअप नहीं।';
+
+  @override
+  String get paymentNow => 'अभी का भुगतान';
+
+  @override
+  String get newTerms => 'नई शर्तें';
+
+  @override
+  String get rateLabel => 'रेट';
+
+  @override
+  String get oneRate => 'एक ही रेट';
+
+  @override
+  String get ratePerItem => 'हर आइटम का रेट';
+
+  @override
+  String get itemRateHint => '₹ प्रति kg';
+
+  @override
+  String get paymentDay => 'भुगतान का दिन';
+
+  @override
+  String get lastDayOfMonth => 'महीने का आख़िरी दिन';
+
+  @override
+  String dayOfMonth(String day) {
+    return 'महीने की $day तारीख़';
+  }
+
+  @override
+  String get paidBy => 'भुगतान का तरीक़ा';
+
+  @override
+  String get amountEachDay => 'हर भुगतान पर रकम';
+
+  @override
+  String get bankNameOptional => 'बैंक का नाम (वैकल्पिक)';
+
+  @override
+  String newTermsFrom(String date) {
+    return '$date से नई शर्तें';
+  }
+
+  @override
+  String payEvery(String day) {
+    return 'हर $day';
+  }
+
+  @override
+  String payOnMonthDay(String day) {
+    return 'हर महीने की $day तारीख़ को';
+  }
+
+  @override
+  String get payOnLastDay => 'हर महीने के आख़िरी दिन';
+
+  @override
+  String get byCash => 'नकद';
+
+  @override
+  String get byUpi => 'UPI से';
+
+  @override
+  String get byBank => 'बैंक में';
+
+  @override
+  String get byItem => 'आइटम के हिसाब से';
+
+  @override
+  String paidPlan(String what, String when, String method) {
+    return 'भुगतान $what, $when, $method';
+  }
+
+  @override
+  String get termsDateNote =>
+      'नई शर्तें आज से या बाद के किसी दिन से शुरू हो सकती हैं।';
+
+  @override
+  String get savePaymentTerms => 'भुगतान की शर्तें सेव करें';
+
+  @override
+  String get termsSavedTitle => 'भुगतान की शर्तें सेव हुईं';
+
+  @override
+  String termsSavedLater(String source, String date) {
+    return '$source की नई शर्तें $date से शुरू होंगी। तब तक भुगतान वैसा ही रहेगा।';
+  }
+
+  @override
+  String termsSavedToday(String source) {
+    return '$source की नई शर्तें आज से शुरू हैं।';
+  }
+
+  @override
+  String get termsNotSaved => 'भुगतान की शर्तें सेव नहीं हुईं';
 }

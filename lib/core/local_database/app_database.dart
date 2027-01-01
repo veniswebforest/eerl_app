@@ -8,6 +8,7 @@ import 'package:sqflite/sqflite.dart';
 import '../logging/app_logger.dart';
 import 'database_schema.dart';
 import 'database_tables.dart';
+import 'local_sqlite_engine.dart';
 import 'outbound/outbound_schema.dart';
 import 'outbound/outbound_tables.dart';
 
@@ -18,7 +19,7 @@ class AppDatabase {
 
   static const _logTag = '[AppDatabase]';
   static const databaseName = 'eerl_local.db';
-  static const databaseVersion = 24;
+  static const databaseVersion = 25;
 
   /// `schema` on every `/bootstrap` call (30 Dec 2026): the date, YYYYMMDD, of
   /// the newest entry in the docs whose tables and columns this build has. The
@@ -54,6 +55,8 @@ class AppDatabase {
   }
 
   Future<Database> _initDatabase() async {
+    // Android: the SQLite built into the app, not the phone's own old one.
+    await LocalSqliteEngine.ensureReady();
     final databaseDirectory = await getDatabasesPath();
     final databasePath =
         _databasePathOverride ?? p.join(databaseDirectory, databaseName);
@@ -438,6 +441,16 @@ class AppDatabase {
         'alt_phone_relation': 'TEXT',
       });
       _log('Added a labourer\'s alternative number columns in version 24');
+    }
+    if (oldVersion < 25) {
+      // 1 Jan 2027 (outbound), no scope reset: a pickup point's tax numbers,
+      // which the server has sent since 27 Nov 2026. Null is right until a
+      // /bootstrap brings them.
+      await _addMissingColumns(db, OutboundTables.outboundSources, const {
+        'gstin': 'TEXT',
+        'pan': 'TEXT',
+      });
+      _log('Added the pickup point GSTIN and PAN columns in version 25');
     }
   }
 

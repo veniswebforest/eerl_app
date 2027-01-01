@@ -497,37 +497,43 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
       mainAxisSize: MainAxisSize.min,
       children: [
         const SizedBox(height: 12),
-        GestureDetector(
-          onTap: isReady && !_isCapturing ? _takePicture : null,
-          child: Container(
-            width: 76,
-            height: 76,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 4),
-              color: Colors.transparent,
-            ),
-            padding: const EdgeInsets.all(5),
+        Semantics(
+          button: true,
+          enabled: isReady && !_isCapturing,
+          label: context.l10n.capturePhoto,
+          child: GestureDetector(
+            key: const Key('camera-shutter'),
+            onTap: isReady && !_isCapturing ? _takePicture : null,
             child: Container(
+              width: 76,
+              height: 76,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: _isCapturing
-                    ? AppColors.primary300
-                    : AppColors.primary500,
+                border: Border.all(color: Colors.white, width: 4),
+                color: Colors.transparent,
               ),
-              child: _isCapturing
-                  ? const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: CircularProgressIndicator(
+              padding: const EdgeInsets.all(5),
+              child: Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: _isCapturing
+                      ? AppColors.primary300
+                      : AppColors.primary500,
+                ),
+                child: _isCapturing
+                    ? const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2.5,
+                        ),
+                      )
+                    : const Icon(
+                        Icons.camera_alt_rounded,
                         color: Colors.white,
-                        strokeWidth: 2.5,
+                        size: 32,
                       ),
-                    )
-                  : const Icon(
-                      Icons.camera_alt_rounded,
-                      color: Colors.white,
-                      size: 32,
-                    ),
+              ),
             ),
           ),
         ),

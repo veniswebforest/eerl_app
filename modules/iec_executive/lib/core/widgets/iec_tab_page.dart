@@ -88,7 +88,9 @@ class IecTabPage extends StatelessWidget {
                         label: IecLocalizations.of(context).notifications,
                         child: InkResponse(
                           onTap: () => IecBellScope.ring(context),
-                          child: const AppUnreadBell(),
+                          child: AppUnreadBell(
+                            unread: IecBellScope.unreadOf(context),
+                          ),
                         ),
                       ),
                     ],

@@ -125,4 +125,69 @@ void main() {
     final closed = (await IecLiveData.load(live)).visits.leads.single;
     expect(closed.closed, isTrue);
   });
+
+  test('a lead keeps its pin; registered, it asks for no follow-up', () async {
+    final live = session();
+    final id = await IecLiveData.saveNewVisit(live, visit());
+    var lead = (await IecLiveData.load(live)).visits.leads.single;
+    expect((lead.id, lead.lat, lead.lng), (id, 21.19, 72.79));
+    expect(lead.newThisWeek, isTrue);
+    expect(lead.registered, isFalse);
+    expect(lead.dueBy(DateTime(2026, 11, 30)), isTrue);
+
+    await db.rawUpdate("UPDATE source_leads SET status = 'CONVERTED'");
+    lead = (await IecLiveData.load(live)).visits.leads.single;
+    expect(lead.registered, isTrue);
+    expect(lead.dueBy(DateTime(2026, 11, 30)), isFalse);
+  });
+
+  test('new this week is the same rule as the count on Home', () async {
+    final live = session();
+    await IecLiveData.saveNewVisit(live, visit());
+    // The Sunday before: last week.
+    await db.rawUpdate(
+      "UPDATE source_leads SET created_at = '2026-11-22T06:00:00.000Z'",
+    );
+    final data = await IecLiveData.load(live);
+    expect(data.visits.leads.single.newThisWeek, isFalse);
+    expect(data.home.newLeadsThisWeek, 0);
+  });
+
+  test('two areas of one name say their city; a lead shows its own', () async {
+    await db.insert('cities', {'id': 'c2', 'name': 'Navsari'});
+    await db.insert('areas', {
+      'id': 'a2',
+      'city_id': 'c2',
+      'name': 'Adajan',
+      'pin_codes': '[]',
+    });
+    final live = session();
+    await IecLiveData.saveNewVisit(live, visit());
+    final data = await IecLiveData.load(live);
+    expect(
+      data.visits.areas,
+      containsAll(['Adajan, Surat', 'Adajan, Navsari']),
+    );
+    expect(data.visits.leads.single.area, 'Adajan, Surat');
+  });
+
+  test('the bell counts only this role\'s unread notifications', () async {
+    final live = session();
+    expect((await IecLiveData.load(live)).home.hasUnreadNotifications, isFalse);
+    Future<void> note(String id, String role, {String? readAt}) =>
+        db.insert('notifications', {
+          'id': id,
+          'type': 'SOURCE_APPROVED',
+          'title': 'Approved',
+          'body': 'Approved',
+          'role': role,
+          'created_at': '2026-11-27T03:00:00.000Z',
+          'read_at': readAt,
+        });
+    await note('n-1', 'PICKUP_SUPERVISOR');
+    await note('n-2', 'IEC', readAt: '2026-11-27T03:30:00.000Z');
+    expect((await IecLiveData.load(live)).home.hasUnreadNotifications, isFalse);
+    await note('n-3', 'IEC');
+    expect((await IecLiveData.load(live)).home.unreadNotifications, 1);
+  });
 }

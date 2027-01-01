@@ -59,7 +59,22 @@ class IecLead {
     this.followUpOn,
     this.id,
     this.categoryName,
+    this.lat,
+    this.lng,
+    this.registered = false,
+    this.newThisWeek = false,
   });
+
+  /// The pin, when the lead has one.
+  final double? lat;
+  final double? lng;
+
+  /// It is a pickup point already (`CONVERTED`): nothing is left to follow
+  /// up or register.
+  final bool registered;
+
+  /// Counted in Home's "New leads this week".
+  final bool newThisWeek;
 
   /// The server record's id; null for sample data.
   final String? id;
@@ -88,10 +103,30 @@ class IecLead {
   bool get closed => state == IecLeadState.notInterested;
 
   bool dueBy(DateTime today) =>
-      !closed && followUpOn != null && !followUpOn!.isAfter(today);
+      !closed &&
+      !registered &&
+      followUpOn != null &&
+      !followUpOn!.isAfter(today);
 
   /// The same lead once the phone has given it an id.
-  IecLead withId(String id) => IecLead(
+  IecLead withId(String id) =>
+      _copy(id: id, visits: visits, followUpOn: followUpOn);
+
+  /// The lead after another visit; the follow-up date is that visit's.
+  IecLead afterVisit(IecLeadVisit visit, {DateTime? followUpOn}) =>
+      _copy(id: id, visits: [visit, ...visits], followUpOn: followUpOn);
+
+  /// The same lead with the pin read at the visit.
+  IecLead pinnedAt(double? lat, double? lng) =>
+      _copy(id: id, visits: visits, followUpOn: followUpOn, lat: lat, lng: lng);
+
+  IecLead _copy({
+    required String? id,
+    required List<IecLeadVisit> visits,
+    required DateTime? followUpOn,
+    double? lat,
+    double? lng,
+  }) => IecLead(
     name: name,
     type: type,
     contact: contact,
@@ -105,23 +140,10 @@ class IecLead {
     followUpOn: followUpOn,
     id: id,
     categoryName: categoryName,
-  );
-
-  /// The lead after another visit; the follow-up date is that visit's.
-  IecLead afterVisit(IecLeadVisit visit, {DateTime? followUpOn}) => IecLead(
-    name: name,
-    type: type,
-    contact: contact,
-    role: role,
-    mobile: mobile,
-    address: address,
-    street: street,
-    area: area,
-    recommendedBy: recommendedBy,
-    visits: [visit, ...visits],
-    followUpOn: followUpOn,
-    id: id,
-    categoryName: categoryName,
+    lat: lat ?? this.lat,
+    lng: lng ?? this.lng,
+    registered: registered,
+    newThisWeek: newThisWeek,
   );
 }
 

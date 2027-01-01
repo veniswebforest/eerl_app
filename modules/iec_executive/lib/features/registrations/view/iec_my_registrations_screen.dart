@@ -21,7 +21,12 @@ class IecMyRegistrationsScreen extends StatefulWidget {
     required this.registrations,
     required this.onRegisterSource,
     required this.onOpen,
+    this.filter = 0,
   });
+
+  /// The filter it opens with: 0 All, then the statuses in order. Home's
+  /// counts open their own list.
+  final int filter;
 
   final List<IecRegistration> registrations;
   final VoidCallback onRegisterSource;
@@ -34,7 +39,7 @@ class IecMyRegistrationsScreen extends StatefulWidget {
 
 class _IecMyRegistrationsScreenState extends State<IecMyRegistrationsScreen> {
   /// 0 is All; then the statuses in order.
-  var _tab = 0;
+  late var _tab = widget.filter;
   var _query = '';
 
   @override
@@ -89,8 +94,13 @@ class _IecMyRegistrationsScreenState extends State<IecMyRegistrationsScreen> {
           IecEmptyBlock(
             key: const Key('iec-registrations-empty'),
             illustration: const ApprovalsEmptyIllustration(),
-            title: l10n.noRegistrationsTitle,
-            message: l10n.noRegistrationsMessage,
+            // They are there, only not under this filter or search.
+            title: widget.registrations.isEmpty
+                ? l10n.noRegistrationsTitle
+                : l10n.noMatchTitle,
+            message: widget.registrations.isEmpty
+                ? l10n.noRegistrationsMessage
+                : l10n.noRegistrationsMatch,
           )
         else
           for (final registration in shown) ...[

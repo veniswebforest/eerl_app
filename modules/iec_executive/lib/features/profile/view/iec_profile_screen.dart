@@ -43,7 +43,10 @@ class IecProfileScreen extends StatelessWidget {
       (
         IecAssets.profileRole,
         l10n.collectionHead,
-        '${profile.headName} · ${profile.headPhone}',
+        [
+          profile.headName,
+          profile.headPhone,
+        ].where((part) => part.trim().isNotEmpty).join(' · '),
       ),
       if (profile.signedInUntil != null)
         (
@@ -51,7 +54,8 @@ class IecProfileScreen extends StatelessWidget {
           l10n.signedInUntil,
           DateFormat('EEE d MMM', locale).format(profile.signedInUntil!),
         ),
-    ];
+      // What the phone does not know is left out.
+    ].where((row) => row.$3.trim().isNotEmpty).toList();
     Widget section(String title) => Padding(
       padding: const EdgeInsets.only(top: 16, bottom: 12),
       child: Text(
@@ -107,7 +111,11 @@ class IecProfileScreen extends StatelessWidget {
                     ),
                   ),
                   // The same language box as every other role's profile.
-                  const AppLanguageSelector(),
+                  // Its box has a fixed width: with the phone's text set
+                  // large its letters would run over the edge.
+                  MediaQuery.withNoTextScaling(
+                    child: const AppLanguageSelector(),
+                  ),
                   const SizedBox(width: 12),
                   Semantics(
                     button: true,
@@ -115,7 +123,10 @@ class IecProfileScreen extends StatelessWidget {
                     child: InkResponse(
                       key: const Key('iec-profile-bell'),
                       onTap: () => IecBellScope.ring(context),
-                      child: const AppUnreadBell(background: AppColors.cool50),
+                      child: AppUnreadBell(
+                        background: AppColors.cool50,
+                        unread: IecBellScope.unreadOf(context),
+                      ),
                     ),
                   ),
                 ],

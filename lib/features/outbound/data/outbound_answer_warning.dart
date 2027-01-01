@@ -7,6 +7,11 @@ import 'package:flutter/foundation.dart';
 abstract final class OutboundAnswerWarning {
   static final ValueNotifier<String?> latest = ValueNotifier<String?>(null);
 
+  /// Why the server refused an approval already shown as given, in its own
+  /// words ("The day has passed. Decline it with a reply."): the request
+  /// waits again. The module's shell shows it and clears it.
+  static final ValueNotifier<String?> refused = ValueNotifier<String?>(null);
+
   /// Reads `warning` from an answer (`{data: {warning}}` or `{warning}`).
   static void fromAnswer(Map<String, Object?> answer) {
     final data = answer['data'];

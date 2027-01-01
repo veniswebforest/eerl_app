@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 import 'core/local_database/app_database.dart';
 import 'core/location/location_gate.dart';
 import 'core/logging/app_logger.dart';
+import 'core/network/extra_trusted_roots.dart';
 import 'core/providers/app_lock_provider.dart';
 import 'core/providers/bluetooth_weight_provider.dart';
 import 'core/providers/locale_provider.dart';
@@ -32,6 +33,9 @@ import 'shared/widgets/network_status_overlay.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Android 7.0 does not know the server's certificate authority: add it
+  // before the first HTTPS call.
+  ExtraTrustedRoots.install();
   // The Arimo font (boxed table slip) is under the SIL Open Font License.
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(const [

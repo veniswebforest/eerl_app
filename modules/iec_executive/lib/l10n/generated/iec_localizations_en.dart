@@ -1493,7 +1493,7 @@ class IecLocalizationsEn extends IecLocalizations {
   String get backToSignIn => 'Back to sign in';
 
   @override
-  String get earlierThisWeek => 'Earlier this week';
+  String get earlierThisWeek => 'Earlier';
 
   @override
   String get noNotificationsTitle => 'No notifications';
@@ -1745,4 +1745,545 @@ class IecLocalizationsEn extends IecLocalizations {
   String numberOnly(String number) {
     return '$number';
   }
+
+  @override
+  String get emailInvalid => 'Enter a valid email address.';
+
+  @override
+  String get gstinInvalid => 'A GSTIN has 15 characters, like 24ABCDE1234F1Z5.';
+
+  @override
+  String get panInvalid => 'A PAN has 10 characters, like ABCDE1234F.';
+
+  @override
+  String get gstinPanMismatch => 'This PAN is not the one inside the GSTIN.';
+
+  @override
+  String get upiInvalid => 'Enter a UPI ID like name@bank.';
+
+  @override
+  String get accountInvalid => 'Enter 6 to 20 digits.';
+
+  @override
+  String get ifscInvalid => 'Enter an IFSC like SBIN0001234.';
+
+  @override
+  String get dateHasPassed => 'This day has passed. Choose a new one.';
+
+  @override
+  String get endDateInvalid =>
+      'Choose a day after the start, at most 60 days later.';
+
+  @override
+  String get endTimeInvalid => 'The end time must be after the start time.';
+
+  @override
+  String get visitNotSaved => 'Visit Not Saved';
+
+  @override
+  String get registrationNotSent => 'Registration Not Sent';
+
+  @override
+  String get couldNotOpen => 'Could Not Open';
+
+  @override
+  String get locationNotFound => 'Location Not Found';
+
+  @override
+  String get locationNotFoundMessage =>
+      'Turn on location for this app and try again.';
+
+  @override
+  String get noMatchTitle => 'Nothing matches';
+
+  @override
+  String get noVisitsMatch => 'No visit under this filter or search.';
+
+  @override
+  String get noRegistrationsMatch =>
+      'No registration under this filter or search.';
+
+  @override
+  String get filterNewThisWeek => 'New this week';
+
+  @override
+  String get leadRegistered => 'Registered as a source';
+
+  @override
+  String get pointNotOnPhoneTitle => 'Pickup Point Not Found';
+
+  @override
+  String get pointNotOnPhoneMessage =>
+      'It is not on this phone yet. Sync and try again.';
+
+  @override
+  String get decisionRefusedTitle => 'Request Not Approved';
+
+  @override
+  String get stateCancelled => 'Cancelled';
+
+  @override
+  String get skipSourceClosed => 'Pickup point closed';
+
+  @override
+  String get skipHoliday => 'Holiday';
+
+  @override
+  String get skipSourceAsked => 'They asked to skip';
+
+  @override
+  String get skipVehicle => 'Vehicle not available';
+
+  @override
+  String get skipCapacity => 'Vehicle full';
+
+  @override
+  String get skipTime => 'Not enough time';
+
+  @override
+  String get cancelShifted => 'Moved to another place';
+
+  @override
+  String lastSyncedHours(int count) {
+    return 'Last synced $count h ago';
+  }
+
+  @override
+  String get scheduleNow => 'Schedule now';
+
+  @override
+  String get patternWeekdays => 'Weekdays (Mon–Sat)';
+
+  @override
+  String get patternAlternate => 'Alternate days';
+
+  @override
+  String get patternBiWeekly => 'Bi-weekly (every 2 weeks)';
+
+  @override
+  String get patternMonthly => 'Monthly (choose dates)';
+
+  @override
+  String get datesLabel => 'Dates';
+
+  @override
+  String get lastDay => 'Last day';
+
+  @override
+  String get monthDaysNote =>
+      'A month without the date you pick uses its last day.';
+
+  @override
+  String get addAnotherTime => 'Add another time';
+
+  @override
+  String get removeTime => 'Remove this time';
+
+  @override
+  String get timesOverlap => 'Two times cannot overlap.';
+
+  @override
+  String get scheduleDateNote =>
+      'The new schedule can start today or on any later day.';
+
+  @override
+  String get moreOptions => 'More options';
+
+  @override
+  String get holidaysSkip => 'Holidays: skip';
+
+  @override
+  String get holidaysNextDay => 'Holidays: next working day';
+
+  @override
+  String get extraAllowed => 'Extra pickups allowed';
+
+  @override
+  String get extraNotAllowed => 'No extra pickups';
+
+  @override
+  String endsOnDay(String date) {
+    return 'Ends on $date';
+  }
+
+  @override
+  String get endsOnOptional => 'Ends on (optional)';
+
+  @override
+  String get endsOnLabel => 'Ends on';
+
+  @override
+  String get noEndDate => 'No end date';
+
+  @override
+  String get removeEndDate => 'Remove the end date';
+
+  @override
+  String get endBeforeStart => 'Choose a day after the start.';
+
+  @override
+  String get onHoliday => 'On a warehouse holiday';
+
+  @override
+  String get holidaySkip => 'Skip the pickup';
+
+  @override
+  String get holidayNextDay => 'Next working day';
+
+  @override
+  String get planExtraHelp => 'You and the source can ask for one more.';
+
+  @override
+  String get oneTimePlanNote =>
+      'One pickup on this date, then no regular pickups. To stop for a while instead, use Pause pickups.';
+
+  @override
+  String newScheduleFrom(String date) {
+    return 'New schedule from $date';
+  }
+
+  @override
+  String nextPickupsOn(String days) {
+    return 'Next pickups: $days';
+  }
+
+  @override
+  String get scheduleKeepsNote =>
+      'Pickups already moved, skipped or asked for as extra stay as they are.';
+
+  @override
+  String replacesPlanned(String date) {
+    return 'This takes the place of the change planned from $date.';
+  }
+
+  @override
+  String get saveSchedule => 'Save the schedule';
+
+  @override
+  String get scheduleChangedTitle => 'Schedule changed';
+
+  @override
+  String scheduleChangedLater(String source, String date, String supervisor) {
+    return '$source’s new schedule starts on $date. Until then its pickups stay as they are. $supervisor is told to check the route.';
+  }
+
+  @override
+  String scheduleChangedToday(String source, String supervisor) {
+    return '$source’s new schedule starts today. $supervisor is told to check the route.';
+  }
+
+  @override
+  String get scheduleNotSaved => 'Schedule Not Saved';
+
+  @override
+  String plannedFrom(String date, String summary) {
+    return 'From $date: $summary';
+  }
+
+  @override
+  String get everyDay => 'Every day';
+
+  @override
+  String get everyDayButSunday => 'Every day except Sun';
+
+  @override
+  String get everyTwoDays => 'Every 2 days';
+
+  @override
+  String everyDays(String days) {
+    return 'Every $days';
+  }
+
+  @override
+  String everyTwoWeeksOn(String days) {
+    return 'Every 2 weeks on $days';
+  }
+
+  @override
+  String everyMonthOn(String dates) {
+    return 'Every month on the $dates';
+  }
+
+  @override
+  String get lastDayInList => 'last day';
+
+  @override
+  String oneTimeOn(String date) {
+    return 'One time, on $date';
+  }
+
+  @override
+  String listAnd(String first, String last) {
+    return '$first and $last';
+  }
+
+  @override
+  String dayRange(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get changePauseTitle => 'Change the pause';
+
+  @override
+  String get pausePlanned => 'Pause planned';
+
+  @override
+  String get pausedNow => 'Paused now';
+
+  @override
+  String get pauseUntilLabel => 'Until';
+
+  @override
+  String get untilDate => 'A date';
+
+  @override
+  String get untilResumed => 'Until resumed';
+
+  @override
+  String get pauseHasBegun => 'The pause has begun, so its first day stays.';
+
+  @override
+  String get pauseDateNote => 'Pickups can pause from today or any later day.';
+
+  @override
+  String pauseOverlap(String range) {
+    return 'Already paused: $range. Pick other days, or change that pause.';
+  }
+
+  @override
+  String get addNote => 'Add a note';
+
+  @override
+  String get noteTooShort => 'Write at least 3 letters.';
+
+  @override
+  String noPickupsOn(String days) {
+    return 'No pickups on $days';
+  }
+
+  @override
+  String noPickupsInRange(String range) {
+    return 'No pickups: $range';
+  }
+
+  @override
+  String get noneInPause => 'No regular pickup falls on these days';
+
+  @override
+  String noPickupsFromUntilResumed(String date) {
+    return 'No pickups from $date until you resume them';
+  }
+
+  @override
+  String get noPickupsFromToday =>
+      'No pickups from today until you resume them';
+
+  @override
+  String pickupsStartAgain(String date) {
+    return 'Pickups start again on $date';
+  }
+
+  @override
+  String pickupsCancelled(String days) {
+    return 'Cancelled: $days';
+  }
+
+  @override
+  String pickupsCancelledCount(String count) {
+    return 'Planned pickups cancelled: $count';
+  }
+
+  @override
+  String pauseEndsOn(String date) {
+    return 'The pause ends on $date';
+  }
+
+  @override
+  String get pauseSavedTitle => 'Pause saved';
+
+  @override
+  String get pickupsPausedTitle => 'Pickups paused';
+
+  @override
+  String pauseSavedRange(String source, String range, String supervisor) {
+    return '$source has no pickups: $range. $supervisor is told.';
+  }
+
+  @override
+  String pauseSavedOpen(String source, String date, String supervisor) {
+    return '$source has no pickups from $date. Resume them on its page when it opens again. $supervisor is told.';
+  }
+
+  @override
+  String pauseSavedToday(String source, String supervisor) {
+    return '$source has no pickups from today. Resume them on its page when it opens again. $supervisor is told.';
+  }
+
+  @override
+  String get saveChanges => 'Save changes';
+
+  @override
+  String get removePause => 'Remove the pause';
+
+  @override
+  String get removePauseTitle => 'Remove the pause?';
+
+  @override
+  String removePauseMessage(String source) {
+    return 'It has not begun yet. $source’s pickups go on as planned.';
+  }
+
+  @override
+  String get resumePickups => 'Resume pickups';
+
+  @override
+  String get resumeTitle => 'Resume pickups?';
+
+  @override
+  String resumeMessage(String source, String pickup) {
+    return 'The pause ends now. $source’s next pickup is $pickup.';
+  }
+
+  @override
+  String resumeMessagePlain(String source) {
+    return 'The pause ends now and $source’s pickups start again from today.';
+  }
+
+  @override
+  String get resumeShort => 'Resume';
+
+  @override
+  String get removeShort => 'Remove';
+
+  @override
+  String get resumedTitle => 'Pickups resumed';
+
+  @override
+  String resumedMessage(String source, String pickup) {
+    return '$source’s next pickup is $pickup.';
+  }
+
+  @override
+  String resumedMessagePlain(String source) {
+    return '$source’s pickups start again from today.';
+  }
+
+  @override
+  String get pauseChangedTitle => 'Pause Changed';
+
+  @override
+  String get pauseRemovedTitle => 'Pause Removed';
+
+  @override
+  String get pauseNotSaved => 'Pause Not Saved';
+
+  @override
+  String sinceUntilResumed(String date) {
+    return 'Since $date, until resumed';
+  }
+
+  @override
+  String pausedTill(String date) {
+    return 'Till $date';
+  }
+
+  @override
+  String get noPickupsPaused => 'No pickups while it is paused.';
+
+  @override
+  String get paymentNow => 'Payment now';
+
+  @override
+  String get newTerms => 'New terms';
+
+  @override
+  String get rateLabel => 'Rate';
+
+  @override
+  String get oneRate => 'One rate';
+
+  @override
+  String get ratePerItem => 'A rate per item';
+
+  @override
+  String get itemRateHint => '₹ per kg';
+
+  @override
+  String get paymentDay => 'Payment day';
+
+  @override
+  String get lastDayOfMonth => 'Last day of the month';
+
+  @override
+  String dayOfMonth(String day) {
+    return 'Day $day of the month';
+  }
+
+  @override
+  String get paidBy => 'Paid by';
+
+  @override
+  String get amountEachDay => 'Amount each payment day';
+
+  @override
+  String get bankNameOptional => 'Bank name (optional)';
+
+  @override
+  String newTermsFrom(String date) {
+    return 'New terms from $date';
+  }
+
+  @override
+  String payEvery(String day) {
+    return 'every $day';
+  }
+
+  @override
+  String payOnMonthDay(String day) {
+    return 'on day $day of every month';
+  }
+
+  @override
+  String get payOnLastDay => 'on the last day of every month';
+
+  @override
+  String get byCash => 'in cash';
+
+  @override
+  String get byUpi => 'by UPI';
+
+  @override
+  String get byBank => 'to the bank';
+
+  @override
+  String get byItem => 'by item';
+
+  @override
+  String paidPlan(String what, String when, String method) {
+    return 'Paid $what, $when, $method';
+  }
+
+  @override
+  String get termsDateNote =>
+      'The new terms can start today or on any later day.';
+
+  @override
+  String get savePaymentTerms => 'Save payment terms';
+
+  @override
+  String get termsSavedTitle => 'Payment terms saved';
+
+  @override
+  String termsSavedLater(String source, String date) {
+    return '$source’s new terms start on $date. Until then the payment stays as it is.';
+  }
+
+  @override
+  String termsSavedToday(String source) {
+    return '$source’s new terms start today.';
+  }
+
+  @override
+  String get termsNotSaved => 'Payment Terms Not Saved';
 }

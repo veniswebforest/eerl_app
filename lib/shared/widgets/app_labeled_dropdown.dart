@@ -27,6 +27,8 @@ class AppLabeledDropdown extends StatelessWidget {
   final String label;
   final String hint;
   final List<String> options;
+
+  /// -1: nothing chosen yet, so no option is marked.
   final int selectedIndex;
   final bool expanded;
   final bool requiredField;
@@ -132,11 +134,7 @@ class AppLabeledDropdown extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 15),
                         child: Row(
                           children: [
-                            _DropdownRadio(
-                              selected:
-                                  index ==
-                                  (selectedIndex < 0 ? 0 : selectedIndex),
-                            ),
+                            _DropdownRadio(selected: index == selectedIndex),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(

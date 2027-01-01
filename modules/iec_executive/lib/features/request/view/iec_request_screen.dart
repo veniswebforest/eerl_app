@@ -1,11 +1,11 @@
 import 'package:eerl_app/core/theme/app_text_styles.dart';
-import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_page_header.dart';
 import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 import 'package:flutter/material.dart';
 import 'package:iec_executive/core/iec_coming_soon.dart';
+import 'package:iec_executive/core/widgets/iec_save.dart';
 import 'package:iec_executive/features/inbox/model/iec_inbox_data.dart';
 import 'package:iec_executive/features/inbox/widgets/iec_request_kind_title.dart';
 import 'package:iec_executive/features/request/model/iec_request_outcome.dart';
@@ -22,7 +22,7 @@ import 'package:iec_executive/core/iec_layout.dart';
 
 /// IEC-M05 Request: schedule change, location change or the person at the
 /// pickup point. Opens from Inbox › To approve; back returns to the Inbox.
-class IecRequestScreen extends StatelessWidget {
+class IecRequestScreen extends StatefulWidget {
   const IecRequestScreen({super.key, required this.request, this.onDecide});
 
   final IecInboxRequest request;
@@ -32,6 +32,13 @@ class IecRequestScreen extends StatelessWidget {
   /// and the request stays open. Left out on sample data.
   final Future<void> Function(IecRequestOutcome outcome, String? reply)?
   onDecide;
+
+  @override
+  State<IecRequestScreen> createState() => _IecRequestScreenState();
+}
+
+class _IecRequestScreenState extends State<IecRequestScreen> with IecSaver {
+  IecInboxRequest get request => widget.request;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +66,7 @@ class IecRequestScreen extends StatelessWidget {
                         key: const Key('iec-request-answer'),
                         label: l10n.answer,
                         radius: 12,
-                        onPressed: () => _answer(context),
+                        onPressed: saving ? null : () => _answer(context),
                       ),
                     ]
                   : [
@@ -68,13 +75,13 @@ class IecRequestScreen extends StatelessWidget {
                         label: l10n.decline,
                         variant: DashboardButtonVariant.outlinedDanger,
                         radius: 12,
-                        onPressed: () => _decline(context),
+                        onPressed: saving ? null : () => _decline(context),
                       ),
                       DashboardButton(
                         key: const Key('iec-request-approve'),
                         label: l10n.approve,
                         radius: 12,
-                        onPressed: () => _approve(context),
+                        onPressed: saving ? null : () => _approve(context),
                       ),
                     ],
             ),
@@ -139,30 +146,12 @@ class IecRequestScreen extends StatelessWidget {
 
   /// Saves the decision. False (with the reason shown) when it could not
   /// be saved: the request then stays open and nothing says it is done.
-  Future<bool> _saved(
-    BuildContext context,
-    IecRequestOutcome outcome,
-    String? reply,
-  ) async {
-    final save = onDecide;
-    if (save == null) return true;
-    try {
-      await save(outcome, reply);
-      return true;
-    } catch (error) {
-      if (context.mounted) {
-        final l10n = IecLocalizations.of(context);
-        ModuleToast.show(
-          context,
-          kind: ModuleToastKind.error,
-          title: l10n.decisionNotSaved,
-          message: error is LocalWriteValidationException
-              ? error.message
-              : l10n.requestNotSentMessage,
-        );
-      }
-      return false;
-    }
+  Future<bool> _saved(IecRequestOutcome outcome, String? reply) {
+    final save = widget.onDecide;
+    return saveFirst(
+      save == null ? null : () => save(outcome, reply),
+      failedTitle: IecLocalizations.of(context).decisionNotSaved,
+    );
   }
 
   /// Answer a complaint: a reply is required; then the Inbox with a toast.
@@ -173,7 +162,7 @@ class IecRequestScreen extends StatelessWidget {
       answer: true,
     );
     if (reply == null || !context.mounted) return;
-    if (!await _saved(context, IecRequestOutcome.answered, reply)) return;
+    if (!await _saved(IecRequestOutcome.answered, reply)) return;
     if (!context.mounted) return;
     final l10n = IecLocalizations.of(context);
     ModuleToast.show(
@@ -187,7 +176,7 @@ class IecRequestScreen extends StatelessWidget {
 
   /// Approve: the popup over the request, then back to the Inbox.
   Future<void> _approve(BuildContext context) async {
-    if (!await _saved(context, IecRequestOutcome.approved, null)) return;
+    if (!await _saved(IecRequestOutcome.approved, null)) return;
     if (!context.mounted) return;
     await showIecApprovedPopup(context, request);
     if (context.mounted) {
@@ -199,7 +188,7 @@ class IecRequestScreen extends StatelessWidget {
   Future<void> _decline(BuildContext context) async {
     final reply = await showIecDeclineSheet(context, request.sourceName);
     if (reply == null || !context.mounted) return;
-    if (!await _saved(context, IecRequestOutcome.declined, reply)) return;
+    if (!await _saved(IecRequestOutcome.declined, reply)) return;
     if (!context.mounted) return;
     final l10n = IecLocalizations.of(context);
     ModuleToast.show(
@@ -260,21 +249,24 @@ class _ComplaintView extends StatelessWidget {
               (l10n.complaintPickup, pickup),
           ],
         ),
-        const SizedBox(height: 12),
-        Text(
-          l10n.complaintWhat,
-          style: AppTextStyles.mediumSH9_12.copyWith(
-            color: AppColors.neutral500,
+        // Nothing was written besides what it is about.
+        if (change.details.trim().isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(
+            l10n.complaintWhat,
+            style: AppTextStyles.mediumSH9_12.copyWith(
+              color: AppColors.neutral500,
+            ),
           ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          change.details,
-          style: AppTextStyles.mediumSH8_14.copyWith(
-            height: 20 / 14,
-            color: AppColors.neutral950,
+          const SizedBox(height: 2),
+          Text(
+            change.details,
+            style: AppTextStyles.mediumSH8_14.copyWith(
+              height: 20 / 14,
+              color: AppColors.neutral950,
+            ),
           ),
-        ),
+        ],
         if (change.hasPhoto) ...[
           const SizedBox(height: 8),
           Text(

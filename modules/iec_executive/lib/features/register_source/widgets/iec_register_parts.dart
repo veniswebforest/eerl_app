@@ -7,6 +7,7 @@ import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iec_executive/core/iec_assets.dart';
+import 'package:iec_executive/core/widgets/iec_error_on_leave.dart';
 import 'package:iec_executive/features/visits/widgets/iec_choice_row.dart';
 import 'package:iec_executive/features/visits/widgets/iec_follow_up_dialog.dart';
 import 'package:iec_executive/features/visits/widgets/iec_visit_fields.dart';
@@ -197,8 +198,11 @@ class IecTextRow extends StatelessWidget {
     this.maxLength = 80,
     this.formatters,
     this.keyboardType,
+    this.error,
   });
 
+  /// What is wrong with what is typed; shown once the field is left.
+  final String? error;
   final String id;
   final String label;
   final TextEditingController controller;
@@ -209,18 +213,23 @@ class IecTextRow extends StatelessWidget {
   final TextInputType? keyboardType;
 
   @override
-  Widget build(BuildContext context) => IecField(
-    label: label,
-    required: required,
-    compact: true,
-    child: DashboardTextField(
+  Widget build(BuildContext context) => IecErrorOnLeave(
+    error: error,
+    builder: (error) => IecField(
+      label: label,
+      required: required,
       compact: true,
-      key: Key('iec-source-$id'),
-      controller: controller,
-      hint: hint,
-      maxLength: maxLength,
-      formatters: formatters,
-      keyboardType: keyboardType,
+      error: error,
+      child: DashboardTextField(
+        compact: true,
+        hasError: error != null,
+        key: Key('iec-source-$id'),
+        controller: controller,
+        hint: hint,
+        maxLength: maxLength,
+        formatters: formatters,
+        keyboardType: keyboardType,
+      ),
     ),
   );
 }
@@ -237,7 +246,10 @@ class IecDateRow extends StatelessWidget {
     required this.onPicked,
     this.lastDate,
     this.required = true,
+    this.error,
   });
+
+  final String? error;
 
   final String id;
   final String label;
@@ -255,6 +267,7 @@ class IecDateRow extends StatelessWidget {
       label: label,
       required: required,
       compact: true,
+      error: error,
       child: DashboardPickerBox(
         compact: true,
         key: Key('iec-source-$id'),

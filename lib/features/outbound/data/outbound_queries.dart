@@ -337,6 +337,14 @@ class OutboundQueries {
         {'id': sourceId},
       );
 
+  /// Its schedule versions that start after today, the nearest first.
+  Future<List<OutboundRow>> schedulesToCome(String sourceId) => _all(
+    '''
+    SELECT * FROM pickup_schedules WHERE source_id = :id AND effective_from > :today
+    ORDER BY effective_from''',
+    {'id': sourceId},
+  );
+
   /// The payment terms in force today.
   Future<OutboundRow?> paymentTermsInForce(String sourceId) => _one(
     '''
@@ -358,7 +366,8 @@ class OutboundQueries {
   Future<List<OutboundRow>> upcomingPickups(String sourceId) => _all(
     '''
     SELECT p.id, p.origin, p.status, p.due_date, p.window_start, p.window_end, p.moved_from,
-           p.skip_reasons, p.skip_note, p.cancel_reason, p.requested_by_name, p.decline_reason, p.sync_state
+           p.skip_reasons, p.skip_note, p.cancel_reason, p.requested_by_name, p.decline_reason, p.sync_state,
+           p.source_cancel_reason, p.source_cancel_note
     FROM due_pickups p
     WHERE p.source_id = :source_id AND p.due_date >= :today AND p.status <> 'CANCELLED'
     ORDER BY p.due_date, p.slot_index
@@ -1551,6 +1560,11 @@ class OutboundQueries {
       o.registered_by_name, o.agreement_status, o.agreement_ends_on,
       o.iec_owner_id = :me AS looked_after_by_me,
       o.registered_by_id = :me AS registered_by_me,
+      -- Its pauses say it before the server's status does (a pause just saved or ended here).
+      (SELECT CASE WHEN COUNT(*) = 0 THEN o.status = 'PAUSED'
+          ELSE MAX(sp.cancelled_at IS NULL AND sp.from_date <= :today
+            AND (sp.to_date IS NULL OR :today <= sp.to_date)) END
+        FROM source_pauses sp WHERE sp.source_id = o.id) AS paused_now,
       (SELECT MAX(p.due_date) FROM due_pickups p
         WHERE p.source_id = o.id AND p.status IN ('COLLECTED', 'NOT_COLLECTED')) AS last_pickup_on,
       (SELECT COUNT(*) FROM due_pickups p

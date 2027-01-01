@@ -2,7 +2,7 @@
 
 Read this before you design a new screen or change an old one. It covers every role and all four projects (`@main`, `@driver-ps`, `@iec`, `@customer`) on iPhone, iPad, Android phone and Android tablet.
 
-**Last updated:** 30 Dec 2026. The admin panel has its own version: `docs/design/admin-design-rules.html`.
+**Last updated:** 1 Jan 2027. The admin panel has its own version: `docs/design/admin-design-rules.html`.
 
 ## How to use this file
 
@@ -150,7 +150,7 @@ Font: Manrope, through `AppTextStyles`. In `@driver-ps` use `DriverTextStyles`, 
 | Field | 55 high, corners 10, label 6 above; on a long form 48 (`compact: true`) |
 | Choice row | 64 high at least, corners 14, 40 icon, 22 tick |
 | Photo field | 56 row when empty, 64 squares with photos |
-| Anything you tap | 44 high at least |
+| Anything you tap | 44 high at least. A pill drawn smaller gets it from `DashboardTapArea`; the remove button of a photo has it in `AppPhotoCapture` |
 | Icons | outline style, 1.7 line at the size drawn. A small icon enlarged gets thicker: for a clock at 18 to 24 px use `SharedIcons.clockLarge`, not the 14 px `waiting` or `clock` |
 
 Keep it compact: no large empty boxes, no picture cards where an icon row is enough.
@@ -169,7 +169,7 @@ Keep it compact: no large empty boxes, no picture cards where an icon row is eno
 
 - Every required field has a star after its label, always `red600` (`#E22424`), never black or another red. Use the shared label, not a hand-written `' *'`: `AppRequiredText(text, required: true)`, `AppLabeledDropdown(requiredField: true)`, `AppPhotoCapture(isRequired: true)` and `DashboardFieldLabel` in `@main` and `@iec`; `ModuleFieldLabel(text, required: true)` in `@driver-ps`.
 - The star follows the save rule. A field needed only in one case (the note with "Other") gets its star only then; an optional field never has one. A box without a label puts the star in its hint.
-- Active field: green border, 1.5. Error: red border and one short message under the field.
+- Active field: green border, 1.5. Error: red border and one short message under the field. An error about typed text shows when the person leaves the field, not from the first letter, and goes as soon as it is right (`IecErrorOnLeave` in `@iec`).
 - A picked row gets a light green background, a green border and a tick. Fields that belong to it open inside it.
 - Up to five short answers are pills in sight, 44 high, so one tap picks one. Long answers or longer lists stay a dropdown.
 - Three short choices with icons (Cash, UPI, Pending) stay in one row on every phone: the icon over the word, 60 high, the picked one light green with a green border, green words and a small tick in its corner.

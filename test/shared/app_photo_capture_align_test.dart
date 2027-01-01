@@ -117,6 +117,9 @@ void main() {
     final remove = tester.getRect(find.byKey(const Key('remove')));
     expect(remove.top, lessThan(image.top));
     expect(remove.right, greaterThan(image.right));
+    // A finger's size, and clear of the middle, which opens the photo.
+    expect(remove.size, const Size.square(44));
+    expect(remove.contains(image.center), isFalse);
     expect(tester.takeException(), isNull);
   });
 }

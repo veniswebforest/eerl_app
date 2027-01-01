@@ -1,8 +1,9 @@
 import 'dart:convert';
 
 import 'package:iec_executive/features/inbox/model/iec_inbox_data.dart';
-import 'package:iec_executive/features/inbox/widgets/iec_request_kind_title.dart';
+import 'package:iec_executive/features/live/iec_live_plan.dart';
 import 'package:iec_executive/features/pickup_points/model/iec_pickup_point.dart';
+import 'package:iec_executive/features/source/model/iec_plan_words.dart';
 import 'package:iec_executive/features/source/model/iec_source_detail.dart';
 import 'package:iec_executive/features/source/view/iec_cancel_pickup_screen.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
@@ -20,6 +21,7 @@ abstract final class IecLivePoints {
       final point = IecPickupPoint(
         id: _text(row['id']),
         name: _text(row['name']),
+        paused: row['paused_now'] == 1,
         category: _category(row['pickup_category']),
         material: _text(row['material_mode']) == 'MIXED'
             ? IecMaterialMode.mixed
@@ -78,8 +80,8 @@ abstract final class IecLivePoints {
       for (final row in await q.sourceItems(sourceId))
         if (_text(row['name']).isNotEmpty) _text(row['name']),
     ];
-    final schedule = await q.scheduleInForce(sourceId);
-    final terms = await q.paymentTermsInForce(sourceId);
+    final plan = await IecLivePlan.load(session, source);
+    final pauses = await q.sourcePauses(sourceId);
 
     // What can still be called off is "to come"; the rest is history.
     final upcoming = <IecPickupRow>[], recent = <IecPickupRow>[];
@@ -114,17 +116,21 @@ abstract final class IecLivePoints {
       id: sourceId,
       name: _text(source['name']),
       number: _text(source['number']),
-      paused: _text(source['status']) == 'PAUSED',
+      // Its pauses say it before the server's status does (one just saved or
+      // ended here).
+      paused: pauses.isEmpty
+          ? _text(source['status']) == 'PAUSED'
+          : plan.pauseNow != null,
       activeSince: _day(source['decided_at']),
       area: _text(source['area_name']),
       category: words.category(_category(source['pickup_category'])),
       materialMode: mixed ? l10n.materialMixed : l10n.materialSorted,
       material: mixed ? l10n.materialMixed : items.join(', '),
-      schedule: _text(schedule?['summary']),
+      schedule: plan.scheduleNow?.summary ?? '',
       // Routes are not on an IEC's phone.
       route: _text(source['route_name']),
       agreementTill: _day(source['agreement_ends_on']),
-      payment: _text(terms?['summary']),
+      payment: plan.termsNow?.summary ?? '',
       contactName: _text(source['contact_name']),
       contactRole: _text(source['contact_role']),
       contactPhone: _text(source['contact_phone']),
@@ -141,13 +147,9 @@ abstract final class IecLivePoints {
         for (final request in waiting)
           if (request.sourceId == sourceId &&
               request.status == IecInboxStatus.waiting)
-            IecWaitingRow(
-              request: request,
-              detail:
-                  '${iecRequestKindTitle(l10n, request.kind)}: '
-                  '${request.detail}',
-            ),
+            IecWaitingRow(request: request, detail: request.detail),
       ],
+      plan: plan,
     );
   }
 
@@ -227,17 +229,21 @@ class _Words {
     final date = IecLivePoints._day(row['due_date']);
     if (date == null) return null;
     final status = IecLivePoints._text(row['status']);
-    final window = [
-      IecLivePoints._text(row['window_start']),
-      IecLivePoints._text(row['window_end']),
-    ].where((part) => part.isNotEmpty).join('–');
+    // "8–10 am", as the schedule above it.
+    final window = IecPlanWords.easyTimes(
+      [
+        IecLivePoints._text(row['window_start']),
+        IecLivePoints._text(row['window_end']),
+      ].where((part) => part.isNotEmpty).join('–'),
+    );
     final state = switch (status) {
       'COLLECTED' => IecPickupState.collected,
       'NOT_COLLECTED' => IecPickupState.zeroKg,
       'SKIPPED' => IecPickupState.skipped,
-      'SOURCE_CANCELLED' ||
-      'CANCELLED' ||
-      'DECLINED' => IecPickupState.cancelled,
+      'SOURCE_CANCELLED' => IecPickupState.cancelled,
+      // Called off by the schedule, a pause or a holiday, not by the source.
+      'CANCELLED' => IecPickupState.calledOff,
+      'DECLINED' => IecPickupState.declined,
       // Still open and its day is over: an IEC's phone has no trips.
       'DUE' || 'PLANNED' when date.isBefore(today) => IecPickupState.missed,
       _ =>
@@ -259,22 +265,46 @@ class _Words {
     // Why it did not happen, in the words that came with it.
     final why = switch (state) {
       IecPickupState.skipped => [
-        ...reasons().map((code) => '$code'.replaceAll('_', ' ').toLowerCase()),
+        ...reasons().map(_skipReason),
         IecLivePoints._text(row['skip_note']),
       ].where((part) => part.isNotEmpty).join(' · '),
       IecPickupState.cancelled => [
+        _sourceCancelReason(IecLivePoints._text(row['source_cancel_reason'])),
         IecLivePoints._text(row['source_cancel_note']),
-        IecLivePoints._text(row['cancel_reason']),
-        IecLivePoints._text(row['decline_reason']),
-      ].firstWhere((part) => part.isNotEmpty, orElse: () => ''),
+      ].where((part) => part.isNotEmpty).join(' · '),
+      IecPickupState.calledOff => IecLivePoints._text(row['cancel_reason']),
+      IecPickupState.declined => IecLivePoints._text(row['decline_reason']),
       _ => '',
     };
+    final open =
+        state == IecPickupState.scheduled || state == IecPickupState.extra;
+    // A pickup without a window comes at any time of its day.
+    final time = window.isEmpty && open ? l10n.windowAnyTime : window;
     return IecPickupRow(
       id: IecLivePoints._text(row['id']),
       date: date,
       state: state,
-      detail: why.isEmpty ? window : why,
-      time: window.isEmpty ? null : window,
+      detail: why.isEmpty ? time : why,
+      time: time.isEmpty ? null : time,
     );
   }
+
+  /// "Other" says nothing by itself: the note beside it does.
+  String _skipReason(Object? code) => switch (code) {
+    'SOURCE_CLOSED' => l10n.skipSourceClosed,
+    'HOLIDAY' => l10n.skipHoliday,
+    'SOURCE_ASKED' => l10n.skipSourceAsked,
+    'VEHICLE_UNAVAILABLE' => l10n.skipVehicle,
+    'CAPACITY_FULL' => l10n.skipCapacity,
+    'NOT_ENOUGH_TIME' => l10n.skipTime,
+    _ => '',
+  };
+
+  String _sourceCancelReason(String code) => switch (code) {
+    'CLOSED' => l10n.cancelClosed,
+    'NO_MATERIAL' => l10n.cancelNoWaste,
+    'HOLIDAY' => l10n.skipHoliday,
+    'SHIFTED' => l10n.cancelShifted,
+    _ => '',
+  };
 }

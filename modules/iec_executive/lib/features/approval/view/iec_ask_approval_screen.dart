@@ -1,5 +1,3 @@
-import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
-import 'package:eerl_app/shared/widgets/app_snackbar.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
@@ -14,6 +12,11 @@ import 'package:iec_executive/features/approval/widgets/iec_request_sent_popup.d
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:iec_executive/core/iec_layout.dart';
+import 'package:iec_executive/core/widgets/iec_error_on_leave.dart';
+import 'package:iec_executive/core/widgets/iec_save.dart';
+import 'package:iec_executive/core/widgets/iec_save_button.dart';
+import 'package:iec_executive/features/visits/widgets/iec_lead_page.dart';
+import 'package:iec_executive/features/visits/widgets/iec_visit_fields.dart';
 
 /// IEC-M01 Ask for Approval. Opens from Home › New request; back returns
 /// there. Pops true when the executive asks to see their requests.
@@ -32,23 +35,24 @@ class IecAskApprovalScreen extends StatefulWidget {
   State<IecAskApprovalScreen> createState() => _IecAskApprovalScreenState();
 }
 
-class _IecAskApprovalScreenState extends State<IecAskApprovalScreen> {
+class _IecAskApprovalScreenState extends State<IecAskApprovalScreen>
+    with IecSaver {
   late var _point = widget.data.points.first;
   late var _from = widget.data.from;
   DateTime? _to;
   var _sendTo = IecSendTo.supervisor;
   var _kind = IecApprovalKind.startPickups;
   final _details = TextEditingController();
-  var _detailsMissing = false;
-  var _saving = false;
+
+  /// Send is grey until the details are written.
+  var _detailsMissing = true;
 
   @override
   void initState() {
     super.initState();
     _details.addListener(() {
-      if (_detailsMissing && _details.text.trim().isNotEmpty) {
-        setState(() => _detailsMissing = false);
-      }
+      final missing = _details.text.trim().isEmpty;
+      if (missing != _detailsMissing) setState(() => _detailsMissing = missing);
     });
   }
 
@@ -113,42 +117,24 @@ class _IecAskApprovalScreenState extends State<IecAskApprovalScreen> {
 
   Future<void> _send() async {
     FocusManager.instance.primaryFocus?.unfocus();
-    if (_details.text.trim().isEmpty) {
-      setState(() => _detailsMissing = true);
-      return;
-    }
     final l10n = IecLocalizations.of(context);
     final submit = widget.onSubmit;
-    if (submit != null) {
-      if (_saving) return;
-      setState(() => _saving = true);
-      try {
-        await submit(
-          IecApprovalRequest(
-            point: _point,
-            sendTo: _sendTo,
-            kind: _kind,
-            from: _from,
-            to: _kind == IecApprovalKind.pausePickups ? _to : null,
-            details: _details.text.trim(),
-          ),
-        );
-      } catch (error) {
-        if (mounted) {
-          AppSnackbar.error(
-            context,
-            title: l10n.requestNotSent,
-            message: error is LocalWriteValidationException
-                ? error.message
-                : l10n.requestNotSentMessage,
-          );
-        }
-        return;
-      } finally {
-        if (mounted) setState(() => _saving = false);
-      }
-      if (!mounted) return;
-    }
+    final saved = await saveFirst(
+      submit == null
+          ? null
+          : () => submit(
+              IecApprovalRequest(
+                point: _point,
+                sendTo: _sendTo,
+                kind: _kind,
+                from: _from,
+                to: _kind == IecApprovalKind.pausePickups ? _to : null,
+                details: _details.text.trim(),
+              ),
+            ),
+      failedTitle: l10n.requestNotSent,
+    );
+    if (!saved || !mounted) return;
     final seeRequests = await showIecRequestSentPopup(
       context,
       message: _sendTo == IecSendTo.supervisor
@@ -169,13 +155,24 @@ class _IecAskApprovalScreenState extends State<IecAskApprovalScreen> {
     return Scaffold(
       key: const Key('iec-ask-approval-screen'),
       backgroundColor: AppColors.backgroundColor,
+      bottomNavigationBar: IecBottomBar(
+        children: [
+          IecSaveButton(
+            saving: saving,
+            button: DashboardButton(
+              key: const Key('iec-send-request'),
+              label: l10n.sendRequest,
+              variant: _detailsMissing
+                  ? DashboardButtonVariant.muted
+                  : DashboardButtonVariant.filled,
+              radius: 12,
+              onPressed: _detailsMissing ? null : _send,
+            ),
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          padding.top + 18,
-          20,
-          padding.bottom + 20,
-        ),
+        padding: EdgeInsets.fromLTRB(20, padding.top + 18, 20, 20),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: IecLayout.pageMaxWidth),
@@ -257,33 +254,27 @@ class _IecAskApprovalScreenState extends State<IecAskApprovalScreen> {
                 gap,
                 DashboardFieldLabel(l10n.detailsAndReasonLabel),
                 gap,
-                DashboardTextArea(
-                  key: const Key('iec-approval-details'),
-                  controller: _details,
-                  hint: l10n.detailsHint,
-                  hasError: _detailsMissing,
-                ),
-                if (_detailsMissing) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    l10n.detailsRequired,
-                    style: AppTextStyles.mediumSH9_12.copyWith(
-                      color: AppColors.red600,
-                    ),
+                IecErrorOnLeave(
+                  atFirst: false,
+                  error: _detailsMissing ? l10n.detailsRequired : null,
+                  builder: (error) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DashboardTextArea(
+                        key: const Key('iec-approval-details'),
+                        controller: _details,
+                        hint: l10n.detailsHint,
+                        hasError: error != null,
+                      ),
+                      if (error != null) IecFieldError(error),
+                    ],
                   ),
-                ],
+                ),
                 gap,
                 _Info(
                   text: _sendTo == IecSendTo.supervisor
                       ? l10n.supervisorGetsIt(_receiver)
                       : l10n.headGetsIt(_receiver),
-                ),
-                gap,
-                DashboardButton(
-                  key: const Key('iec-send-request'),
-                  label: l10n.sendRequest,
-                  radius: 12,
-                  onPressed: _send,
                 ),
               ],
             ),

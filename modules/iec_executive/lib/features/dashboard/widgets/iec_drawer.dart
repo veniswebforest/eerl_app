@@ -63,13 +63,16 @@ class IecDrawer extends StatelessWidget {
           l10n.myPickupPoints,
           IecAssets.drawerPickupPoints,
         ),
-        // How many requests wait for the executive.
+        // Everything that waits there, as Home counts it.
         entry(
           IecDrawerAction.inbox,
           'inbox',
           l10n.inbox,
           IecAssets.drawerInbox,
-          badge: data.inbox.toApprove,
+          badge:
+              data.inbox.toApprove +
+              data.inbox.complaints +
+              data.inbox.escalations,
         ),
         entry(
           IecDrawerAction.myRequests,

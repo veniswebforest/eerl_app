@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:iec_executive/core/iec_assets.dart';
 import 'package:iec_executive/core/iec_navigation.dart';
+import 'package:iec_executive/core/widgets/iec_save.dart';
+import 'package:iec_executive/core/widgets/iec_save_button.dart';
 import 'package:iec_executive/features/visits/model/iec_lead.dart';
 import 'package:iec_executive/features/visits/model/iec_lead_change.dart';
 import 'package:iec_executive/features/visits/view/iec_not_interested_screen.dart';
@@ -27,7 +29,11 @@ class IecUpdateFollowUpScreen extends StatefulWidget {
     super.key,
     required this.lead,
     required this.today,
+    this.onSave,
   });
+
+  /// Saves today's visit before the screen closes. Left out on sample data.
+  final Future<void> Function(IecLead lead)? onSave;
 
   final IecLead lead;
   final DateTime today;
@@ -37,7 +43,8 @@ class IecUpdateFollowUpScreen extends StatefulWidget {
       _IecUpdateFollowUpScreenState();
 }
 
-class _IecUpdateFollowUpScreenState extends State<IecUpdateFollowUpScreen> {
+class _IecUpdateFollowUpScreenState extends State<IecUpdateFollowUpScreen>
+    with IecSaver {
   final _note = TextEditingController();
   IecFollowUpAnswer? _answer;
   var _noteMissing = false;
@@ -58,7 +65,14 @@ class _IecUpdateFollowUpScreenState extends State<IecUpdateFollowUpScreen> {
     super.dispose();
   }
 
-  void _done(IecLeadChange change) => Navigator.of(context).pop(change);
+  Future<void> _done(IecLeadChange change) async {
+    final save = widget.onSave;
+    final saved = await saveFirst(
+      save == null ? null : () => save(change.lead),
+      failedTitle: IecLocalizations.of(context).visitNotSaved,
+    );
+    if (saved && mounted) Navigator.of(context).pop(change);
+  }
 
   Future<void> _save() async {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -71,7 +85,7 @@ class _IecUpdateFollowUpScreenState extends State<IecUpdateFollowUpScreen> {
     final today = widget.today;
     switch (_answer!) {
       case IecFollowUpAnswer.agreed:
-        _done(
+        await _done(
           IecLeadChange(
             lead.afterVisit(
               IecLeadVisit(
@@ -86,7 +100,7 @@ class _IecUpdateFollowUpScreenState extends State<IecUpdateFollowUpScreen> {
       case IecFollowUpAnswer.moreTime:
         final day = await showIecFollowUpDialog(context, today: today);
         if (day == null || !mounted) return;
-        _done(
+        await _done(
           IecLeadChange(
             lead.afterVisit(
               IecLeadVisit(
@@ -104,7 +118,7 @@ class _IecUpdateFollowUpScreenState extends State<IecUpdateFollowUpScreen> {
           (_) => IecNotInterestedScreen(lead: lead, today: today, note: note),
         );
         if (visit == null || !mounted) return;
-        _done(IecLeadChange(lead.afterVisit(visit)));
+        await _done(IecLeadChange(lead.afterVisit(visit)));
     }
   }
 
@@ -147,14 +161,17 @@ class _IecUpdateFollowUpScreenState extends State<IecUpdateFollowUpScreen> {
       pinBottom: true,
       bottom: [
         // Grey until an answer is chosen. The header's arrow goes back.
-        DashboardButton(
-          key: const Key('iec-follow-up-save'),
-          label: l10n.save,
-          variant: _answer == null
-              ? DashboardButtonVariant.muted
-              : DashboardButtonVariant.filled,
-          radius: 12,
-          onPressed: _answer == null ? null : _save,
+        IecSaveButton(
+          saving: saving,
+          button: DashboardButton(
+            key: const Key('iec-follow-up-save'),
+            label: l10n.save,
+            variant: _answer == null
+                ? DashboardButtonVariant.muted
+                : DashboardButtonVariant.filled,
+            radius: 12,
+            onPressed: _answer == null ? null : _save,
+          ),
         ),
       ],
       children: [

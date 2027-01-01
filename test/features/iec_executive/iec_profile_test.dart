@@ -133,7 +133,7 @@ void main() {
   testWidgets('a notification leads to its place', (tester) async {
     await _profileTab(tester);
     await _tap(tester, _key('iec-profile-bell'));
-    expect(find.text('Earlier this week'), findsOneWidget);
+    expect(find.text('Earlier'), findsOneWidget);
     await _tap(tester, find.text('Registration rejected'));
     expect(_key('iec-my-registrations-screen'), findsOneWidget);
   });

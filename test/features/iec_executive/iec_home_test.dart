@@ -183,11 +183,11 @@ void main() {
     ]) {
       expect(find.text(label), findsWidgets, reason: label);
     }
-    // Inbox: 3 requests wait; Notifications: 2 unread.
+    // Inbox: the same 5 as on Home; Notifications: 2 unread.
     expect(
       find.descendant(
         of: find.byKey(const Key('iec-drawer-inbox')),
-        matching: find.text('3'),
+        matching: find.text('5'),
       ),
       findsOneWidget,
     );
@@ -311,5 +311,22 @@ void main() {
         }
       }
     }
+  });
+
+  testWidgets('a role without a module does not get its tab', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: IecDashboardShell(
+          grantedPermissions: {'HOME', 'OB_LEADS', 'PROFILE'},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final key in ['home', 'my-visits', 'profile']) {
+      expect(find.byKey(Key('bottom-nav-$key')), findsOneWidget, reason: key);
+    }
+    expect(find.byKey(const Key('bottom-nav-my-registrations')), findsNothing);
   });
 }

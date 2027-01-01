@@ -1004,7 +1004,7 @@
   "accountDeleted": "Account deleted",
   "accountDeletedMessage": "You are signed out of this phone. Your visits and registrations stay with the office.",
   "backToSignIn": "Back to sign in",
-  "earlierThisWeek": "Earlier this week",
+  "earlierThisWeek": "Earlier",
   "noNotificationsTitle": "No notifications",
   "noNotificationsMessage": "Approvals, answers to your requests and follow-up reminders show here.",
   "callSupport": "Call Support",
@@ -1153,5 +1153,477 @@
         "type": "String"
       }
     }
-  }
+  },
+  "emailInvalid": "Enter a valid email address.",
+  "gstinInvalid": "A GSTIN has 15 characters, like 24ABCDE1234F1Z5.",
+  "panInvalid": "A PAN has 10 characters, like ABCDE1234F.",
+  "gstinPanMismatch": "This PAN is not the one inside the GSTIN.",
+  "upiInvalid": "Enter a UPI ID like name@bank.",
+  "accountInvalid": "Enter 6 to 20 digits.",
+  "ifscInvalid": "Enter an IFSC like SBIN0001234.",
+  "dateHasPassed": "This day has passed. Choose a new one.",
+  "endDateInvalid": "Choose a day after the start, at most 60 days later.",
+  "endTimeInvalid": "The end time must be after the start time.",
+  "visitNotSaved": "Visit Not Saved",
+  "registrationNotSent": "Registration Not Sent",
+  "couldNotOpen": "Could Not Open",
+  "locationNotFound": "Location Not Found",
+  "locationNotFoundMessage": "Turn on location for this app and try again.",
+  "noMatchTitle": "Nothing matches",
+  "noVisitsMatch": "No visit under this filter or search.",
+  "noRegistrationsMatch": "No registration under this filter or search.",
+  "filterNewThisWeek": "New this week",
+  "leadRegistered": "Registered as a source",
+  "pointNotOnPhoneTitle": "Pickup Point Not Found",
+  "pointNotOnPhoneMessage": "It is not on this phone yet. Sync and try again.",
+  "decisionRefusedTitle": "Request Not Approved",
+  "stateCancelled": "Cancelled",
+  "skipSourceClosed": "Pickup point closed",
+  "skipHoliday": "Holiday",
+  "skipSourceAsked": "They asked to skip",
+  "skipVehicle": "Vehicle not available",
+  "skipCapacity": "Vehicle full",
+  "skipTime": "Not enough time",
+  "cancelShifted": "Moved to another place",
+  "lastSyncedHours": "Last synced {count} h ago",
+  "@lastSyncedHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleNow": "Schedule now",
+  "patternWeekdays": "Weekdays (Mon–Sat)",
+  "patternAlternate": "Alternate days",
+  "patternBiWeekly": "Bi-weekly (every 2 weeks)",
+  "patternMonthly": "Monthly (choose dates)",
+  "datesLabel": "Dates",
+  "lastDay": "Last day",
+  "monthDaysNote": "A month without the date you pick uses its last day.",
+  "addAnotherTime": "Add another time",
+  "removeTime": "Remove this time",
+  "timesOverlap": "Two times cannot overlap.",
+  "scheduleDateNote": "The new schedule can start today or on any later day.",
+  "moreOptions": "More options",
+  "holidaysSkip": "Holidays: skip",
+  "holidaysNextDay": "Holidays: next working day",
+  "extraAllowed": "Extra pickups allowed",
+  "extraNotAllowed": "No extra pickups",
+  "endsOnDay": "Ends on {date}",
+  "@endsOnDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "endsOnOptional": "Ends on (optional)",
+  "endsOnLabel": "Ends on",
+  "noEndDate": "No end date",
+  "removeEndDate": "Remove the end date",
+  "endBeforeStart": "Choose a day after the start.",
+  "onHoliday": "On a warehouse holiday",
+  "holidaySkip": "Skip the pickup",
+  "holidayNextDay": "Next working day",
+  "planExtraHelp": "You and the source can ask for one more.",
+  "oneTimePlanNote": "One pickup on this date, then no regular pickups. To stop for a while instead, use Pause pickups.",
+  "newScheduleFrom": "New schedule from {date}",
+  "@newScheduleFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "nextPickupsOn": "Next pickups: {days}",
+  "@nextPickupsOn": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleKeepsNote": "Pickups already moved, skipped or asked for as extra stay as they are.",
+  "replacesPlanned": "This takes the place of the change planned from {date}.",
+  "@replacesPlanned": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "saveSchedule": "Save the schedule",
+  "scheduleChangedTitle": "Schedule changed",
+  "scheduleChangedLater": "{source}’s new schedule starts on {date}. Until then its pickups stay as they are. {supervisor} is told to check the route.",
+  "@scheduleChangedLater": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "supervisor": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleChangedToday": "{source}’s new schedule starts today. {supervisor} is told to check the route.",
+  "@scheduleChangedToday": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "supervisor": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleNotSaved": "Schedule Not Saved",
+  "plannedFrom": "From {date}: {summary}",
+  "@plannedFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "everyDay": "Every day",
+  "everyDayButSunday": "Every day except Sun",
+  "everyTwoDays": "Every 2 days",
+  "everyDays": "Every {days}",
+  "@everyDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "everyTwoWeeksOn": "Every 2 weeks on {days}",
+  "@everyTwoWeeksOn": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "everyMonthOn": "Every month on the {dates}",
+  "@everyMonthOn": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "lastDayInList": "last day",
+  "oneTimeOn": "One time, on {date}",
+  "@oneTimeOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "listAnd": "{first} and {last}",
+  "@listAnd": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "dayRange": "{from} to {to}",
+  "@dayRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "changePauseTitle": "Change the pause",
+  "pausePlanned": "Pause planned",
+  "pausedNow": "Paused now",
+  "pauseUntilLabel": "Until",
+  "untilDate": "A date",
+  "untilResumed": "Until resumed",
+  "pauseHasBegun": "The pause has begun, so its first day stays.",
+  "pauseDateNote": "Pickups can pause from today or any later day.",
+  "pauseOverlap": "Already paused: {range}. Pick other days, or change that pause.",
+  "@pauseOverlap": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "addNote": "Add a note",
+  "noteTooShort": "Write at least 3 letters.",
+  "noPickupsOn": "No pickups on {days}",
+  "@noPickupsOn": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "noPickupsInRange": "No pickups: {range}",
+  "@noPickupsInRange": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "noneInPause": "No regular pickup falls on these days",
+  "noPickupsFromUntilResumed": "No pickups from {date} until you resume them",
+  "@noPickupsFromUntilResumed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "noPickupsFromToday": "No pickups from today until you resume them",
+  "pickupsStartAgain": "Pickups start again on {date}",
+  "@pickupsStartAgain": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pickupsCancelled": "Cancelled: {days}",
+  "@pickupsCancelled": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "pickupsCancelledCount": "Planned pickups cancelled: {count}",
+  "@pickupsCancelledCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "pauseEndsOn": "The pause ends on {date}",
+  "@pauseEndsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pauseSavedTitle": "Pause saved",
+  "pickupsPausedTitle": "Pickups paused",
+  "pauseSavedRange": "{source} has no pickups: {range}. {supervisor} is told.",
+  "@pauseSavedRange": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "range": {
+        "type": "String"
+      },
+      "supervisor": {
+        "type": "String"
+      }
+    }
+  },
+  "pauseSavedOpen": "{source} has no pickups from {date}. Resume them on its page when it opens again. {supervisor} is told.",
+  "@pauseSavedOpen": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "supervisor": {
+        "type": "String"
+      }
+    }
+  },
+  "pauseSavedToday": "{source} has no pickups from today. Resume them on its page when it opens again. {supervisor} is told.",
+  "@pauseSavedToday": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "supervisor": {
+        "type": "String"
+      }
+    }
+  },
+  "saveChanges": "Save changes",
+  "removePause": "Remove the pause",
+  "removePauseTitle": "Remove the pause?",
+  "removePauseMessage": "It has not begun yet. {source}’s pickups go on as planned.",
+  "@removePauseMessage": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "resumePickups": "Resume pickups",
+  "resumeTitle": "Resume pickups?",
+  "resumeMessage": "The pause ends now. {source}’s next pickup is {pickup}.",
+  "@resumeMessage": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "pickup": {
+        "type": "String"
+      }
+    }
+  },
+  "resumeMessagePlain": "The pause ends now and {source}’s pickups start again from today.",
+  "@resumeMessagePlain": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "resumeShort": "Resume",
+  "removeShort": "Remove",
+  "resumedTitle": "Pickups resumed",
+  "resumedMessage": "{source}’s next pickup is {pickup}.",
+  "@resumedMessage": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "pickup": {
+        "type": "String"
+      }
+    }
+  },
+  "resumedMessagePlain": "{source}’s pickups start again from today.",
+  "@resumedMessagePlain": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "pauseChangedTitle": "Pause Changed",
+  "pauseRemovedTitle": "Pause Removed",
+  "pauseNotSaved": "Pause Not Saved",
+  "sinceUntilResumed": "Since {date}, until resumed",
+  "@sinceUntilResumed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pausedTill": "Till {date}",
+  "@pausedTill": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "noPickupsPaused": "No pickups while it is paused.",
+  "paymentNow": "Payment now",
+  "newTerms": "New terms",
+  "rateLabel": "Rate",
+  "oneRate": "One rate",
+  "ratePerItem": "A rate per item",
+  "itemRateHint": "₹ per kg",
+  "paymentDay": "Payment day",
+  "lastDayOfMonth": "Last day of the month",
+  "dayOfMonth": "Day {day} of the month",
+  "@dayOfMonth": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "paidBy": "Paid by",
+  "amountEachDay": "Amount each payment day",
+  "bankNameOptional": "Bank name (optional)",
+  "newTermsFrom": "New terms from {date}",
+  "@newTermsFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "payEvery": "every {day}",
+  "@payEvery": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "payOnMonthDay": "on day {day} of every month",
+  "@payOnMonthDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "payOnLastDay": "on the last day of every month",
+  "byCash": "in cash",
+  "byUpi": "by UPI",
+  "byBank": "to the bank",
+  "byItem": "by item",
+  "paidPlan": "Paid {what}, {when}, {method}",
+  "@paidPlan": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "termsDateNote": "The new terms can start today or on any later day.",
+  "savePaymentTerms": "Save payment terms",
+  "termsSavedTitle": "Payment terms saved",
+  "termsSavedLater": "{source}’s new terms start on {date}. Until then the payment stays as it is.",
+  "@termsSavedLater": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "termsSavedToday": "{source}’s new terms start today.",
+  "@termsSavedToday": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "termsNotSaved": "Payment Terms Not Saved"
 }

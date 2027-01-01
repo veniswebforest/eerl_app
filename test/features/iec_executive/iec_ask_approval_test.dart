@@ -1,6 +1,7 @@
 import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
 import 'package:iec_executive/features/approval/model/iec_approval_request.dart';
 import 'package:eerl_app/l10n/generated/app_localizations.dart';
+import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iec_executive/features/approval/data/iec_approval_mock_data.dart';
@@ -96,11 +97,33 @@ void main() {
     expect(find.text('Sunrise School · Vesu'), findsOneWidget);
   });
 
-  testWidgets('details are required', (tester) async {
+  testWidgets('Send is grey until the details are written', (tester) async {
     await _open(tester);
+    DashboardButton send() =>
+        tester.widget(find.byKey(const Key('iec-send-request')));
+    const missing = 'Write the details and reason.';
+    expect(send().onPressed, isNull);
+    expect(send().variant, DashboardButtonVariant.muted);
     await _tap(tester, find.byKey(const Key('iec-send-request')));
-    expect(find.text('Write the details and reason.'), findsOneWidget);
     expect(find.byKey(const Key('iec-request-sent-popup')), findsNothing);
+
+    // Nothing is called wrong before the field was touched, or in it.
+    expect(find.text(missing), findsNothing);
+    await _tap(tester, find.byType(TextField));
+    await tester.enterText(find.byType(TextField), '   ');
+    await tester.pump();
+    expect(find.text(missing), findsNothing);
+    expect(send().onPressed, isNull);
+
+    // Left empty: why Send is grey.
+    await _tap(tester, find.text('Pause pickups'));
+    expect(find.text(missing), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Closed for a week');
+    await tester.pump();
+    expect(find.text(missing), findsNothing);
+    expect(send().onPressed, isNotNull);
+    expect(send().variant, DashboardButtonVariant.filled);
   });
 
   testWidgets('See my requests closes the form with true', (tester) async {

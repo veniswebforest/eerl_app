@@ -1,21 +1,21 @@
-import 'package:eerl_app/core/local_database/mobile_write_validator.dart';
-import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_choice_chips.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_form_fields.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_page_header.dart';
-import 'package:eerl_app/shared/widgets/dashboard/dashboard_success_popup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:iec_executive/core/iec_assets.dart';
 import 'package:iec_executive/core/iec_layout.dart';
+import 'package:iec_executive/core/widgets/iec_save.dart';
+import 'package:iec_executive/core/widgets/iec_save_button.dart';
+import 'package:iec_executive/features/visits/widgets/iec_lead_page.dart';
+import 'package:iec_executive/features/visits/widgets/iec_visit_fields.dart';
 import 'package:iec_executive/features/source/model/iec_source_detail.dart';
+import 'package:iec_executive/features/source/widgets/iec_plan_parts.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
-import 'package:iec_executive/l10n/iec_localization_scope.dart';
 import 'package:intl/intl.dart';
-import 'package:pickup_supervisor/core/widgets/module_modal.dart';
 
 enum IecCancelReason { closed, noWaste, renovation, other }
 
@@ -40,11 +40,22 @@ class IecCancelPickupScreen extends StatefulWidget {
   State<IecCancelPickupScreen> createState() => _IecCancelPickupScreenState();
 }
 
-class _IecCancelPickupScreenState extends State<IecCancelPickupScreen> {
+class _IecCancelPickupScreenState extends State<IecCancelPickupScreen>
+    with IecSaver {
   final _note = TextEditingController();
   IecPickupRow? _pickup;
   IecCancelReason? _reason;
-  var _saving = false;
+  var _noteMissing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _note.addListener(() {
+      if (_noteMissing && _note.text.trim().isNotEmpty) {
+        setState(() => _noteMissing = false);
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -57,55 +68,30 @@ class _IecCancelPickupScreenState extends State<IecCancelPickupScreen> {
     final l10n = IecLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
     final source = widget.source;
-    final submit = widget.onSubmit;
-    if (submit != null) {
-      if (_saving) return;
-      setState(() => _saving = true);
-      final note = _note.text.trim();
-      try {
-        await submit(_pickup!, _reason!, note.isEmpty ? null : note);
-      } catch (error) {
-        if (mounted) {
-          ModuleToast.show(
-            context,
-            kind: ModuleToastKind.error,
-            title: l10n.pickupNotCancelled,
-            message: error is LocalWriteValidationException
-                ? error.message
-                : l10n.requestNotSentMessage,
-          );
-        }
-        return;
-      } finally {
-        if (mounted) setState(() => _saving = false);
-      }
-      if (!mounted) return;
+    final note = _note.text.trim();
+    // "Other" says nothing without its words.
+    if (_reason == IecCancelReason.other && note.isEmpty) {
+      setState(() => _noteMissing = true);
+      return;
     }
+    final submit = widget.onSubmit;
+    final saved = await saveFirst(
+      submit == null
+          ? null
+          : () => submit(_pickup!, _reason!, note.isEmpty ? null : note),
+      failedTitle: l10n.pickupNotCancelled,
+    );
+    if (!saved || !mounted) return;
     final message = l10n.pickupCancelledMessage(
       DateFormat('EEE d MMM', locale).format(_pickup!.date),
       source.name,
       source.supervisorName,
     );
-    await showModulePopup<void>(
+    await showIecPlanSavedPopup(
       context,
-      builder: (_) => IecLocalizationScope(
-        child: Builder(
-          builder: (context) => DashboardSuccessPopup(
-            key: const Key('iec-pickup-cancelled-popup'),
-            tick: IecAssets.successTick,
-            title: IecLocalizations.of(context).pickupCancelledTitle,
-            message: message,
-            actions: [
-              DashboardButton(
-                key: const Key('iec-back-to-source'),
-                label: IecLocalizations.of(context).backToSource,
-                radius: 12,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-        ),
-      ),
+      id: 'pickup-cancelled',
+      title: l10n.pickupCancelledTitle,
+      message: message,
     );
     if (mounted) Navigator.of(context).pop(_pickup);
   }
@@ -119,13 +105,22 @@ class _IecCancelPickupScreenState extends State<IecCancelPickupScreen> {
     return Scaffold(
       key: const Key('iec-cancel-pickup-screen'),
       backgroundColor: AppColors.backgroundColor,
+      bottomNavigationBar: IecBottomBar(
+        children: [
+          IecSaveButton(
+            saving: saving,
+            button: DashboardButton(
+              key: const Key('iec-cancel-this-pickup'),
+              label: l10n.cancelThisPickup,
+              variant: DashboardButtonVariant.filledDanger,
+              radius: 12,
+              onPressed: _pickup == null || _reason == null ? null : _cancel,
+            ),
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          padding.top + 18,
-          20,
-          padding.bottom + 20,
-        ),
+        padding: EdgeInsets.fromLTRB(20, padding.top + 18, 20, 20),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: IecLayout.pageMaxWidth),
@@ -174,44 +169,11 @@ class _IecCancelPickupScreenState extends State<IecCancelPickupScreen> {
                   controller: _note,
                   hint: l10n.detailsHint,
                   maxLength: 150,
+                  hasError: _noteMissing,
                 ),
+                if (_noteMissing) IecFieldError(l10n.fieldRequired),
                 gap,
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.warnBackground,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.warnBorder),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SvgPicture.asset(IecAssets.info, width: 18, height: 18),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          l10n.cancelInfo(widget.source.supervisorName),
-                          style: AppTextStyles.mediumSH9_12.copyWith(
-                            color: AppColors.warnText,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                gap,
-                DashboardButton(
-                  key: const Key('iec-cancel-this-pickup'),
-                  label: l10n.cancelThisPickup,
-                  variant: DashboardButtonVariant.filledDanger,
-                  radius: 12,
-                  onPressed: _pickup == null || _reason == null
-                      ? null
-                      : _cancel,
-                ),
+                IecAmberNote(l10n.cancelInfo(widget.source.supervisorName)),
               ],
             ),
           ),

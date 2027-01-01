@@ -13,6 +13,7 @@ import 'package:iec_executive/features/visits/widgets/iec_dashed_box.dart';
 import 'package:iec_executive/features/visits/widgets/iec_visit_fields.dart';
 import 'package:iec_executive/features/visits/widgets/iec_visit_labels.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 
 /// Step 1: who the business is and where.
 class IecVisitDetailsStep extends StatefulWidget {
@@ -40,7 +41,48 @@ class _IecVisitDetailsStepState extends State<IecVisitDetailsStep> {
 
   void _toggle(String id) => setState(() => _open = _open == id ? null : id);
 
+  var _locating = false;
+
+  Future<void> _setPin() async {
+    final draft = widget.draft;
+    if (!widget.data.live) {
+      setState(() {
+        draft.pinned = true;
+        draft.area ??= IecVisitsMockData.pin.area;
+      });
+      return;
+    }
+    if (_locating) return;
+    setState(() => _locating = true);
+    ({double lat, double lng})? fix;
+    try {
+      fix = await widget.locate();
+    } catch (_) {
+      // Said below, as when the phone finds no position.
+    }
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      if (fix != null) {
+        draft.pinned = true;
+        draft.lat = fix.lat;
+        draft.lng = fix.lng;
+      }
+    });
+    if (fix == null) {
+      final l10n = IecLocalizations.of(context);
+      ModuleToast.show(
+        context,
+        kind: ModuleToastKind.error,
+        title: l10n.locationNotFound,
+        message: l10n.locationNotFoundMessage,
+      );
+    }
+  }
+
   Future<void> _changeArea() async {
+    // Else the keyboard comes back when the sheet closes.
+    FocusManager.instance.primaryFocus?.unfocus();
     final picked = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: AppColors.neutral50,
@@ -226,6 +268,7 @@ class _IecVisitDetailsStepState extends State<IecVisitDetailsStep> {
         ),
         const SizedBox(height: 16),
         _PinButton(
+          busy: _locating,
           required: !draft.pinned,
           label: draft.pinned
               ? l10n.pinSet(
@@ -233,22 +276,7 @@ class _IecVisitDetailsStepState extends State<IecVisitDetailsStep> {
                   (draft.lng ?? IecVisitsMockData.pin.lng).toStringAsFixed(4),
                 )
               : l10n.useCurrentLocation,
-          onTap: () async {
-            if (!widget.data.live) {
-              setState(() {
-                draft.pinned = true;
-                draft.area ??= IecVisitsMockData.pin.area;
-              });
-              return;
-            }
-            final fix = await widget.locate();
-            if (fix == null || !mounted) return;
-            setState(() {
-              draft.pinned = true;
-              draft.lat = fix.lat;
-              draft.lng = fix.lng;
-            });
-          },
+          onTap: _setPin,
         ),
         if (missing(!draft.pinned) != null) IecFieldError(l10n.pinRequired),
         // With server data the area is picked: no geocoder fills it in yet.
@@ -296,11 +324,14 @@ class _Warning extends StatelessWidget {
 
 class _PinButton extends StatelessWidget {
   const _PinButton({
+    required this.busy,
     required this.label,
     required this.required,
     required this.onTap,
   });
 
+  /// The phone is finding its position.
+  final bool busy;
   final String label;
 
   /// A red "*" until the pin is set.
@@ -315,7 +346,19 @@ class _PinButton extends StatelessWidget {
     child: Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        SvgPicture.asset(IecAssets.pinTarget, width: 24, height: 24),
+        if (busy)
+          const SizedBox.square(
+            dimension: 24,
+            child: Padding(
+              padding: EdgeInsets.all(2),
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: AppColors.primary500,
+              ),
+            ),
+          )
+        else
+          SvgPicture.asset(IecAssets.pinTarget, width: 24, height: 24),
         const SizedBox(width: 10),
         Flexible(
           child: AppRequiredText(

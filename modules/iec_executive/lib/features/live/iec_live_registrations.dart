@@ -120,6 +120,12 @@ abstract final class IecLiveRegistrations {
       payment: terms == null || terms['type'] == 'NONE'
           ? null
           : orNull(terms['summary']),
+      documents: orNull(
+        [
+          _text(row['gstin']),
+          _text(row['pan']),
+        ].where((part) => part.isNotEmpty).join(' · '),
+      ),
       agreement: orNull(row['agreement_ends_on']),
       rejectionReason: status == IecRegistrationStatus.rejected
           ? orNull(row['rejection_reason'])
@@ -172,6 +178,8 @@ abstract final class IecLiveRegistrations {
         ? digits.substring(digits.length - 10)
         : digits;
     form.email.text = _text(row['contact_email']);
+    form.gstin.text = _text(row['gstin']);
+    form.pan.text = _text(row['pan']);
 
     if (schedule != null) {
       form
@@ -223,8 +231,8 @@ abstract final class IecLiveRegistrations {
           'BANK' => IecPayMethod.bank,
           _ => null,
         };
-      form.rate.text = _text(terms['rate_per_kg']);
-      form.amount.text = _text(terms['fixed_amount']);
+      form.rate.text = _figure(terms['rate_per_kg']);
+      form.amount.text = _figure(terms['fixed_amount']);
       form.upiId.text = _text(terms['upi_id']);
       form.bankName.text = _text(terms['bank_name']);
       form.accountName.text = _text(terms['account_name']);
@@ -280,10 +288,7 @@ abstract final class IecLiveRegistrations {
           {'start': start, 'end': end},
     ];
     final startsOn = _iso(form.startsOn!);
-    final endsOn =
-        form.isEvent &&
-            pattern != IecPickupPattern.oneTime &&
-            form.eventEndsOn != null
+    final endsOn = form.needsEventEnd && form.eventEndsOn != null
         ? _iso(form.eventEndsOn!)
         : null;
     final scheduleSummary = [
@@ -292,7 +297,7 @@ abstract final class IecLiveRegistrations {
         [
           // 1 January 2024 was a Monday.
           for (final d in weekdays)
-            DateFormat('E').format(DateTime(2024, 1, d)),
+            DateFormat('E', l10n.localeName).format(DateTime(2024, 1, d)),
         ].join(', '),
       for (final slot in slots) '${slot['start']}–${slot['end']}',
     ].join(' · ');
@@ -354,7 +359,9 @@ abstract final class IecLiveRegistrations {
     final termsSummary = !paid
         ? l10n.noPaymentSummary
         : l10n.paidSummary(
-            rate != null ? l10n.perKgFigure(form.rate.text.trim()) : '₹$fixed',
+            rate != null
+                ? l10n.perKgFigure(_figure(rate))
+                : '₹${_figure(fixed)}',
             switch (form.payWhen!) {
               IecPayWhen.monday => l10n.payMonday,
               IecPayWhen.saturday => l10n.paySaturday,
@@ -371,6 +378,8 @@ abstract final class IecLiveRegistrations {
     final contactRole = _roles[form.role];
     final phone = form.mobile.text.trim();
     final email = trimmed(form.email)?.toLowerCase();
+    final gstin = trimmed(form.gstin)?.toUpperCase();
+    final pan = trimmed(form.pan)?.toUpperCase();
     final leadId = form.sourceId == null ? form.lead?.id : null;
     final body = <String, Object?>{
       'name': form.business.text.trim(),
@@ -379,6 +388,8 @@ abstract final class IecLiveRegistrations {
       'contactPhone': phone,
       'contactRole': ?contactRole,
       'contactEmail': ?email,
+      'gstin': ?gstin,
+      'pan': ?pan,
       if (form.address.isNotEmpty) 'address': form.address,
       if (form.notes.isNotEmpty) 'notes': form.notes,
       if (form.photoUrls.isNotEmpty) 'photoUrls': form.photoUrls,
@@ -426,6 +437,8 @@ abstract final class IecLiveRegistrations {
           'contact_phone': phone,
           'contact_role': contactRole,
           'contact_email': email,
+          'gstin': gstin,
+          'pan': pan,
           'source_user_phone': phone,
           'notes': form.notes.isEmpty ? null : form.notes,
           'lead_id': leadId,
@@ -460,6 +473,15 @@ abstract final class IecLiveRegistrations {
   // --------------------------------------------------------------- helpers
 
   static String _text(Object? value) => value?.toString().trim() ?? '';
+
+  /// A rate or an amount without an empty decimal: 500, not 500.0.
+  static String _figure(Object? value) {
+    final number = value is num ? value : num.tryParse(_text(value));
+    if (number == null) return _text(value);
+    return number == number.roundToDouble()
+        ? number.toStringAsFixed(0)
+        : '$number';
+  }
 
   static List<Object?> _list(Object? json) {
     final decoded = json is String && json.isNotEmpty ? jsonDecode(json) : null;

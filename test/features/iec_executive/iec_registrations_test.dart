@@ -84,7 +84,9 @@ void main() {
     await tester.enterText(find.byType(TextField).last, 'zzz');
     await tester.pumpAndSettle();
     expect(_key('iec-registrations-empty'), findsOneWidget);
-    expect(find.text('No registrations yet'), findsOneWidget);
+    // There are registrations, only none like this.
+    expect(find.text('Nothing matches'), findsOneWidget);
+    expect(find.text('No registrations yet'), findsNothing);
 
     await _tap(tester, _key('bottom-nav-my-visits'));
     await tester.enterText(find.byType(TextField).last, 'zzz');

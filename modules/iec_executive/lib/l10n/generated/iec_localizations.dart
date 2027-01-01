@@ -2671,7 +2671,7 @@ abstract class IecLocalizations {
   /// No description provided for @earlierThisWeek.
   ///
   /// In en, this message translates to:
-  /// **'Earlier this week'**
+  /// **'Earlier'**
   String get earlierThisWeek;
 
   /// No description provided for @noNotificationsTitle.
@@ -3087,6 +3087,912 @@ abstract class IecLocalizations {
   /// In en, this message translates to:
   /// **'{number}'**
   String numberOnly(String number);
+
+  /// No description provided for @emailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get emailInvalid;
+
+  /// No description provided for @gstinInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'A GSTIN has 15 characters, like 24ABCDE1234F1Z5.'**
+  String get gstinInvalid;
+
+  /// No description provided for @panInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'A PAN has 10 characters, like ABCDE1234F.'**
+  String get panInvalid;
+
+  /// No description provided for @gstinPanMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'This PAN is not the one inside the GSTIN.'**
+  String get gstinPanMismatch;
+
+  /// No description provided for @upiInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a UPI ID like name@bank.'**
+  String get upiInvalid;
+
+  /// No description provided for @accountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 6 to 20 digits.'**
+  String get accountInvalid;
+
+  /// No description provided for @ifscInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an IFSC like SBIN0001234.'**
+  String get ifscInvalid;
+
+  /// No description provided for @dateHasPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'This day has passed. Choose a new one.'**
+  String get dateHasPassed;
+
+  /// No description provided for @endDateInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a day after the start, at most 60 days later.'**
+  String get endDateInvalid;
+
+  /// No description provided for @endTimeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The end time must be after the start time.'**
+  String get endTimeInvalid;
+
+  /// No description provided for @visitNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit Not Saved'**
+  String get visitNotSaved;
+
+  /// No description provided for @registrationNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration Not Sent'**
+  String get registrationNotSent;
+
+  /// No description provided for @couldNotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Could Not Open'**
+  String get couldNotOpen;
+
+  /// No description provided for @locationNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Location Not Found'**
+  String get locationNotFound;
+
+  /// No description provided for @locationNotFoundMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on location for this app and try again.'**
+  String get locationNotFoundMessage;
+
+  /// No description provided for @noMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches'**
+  String get noMatchTitle;
+
+  /// No description provided for @noVisitsMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No visit under this filter or search.'**
+  String get noVisitsMatch;
+
+  /// No description provided for @noRegistrationsMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No registration under this filter or search.'**
+  String get noRegistrationsMatch;
+
+  /// No description provided for @filterNewThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'New this week'**
+  String get filterNewThisWeek;
+
+  /// No description provided for @leadRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'Registered as a source'**
+  String get leadRegistered;
+
+  /// No description provided for @pointNotOnPhoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup Point Not Found'**
+  String get pointNotOnPhoneTitle;
+
+  /// No description provided for @pointNotOnPhoneMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not on this phone yet. Sync and try again.'**
+  String get pointNotOnPhoneMessage;
+
+  /// No description provided for @decisionRefusedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Request Not Approved'**
+  String get decisionRefusedTitle;
+
+  /// No description provided for @stateCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get stateCancelled;
+
+  /// No description provided for @skipSourceClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup point closed'**
+  String get skipSourceClosed;
+
+  /// No description provided for @skipHoliday.
+  ///
+  /// In en, this message translates to:
+  /// **'Holiday'**
+  String get skipHoliday;
+
+  /// No description provided for @skipSourceAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'They asked to skip'**
+  String get skipSourceAsked;
+
+  /// No description provided for @skipVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle not available'**
+  String get skipVehicle;
+
+  /// No description provided for @skipCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle full'**
+  String get skipCapacity;
+
+  /// No description provided for @skipTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough time'**
+  String get skipTime;
+
+  /// No description provided for @cancelShifted.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to another place'**
+  String get cancelShifted;
+
+  /// No description provided for @lastSyncedHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {count} h ago'**
+  String lastSyncedHours(int count);
+
+  /// No description provided for @scheduleNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule now'**
+  String get scheduleNow;
+
+  /// No description provided for @patternWeekdays.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekdays (Mon–Sat)'**
+  String get patternWeekdays;
+
+  /// No description provided for @patternAlternate.
+  ///
+  /// In en, this message translates to:
+  /// **'Alternate days'**
+  String get patternAlternate;
+
+  /// No description provided for @patternBiWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Bi-weekly (every 2 weeks)'**
+  String get patternBiWeekly;
+
+  /// No description provided for @patternMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly (choose dates)'**
+  String get patternMonthly;
+
+  /// No description provided for @datesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Dates'**
+  String get datesLabel;
+
+  /// No description provided for @lastDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Last day'**
+  String get lastDay;
+
+  /// No description provided for @monthDaysNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A month without the date you pick uses its last day.'**
+  String get monthDaysNote;
+
+  /// No description provided for @addAnotherTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another time'**
+  String get addAnotherTime;
+
+  /// No description provided for @removeTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this time'**
+  String get removeTime;
+
+  /// No description provided for @timesOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'Two times cannot overlap.'**
+  String get timesOverlap;
+
+  /// No description provided for @scheduleDateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The new schedule can start today or on any later day.'**
+  String get scheduleDateNote;
+
+  /// No description provided for @moreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get moreOptions;
+
+  /// No description provided for @holidaysSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Holidays: skip'**
+  String get holidaysSkip;
+
+  /// No description provided for @holidaysNextDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Holidays: next working day'**
+  String get holidaysNextDay;
+
+  /// No description provided for @extraAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra pickups allowed'**
+  String get extraAllowed;
+
+  /// No description provided for @extraNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'No extra pickups'**
+  String get extraNotAllowed;
+
+  /// No description provided for @endsOnDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends on {date}'**
+  String endsOnDay(String date);
+
+  /// No description provided for @endsOnOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends on (optional)'**
+  String get endsOnOptional;
+
+  /// No description provided for @endsOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends on'**
+  String get endsOnLabel;
+
+  /// No description provided for @noEndDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No end date'**
+  String get noEndDate;
+
+  /// No description provided for @removeEndDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the end date'**
+  String get removeEndDate;
+
+  /// No description provided for @endBeforeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a day after the start.'**
+  String get endBeforeStart;
+
+  /// No description provided for @onHoliday.
+  ///
+  /// In en, this message translates to:
+  /// **'On a warehouse holiday'**
+  String get onHoliday;
+
+  /// No description provided for @holidaySkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip the pickup'**
+  String get holidaySkip;
+
+  /// No description provided for @holidayNextDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Next working day'**
+  String get holidayNextDay;
+
+  /// No description provided for @planExtraHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'You and the source can ask for one more.'**
+  String get planExtraHelp;
+
+  /// No description provided for @oneTimePlanNote.
+  ///
+  /// In en, this message translates to:
+  /// **'One pickup on this date, then no regular pickups. To stop for a while instead, use Pause pickups.'**
+  String get oneTimePlanNote;
+
+  /// No description provided for @newScheduleFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'New schedule from {date}'**
+  String newScheduleFrom(String date);
+
+  /// No description provided for @nextPickupsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Next pickups: {days}'**
+  String nextPickupsOn(String days);
+
+  /// No description provided for @scheduleKeepsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickups already moved, skipped or asked for as extra stay as they are.'**
+  String get scheduleKeepsNote;
+
+  /// No description provided for @replacesPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'This takes the place of the change planned from {date}.'**
+  String replacesPlanned(String date);
+
+  /// No description provided for @saveSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the schedule'**
+  String get saveSchedule;
+
+  /// No description provided for @scheduleChangedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule changed'**
+  String get scheduleChangedTitle;
+
+  /// No description provided for @scheduleChangedLater.
+  ///
+  /// In en, this message translates to:
+  /// **'{source}’s new schedule starts on {date}. Until then its pickups stay as they are. {supervisor} is told to check the route.'**
+  String scheduleChangedLater(String source, String date, String supervisor);
+
+  /// No description provided for @scheduleChangedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{source}’s new schedule starts today. {supervisor} is told to check the route.'**
+  String scheduleChangedToday(String source, String supervisor);
+
+  /// No description provided for @scheduleNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule Not Saved'**
+  String get scheduleNotSaved;
+
+  /// No description provided for @plannedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date}: {summary}'**
+  String plannedFrom(String date, String summary);
+
+  /// No description provided for @everyDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get everyDay;
+
+  /// No description provided for @everyDayButSunday.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day except Sun'**
+  String get everyDayButSunday;
+
+  /// No description provided for @everyTwoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Every 2 days'**
+  String get everyTwoDays;
+
+  /// No description provided for @everyDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {days}'**
+  String everyDays(String days);
+
+  /// No description provided for @everyTwoWeeksOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Every 2 weeks on {days}'**
+  String everyTwoWeeksOn(String days);
+
+  /// No description provided for @everyMonthOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Every month on the {dates}'**
+  String everyMonthOn(String dates);
+
+  /// No description provided for @lastDayInList.
+  ///
+  /// In en, this message translates to:
+  /// **'last day'**
+  String get lastDayInList;
+
+  /// No description provided for @oneTimeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'One time, on {date}'**
+  String oneTimeOn(String date);
+
+  /// No description provided for @listAnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {last}'**
+  String listAnd(String first, String last);
+
+  /// No description provided for @dayRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String dayRange(String from, String to);
+
+  /// No description provided for @changePauseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the pause'**
+  String get changePauseTitle;
+
+  /// No description provided for @pausePlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause planned'**
+  String get pausePlanned;
+
+  /// No description provided for @pausedNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused now'**
+  String get pausedNow;
+
+  /// No description provided for @pauseUntilLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Until'**
+  String get pauseUntilLabel;
+
+  /// No description provided for @untilDate.
+  ///
+  /// In en, this message translates to:
+  /// **'A date'**
+  String get untilDate;
+
+  /// No description provided for @untilResumed.
+  ///
+  /// In en, this message translates to:
+  /// **'Until resumed'**
+  String get untilResumed;
+
+  /// No description provided for @pauseHasBegun.
+  ///
+  /// In en, this message translates to:
+  /// **'The pause has begun, so its first day stays.'**
+  String get pauseHasBegun;
+
+  /// No description provided for @pauseDateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickups can pause from today or any later day.'**
+  String get pauseDateNote;
+
+  /// No description provided for @pauseOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'Already paused: {range}. Pick other days, or change that pause.'**
+  String pauseOverlap(String range);
+
+  /// No description provided for @addNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note'**
+  String get addNote;
+
+  /// No description provided for @noteTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Write at least 3 letters.'**
+  String get noteTooShort;
+
+  /// No description provided for @noPickupsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'No pickups on {days}'**
+  String noPickupsOn(String days);
+
+  /// No description provided for @noPickupsInRange.
+  ///
+  /// In en, this message translates to:
+  /// **'No pickups: {range}'**
+  String noPickupsInRange(String range);
+
+  /// No description provided for @noneInPause.
+  ///
+  /// In en, this message translates to:
+  /// **'No regular pickup falls on these days'**
+  String get noneInPause;
+
+  /// No description provided for @noPickupsFromUntilResumed.
+  ///
+  /// In en, this message translates to:
+  /// **'No pickups from {date} until you resume them'**
+  String noPickupsFromUntilResumed(String date);
+
+  /// No description provided for @noPickupsFromToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No pickups from today until you resume them'**
+  String get noPickupsFromToday;
+
+  /// No description provided for @pickupsStartAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickups start again on {date}'**
+  String pickupsStartAgain(String date);
+
+  /// No description provided for @pickupsCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled: {days}'**
+  String pickupsCancelled(String days);
+
+  /// No description provided for @pickupsCancelledCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned pickups cancelled: {count}'**
+  String pickupsCancelledCount(String count);
+
+  /// No description provided for @pauseEndsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'The pause ends on {date}'**
+  String pauseEndsOn(String date);
+
+  /// No description provided for @pauseSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause saved'**
+  String get pauseSavedTitle;
+
+  /// No description provided for @pickupsPausedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickups paused'**
+  String get pickupsPausedTitle;
+
+  /// No description provided for @pauseSavedRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} has no pickups: {range}. {supervisor} is told.'**
+  String pauseSavedRange(String source, String range, String supervisor);
+
+  /// No description provided for @pauseSavedOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} has no pickups from {date}. Resume them on its page when it opens again. {supervisor} is told.'**
+  String pauseSavedOpen(String source, String date, String supervisor);
+
+  /// No description provided for @pauseSavedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} has no pickups from today. Resume them on its page when it opens again. {supervisor} is told.'**
+  String pauseSavedToday(String source, String supervisor);
+
+  /// No description provided for @saveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get saveChanges;
+
+  /// No description provided for @removePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the pause'**
+  String get removePause;
+
+  /// No description provided for @removePauseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the pause?'**
+  String get removePauseTitle;
+
+  /// No description provided for @removePauseMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'It has not begun yet. {source}’s pickups go on as planned.'**
+  String removePauseMessage(String source);
+
+  /// No description provided for @resumePickups.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume pickups'**
+  String get resumePickups;
+
+  /// No description provided for @resumeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume pickups?'**
+  String get resumeTitle;
+
+  /// No description provided for @resumeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The pause ends now. {source}’s next pickup is {pickup}.'**
+  String resumeMessage(String source, String pickup);
+
+  /// No description provided for @resumeMessagePlain.
+  ///
+  /// In en, this message translates to:
+  /// **'The pause ends now and {source}’s pickups start again from today.'**
+  String resumeMessagePlain(String source);
+
+  /// No description provided for @resumeShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get resumeShort;
+
+  /// No description provided for @removeShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removeShort;
+
+  /// No description provided for @resumedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickups resumed'**
+  String get resumedTitle;
+
+  /// No description provided for @resumedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{source}’s next pickup is {pickup}.'**
+  String resumedMessage(String source, String pickup);
+
+  /// No description provided for @resumedMessagePlain.
+  ///
+  /// In en, this message translates to:
+  /// **'{source}’s pickups start again from today.'**
+  String resumedMessagePlain(String source);
+
+  /// No description provided for @pauseChangedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause Changed'**
+  String get pauseChangedTitle;
+
+  /// No description provided for @pauseRemovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause Removed'**
+  String get pauseRemovedTitle;
+
+  /// No description provided for @pauseNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause Not Saved'**
+  String get pauseNotSaved;
+
+  /// No description provided for @sinceUntilResumed.
+  ///
+  /// In en, this message translates to:
+  /// **'Since {date}, until resumed'**
+  String sinceUntilResumed(String date);
+
+  /// No description provided for @pausedTill.
+  ///
+  /// In en, this message translates to:
+  /// **'Till {date}'**
+  String pausedTill(String date);
+
+  /// No description provided for @noPickupsPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'No pickups while it is paused.'**
+  String get noPickupsPaused;
+
+  /// No description provided for @paymentNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment now'**
+  String get paymentNow;
+
+  /// No description provided for @newTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'New terms'**
+  String get newTerms;
+
+  /// No description provided for @rateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get rateLabel;
+
+  /// No description provided for @oneRate.
+  ///
+  /// In en, this message translates to:
+  /// **'One rate'**
+  String get oneRate;
+
+  /// No description provided for @ratePerItem.
+  ///
+  /// In en, this message translates to:
+  /// **'A rate per item'**
+  String get ratePerItem;
+
+  /// No description provided for @itemRateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'₹ per kg'**
+  String get itemRateHint;
+
+  /// No description provided for @paymentDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment day'**
+  String get paymentDay;
+
+  /// No description provided for @lastDayOfMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last day of the month'**
+  String get lastDayOfMonth;
+
+  /// No description provided for @dayOfMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} of the month'**
+  String dayOfMonth(String day);
+
+  /// No description provided for @paidBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by'**
+  String get paidBy;
+
+  /// No description provided for @amountEachDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount each payment day'**
+  String get amountEachDay;
+
+  /// No description provided for @bankNameOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank name (optional)'**
+  String get bankNameOptional;
+
+  /// No description provided for @newTermsFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'New terms from {date}'**
+  String newTermsFrom(String date);
+
+  /// No description provided for @payEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'every {day}'**
+  String payEvery(String day);
+
+  /// No description provided for @payOnMonthDay.
+  ///
+  /// In en, this message translates to:
+  /// **'on day {day} of every month'**
+  String payOnMonthDay(String day);
+
+  /// No description provided for @payOnLastDay.
+  ///
+  /// In en, this message translates to:
+  /// **'on the last day of every month'**
+  String get payOnLastDay;
+
+  /// No description provided for @byCash.
+  ///
+  /// In en, this message translates to:
+  /// **'in cash'**
+  String get byCash;
+
+  /// No description provided for @byUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'by UPI'**
+  String get byUpi;
+
+  /// No description provided for @byBank.
+  ///
+  /// In en, this message translates to:
+  /// **'to the bank'**
+  String get byBank;
+
+  /// No description provided for @byItem.
+  ///
+  /// In en, this message translates to:
+  /// **'by item'**
+  String get byItem;
+
+  /// No description provided for @paidPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {what}, {when}, {method}'**
+  String paidPlan(String what, String when, String method);
+
+  /// No description provided for @termsDateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The new terms can start today or on any later day.'**
+  String get termsDateNote;
+
+  /// No description provided for @savePaymentTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Save payment terms'**
+  String get savePaymentTerms;
+
+  /// No description provided for @termsSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment terms saved'**
+  String get termsSavedTitle;
+
+  /// No description provided for @termsSavedLater.
+  ///
+  /// In en, this message translates to:
+  /// **'{source}’s new terms start on {date}. Until then the payment stays as it is.'**
+  String termsSavedLater(String source, String date);
+
+  /// No description provided for @termsSavedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{source}’s new terms start today.'**
+  String termsSavedToday(String source);
+
+  /// No description provided for @termsNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Terms Not Saved'**
+  String get termsNotSaved;
 }
 
 class _IecLocalizationsDelegate

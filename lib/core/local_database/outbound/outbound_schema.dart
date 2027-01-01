@@ -116,6 +116,8 @@ abstract final class OutboundSchema {
       contact_phone           TEXT,
       contact_role            TEXT,
       contact_email           TEXT,
+      gstin                   TEXT,
+      pan                     TEXT,
       source_user_phone       TEXT,
       notes                   TEXT,
       photo_urls              TEXT NOT NULL DEFAULT '[]',

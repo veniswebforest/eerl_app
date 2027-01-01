@@ -74,17 +74,17 @@ class AppPhotoCapture extends StatelessWidget {
   static const double tileSize = 64;
   static const double rowHeight = 56;
 
-  /// Room above and to the right of a photo for its remove button. The add
-  /// square gets the same room, so every square lines up on one row.
-  static const double badgeRoom = 6;
+  /// Room above and to the right of a photo for its remove button, which
+  /// takes a 44 px tap around the corner and leaves the middle of the photo
+  /// to open it. It is also the gap between photos. The add square gets the
+  /// same room, so every square lines up on one row.
+  static const double badgeRoom = 16;
 
   @override
   Widget build(BuildContext context) {
     final canAdd = enabled && onCapture != null;
     if (photos.isEmpty) return _EmptyRow(field: this, canAdd: canAdd);
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.end,
       children: [
         for (final photo in photos) _PhotoTile(photo: photo),
@@ -279,7 +279,6 @@ class _PhotoTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final remove = photo.onRemove;
     return SizedBox.square(
-      key: photo.key,
       // Room for the remove button to sit on the corner.
       dimension: AppPhotoCapture.tileSize + AppPhotoCapture.badgeRoom,
       child: Stack(
@@ -288,6 +287,8 @@ class _PhotoTile extends StatelessWidget {
             left: 0,
             bottom: 0,
             child: ClipRRect(
+              // The photo itself, without the room of its remove button.
+              key: photo.key,
               borderRadius: BorderRadius.circular(10),
               child: Material(
                 color: AppColors.cool100,
@@ -314,11 +315,10 @@ class _PhotoTile extends StatelessWidget {
                   key: photo.removeKey,
                   behavior: HitTestBehavior.opaque,
                   onTap: remove,
-                  // 22 px to see, a 30 px corner to tap.
+                  // 22 px to see, on the photo's corner; 44 px to tap.
                   child: SizedBox.square(
-                    dimension: 30,
-                    child: Align(
-                      alignment: Alignment.topRight,
+                    dimension: 44,
+                    child: Center(
                       child: Container(
                         width: 22,
                         height: 22,

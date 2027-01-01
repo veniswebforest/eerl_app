@@ -1,3 +1,4 @@
+import 'package:eerl_app/features/outbound/data/outbound_answer_warning.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pickup_supervisor/features/pickup_supervisor/view/pickup_supervisor_dashboard_shell.dart';
@@ -68,5 +69,25 @@ void main() {
     await tester.pumpAndSettle();
     // The dialog's line, on top (the home card behind it reads the same).
     expect(find.text('Data Already Synced').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('a refused approval is told once, over the page that is open', (
+    tester,
+  ) async {
+    addTearDown(() => OutboundAnswerWarning.refused.value = null);
+    await openDrawerItem(tester, 'extra-pickup');
+    OutboundAnswerWarning.refused.value = 'The day has passed. Decline it.';
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Answer Not Sent').hitTestable(), findsOneWidget);
+    expect(
+      find.text('The day has passed. Decline it.').hitTestable(),
+      findsOneWidget,
+    );
+    // It is not the note under a saved extra pickup.
+    expect(find.text('Extra pickup added'), findsNothing);
+    expect(OutboundAnswerWarning.refused.value, isNull);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
   });
 }

@@ -245,6 +245,9 @@ void main() {
     expect(hotel.lastPickupOn, isNull);
     expect(hotel.attention, isA<IecNoOpenIssues>());
     expect(hotel.registeredBy, 'Rohan Desai');
+    // The source is paused: its card must not say Active.
+    expect(hotel.paused, isTrue);
+    expect(cafe.paused, isFalse);
   });
 
   test(
@@ -286,14 +289,14 @@ void main() {
       ('p-27', IecPickupState.scheduled),
       ('x-28', IecPickupState.extra),
     ]);
-    expect(source.upcoming.first.time, '08:00–10:00');
+    expect(source.upcoming.first.time, '8–10 am');
 
     final recent = {for (final r in source.recent) r.id: r};
     expect(source.recent.first.id, 'p-24');
     expect(recent['p-24']!.state, IecPickupState.collected);
     expect(recent['p-23']!.state, IecPickupState.zeroKg);
     expect(recent['p-22']!.state, IecPickupState.skipped);
-    expect(recent['p-22']!.detail, 'vehicle unavailable · Van in the garage');
+    expect(recent['p-22']!.detail, 'Vehicle not available · Van in the garage');
     expect(recent['p-21']!.state, IecPickupState.missed);
     expect(recent['p-20']!.state, IecPickupState.cancelled);
     expect(recent['p-20']!.detail, 'Closed for a function');
@@ -305,12 +308,43 @@ void main() {
     expect(source.collectedKg, '');
   });
 
+  test('who called a pickup off, and why, in words', () async {
+    await db.rawUpdate(
+      "UPDATE due_pickups SET source_cancel_reason = 'NO_MATERIAL' "
+      "WHERE id = 'p-20'",
+    );
+    await db.rawUpdate(
+      "UPDATE due_pickups SET status = 'CANCELLED', "
+      "cancel_reason = 'Pickups paused' WHERE id = 'p-21'",
+    );
+    await db.rawUpdate(
+      "UPDATE due_pickups SET status = 'DECLINED', "
+      "decline_reason = 'Van is full' WHERE id = 'p-23'",
+    );
+    await db.rawUpdate(
+      'UPDATE due_pickups SET window_start = NULL, window_end = NULL '
+      "WHERE id = 'p-26'",
+    );
+    final source = await detail();
+    final recent = {for (final r in source.recent) r.id: r};
+    expect(
+      recent['p-20']!.detail,
+      'No waste this time · Closed for a function',
+    );
+    // Not the source's doing.
+    expect(recent['p-21']!.state, IecPickupState.calledOff);
+    expect(recent['p-21']!.detail, 'Pickups paused');
+    expect(recent['p-23']!.state, IecPickupState.declined);
+    expect(recent['p-23']!.detail, 'Van is full');
+    expect(source.upcoming.first.time, 'Any time');
+  });
+
   test('what it sent that waits for me is on its page', () async {
     final source = await detail();
     final row = source.waiting.single;
     expect(row.request!.id, 'r-1');
     expect(row.request!.kind, IecRequestKind.pausePickups);
-    expect(row.detail, 'Pause pickups: Sat 2 Jan – Mon 4 Jan');
+    expect(row.detail, 'Sat 2 Jan – Mon 4 Jan');
   });
 
   test('a pickup point that is not on the phone has no page', () async {

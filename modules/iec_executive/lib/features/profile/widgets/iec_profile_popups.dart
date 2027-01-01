@@ -61,68 +61,77 @@ Future<T?> _popup<T>(
 
 /// The sync popup. Answers true when "Sync now" was pressed; with nothing
 /// waiting it shows "Everything is sent".
-Future<bool?> showIecSyncPopup(BuildContext context, IecUnsent unsent) =>
-    _popup<bool>(
-      context,
-      (context, l10n) => [
-        _closeRow(context, IecAssets.syncCloud),
-        const SizedBox(height: 20),
-        _title(unsent.nothing ? l10n.everythingSent : l10n.sendSaved),
-        const SizedBox(height: 16),
-        if (unsent.nothing) ...[
-          _message(l10n.lastSyncedMinutes(2)),
-          const SizedBox(height: 20),
-          DashboardButton(
-            key: const Key('iec-sync-back'),
-            label: l10n.back,
-            radius: 12,
-            onPressed: () => Navigator.of(context).pop(false),
-          ),
-        ] else
-          Container(
-            padding: const EdgeInsets.all(15),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.cool400),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+Future<bool?> showIecSyncPopup(
+  BuildContext context,
+  IecUnsent unsent, {
+  int minutesSinceSync = 2,
+}) => _popup<bool>(
+  context,
+  (context, l10n) => [
+    _closeRow(context, IecAssets.syncCloud),
+    const SizedBox(height: 20),
+    _title(unsent.nothing ? l10n.everythingSent : l10n.sendSaved),
+    const SizedBox(height: 16),
+    if (unsent.nothing) ...[
+      _message(
+        minutesSinceSync < 1
+            ? l10n.lastSyncedJustNow
+            : minutesSinceSync < 60
+            ? l10n.lastSyncedMinutes(minutesSinceSync)
+            : l10n.lastSyncedHours(minutesSinceSync ~/ 60),
+      ),
+      const SizedBox(height: 20),
+      DashboardButton(
+        key: const Key('iec-sync-back'),
+        label: l10n.back,
+        radius: 12,
+        onPressed: () => Navigator.of(context).pop(false),
+      ),
+    ] else
+      Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.cool400),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: AppColors.yellow50,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: SvgPicture.asset(IecAssets.syncPending),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        l10n.notSent(_counts(l10n, unsent)),
-                        style: AppTextStyles.semiboldH8_16.copyWith(
-                          color: AppColors.neutral950,
-                        ),
-                      ),
-                    ),
-                  ],
+                Container(
+                  width: 40,
+                  height: 40,
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.yellow50,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: SvgPicture.asset(IecAssets.syncPending),
                 ),
-                const SizedBox(height: 16),
-                DashboardButton(
-                  key: const Key('iec-sync-now'),
-                  label: l10n.syncNow,
-                  radius: 12,
-                  onPressed: () => Navigator.of(context).pop(true),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    l10n.notSent(_counts(l10n, unsent)),
+                    style: AppTextStyles.semiboldH8_16.copyWith(
+                      color: AppColors.neutral950,
+                    ),
+                  ),
                 ),
               ],
             ),
-          ),
-      ],
-    );
+            const SizedBox(height: 16),
+            DashboardButton(
+              key: const Key('iec-sync-now'),
+              label: l10n.syncNow,
+              radius: 12,
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+          ],
+        ),
+      ),
+  ],
+);
 
 Widget _twoButtons(
   BuildContext context, {

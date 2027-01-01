@@ -15,6 +15,7 @@ import 'package:iec_executive/features/visits/model/iec_lead.dart';
 import 'package:iec_executive/features/visits/widgets/iec_visit_fields.dart';
 import 'package:iec_executive/features/visits/widgets/iec_visit_labels.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
+import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 
 /// The business: its name and type.
 class IecBusinessSection extends StatelessWidget {
@@ -52,6 +53,11 @@ class IecBusinessSection extends StatelessWidget {
                   onSelected: (category) => draft.update(() {
                     draft.category = category;
                     draft.open = null;
+                    // An event pickup point cannot be on call.
+                    if (draft.isEvent &&
+                        draft.pattern == IecPickupPattern.onCall) {
+                      draft.pattern = null;
+                    }
                   }),
                 )
               : IecDropdown<IecLeadType>(
@@ -140,8 +146,10 @@ class IecPersonSection extends StatelessWidget {
             required: false,
             controller: draft.email,
             hint: l10n.emailHint,
+            maxLength: AppInputLimits.email,
             keyboardType: AppKeyboards.email,
             formatters: AppInputFormatters.email,
+            error: draft.emailInvalid ? l10n.emailInvalid : null,
           ),
         ),
       ],
@@ -150,12 +158,26 @@ class IecPersonSection extends StatelessWidget {
 }
 
 /// The pin, its area and the warehouse.
-class IecLocationSection extends StatelessWidget {
-  const IecLocationSection({super.key, required this.draft});
+class IecLocationSection extends StatefulWidget {
+  const IecLocationSection({super.key, required this.draft, this.locate});
 
   final IecSourceDraft draft;
 
+  /// Reads the pin; the device's GPS when left out.
+  final Future<({double lat, double lng})?> Function()? locate;
+
+  @override
+  State<IecLocationSection> createState() => _IecLocationSectionState();
+}
+
+class _IecLocationSectionState extends State<IecLocationSection> {
+  var _locating = false;
+
+  IecSourceDraft get draft => widget.draft;
+
   Future<void> _changeArea(BuildContext context) async {
+    // Else the keyboard comes back when the sheet closes.
+    FocusManager.instance.primaryFocus?.unfocus();
     final picked = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: AppColors.neutral50,
@@ -219,13 +241,37 @@ class IecLocationSection extends StatelessWidget {
       });
       return;
     }
-    final fix = await DeviceLocationService().bestAvailableCoordinates();
-    if (fix == null) return;
+    if (_locating) return;
+    setState(() => _locating = true);
+    ({double lat, double lng})? fix;
+    try {
+      fix = await (widget.locate ?? _gps)();
+    } catch (_) {
+      // Said below, as when the phone finds no position.
+    }
+    if (!mounted) return;
+    setState(() => _locating = false);
+    if (fix == null) {
+      final l10n = IecLocalizations.of(context);
+      ModuleToast.show(
+        context,
+        kind: ModuleToastKind.error,
+        title: l10n.locationNotFound,
+        message: l10n.locationNotFoundMessage,
+      );
+      return;
+    }
+    final (:lat, :lng) = fix;
     draft.update(() {
       draft.pinned = true;
-      draft.lat = fix.latitude;
-      draft.lng = fix.longitude;
+      draft.lat = lat;
+      draft.lng = lng;
     });
+  }
+
+  static Future<({double lat, double lng})?> _gps() async {
+    final fix = await DeviceLocationService().bestAvailableCoordinates();
+    return fix == null ? null : (lat: fix.latitude, lng: fix.longitude);
   }
 
   /// The pin, in one row: tap to set it to where the phone is, and tap again
@@ -253,7 +299,19 @@ class IecLocationSection extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               children: [
-                SvgPicture.asset(IecAssets.pinTarget, width: 24, height: 24),
+                if (_locating)
+                  const SizedBox.square(
+                    dimension: 24,
+                    child: Padding(
+                      padding: EdgeInsets.all(2),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: AppColors.primary500,
+                      ),
+                    ),
+                  )
+                else
+                  SvgPicture.asset(IecAssets.pinTarget, width: 24, height: 24),
                 const SizedBox(width: 12),
                 Expanded(
                   child: draft.pinned

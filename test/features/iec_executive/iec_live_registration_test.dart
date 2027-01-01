@@ -82,6 +82,10 @@ void main() {
     form.contact.text = 'Vikram';
     form.mobile.text = '9825077881';
     form.rate.text = '12';
+    form.address = 'Station Road, Surat';
+    form.email.text = 'Owner@Sagar.in';
+    form.gstin.text = '24ABCDE1234F1Z5';
+    form.pan.text = 'ABCDE1234F';
     expect(form.complete, isTrue);
 
     await IecLiveRegistrations.save(live, form, IecLocalizationsEn());
@@ -94,6 +98,10 @@ void main() {
     expect(body['warehouseId'], 'w1');
     expect(body['materialMode'], 'MIXED');
     expect(body.containsKey('itemIds'), isFalse);
+    expect(body['address'], 'Station Road, Surat');
+    expect(body['contactEmail'], 'owner@sagar.in');
+    expect(body['gstin'], '24ABCDE1234F1Z5');
+    expect(body['pan'], 'ABCDE1234F');
     expect(body['schedule'], {
       'id': isA<String>(),
       'pattern': 'WEEKLY',
@@ -124,5 +132,11 @@ void main() {
     expect(again.window, IecTimeWindow.morning);
     expect(again.payment, IecPaymentType.perKg);
     expect(again.complete, isTrue);
+    // A rejected registration is sent again with everything it had.
+    expect(again.rate.text, '12');
+    expect(again.address, 'Station Road, Surat');
+    expect(again.gstin.text, '24ABCDE1234F1Z5');
+    expect(again.pan.text, 'ABCDE1234F');
+    expect(row.documents, '24ABCDE1234F1Z5 · ABCDE1234F');
   });
 }

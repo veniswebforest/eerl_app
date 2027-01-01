@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
+import 'package:eerl_app/shared/widgets/dashboard/dashboard_tap_area.dart';
 
 /// One pill of a [DashboardFilterChips] row.
 class DashboardFilterChip {
@@ -31,22 +32,19 @@ class DashboardFilterChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 30,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (var i = 0; i < chips.length; i++) ...[
-              if (i > 0) const SizedBox(width: 6),
-              _Chip(
-                chip: chips[i],
-                selected: i == selectedIndex,
-                onTap: () => onSelected(i),
-              ),
-            ],
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var i = 0; i < chips.length; i++) ...[
+            if (i > 0) const SizedBox(width: 6),
+            _Chip(
+              chip: chips[i],
+              selected: i == selectedIndex,
+              onTap: () => onSelected(i),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -70,34 +68,37 @@ class _Chip extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      child: Material(
-        color: selected ? AppColors.primary500 : AppColors.neutral50,
-        shape: StadiumBorder(
-          side: selected
-              ? BorderSide.none
-              : const BorderSide(color: AppColors.chipBorder),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: chip.key,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  chip.label,
-                  style: AppTextStyles.semiboldH10_12.copyWith(
-                    color: labelColor,
+      child: DashboardTapArea(
+        onTap: onTap,
+        child: Material(
+          color: selected ? AppColors.primary500 : AppColors.neutral50,
+          shape: StadiumBorder(
+            side: selected
+                ? BorderSide.none
+                : const BorderSide(color: AppColors.chipBorder),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: chip.key,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    chip.label,
+                    style: AppTextStyles.semiboldH10_12.copyWith(
+                      color: labelColor,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '${chip.count}',
-                  style: AppTextStyles.boldH9_12.copyWith(color: countColor),
-                ),
-              ],
+                  const SizedBox(width: 4),
+                  Text(
+                    '${chip.count}',
+                    style: AppTextStyles.boldH9_12.copyWith(color: countColor),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

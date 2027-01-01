@@ -190,6 +190,11 @@ class OutboundWrites {
     String? agreementEndsOn,
   }) => _tx((txn) async {
     String? col(String key) => row[key] as String?;
+    // An edit that sends the photos it already has keeps them on the phone.
+    final sentPhotos = body['photoUrls'];
+    final photos = photoIds.isNotEmpty || sentPhotos is! List
+        ? photoIds
+        : sentPhotos;
     // A lead that is a source already is not registered a second time (the
     // server's `422 LEAD_CONVERTED`): the save goes to that source, as an
     // update, without the lead's id.
@@ -226,10 +231,12 @@ class OutboundWrites {
       'contact_phone': col('contact_phone'),
       'source_user_phone': col('source_user_phone'),
       'notes': col('notes'),
-      'photo_urls': jsonEncode(photoIds),
+      'photo_urls': jsonEncode(photos),
       'lead_id': col('lead_id'),
       'contact_role': col('contact_role'),
       'contact_email': col('contact_email'),
+      'gstin': col('gstin'),
+      'pan': col('pan'),
       'agreement_id': agreementId,
       'agreement_ends_on': agreementEndsOn,
     };
@@ -237,12 +244,12 @@ class OutboundWrites {
       INSERT INTO outbound_sources (id, number, status, name, category_id, category_name, material_mode,
         is_event, area_id, area_name, city_name, warehouse_id, address, lat, lng, contact_name, contact_phone,
         source_user_phone, notes, photo_urls, registered_by_id, registered_by_name, lead_id, revision,
-        contact_role, contact_email, iec_owner_id, iec_owner_name, iec_owner_phone, agreement_status, agreement_ends_on,
-        submitted_at, updated_at, sync_state)
+        contact_role, contact_email, gstin, pan, iec_owner_id, iec_owner_name, iec_owner_phone, agreement_status,
+        agreement_ends_on, submitted_at, updated_at, sync_state)
       VALUES (:id, NULL, 'PENDING_APPROVAL', :name, :category_id, :category_name, :material_mode,
         :is_event, :area_id, :area_name, :city_name, :warehouse_id, :address, :lat, :lng, :contact_name, :contact_phone,
         :source_user_phone, :notes, :photo_urls, :me, :my_name, :lead_id, 1,
-        :contact_role, :contact_email, :me, :my_name, :my_phone,
+        :contact_role, :contact_email, :gstin, :pan, :me, :my_name, :my_phone,
         CASE WHEN :agreement_id IS NULL THEN NULL ELSE 'DRAFT' END, :agreement_ends_on,
         :now, :now, 'pending')
       ON CONFLICT (id) DO UPDATE SET
@@ -252,6 +259,7 @@ class OutboundWrites {
         address = excluded.address, lat = excluded.lat, lng = excluded.lng, contact_name = excluded.contact_name,
         contact_phone = excluded.contact_phone, source_user_phone = excluded.source_user_phone,
         contact_role = excluded.contact_role, contact_email = excluded.contact_email,
+        gstin = excluded.gstin, pan = excluded.pan,
         agreement_status = COALESCE(outbound_sources.agreement_status, excluded.agreement_status),
         agreement_ends_on = COALESCE(excluded.agreement_ends_on, outbound_sources.agreement_ends_on),
         notes = excluded.notes, photo_urls = excluded.photo_urls, updated_at = excluded.updated_at,
@@ -346,6 +354,17 @@ class OutboundWrites {
     List<Map<String, Object?>> itemRates = const [],
   }) => _tx((txn) async {
     final termsId = terms['id']! as String;
+    // The server replaces a version that starts the same day; so does the
+    // phone, or two versions of one day would both be in force.
+    final sameDay = {'id': sourceId, 'from': terms['effective_from']};
+    await _run(txn, '''
+      DELETE FROM source_item_rates WHERE terms_id IN (SELECT id FROM source_payment_terms
+        WHERE source_id = :id AND effective_from = :from)''', sameDay);
+    await _run(
+      txn,
+      'DELETE FROM source_payment_terms WHERE source_id = :id AND effective_from = :from',
+      sameDay,
+    );
     await txn.insert('source_payment_terms', {...terms, 'source_id': sourceId});
     for (final rate in itemRates) {
       await txn.insert('source_item_rates', {...rate, 'terms_id': termsId});

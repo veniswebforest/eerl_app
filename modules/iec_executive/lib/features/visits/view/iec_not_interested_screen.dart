@@ -51,6 +51,7 @@ class _IecNotInterestedScreenState extends State<IecNotInterestedScreen> {
     return IecLeadPage(
       key: const Key('iec-not-interested-screen'),
       title: l10n.outcomeNotInterested,
+      pinBottom: true,
       bottom: [
         DashboardButton(
           key: const Key('iec-close-lead'),
@@ -91,7 +92,10 @@ class _IecNotInterestedScreenState extends State<IecNotInterestedScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  '${widget.lead.name} · ${widget.lead.area}',
+                  [
+                    widget.lead.name,
+                    widget.lead.area,
+                  ].where((part) => part.trim().isNotEmpty).join(' · '),
                   style: AppTextStyles.semiboldH8_16.copyWith(
                     color: AppColors.neutral900,
                   ),

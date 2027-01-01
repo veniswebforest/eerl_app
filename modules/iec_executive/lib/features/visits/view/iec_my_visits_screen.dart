@@ -19,7 +19,12 @@ class IecMyVisitsScreen extends StatefulWidget {
     required this.data,
     required this.onLogVisit,
     required this.onOpenLead,
+    this.filter = 0,
   });
+
+  /// The filter it opens with: 0 All, 1 Follow-ups due, 2 New this week,
+  /// 3 Closed. Home's counts open their own list.
+  final int filter;
 
   final IecVisitsData data;
   final VoidCallback onLogVisit;
@@ -30,7 +35,7 @@ class IecMyVisitsScreen extends StatefulWidget {
 }
 
 class _IecMyVisitsScreenState extends State<IecMyVisitsScreen> {
-  var _tab = 0;
+  late var _tab = widget.filter;
   var _query = '';
 
   List<IecLead> get _shown {
@@ -40,7 +45,8 @@ class _IecMyVisitsScreenState extends State<IecMyVisitsScreen> {
       for (final lead in widget.data.leads)
         if (switch (_tab) {
               1 => lead.dueBy(today),
-              2 => lead.closed,
+              2 => lead.newThisWeek,
+              3 => lead.closed,
               _ => true,
             } &&
             (query.isEmpty ||
@@ -92,7 +98,12 @@ class _IecMyVisitsScreenState extends State<IecMyVisitsScreen> {
         ),
         const SizedBox(height: 16),
         DashboardSegmentChips(
-          labels: [l10n.filterAll, l10n.followUpsDue, l10n.filterClosed],
+          labels: [
+            l10n.filterAll,
+            l10n.followUpsDue,
+            l10n.filterNewThisWeek,
+            l10n.filterClosed,
+          ],
           selectedIndex: _tab,
           onSelected: (i) => setState(() => _tab = i),
         ),
@@ -137,7 +148,10 @@ class _IecMyVisitsScreenState extends State<IecMyVisitsScreen> {
   Widget _empty(IecLocalizations l10n) => IecEmptyBlock(
     key: const Key('iec-visits-empty'),
     illustration: SvgPicture.asset(IecAssets.noVisits, width: 217, height: 215),
-    title: l10n.noVisitsTitle,
-    message: l10n.noVisitsMessage,
+    // Visits are there, only not under this filter or search.
+    title: widget.data.leads.isEmpty ? l10n.noVisitsTitle : l10n.noMatchTitle,
+    message: widget.data.leads.isEmpty
+        ? l10n.noVisitsMessage
+        : l10n.noVisitsMatch,
   );
 }

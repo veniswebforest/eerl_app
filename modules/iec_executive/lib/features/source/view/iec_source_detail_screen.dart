@@ -13,12 +13,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:iec_executive/core/iec_assets.dart';
 import 'package:iec_executive/core/iec_layout.dart';
-import 'package:iec_executive/core/iec_coming_soon.dart';
 import 'package:iec_executive/core/iec_navigation.dart';
+import 'package:iec_executive/core/widgets/iec_save.dart';
 import 'package:iec_executive/features/inbox/data/iec_inbox_mock_data.dart';
+import 'package:iec_executive/features/inbox/widgets/iec_request_kind_title.dart';
 import 'package:iec_executive/features/request/view/iec_request_screen.dart';
+import 'package:iec_executive/features/source/model/iec_plan_words.dart';
 import 'package:iec_executive/features/source/model/iec_source_detail.dart';
+import 'package:iec_executive/features/source/model/iec_source_plan.dart';
 import 'package:iec_executive/features/source/view/iec_cancel_pickup_screen.dart';
+import 'package:iec_executive/features/source/view/iec_change_schedule_screen.dart';
+import 'package:iec_executive/features/source/view/iec_pause_screen.dart';
+import 'package:iec_executive/features/source/view/iec_payment_terms_screen.dart';
+import 'package:iec_executive/features/source/widgets/iec_plan_parts.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 import 'package:intl/intl.dart';
 
@@ -30,6 +37,10 @@ class IecSourceDetailScreen extends StatefulWidget {
     required this.source,
     this.onCancelPickup,
     this.onDecide,
+    this.onSaveSchedule,
+    this.onSavePause,
+    this.onEndPause,
+    this.onSaveTerms,
   });
 
   final IecSourceDetail source;
@@ -49,14 +60,39 @@ class IecSourceDetailScreen extends StatefulWidget {
   )?
   onDecide;
 
+  /// Save a new schedule, a pause (new or changed), the end of one and new
+  /// payment terms. Left out on sample data: the page then keeps the change
+  /// itself.
+  final Future<void> Function(IecSchedule schedule)? onSaveSchedule;
+  final Future<void> Function(IecPause pause)? onSavePause;
+  final Future<void> Function(IecPause pause)? onEndPause;
+  final Future<void> Function(IecPaymentTerms terms, DateTime from)?
+  onSaveTerms;
+
   @override
   State<IecSourceDetailScreen> createState() => _IecSourceDetailScreenState();
 }
 
-class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
-  late final _upcoming = [...widget.source.upcoming];
-  late final _recent = [...widget.source.recent];
-  late final _waiting = [...widget.source.waiting];
+class _IecSourceDetailScreenState extends State<IecSourceDetailScreen>
+    with IecSaver {
+  late var _upcoming = [...widget.source.upcoming];
+  late var _recent = [...widget.source.recent];
+  late var _waiting = [...widget.source.waiting];
+  late var _plan = widget.source.plan;
+  late var _paused = widget.source.paused;
+
+  @override
+  void didUpdateWidget(IecSourceDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Read again from the phone, e.g. after a cancel or a decision.
+    if (oldWidget.source != widget.source) {
+      _upcoming = [...widget.source.upcoming];
+      _recent = [...widget.source.recent];
+      _waiting = [...widget.source.waiting];
+      _plan = widget.source.plan;
+      _paused = widget.source.paused;
+    }
+  }
 
   IecSourceDetail get _source => widget.source;
 
@@ -65,34 +101,13 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
       context,
       (_) => IecCancelPickupScreen(
         onSubmit: widget.onCancelPickup,
-        source: IecSourceDetail(
-          name: _source.name,
-          number: _source.number,
-          activeSince: _source.activeSince,
-          area: _source.area,
-          category: _source.category,
-          materialMode: _source.materialMode,
-          material: _source.material,
-          schedule: _source.schedule,
-          route: _source.route,
-          agreementTill: _source.agreementTill,
-          payment: _source.payment,
-          contactName: _source.contactName,
-          contactRole: _source.contactRole,
-          contactPhone: _source.contactPhone,
-          supervisorName: _source.supervisorName,
-          supervisorPhone: _source.supervisorPhone,
-          month: _source.month,
-          collectedKg: _source.collectedKg,
-          collected: _source.collected,
-          planned: _source.planned,
-          upcoming: _upcoming,
-        ),
+        source: _source.copyWith(upcoming: _toCome),
       ),
     );
     if (cancelled == null || !mounted) return;
     setState(() {
-      _upcoming.remove(cancelled);
+      // Gone already when the phone's data was read again meanwhile.
+      if (!_upcoming.remove(cancelled)) return;
       _recent.insert(
         0,
         IecPickupRow(
@@ -102,6 +117,134 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
         ),
       );
     });
+  }
+
+  /// The pickups to come that no pause takes away. The server cancels the
+  /// others once it has the pause; until then they are only left out.
+  List<IecPickupRow> get _toCome => [
+    for (final row in _upcoming)
+      if (!(_plan?.pauses.any((pause) => pause.covers(row.date)) ?? false)) row,
+  ];
+
+  /// What a form works on: the page as it shows now.
+  IecSourceDetail get _shown => _source.copyWith(upcoming: _toCome);
+
+  /// On sample data nothing is read again: the page keeps the new plan.
+  void _keep(IecSourcePlan plan) => setState(() {
+    _plan = plan;
+    _paused = plan.pauseNow != null;
+  });
+
+  Future<void> _changeSchedule(IecSourcePlan plan) async {
+    final l10n = IecLocalizations.of(context);
+    final schedule = await pushIecScreen<IecSchedule>(
+      context,
+      (_) => IecChangeScheduleScreen(
+        source: _shown,
+        plan: plan,
+        onSave: widget.onSaveSchedule,
+      ),
+    );
+    if (schedule == null || !mounted || widget.onSaveSchedule != null) return;
+    _keep(
+      plan.copyWith(
+        schedules: [
+          for (final version in plan.schedules)
+            if (version.from.isBefore(schedule.startsOn)) version,
+          IecScheduleVersion(
+            from: schedule.startsOn,
+            summary: IecPlanWords(l10n).schedule(schedule),
+            schedule: schedule,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Pause pickups, or change the [pause] given.
+  Future<void> _openPause(IecSourcePlan plan, [IecPause? pause]) async {
+    final change = await pushIecScreen<IecPauseChange>(
+      context,
+      (_) => IecPauseScreen(
+        source: _shown,
+        plan: plan,
+        pause: pause,
+        onSave: widget.onSavePause,
+        onEnd: widget.onEndPause,
+      ),
+    );
+    if (change == null || !mounted || widget.onSavePause != null) return;
+    _keep(
+      plan.copyWith(
+        pauses: [
+          for (final other in plan.pauses)
+            if (other != pause) other,
+          if (!change.ended)
+            IecPause(
+              // Stands for the id the phone gives a saved one.
+              id: change.pause.id ?? 'sample-${plan.pauses.length}',
+              from: change.pause.from,
+              to: change.pause.to,
+              reason: change.pause.reason,
+            ),
+        ]..sort((a, b) => a.from.compareTo(b.from)),
+      ),
+    );
+  }
+
+  /// Resume pickups, straight from the page.
+  Future<void> _resume(IecSourcePlan plan, IecPause pause) async {
+    final l10n = IecLocalizations.of(context);
+    final yes = await askIecEndPause(
+      context,
+      source: _source,
+      plan: plan,
+      pause: pause,
+    );
+    if (!yes || !mounted) return;
+    final end = widget.onEndPause;
+    final saved = await saveFirst(
+      end == null ? null : () => end(pause),
+      failedTitle: l10n.pauseNotSaved,
+    );
+    if (!saved || !mounted) return;
+    if (end == null) {
+      _keep(
+        plan.copyWith(
+          pauses: [
+            for (final other in plan.pauses)
+              if (other != pause) other,
+          ],
+        ),
+      );
+    }
+    await showIecResumedPopup(
+      context,
+      source: _source,
+      plan: plan,
+      pause: pause,
+    );
+  }
+
+  Future<void> _newTerms(IecSourcePlan plan) async {
+    final version = await pushIecScreen<IecTermsVersion>(
+      context,
+      (_) => IecPaymentTermsScreen(
+        source: _source,
+        plan: plan,
+        onSave: widget.onSaveTerms,
+      ),
+    );
+    if (version == null || !mounted || widget.onSaveTerms != null) return;
+    _keep(
+      plan.copyWith(
+        terms: [
+          for (final other in plan.terms)
+            if (!DateUtils.isSameDay(other.from, version.from)) other,
+          version,
+        ]..sort((a, b) => a.from.compareTo(b.from)),
+      ),
+    );
   }
 
   Future<void> _openRequest(IecWaitingRow row) async {
@@ -132,8 +275,19 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
     final locale = Localizations.localeOf(context).toString();
     final padding = MediaQuery.paddingOf(context);
     final source = _source;
-    // Changing the schedule, pausing and new payment terms have no frames yet.
-    void comingSoon() => showIecComingSoon(context);
+    final words = IecPlanWords(l10n);
+    final plan = _plan;
+    // A pickup point that has ended is only read.
+    final canChange = plan != null && plan.canChange;
+    final pauseNow = plan?.pauseNow;
+    final toCome = _toCome;
+    // The page's own copy of a change made on sample data.
+    final ownSchedule = widget.onSaveSchedule == null
+        ? plan?.scheduleNow?.summary
+        : null;
+    final ownTerms = widget.onSaveTerms == null
+        ? plan?.termsNow?.summary
+        : null;
     const gap = SizedBox(height: 12);
 
     return Scaffold(
@@ -168,10 +322,8 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
                 gap,
                 // 1. Where it stands: active, and until when.
                 AppDetailStatusBanner(
-                  tone: source.paused
-                      ? AppDetailTone.pending
-                      : AppDetailTone.done,
-                  title: source.paused ? l10n.statusPaused : l10n.active,
+                  tone: _paused ? AppDetailTone.pending : AppDetailTone.done,
+                  title: _paused ? l10n.statusPaused : l10n.active,
                   detailLabel: source.agreementTill == null
                       ? null
                       : l10n.agreementTillLabel,
@@ -182,6 +334,16 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
                           locale,
                         ).format(source.agreementTill!),
                 ),
+                for (final pause in plan?.pauses ?? const <IecPause>[]) ...[
+                  gap,
+                  _pauseCard(
+                    l10n,
+                    words,
+                    pause,
+                    now: pause == pauseNow,
+                    onChange: canChange ? () => _openPause(plan, pause) : null,
+                  ),
+                ],
                 gap,
                 // 2. This month's pickups, with the kind of source.
                 AppDetailHero(
@@ -214,28 +376,40 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: _parted([
                       _field(l10n.materialSection, source.material),
-                      _field(l10n.scheduleSection, source.schedule),
+                      _field(
+                        l10n.scheduleSection,
+                        IecPlanWords.easyTimes(ownSchedule ?? source.schedule),
+                        planned: [
+                          for (final version
+                              in plan?.schedulesToCome ??
+                                  const <IecScheduleVersion>[])
+                            words.planned(
+                              version.from,
+                              IecPlanWords.easyTimes(version.summary),
+                            ),
+                        ],
+                      ),
                       // Not on the IEC's phone until the server sends it.
                       _field(l10n.routeAndVehicle, source.route),
                       _field(
                         l10n.paymentSection,
-                        source.payment,
-                        trailing: InkWell(
-                          onTap: comingSoon,
-                          borderRadius: BorderRadius.circular(6),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 2,
-                            ),
-                            child: Text(
-                              l10n.edit,
-                              style: AppTextStyles.semiboldH9_14.copyWith(
-                                color: AppColors.linkGreen,
-                              ),
-                            ),
-                          ),
-                        ),
+                        // Without terms on the phone the link still has its
+                        // place.
+                        (ownTerms ?? source.payment).trim().isEmpty && canChange
+                            ? l10n.noPayment
+                            : ownTerms ?? source.payment,
+                        planned: [
+                          for (final version
+                              in plan?.termsToCome ?? const <IecTermsVersion>[])
+                            words.planned(version.from, version.summary),
+                        ],
+                        trailing: canChange
+                            ? _link(
+                                const Key('iec-edit-payment'),
+                                l10n.edit,
+                                () => _newTerms(plan),
+                              )
+                            : null,
                       ),
                     ]),
                   ),
@@ -269,9 +443,22 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
                   ),
                 ),
                 gap,
-                _list(l10n.upcomingPickups, [
-                  for (final row in _upcoming) _pickup(l10n, locale, row),
-                ], l10n.noPickupsPlanned),
+                _list(
+                  l10n.upcomingPickups,
+                  [for (final row in toCome) _pickup(l10n, locale, row)],
+                  _paused
+                      ? [
+                          l10n.noPickupsPaused,
+                          if (pauseNow?.to case final to?
+                              when plan!.knowsPickupDays)
+                            if (plan.nextPickup(
+                                  DateTime(to.year, to.month, to.day + 1),
+                                )
+                                case final next?)
+                              '${l10n.pickupsStartAgain(words.day(next))}.',
+                        ].join(' ')
+                      : l10n.noPickupsPlanned,
+                ),
                 gap,
                 _list(l10n.recentPickups, [
                   for (final row in _recent) _pickup(l10n, locale, row),
@@ -301,7 +488,12 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      row.requestIndex == 0
+                                      row.request != null
+                                          ? iecRequestKindTitle(
+                                              l10n,
+                                              row.request!.kind,
+                                            )
+                                          : row.requestIndex == 0
                                           ? l10n.requestScheduleChange
                                           : l10n.personSection,
                                       style: _strong,
@@ -309,6 +501,9 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
                                     const SizedBox(height: 2),
                                     Text(
                                       row.detail,
+                                      // The request itself has all of it.
+                                      maxLines: 4,
+                                      overflow: TextOverflow.ellipsis,
                                       style: _grey.copyWith(
                                         color: AppColors.neutral700,
                                       ),
@@ -339,48 +534,65 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
                   l10n.nothingWaiting,
                   separated: false,
                 ),
-                gap,
-                Row(
-                  children: [
-                    Expanded(
-                      child: DashboardButton(
-                        label: l10n.changeSchedule,
-                        variant: DashboardButtonVariant.outlined,
-                        radius: 12,
-                        onPressed: comingSoon,
+                if (canChange) ...[
+                  gap,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DashboardButton(
+                          key: const Key('iec-change-schedule'),
+                          label: l10n.changeSchedule,
+                          variant: DashboardButtonVariant.outlined,
+                          radius: 12,
+                          onPressed: () => _changeSchedule(plan),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: DashboardButton(
-                        label: l10n.kindPausePickups,
-                        variant: DashboardButtonVariant.outlined,
-                        radius: 12,
-                        onPressed: comingSoon,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: pauseNow == null
+                            ? DashboardButton(
+                                key: const Key('iec-pause-pickups'),
+                                label: l10n.kindPausePickups,
+                                variant: DashboardButtonVariant.outlined,
+                                radius: 12,
+                                onPressed: () => _openPause(plan),
+                              )
+                            : DashboardButton(
+                                key: const Key('iec-resume-pickups'),
+                                label: l10n.resumePickups,
+                                radius: 12,
+                                onPressed: saving
+                                    ? null
+                                    : () => _resume(plan, pauseNow),
+                              ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                DashboardButton(
-                  key: const Key('iec-cancel-for-source'),
-                  label: l10n.cancelForSource,
-                  icon: IecAssets.cancelPickup,
-                  iconSize: 18,
-                  variant: DashboardButtonVariant.outlinedDanger,
-                  height: 50,
-                  radius: 12,
-                  textStyle: AppTextStyles.boldH7_16.copyWith(fontSize: 15),
-                  // With nothing planned it says so instead of opening the form.
-                  onPressed: _upcoming.isEmpty
-                      ? () => ModuleToast.show(
-                          context,
-                          kind: ModuleToastKind.info,
-                          title: l10n.noPickupsPlannedTitle,
-                          message: l10n.noPickupsPlanned,
-                        )
-                      : _cancelPickup,
-                ),
+                    ],
+                  ),
+                ],
+                // Nothing to call off while every pickup is paused.
+                if (!_paused || toCome.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  DashboardButton(
+                    key: const Key('iec-cancel-for-source'),
+                    label: l10n.cancelForSource,
+                    icon: IecAssets.cancelPickup,
+                    iconSize: 18,
+                    variant: DashboardButtonVariant.outlinedDanger,
+                    height: 50,
+                    radius: 12,
+                    textStyle: AppTextStyles.boldH7_16.copyWith(fontSize: 15),
+                    // With nothing planned it says so instead of opening the
+                    // form.
+                    onPressed: toCome.isEmpty
+                        ? () => ModuleToast.show(
+                            context,
+                            kind: ModuleToastKind.info,
+                            title: l10n.noPickupsPlannedTitle,
+                            message: l10n.noPickupsPlanned,
+                          )
+                        : _cancelPickup,
+                  ),
+                ],
               ],
             ),
           ),
@@ -408,9 +620,91 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
     ],
   ];
 
-  /// Label over value across the card; nothing when there is no value.
-  Widget? _field(String label, String value, {Widget? trailing}) =>
-      value.trim().isEmpty
+  Widget _link(Key key, String label, VoidCallback onTap) => InkWell(
+    key: key,
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(6),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      child: Center(
+        widthFactor: 1,
+        child: Text(
+          label,
+          style: AppTextStyles.semiboldH9_14.copyWith(
+            color: AppColors.linkGreen,
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// A pause under way or to come: its days, why, and the way to change it.
+  Widget _pauseCard(
+    IecLocalizations l10n,
+    IecPlanWords words,
+    IecPause pause, {
+    required bool now,
+    required VoidCallback? onChange,
+  }) {
+    final why = words.pauseReason(pause);
+    final to = pause.to;
+    return Container(
+      key: Key(now ? 'iec-pause-now' : 'iec-pause-planned'),
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      decoration: BoxDecoration(
+        color: AppColors.warnBackground,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.warnBorder),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  now ? l10n.statusPaused : l10n.pausePlanned,
+                  style: AppTextStyles.mediumSH9_12.copyWith(
+                    color: AppColors.warnText,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  !now
+                      ? words.range(pause.from, to)
+                      : to == null
+                      ? l10n.sinceUntilResumed(words.day(pause.from))
+                      : l10n.pausedTill(words.day(to)),
+                  style: _strong,
+                ),
+                if (why.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(why, style: _grey.copyWith(color: AppColors.neutral700)),
+                ],
+              ],
+            ),
+          ),
+          if (onChange != null) ...[
+            const SizedBox(width: 8),
+            _link(
+              Key(now ? 'iec-change-pause-now' : 'iec-change-pause'),
+              l10n.change,
+              onChange,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Label over value across the card, and what is planned after it;
+  /// nothing when there is no value.
+  Widget? _field(
+    String label,
+    String value, {
+    Widget? trailing,
+    List<String> planned = const [],
+  }) => value.trim().isEmpty
       ? null
       : Row(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -422,6 +716,7 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
                   Text(label, style: _label),
                   const SizedBox(height: 3),
                   Text(value, style: _strong.copyWith(height: 20 / 14)),
+                  for (final line in planned) IecPlannedLine(line),
                 ],
               ),
             ),
@@ -547,12 +842,27 @@ class _IecSourceDetailScreenState extends State<IecSourceDetailScreen> {
         AppColors.red600,
         null,
       ),
+      IecPickupState.calledOff => (
+        l10n.stateCancelled,
+        AppColors.mutedFill,
+        AppColors.tagGreyDeep,
+        null,
+      ),
+      IecPickupState.declined => (
+        l10n.statusDeclined,
+        AppColors.red100,
+        AppColors.red600,
+        null,
+      ),
     };
     // A weight or time is bold; a reason is a quiet line.
     final reason =
         row.state == IecPickupState.skipped ||
         row.state == IecPickupState.zeroKg ||
-        row.state == IecPickupState.missed;
+        row.state == IecPickupState.missed ||
+        row.state == IecPickupState.cancelled ||
+        row.state == IecPickupState.calledOff ||
+        row.state == IecPickupState.declined;
     // A slim bar in the status colour, as on the other status lists.
     return IntrinsicHeight(
       child: Row(

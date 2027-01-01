@@ -1,5 +1,6 @@
 import 'package:eerl_app/core/local_database/app_database.dart';
 import 'package:iec_executive/features/home/model/iec_home_data.dart';
+import 'package:iec_executive/features/live/iec_live_notifications.dart';
 import 'package:iec_executive/features/live/iec_live_registrations.dart';
 import 'package:iec_executive/features/register_source/model/iec_source_draft.dart';
 import 'package:iec_executive/features/registrations/model/iec_registration.dart';
@@ -75,6 +76,23 @@ class IecLiveData {
           );
     }
 
+    // Two cities can each have an area of one name: those say their city.
+    final areaRows = await q.areaPicker();
+    final sameName = <String, int>{};
+    for (final row in areaRows) {
+      sameName.update(_text(row['name']), (n) => n + 1, ifAbsent: () => 1);
+    }
+    final areas = [
+      for (final row in areaRows)
+        (
+          id: '${row['id']}',
+          name: sameName[_text(row['name'])] == 1
+              ? _text(row['name'])
+              : '${_text(row['name'])}, ${_text(row['city_name'])}',
+        ),
+    ];
+    final areaNames = {for (final area in areas) area.id: area.name};
+
     final inbox = await q.iecInboxCounts();
     final leads = <IecLead>[];
     final mobiles = <String, String>{};
@@ -97,8 +115,14 @@ class IecLiveData {
           mobile: phone,
           address: address,
           street: address.split(',').first,
-          area: _text(row['area_name']),
+          area: areaNames['${row['area_id']}'] ?? _text(row['area_name']),
           followUpOn: _day(row['next_follow_up_on']),
+          lat: (row['lat'] as num?)?.toDouble(),
+          lng: (row['lng'] as num?)?.toDouble(),
+          registered: row['status'] == 'CONVERTED',
+          // The same rule as Home's count.
+          newThisWeek:
+              _text(row['created_at']).compareTo(session.clock.weekStart) >= 0,
           // A customer suggested this business (4 Dec 2026).
           recommendedBy: _text(row['recommended_by_name']).isEmpty
               ? null
@@ -120,8 +144,6 @@ class IecLiveData {
     List<IecChoice> choices(List<Map<String, Object?>> rows) => [
       for (final row in rows) (id: '${row['id']}', name: '${row['name']}'),
     ];
-    final areas = choices(await q.areaPicker());
-
     final options = IecSourceOptions(
       categories: choices(await q.sourceCategoryPicker()),
       areas: areas,
@@ -161,7 +183,7 @@ class IecLiveData {
         minutesSinceSync: synced == null
             ? 0
             : DateTime.now().difference(synced).inMinutes.clamp(0, 100000),
-        unreadNotifications: 0,
+        unreadNotifications: await q.roleUnreadCount(IecLiveNotifications.role),
         newLeadsThisWeek: _int(counts['new_leads_this_week']),
         followUpsDueToday: (await q.followUpsDue()).length,
         waitingForApproval: _int(counts['waiting_for_approval']),
@@ -179,7 +201,14 @@ class IecLiveData {
           registeredByMe: registeredByMe
               .where((row) => active.contains(row['status']))
               .length,
-          needAttention: points.where((row) => _int(row['missed']) > 0).length,
+          // As the list marks them: missed pickups, or requests that wait.
+          needAttention: (await q.iecPickupPointCards())
+              .where(
+                (row) =>
+                    row['looked_after_by_me'] == 1 &&
+                    (_int(row['missed']) > 0 || _int(row['waiting']) > 0),
+              )
+              .length,
         ),
       ),
     );

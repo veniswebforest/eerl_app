@@ -82,12 +82,19 @@ class IecPickupPointCard extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              DashboardStatusChip(
-                label: l10n.statusActive,
-                background: AppColors.primary50,
-                foreground: AppColors.primary500,
-                icon: IecAssets.activeStatus,
-              ),
+              point.paused
+                  ? DashboardStatusChip(
+                      label: l10n.statusPaused,
+                      background: AppStatusColors.pendingSoft,
+                      foreground: AppStatusColors.pendingText,
+                      icon: IecAssets.waiting,
+                    )
+                  : DashboardStatusChip(
+                      label: l10n.statusActive,
+                      background: AppColors.primary50,
+                      foreground: AppColors.primary500,
+                      icon: IecAssets.activeStatus,
+                    ),
               grey(switch (point.category) {
                 IecPickupCategory.weekly => l10n.categoryWeekly,
                 IecPickupCategory.onCall => l10n.categoryOnCall,

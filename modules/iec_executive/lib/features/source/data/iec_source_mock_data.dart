@@ -1,7 +1,36 @@
 import 'package:iec_executive/features/source/model/iec_source_detail.dart';
+import 'package:iec_executive/features/source/model/iec_source_plan.dart';
 
 /// Static values of the "Source Detail" frames.
 abstract final class IecSourceMockData {
+  /// The frames' day is Thu 22 Oct.
+  static final _plan = IecSourcePlan(
+    today: DateTime(2026, 10, 22),
+    schedules: [
+      IecScheduleVersion(
+        from: DateTime(2026, 3, 12),
+        summary: 'Every Mon, Wed and Fri, 8–10 am',
+        schedule: IecSchedule(
+          pattern: IecSchedulePattern.weekly,
+          startsOn: DateTime(2026, 3, 12),
+          weekdays: const {1, 3, 5},
+          slots: const [('08:00', '10:00')],
+        ),
+      ),
+    ],
+    terms: [
+      IecTermsVersion(
+        from: DateTime(2026, 3, 12),
+        summary: 'No payment',
+        terms: const IecPaymentTerms(),
+      ),
+    ],
+    items: const [
+      (id: 'milk-pouch', name: 'Milk pouch'),
+      (id: 'cardboard', name: 'Cardboard'),
+    ],
+  );
+
   /// Any active source looks like the Shree Sai Dairy frame.
   static IecSourceDetail active(String name) => IecSourceDetail(
     name: name,
@@ -24,6 +53,7 @@ abstract final class IecSourceMockData {
     collectedKg: '133.0 kg',
     collected: 9,
     planned: 10,
+    plan: _plan,
     waiting: const [
       IecWaitingRow(requestIndex: 0, detail: 'Mon, Wed, Fri → Weekdays'),
       IecWaitingRow(requestIndex: 1, detail: 'New mobile 98250 11111'),
@@ -96,6 +126,7 @@ abstract final class IecSourceMockData {
       collectedKg: '0 kg',
       collected: 0,
       planned: 0,
+      plan: full.plan,
     );
   }
 }

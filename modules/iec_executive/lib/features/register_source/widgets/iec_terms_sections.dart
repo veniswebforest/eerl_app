@@ -1,5 +1,6 @@
 import 'package:eerl_app/core/theme/app_colors.dart';
 import 'package:eerl_app/core/theme/app_text_styles.dart';
+import 'package:eerl_app/core/utils/input_formatters.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_choice_chips.dart';
 import 'package:eerl_app/shared/widgets/dashboard/dashboard_form_fields.dart';
 import 'package:flutter/material.dart';
@@ -11,8 +12,8 @@ import 'package:iec_executive/features/visits/widgets/iec_dashed_box.dart';
 import 'package:iec_executive/features/visits/widgets/iec_visit_fields.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 
-final _money = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))];
-final _code = [
+/// Capital letters and digits: GSTIN, PAN, IFSC.
+final iecCodeFormatters = [
   FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
   TextInputFormatter.withFunction(
     (_, value) => value.copyWith(text: value.text.toUpperCase()),
@@ -160,11 +161,9 @@ class IecPaymentSection extends StatelessWidget {
               label: perKg ? l10n.ratePerKgLabel : l10n.amountLabel,
               controller: perKg ? draft.rate : draft.amount,
               hint: perKg ? l10n.rateHint : l10n.amountHint,
-              maxLength: 8,
-              formatters: _money,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
+              maxLength: 11,
+              formatters: AppInputFormatters.money(maxValue: draft.maxFigure),
+              keyboardType: AppKeyboards.decimal,
             ),
             IecDropdown<IecPayWhen>(
               id: 'source-when',
@@ -196,6 +195,9 @@ class IecPaymentSection extends StatelessWidget {
               label: l10n.upiIdLabel,
               controller: draft.upiId,
               hint: 'name@bank',
+              keyboardType: AppKeyboards.email,
+              formatters: AppInputFormatters.email,
+              error: draft.upiInvalid ? l10n.upiInvalid : null,
             ),
           if (draft.method == IecPayMethod.bank) ...[
             IecFieldPair(
@@ -203,8 +205,25 @@ class IecPaymentSection extends StatelessWidget {
               _bank('account-name', l10n.accountNameLabel, draft.accountName),
             ),
             IecFieldPair(
-              _bank('account', l10n.accountNumberLabel, draft.accountNumber),
-              _bank('ifsc', l10n.ifscLabel, draft.ifsc),
+              IecTextRow(
+                id: 'account',
+                label: l10n.accountNumberLabel,
+                controller: draft.accountNumber,
+                hint: l10n.accountNumberLabel,
+                maxLength: 20,
+                keyboardType: AppKeyboards.number,
+                formatters: AppInputFormatters.digits(maxLength: 20),
+                error: draft.accountInvalid ? l10n.accountInvalid : null,
+              ),
+              IecTextRow(
+                id: 'ifsc',
+                label: l10n.ifscLabel,
+                controller: draft.ifsc,
+                hint: 'SBIN0001234',
+                maxLength: 11,
+                formatters: iecCodeFormatters,
+                error: draft.ifscInvalid ? l10n.ifscInvalid : null,
+              ),
             ),
           ],
         ],
@@ -256,7 +275,8 @@ class _IecDocumentsSectionState extends State<IecDocumentsSection> {
             controller: draft.gstin,
             hint: '22AAAAA0000A1Z5',
             maxLength: 15,
-            formatters: _code,
+            formatters: iecCodeFormatters,
+            error: draft.gstinInvalid ? l10n.gstinInvalid : null,
           ),
           IecTextRow(
             id: 'pan',
@@ -265,7 +285,12 @@ class _IecDocumentsSectionState extends State<IecDocumentsSection> {
             controller: draft.pan,
             hint: 'ABCPS1234A',
             maxLength: 10,
-            formatters: _code,
+            formatters: iecCodeFormatters,
+            error: draft.panInvalid
+                ? l10n.panInvalid
+                : draft.gstinPanMismatch
+                ? l10n.gstinPanMismatch
+                : null,
           ),
         ),
         // The file upload is not joined yet.

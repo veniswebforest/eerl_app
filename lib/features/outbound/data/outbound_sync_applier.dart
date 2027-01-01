@@ -298,10 +298,12 @@ abstract final class OutboundSyncApplier {
           'itemRates',
         ]),
       ),
-      _ChildSpec(OutboundTables.sourcePauses, 'source_id', [
-        'source_pauses',
-        'pauses',
-      ]),
+      _ChildSpec(
+        OutboundTables.sourcePauses,
+        'source_id',
+        ['source_pauses', 'pauses'],
+        renamed: {'from': 'from_date', 'to': 'to_date'},
+      ),
     ]),
     _ParentSpec(OutboundTables.sourceLeads, [
       _ChildSpec(OutboundTables.leadVisits, 'lead_id', [
@@ -490,7 +492,10 @@ abstract final class OutboundSyncApplier {
       }
     }
     for (final raw in rows) {
-      final values = _rowValues(raw, columns);
+      final values = _rowValues({
+        for (final entry in raw.entries)
+          child.renamed[entry.key] ?? entry.key: entry.value,
+      }, columns);
       values.putIfAbsent(child.parentColumn, () => parentId);
       await txn.insert(
         child.table,
@@ -883,10 +888,15 @@ class _ChildSpec {
     this.parentColumn,
     this.nestedKeys, {
     this.grandchild,
+    this.renamed = const {},
   });
 
   final String table;
   final String parentColumn;
   final List<String> nestedKeys;
   final _ChildSpec? grandchild;
+
+  /// Keys the server names otherwise than the column: a pause comes back
+  /// with `from` and `to`, as it is sent.
+  final Map<String, String> renamed;
 }

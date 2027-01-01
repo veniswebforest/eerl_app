@@ -58,11 +58,10 @@ class IecScheduleSection extends StatelessWidget {
     final oneTime = pattern == IecPickupPattern.oneTime;
     final next = draft.nextPickups();
     final day = DateFormat('EEE d MMM', locale);
-    final end = DateTime(
-      draft.today.year,
-      draft.today.month,
-      draft.today.day + iecEventMaxDays,
-    );
+    DateTime after(DateTime from, int days) =>
+        DateTime(from.year, from.month, from.day + days);
+    final start = draft.startsOn;
+    final startError = draft.startPassed ? l10n.dateHasPassed : null;
 
     return IecFormSection(
       icon: Icons.calendar_month_outlined,
@@ -75,7 +74,13 @@ class IecScheduleSection extends StatelessWidget {
             IecChipField<IecPickupPattern>(
               id: 'source-pattern',
               label: l10n.pickupPatternLabel,
-              values: IecPickupPattern.values,
+              // The server does not take an event pickup point on call.
+              values: [
+                for (final p in IecPickupPattern.values)
+                  if (p != IecPickupPattern.onCall ||
+                      !(draft.live && draft.isEvent))
+                    p,
+              ],
               value: pattern,
               labelOf: (p) => patternLabel(l10n, p),
               onSelected: (p) => draft.update(() => draft.pattern = p),
@@ -110,18 +115,21 @@ class IecScheduleSection extends StatelessWidget {
             hint: l10n.selectDate,
             value: draft.startsOn,
             today: draft.today,
-            lastDate: end,
+            lastDate: after(draft.today, iecEventMaxDays),
+            error: startError,
             onPicked: (d) => draft.update(() => draft.startsOn = d),
           ),
-        IecChipField<IecTimeWindow>(
-          id: 'source-window',
-          label: l10n.timeWindowLabel,
-          values: IecTimeWindow.values,
-          value: draft.window,
-          labelOf: (w) => _windowLabel(l10n, w),
-          onSelected: (w) => draft.update(() => draft.window = w),
-        ),
-        if (draft.window == IecTimeWindow.custom)
+        // An on-call pickup point has no fixed time.
+        if (draft.needsWindow)
+          IecChipField<IecTimeWindow>(
+            id: 'source-window',
+            label: l10n.timeWindowLabel,
+            values: IecTimeWindow.values,
+            value: draft.window,
+            labelOf: (w) => _windowLabel(l10n, w),
+            onSelected: (w) => draft.update(() => draft.window = w),
+          ),
+        if (draft.needsWindow && draft.window == IecTimeWindow.custom)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -145,6 +153,7 @@ class IecScheduleSection extends StatelessWidget {
                 child: IecField(
                   label: l10n.timeToLabel,
                   compact: true,
+                  error: draft.windowInvalid ? l10n.endTimeInvalid : null,
                   child: DashboardPickerBox(
                     compact: true,
                     value: draft.windowTo?.format(context) ?? l10n.select,
@@ -165,17 +174,21 @@ class IecScheduleSection extends StatelessWidget {
             hint: l10n.selectDate,
             value: draft.startsOn,
             today: draft.today,
+            error: startError,
             onPicked: (d) => draft.update(() => draft.startsOn = d),
           ),
-        // A temporary event point has an end, at most 60 days on.
-        if (draft.isEvent)
+        // A temporary event point has an end, at most 60 days on; a one-time
+        // pickup ends the same day.
+        if (draft.needsEventEnd)
           IecDateRow(
             id: 'event-end',
             label: l10n.endDateLabel,
             hint: l10n.selectDate,
             value: draft.eventEndsOn,
-            today: draft.startsOn ?? draft.today,
-            lastDate: end,
+            // The day after the start is the first that can be chosen.
+            today: after(start ?? draft.today, 1),
+            lastDate: after(start ?? draft.today, iecEventMaxDays),
+            error: draft.eventEndInvalid ? l10n.endDateInvalid : null,
             onPicked: (d) => draft.update(() => draft.eventEndsOn = d),
           ),
         if (pattern != null && !oneTime)
@@ -246,23 +259,32 @@ class _Days extends StatelessWidget {
               weekday,
               // 1 January 2024 was a Monday.
               DateFormat('EEEEE', locale).format(DateTime(2024, 1, weekday)),
+              // A screen reader says the whole day: two days share "T".
+              DateFormat('EEEE', locale).format(DateTime(2024, 1, weekday)),
             ),
           ),
       ],
     );
   }
 
-  Widget _day(int weekday, String letter) {
+  void _toggle(int weekday) => draft.update(
+    () => draft.days.contains(weekday)
+        ? draft.days.remove(weekday)
+        : draft.days.add(weekday),
+  );
+
+  Widget _day(int weekday, String letter, String name) {
     final selected = draft.days.contains(weekday);
     return Semantics(
       selected: selected,
       button: true,
+      label: name,
+      excludeSemantics: true,
+      onTap: () => _toggle(weekday),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         key: Key('iec-source-day-$weekday'),
-        onTap: () => draft.update(
-          () => selected ? draft.days.remove(weekday) : draft.days.add(weekday),
-        ),
+        onTap: () => _toggle(weekday),
         child: SizedBox(
           height: 44,
           // Shrinks on a narrow phone, so the circles never touch.

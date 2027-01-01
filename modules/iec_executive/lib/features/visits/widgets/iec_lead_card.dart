@@ -31,7 +31,9 @@ class IecLeadCard extends StatelessWidget {
     final due = lead.dueBy(today);
     final state = iecLeadStateLabel(l10n, lead.state);
     final followUp = lead.followUpOn;
-    final (chip, background, foreground) = lead.closed
+    final (chip, background, foreground) = lead.registered
+        ? (l10n.leadRegistered, AppColors.primary100, AppColors.primary500)
+        : lead.closed
         ? (
             l10n.closedNotInterested,
             AppColors.rejectedLight,
@@ -122,7 +124,10 @@ class IecLeadCard extends StatelessWidget {
                         children: [
                           _line(
                             IecAssets.visitLocation,
-                            '${lead.street}, ${lead.area}',
+                            [
+                              lead.street,
+                              lead.area,
+                            ].where((p) => p.trim().isNotEmpty).join(', '),
                           ),
                           const SizedBox(height: 8),
                           _line(

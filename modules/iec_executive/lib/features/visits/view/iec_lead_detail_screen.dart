@@ -6,8 +6,9 @@ import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
 import 'package:eerl_app/shared/widgets/detail/app_detail_kit.dart';
 import 'package:flutter/material.dart';
 import 'package:iec_executive/core/iec_assets.dart';
-import 'package:iec_executive/core/iec_coming_soon.dart';
 import 'package:iec_executive/core/iec_navigation.dart';
+import 'package:iec_executive/core/widgets/iec_save.dart';
+import 'package:iec_executive/core/widgets/iec_save_button.dart';
 import 'package:iec_executive/features/visits/model/iec_lead.dart';
 import 'package:iec_executive/features/visits/model/iec_lead_change.dart';
 import 'package:iec_executive/features/visits/view/iec_update_follow_up_screen.dart';
@@ -17,6 +18,7 @@ import 'package:iec_executive/features/visits/widgets/iec_visit_labels.dart';
 import 'package:iec_executive/features/visits/widgets/iec_visit_outcome_step.dart';
 import 'package:iec_executive/l10n/generated/iec_localizations.dart';
 import 'package:intl/intl.dart';
+import 'package:pickup_supervisor/core/utils/map_launcher.dart';
 import 'package:pickup_supervisor/core/widgets/module_toast.dart';
 
 export 'package:iec_executive/features/visits/model/iec_lead_change.dart';
@@ -39,20 +41,38 @@ void showIecLeadToast(BuildContext context, IecLead lead) {
 }
 
 /// IEC-M02 Lead Detail, open or closed. Opens from a card in My visits.
-class IecLeadDetailScreen extends StatelessWidget {
+class IecLeadDetailScreen extends StatefulWidget {
   const IecLeadDetailScreen({
     super.key,
     required this.lead,
     required this.today,
+    this.onSave,
   });
 
   final IecLead lead;
   final DateTime today;
 
+  /// Saves today's visit (the phone's database and outbox, in the main app)
+  /// before a screen closes. Left out on sample data.
+  final Future<void> Function(IecLead lead)? onSave;
+
+  @override
+  State<IecLeadDetailScreen> createState() => _IecLeadDetailScreenState();
+}
+
+class _IecLeadDetailScreenState extends State<IecLeadDetailScreen>
+    with IecSaver {
+  IecLead get lead => widget.lead;
+  DateTime get today => widget.today;
+
   Future<void> _update(BuildContext context) async {
     final change = await pushIecScreen<IecLeadChange>(
       context,
-      (_) => IecUpdateFollowUpScreen(lead: lead, today: today),
+      (_) => IecUpdateFollowUpScreen(
+        lead: lead,
+        today: today,
+        onSave: widget.onSave,
+      ),
     );
     if (change != null && context.mounted) Navigator.of(context).pop(change);
   }
@@ -61,18 +81,23 @@ class IecLeadDetailScreen extends StatelessWidget {
   Future<void> _reopen(BuildContext context) async {
     final day = await showIecFollowUpDialog(context, today: today);
     if (day == null || !context.mounted) return;
-    Navigator.of(context).pop(
-      IecLeadChange(
-        lead.afterVisit(
-          IecLeadVisit(
-            date: today,
-            state: IecLeadState.needsFollowUp,
-            note: IecLocalizations.of(context).reopen,
-          ),
-          followUpOn: day,
-        ),
+    final l10n = IecLocalizations.of(context);
+    final reopened = lead.afterVisit(
+      IecLeadVisit(
+        date: today,
+        state: IecLeadState.needsFollowUp,
+        note: l10n.reopen,
       ),
+      followUpOn: day,
     );
+    final save = widget.onSave;
+    final saved = await saveFirst(
+      save == null ? null : () => save(reopened),
+      failedTitle: l10n.visitNotSaved,
+    );
+    if (saved && context.mounted) {
+      Navigator.of(context).pop(IecLeadChange(reopened));
+    }
   }
 
   @override
@@ -86,7 +111,9 @@ class IecLeadDetailScreen extends StatelessWidget {
     final role = lead.role;
 
     final state = iecLeadStateLabel(l10n, lead.state);
-    final status = lead.closed
+    final status = lead.registered
+        ? l10n.leadRegistered
+        : lead.closed
         ? l10n.closedNotInterested
         : !due
         ? state
@@ -95,7 +122,9 @@ class IecLeadDetailScreen extends StatelessWidget {
         : l10n.overdueSuffix(state);
     // The same colours as its card in My visits: closed red, follow-up due
     // orange, otherwise its state colour.
-    final tone = lead.closed
+    final tone = lead.registered
+        ? AppDetailTone.done
+        : lead.closed
         ? AppDetailTone.rejected
         : due
         ? AppDetailTone.pending
@@ -122,14 +151,20 @@ class IecLeadDetailScreen extends StatelessWidget {
       key: const Key('iec-lead-detail-screen'),
       title: lead.name,
       pinBottom: true,
-      bottom: lead.closed
+      bottom: lead.registered
+          // It is a pickup point already: nothing is left to do here.
+          ? const []
+          : lead.closed
           ? [
-              DashboardButton(
-                key: const Key('iec-lead-reopen'),
-                label: l10n.reopen,
-                variant: DashboardButtonVariant.outlined,
-                radius: 12,
-                onPressed: () => _reopen(context),
+              IecSaveButton(
+                saving: saving,
+                button: DashboardButton(
+                  key: const Key('iec-lead-reopen'),
+                  label: l10n.reopen,
+                  variant: DashboardButtonVariant.outlined,
+                  radius: 12,
+                  onPressed: () => _reopen(context),
+                ),
               ),
             ]
           : [
@@ -169,7 +204,7 @@ class IecLeadDetailScreen extends StatelessWidget {
               ? (last.reason == null
                     ? null
                     : iecReasonLabel(l10n, last.reason!))
-              : followUp == null
+              : followUp == null || lead.registered
               ? null
               : DateUtils.isSameDay(followUp, today)
               ? l10n.todayDate(day(followUp))
@@ -215,8 +250,16 @@ class IecLeadDetailScreen extends StatelessWidget {
                 _Address(
                   label: l10n.addressLabel,
                   address: lead.address,
-                  mapLabel: lead.closed ? null : l10n.viewOnMap,
-                  onMap: () => showIecComingSoon(context),
+                  // Only with a pin there is something to show.
+                  mapLabel: lead.lat == null || lead.lng == null
+                      ? null
+                      : l10n.viewOnMap,
+                  onMap: () => MapLauncher.open(
+                    context,
+                    lat: lead.lat,
+                    lng: lead.lng,
+                    label: lead.name,
+                  ),
                 ),
               ],
               if (lead.closed && last.note.trim().isNotEmpty) ...[
@@ -292,13 +335,12 @@ class _Address extends StatelessWidget {
         ),
       ),
       if (mapLabel != null) ...[
-        const SizedBox(height: 8),
         InkWell(
           key: const Key('iec-lead-map'),
           onTap: onMap,
           borderRadius: BorderRadius.circular(6),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

@@ -7,8 +7,11 @@ import 'package:eerl_app/shared/widgets/dashboard/dashboard_button.dart';
 import 'package:eerl_app/shared/widgets/in_app_camera_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:iec_executive/core/iec_assets.dart';
+import 'package:iec_executive/core/widgets/iec_save.dart';
+import 'package:iec_executive/core/widgets/iec_save_button.dart';
 import 'package:iec_executive/features/visits/model/iec_lead.dart';
 import 'package:iec_executive/features/visits/model/iec_visit_draft.dart';
+import 'package:iec_executive/features/visits/widgets/iec_lead_page.dart';
 import 'package:iec_executive/features/visits/widgets/iec_visit_check_step.dart';
 import 'package:iec_executive/features/visits/widgets/iec_visit_details_step.dart';
 import 'package:iec_executive/features/visits/widgets/iec_visit_outcome_step.dart';
@@ -52,7 +55,13 @@ class IecLogVisitScreen extends StatefulWidget {
     required this.data,
     this.takePhoto,
     this.locate,
+    this.onSave,
   });
+
+  /// Saves the visit (the phone's database and outbox, in the main app) and
+  /// answers the lead with its new id. "Visit saved" shows only after it;
+  /// when it fails the form stays as filled. Left out on sample data.
+  final Future<IecLead> Function(IecVisitResult result)? onSave;
 
   /// The device's GPS when left out.
   final Future<({double lat, double lng})?> Function()? locate;
@@ -66,7 +75,7 @@ class IecLogVisitScreen extends StatefulWidget {
   State<IecLogVisitScreen> createState() => _IecLogVisitScreenState();
 }
 
-class _IecLogVisitScreenState extends State<IecLogVisitScreen> {
+class _IecLogVisitScreenState extends State<IecLogVisitScreen> with IecSaver {
   final _draft = IecVisitDraft();
   final _scroll = ScrollController();
   var _step = 1;
@@ -145,10 +154,24 @@ class _IecLogVisitScreenState extends State<IecLogVisitScreen> {
     photoPath: _draft.photo?.path,
   );
 
-  Future<void> _save() async {
+  Future<void> _save({bool register = false}) async {
     final l10n = IecLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
-    final lead = _lead();
+    var lead = _lead();
+    final save = widget.onSave;
+    final saved = await saveFirst(
+      save == null
+          ? null
+          : () async => lead = await save(
+              _result(lead, seeVisits: true, register: register),
+            ),
+      failedTitle: l10n.visitNotSaved,
+    );
+    if (!saved || !mounted) return;
+    if (register) {
+      Navigator.of(context).pop(_result(lead, seeVisits: true, register: true));
+      return;
+    }
     final seeVisits = await showIecVisitSavedPopup(
       context,
       message: lead.followUpOn == null
@@ -176,21 +199,18 @@ class _IecLogVisitScreenState extends State<IecLogVisitScreen> {
     final padding = MediaQuery.paddingOf(context);
 
     return PopScope(
-      canPop: _step == 1,
+      canPop: _step == 1 && !saving,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _goTo(_step - 1);
+        if (!didPop && !saving) _goTo(_step - 1);
       },
       child: Scaffold(
         key: const Key('iec-log-visit-screen'),
         backgroundColor: AppColors.backgroundColor,
+        // The step's button stays in reach, as on the other IEC forms.
+        bottomNavigationBar: IecBottomBar(children: _buttons(l10n)),
         body: SingleChildScrollView(
           controller: _scroll,
-          padding: EdgeInsets.fromLTRB(
-            20,
-            padding.top + 18,
-            20,
-            padding.bottom + 20,
-          ),
+          padding: EdgeInsets.fromLTRB(20, padding.top + 18, 20, 20),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(
@@ -246,8 +266,6 @@ class _IecLogVisitScreenState extends State<IecLogVisitScreen> {
                     ),
                     _ => IecVisitCheckStep(draft: _draft),
                   },
-                  const SizedBox(height: 32),
-                  ..._buttons(l10n),
                 ],
               ),
             ),
@@ -270,23 +288,24 @@ class _IecLogVisitScreenState extends State<IecLogVisitScreen> {
       ];
     }
     return [
-      DashboardButton(
-        key: const Key('iec-save-visit'),
-        label: l10n.saveVisit,
-        radius: 12,
-        onPressed: _save,
+      IecSaveButton(
+        saving: saving,
+        button: DashboardButton(
+          key: const Key('iec-save-visit'),
+          label: l10n.saveVisit,
+          radius: 12,
+          onPressed: _save,
+        ),
       ),
       // Registering is only for a business that said yes.
-      if (_draft.outcome == IecVisitOutcome.interested) ...[
+      if (!saving && _draft.outcome == IecVisitOutcome.interested) ...[
         const SizedBox(height: 12),
         DashboardButton(
           key: const Key('iec-save-register'),
           label: l10n.saveAndRegister,
           variant: DashboardButtonVariant.outlined,
           radius: 12,
-          onPressed: () => Navigator.of(
-            context,
-          ).pop(_result(_lead(), seeVisits: true, register: true)),
+          onPressed: () => _save(register: true),
         ),
       ],
     ];

@@ -79,9 +79,9 @@ class _IecInboxScreenState extends State<IecInboxScreen> {
     if (outcome == null || !mounted) return;
     // It leaves its list and counts under Done.
     setState(() {
-      _toApprove.remove(request);
-      _complaints.remove(request);
-      _done++;
+      final left = _toApprove.remove(request) || _complaints.remove(request);
+      // Counted already when the phone's data was read again meanwhile.
+      if (left) _done++;
     });
   }
 
@@ -121,7 +121,7 @@ class _IecInboxScreenState extends State<IecInboxScreen> {
                     DashboardFilterChip(
                       key: const Key('iec-inbox-tab-complaints'),
                       label: l10n.inboxTabComplaints,
-                      count: data.complaints,
+                      count: _live ? _complaints.length : data.complaints,
                     ),
                     DashboardFilterChip(
                       key: const Key('iec-inbox-tab-escalations'),
